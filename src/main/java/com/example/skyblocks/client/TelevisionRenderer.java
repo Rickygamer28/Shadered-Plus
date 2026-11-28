@@ -158,7 +158,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
                 .getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
                 .apply(ResourceLocation.fromNamespaceAndPath("skyblocks", tex));
         VertexConsumer v = buffers.getBuffer(RenderType.entityCutoutNoCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
-        float back = 1.0F;
+        float back = 15.2F / 16; // (the panel's back, at its edges)
         for (int i = 0; i < bends.size(); i++) {
             Matrix4f m = bends.get(i);
             org.joml.Matrix3f nm = new org.joml.Matrix3f(m).invert().transpose();

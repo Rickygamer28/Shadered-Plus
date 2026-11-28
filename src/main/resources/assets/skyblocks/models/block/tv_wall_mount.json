@@ -8,12 +8,12 @@
     {
       "from": [
         4,
-        4,
+        3,
         15
       ],
       "to": [
         12,
-        12,
+        13,
         16
       ],
       "faces": {
@@ -39,13 +39,13 @@
     },
     {
       "from": [
-        7,
-        7,
-        1
+        6.5,
+        6.5,
+        14
       ],
       "to": [
-        9,
-        9,
+        9.5,
+        9.5,
         15
       ],
       "faces": {
@@ -71,14 +71,78 @@
     },
     {
       "from": [
-        6.5,
-        6.5,
-        7
+        7,
+        7,
+        9.5
       ],
       "to": [
-        9.5,
-        9.5,
-        9
+        9,
+        9,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#m"
+        },
+        "south": {
+          "texture": "#m"
+        },
+        "east": {
+          "texture": "#m"
+        },
+        "west": {
+          "texture": "#m"
+        },
+        "up": {
+          "texture": "#m"
+        },
+        "down": {
+          "texture": "#m"
+        }
+      }
+    },
+    {
+      "from": [
+        6.4,
+        6.4,
+        7.6
+      ],
+      "to": [
+        9.6,
+        9.6,
+        9.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#m"
+        },
+        "south": {
+          "texture": "#m"
+        },
+        "east": {
+          "texture": "#m"
+        },
+        "west": {
+          "texture": "#m"
+        },
+        "up": {
+          "texture": "#m"
+        },
+        "down": {
+          "texture": "#m"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        7,
+        1.5
+      ],
+      "to": [
+        9,
+        9,
+        7.6
       ],
       "faces": {
         "north": {
@@ -105,12 +169,44 @@
       "from": [
         5,
         5,
-        0
+        0.5
       ],
       "to": [
         11,
         11,
-        1
+        1.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#m"
+        },
+        "south": {
+          "texture": "#m"
+        },
+        "east": {
+          "texture": "#m"
+        },
+        "west": {
+          "texture": "#m"
+        },
+        "up": {
+          "texture": "#m"
+        },
+        "down": {
+          "texture": "#m"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        7.5,
+        0.3
+      ],
+      "to": [
+        11.5,
+        8.5,
+        0.5
       ],
       "faces": {
         "north": {

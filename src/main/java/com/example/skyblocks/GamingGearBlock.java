@@ -39,7 +39,7 @@ public class GamingGearBlock extends BaseEntityBlock {
     public static final MapCodec<GamingGearBlock> KEYBOARD_CODEC = simpleCodec(p -> new GamingGearBlock(p, true));
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     /** The tower's: 10 wide, 15 tall, 12 deep (its front to the north); the keyboard's: a thin slab with the mouse. */
-    private static final VoxelShape[] TOWER = shapes(3, 0, 2, 13, 15, 14), KEYBOARD = shapes(1, 0, 4, 15.5, 1.5, 11);
+    private static final VoxelShape[] TOWER = shapes(3, 0, 2, 13, 15, 14), KEYBOARD = shapes(0.3, 0, 4, 15, 1.5, 11);
     public final boolean keyboard;
 
     public GamingGearBlock(Properties properties, boolean keyboard) {

@@ -81,23 +81,27 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
     private static void keys(VertexConsumer v, Matrix4f m, float t, float[] bands) {
         // its keys: 14 columns by 5 rows over the top of the keyboard (x 1.5 to 11.5, z 4.5 to 10.5), a wave of colour
         // across them, each column as bright as its band
-        float y = 1.0F * PX + 0.002F;
+        // (as the model has them: x 4.5 to 14.5, z 4.5 to 10.5, on top at 1.4 - column 0 at the viewer's left, high x;
+        // row 0 nearest them, the spacebar's)
+        float y = 1.4F * PX + 0.002F;
         int cols = 14, rows = 5;
-        float x0 = 1.5F, x1 = 11.5F, z0 = 4.6F, z1 = 10.4F;
+        float x0 = 4.5F, x1 = 14.5F, z0 = 4.5F, z1 = 10.5F;
         float kw = (x1 - x0) / cols, kd = (z1 - z0) / rows;
         for (int c = 0; c < cols; c++) {
             float band = bands[Math.min(15, c * 16 / cols)];
             for (int r = 0; r < rows; r++) {
+                if (r == 0 && c >= 4 && c <= 9 && c != 4) continue; // (the spacebar: one light, its first)
                 int col = hue(t * 0.25F - c * 0.045F - r * 0.02F, 0.35F + 0.65F * band);
-                float ax = (x0 + c * kw + kw * 0.18F) * PX, bx = (x0 + (c + 1) * kw - kw * 0.18F) * PX;
+                float kx1 = x1 - c * kw, kx0 = kx1 - (r == 0 && c == 4 ? kw * 6 : kw);
+                float ax = (kx0 + kw * 0.18F) * PX, bx = (kx1 - kw * 0.18F) * PX;
                 float az = (z0 + r * kd + kd * 0.2F) * PX, bz = (z0 + (r + 1) * kd - kd * 0.2F) * PX;
                 quadY(v, m, ax, az, bx, bz, y, col);
             }
         }
         // the mouse's light, and its pad's edge
         int mc = hue(t * 0.25F - 0.7F, 0.5F + 0.5F * bands[8]);
-        quadY(v, m, 13.6F * PX, 6.4F * PX, 14.4F * PX, 6.9F * PX, 1.25F * PX + 0.002F, mc);
-        quadY(v, m, 12.3F * PX, 10.6F * PX, 15.7F * PX, 10.8F * PX, 0.25F * PX + 0.002F, mc);
+        quadY(v, m, 1.75F * PX, 6.5F * PX, 2.45F * PX, 7.0F * PX, 1.3F * PX + 0.002F, mc);
+        quadY(v, m, 0.4F * PX, 10.55F * PX, 3.8F * PX, 10.75F * PX, 0.25F * PX + 0.002F, mc);
     }
 
     /** A colour round the wheel (0-1, wrapping) at this brightness, as light (no alpha: it's added). */

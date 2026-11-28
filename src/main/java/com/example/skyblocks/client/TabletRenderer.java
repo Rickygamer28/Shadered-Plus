@@ -175,30 +175,36 @@ public class TabletRenderer extends BlockEntityWithoutLevelRenderer {
         // front and back (fans round the middle), its edge all round
         for (int i = 0; i < n; i++) {
             float[] a = o[i], b = o[(i + 1) % n];
-            vert(v, p, cx, cy, Z1, 0.5F, 0.5F, 0, 0, 1, light, overlay);
-            vert(v, p, cx, cy, Z1, 0.5F, 0.5F, 0, 0, 1, light, overlay);
-            vert(v, p, a[0], a[1], Z1, a[0], 1 - a[1], 0, 0, 1, light, overlay);
-            vert(v, p, b[0], b[1], Z1, b[0], 1 - b[1], 0, 0, 1, light, overlay);
-            vert(v, p, cx, cy, Z0, 0.5F, 0.5F, 0, 0, -1, light, overlay);
-            vert(v, p, cx, cy, Z0, 0.5F, 0.5F, 0, 0, -1, light, overlay);
-            vert(v, p, b[0], b[1], Z0, b[0], 1 - b[1], 0, 0, -1, light, overlay);
-            vert(v, p, a[0], a[1], Z0, a[0], 1 - a[1], 0, 0, -1, light, overlay);
+            vert(v, p, cx, cy, Z1, 0.25F, 0.5F, 0, 0, 1, light, overlay);
+            vert(v, p, cx, cy, Z1, 0.25F, 0.5F, 0, 0, 1, light, overlay);
+            vert(v, p, a[0], a[1], Z1, a[0] * 0.5F, 1 - a[1], 0, 0, 1, light, overlay);
+            vert(v, p, b[0], b[1], Z1, b[0] * 0.5F, 1 - b[1], 0, 0, 1, light, overlay);
+            vert(v, p, cx, cy, Z0, 0.75F, 0.5F, 0, 0, -1, light, overlay);
+            vert(v, p, cx, cy, Z0, 0.75F, 0.5F, 0, 0, -1, light, overlay);
+            vert(v, p, b[0], b[1], Z0, 0.5F + b[0] * 0.5F, 1 - b[1], 0, 0, -1, light, overlay);
+            vert(v, p, a[0], a[1], Z0, 0.5F + a[0] * 0.5F, 1 - a[1], 0, 0, -1, light, overlay);
             float nx = (b[1] - a[1]), ny = -(b[0] - a[0]), len = Mth.sqrt(nx * nx + ny * ny);
             nx /= len;
             ny /= len;
-            vert(v, p, a[0], a[1], Z0, 0.02F, 0.02F, nx, ny, 0, light, overlay);
-            vert(v, p, b[0], b[1], Z0, 0.06F, 0.02F, nx, ny, 0, light, overlay);
-            vert(v, p, b[0], b[1], Z1, 0.06F, 0.06F, nx, ny, 0, light, overlay);
-            vert(v, p, a[0], a[1], Z1, 0.02F, 0.06F, nx, ny, 0, light, overlay);
+            vert(v, p, a[0], a[1], Z0, 0.52F, 0.02F, nx, ny, 0, light, overlay);
+            vert(v, p, b[0], b[1], Z0, 0.56F, 0.02F, nx, ny, 0, light, overlay);
+            vert(v, p, b[0], b[1], Z1, 0.56F, 0.06F, nx, ny, 0, light, overlay);
+            vert(v, p, a[0], a[1], Z1, 0.52F, 0.06F, nx, ny, 0, light, overlay);
         }
-        // the camera on its back (a dark ring near a corner)
+        // the cameras on its back (two lenses on their plate, near a corner) and the flash beside them
         float camX = X0 + 0.09F, camY = Y1 - 0.09F, cz = Z0 - 0.001F;
+        disc(v, p, camX, camY, 0.035F, cz, 0.97F, 0.97F, light, overlay);
+        disc(v, p, camX, camY - 0.08F, 0.035F, cz, 0.97F, 0.97F, light, overlay);
+        disc(v, p, camX + 0.055F, camY - 0.04F, 0.012F, cz, 0.97F, 0.84F, light, overlay);
+    }
+
+    private static void disc(VertexConsumer v, PoseStack.Pose p, float x, float y, float r, float z, float u, float vv, int light, int overlay) {
         for (int i = 0; i < 12; i++) {
-            float a0 = i * Mth.TWO_PI / 12, a1 = (i + 1) * Mth.TWO_PI / 12, r = 0.035F;
-            vert(v, p, camX, camY, cz, 0.97F, 0.97F, 0, 0, -1, light, overlay);
-            vert(v, p, camX, camY, cz, 0.97F, 0.97F, 0, 0, -1, light, overlay);
-            vert(v, p, camX + Mth.cos(a1) * r, camY + Mth.sin(a1) * r, cz, 0.97F, 0.97F, 0, 0, -1, light, overlay);
-            vert(v, p, camX + Mth.cos(a0) * r, camY + Mth.sin(a0) * r, cz, 0.97F, 0.97F, 0, 0, -1, light, overlay);
+            float a0 = i * Mth.TWO_PI / 12, a1 = (i + 1) * Mth.TWO_PI / 12;
+            vert(v, p, x, y, z, u, vv, 0, 0, -1, light, overlay);
+            vert(v, p, x, y, z, u, vv, 0, 0, -1, light, overlay);
+            vert(v, p, x + Mth.cos(a1) * r, y + Mth.sin(a1) * r, z, u, vv, 0, 0, -1, light, overlay);
+            vert(v, p, x + Mth.cos(a0) * r, y + Mth.sin(a0) * r, z, u, vv, 0, 0, -1, light, overlay);
         }
     }
 
