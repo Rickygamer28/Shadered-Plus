@@ -37,6 +37,12 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
             for (int i = 0; i < 16; i++) bands[i] = 0.5F + 0.5F * Mth.sin(t * 3 + i * 0.7F);
         }
         float bass = Math.max(bands[0], Math.max(bands[1], bands[2]));
+        // (burning a record: working hard - its fans spun up, everything bright)
+        Long burn = com.example.skyblocks.client.tv.BurnScreen.BURNING.get(be.getBlockPos());
+        if (burn != null && burn > System.currentTimeMillis()) {
+            t *= 4;
+            bass = 0.8F + 0.2F * Mth.sin(t * 20);
+        }
         pose.pushPose();
         pose.translate(0.5F, 0.0F, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(-st.getValue(GamingGearBlock.FACING).toYRot() + 180.0F)); // (its front to the north)

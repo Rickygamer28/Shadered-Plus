@@ -94,6 +94,8 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.PROJECTOR.get(), ProjectorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BEAT_LAMP.get(), BeatRenderers.Lamp::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GAMING_GEAR.get(), GamingGearRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.TURNTABLE.get(), TurntableRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RECORD_CRATE.get(), RecordCrateRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLAW_MACHINE.get(), ClawMachineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TROPHY.get(), TrophyRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WATERFALL.get(), WaterfallRenderer::new);
@@ -182,6 +184,17 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.TABLET.get());
+        event.registerItem(new IClientItemExtensions() {
+            private RecordItemRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    renderer = new RecordItemRenderer();
+                }
+                return renderer;
+            }
+        }, ModItems.BURNED_RECORD.get());
         net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions liquidLook =
                 new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
             private final net.minecraft.resources.ResourceLocation still =

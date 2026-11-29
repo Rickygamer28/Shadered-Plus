@@ -151,6 +151,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> GAMING_PC = ITEMS.registerSimpleBlockItem("gaming_pc", ModBlocks.GAMING_PC);
     public static final DeferredItem<BlockItem> GAMING_KEYBOARD = ITEMS.registerSimpleBlockItem("gaming_keyboard", ModBlocks.GAMING_KEYBOARD);
     public static final DeferredItem<BlockItem> GAMING_CHAIR = ITEMS.registerSimpleBlockItem("gaming_chair", ModBlocks.GAMING_CHAIR);
+    public static final DeferredItem<BlockItem> TURNTABLE = ITEMS.registerSimpleBlockItem("turntable", ModBlocks.TURNTABLE);
+    public static final DeferredItem<BlockItem> RECORD_CRATE = ITEMS.registerSimpleBlockItem("record_crate", ModBlocks.RECORD_CRATE);
+    public static final DeferredItem<Item> BLANK_RECORD = ITEMS.registerItem("blank_record", Item::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<BurnedRecordItem> BURNED_RECORD = ITEMS.registerItem("burned_record", BurnedRecordItem::new,
+            new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<BlockItem> BEAT_LAMP = ITEMS.registerSimpleBlockItem("beat_lamp", ModBlocks.BEAT_LAMP);
     public static final DeferredItem<RemoteItem> REMOTE = ITEMS.register("remote", () -> new RemoteItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<TabletItem> TABLET = ITEMS.register("tablet", () -> new TabletItem(new Item.Properties().stacksTo(1)));

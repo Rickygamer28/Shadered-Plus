@@ -95,6 +95,17 @@ public class GamingGearBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                   net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        // (a blank record at the tower: burn it - client-only screen, never loaded on a server)
+        if (!keyboard && stack.is(ModItems.BLANK_RECORD.get())) {
+            if (level.isClientSide) com.example.skyblocks.client.ClientAccess.openBurn(pos, hand);
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
             // (the keyboard: its search; the tower: the monitor's own window - client-only classes, never loaded on a server)

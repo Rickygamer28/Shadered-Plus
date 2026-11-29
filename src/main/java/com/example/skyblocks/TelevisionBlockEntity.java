@@ -59,6 +59,10 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         super(state.getBlock() instanceof ProjectorBlock ? ModBlockEntities.PROJECTOR.get() : ModBlockEntities.TELEVISION.get(), pos, state);
     }
 
+    protected TelevisionBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
     public String source() {
         return source;
     }
@@ -322,7 +326,7 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         changed();
     }
 
-    private void changed() {
+    protected void changed() {
         revision++;
         setChanged();
         if (level != null && !level.isClientSide) {

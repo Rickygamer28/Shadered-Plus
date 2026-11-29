@@ -27,6 +27,29 @@ final class Spotify {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
+    /** What was read of a link: its name, its artist, its cover's picture. */
+    static final java.util.Map<String, String[]> INFO = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The first of Spotify's pictures in it (its cover). */
+    private static String coverIn(JsonElement el) {
+        if (el.isJsonPrimitive()) {
+            String s = el.getAsString();
+            return s.startsWith("https://i.scdn.co/image/") ? s : "";
+        }
+        if (el.isJsonArray()) {
+            for (JsonElement e : el.getAsJsonArray()) {
+                String c = coverIn(e);
+                if (!c.isEmpty()) return c;
+            }
+        } else if (el.isJsonObject()) {
+            for (var e : el.getAsJsonObject().entrySet()) {
+                String c = coverIn(e.getValue());
+                if (!c.isEmpty()) return c;
+            }
+        }
+        return "";
+    }
+
     static boolean is(String src) {
         return LINK.matcher(src).find();
     }
@@ -51,6 +74,10 @@ final class Spotify {
         int start = html.indexOf('>', at) + 1, end = html.indexOf("</script>", start);
         JsonObject data = JsonParser.parseString(html.substring(start, end)).getAsJsonObject();
         JsonObject entity = find(data, "entity");
+        if (entity != null) {
+            String name = str(entity, "title").isEmpty() ? str(entity, "name") : str(entity, "title");
+            INFO.put(src, new String[] {name, str(entity, "subtitle"), coverIn(entity)});
+        }
         if (entity == null) {
             throw new Exception("couldn't read that Spotify " + type);
         }

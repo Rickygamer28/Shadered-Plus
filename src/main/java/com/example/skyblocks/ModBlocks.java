@@ -241,6 +241,15 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(1.2F).sound(SoundType.WOOL).noOcclusion()
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK));
 
+    /** A turntable (TurntableBlock): plays burned records. */
+    public static final DeferredBlock<TurntableBlock> TURNTABLE = BLOCKS.registerBlock("turntable", TurntableBlock::new,
+            BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.WOOD).noOcclusion()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BROWN));
+    /** A record crate (RecordCrateBlock). */
+    public static final DeferredBlock<RecordCrateBlock> RECORD_CRATE = BLOCKS.registerBlock("record_crate", RecordCrateBlock::new,
+            BlockBehaviour.Properties.of().strength(1.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava()
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD));
+
     public static final DeferredBlock<BeatLampBlock> BEAT_LAMP = BLOCKS.registerBlock("beat_lamp", BeatLampBlock::new,
             BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.GLASS).noOcclusion().lightLevel(state -> 7));
 

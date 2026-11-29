@@ -18,6 +18,25 @@ public final class ModComponents {
                     .networkSynchronized(IslandData.STREAM_CODEC)
                     .build());
 
+    /**
+     * A burned record: what it plays (a song, album or playlist link - YouTube, YouTube Music or Spotify), its name, its
+     * artist, its cover's picture, its tracks' names, how long it is (seconds, 0 unknown) and who burned it.
+     */
+    public record Burned(String source, String title, String artist, String cover, java.util.List<String> tracks, int seconds, String by) {
+        public static final com.mojang.serialization.Codec<Burned> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                com.mojang.serialization.Codec.STRING.fieldOf("source").forGetter(Burned::source),
+                com.mojang.serialization.Codec.STRING.fieldOf("title").forGetter(Burned::title),
+                com.mojang.serialization.Codec.STRING.optionalFieldOf("artist", "").forGetter(Burned::artist),
+                com.mojang.serialization.Codec.STRING.optionalFieldOf("cover", "").forGetter(Burned::cover),
+                com.mojang.serialization.Codec.STRING.listOf().optionalFieldOf("tracks", java.util.List.of()).forGetter(Burned::tracks),
+                com.mojang.serialization.Codec.INT.optionalFieldOf("seconds", 0).forGetter(Burned::seconds),
+                com.mojang.serialization.Codec.STRING.optionalFieldOf("by", "").forGetter(Burned::by)).apply(i, Burned::new));
+    }
+
+    public static final Supplier<DataComponentType<Burned>> RECORD = COMPONENTS.register("burned_record",
+            () -> DataComponentType.<Burned>builder().persistent(Burned.CODEC)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.fromCodec(Burned.CODEC)).build());
+
     /** What a tablet plays (TabletState). */
     public static final Supplier<DataComponentType<TabletState>> TABLET = COMPONENTS.register("tablet",
             () -> DataComponentType.<TabletState>builder().persistent(TabletState.CODEC).networkSynchronized(TabletState.STREAM_CODEC).build());

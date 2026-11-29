@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "skyblocks:block/turntable"
+    },
+    "facing=east": {
+      "model": "skyblocks:block/turntable",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "skyblocks:block/turntable",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "skyblocks:block/turntable",
+      "y": 270
+    }
+  }
+}

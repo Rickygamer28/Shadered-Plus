@@ -189,6 +189,11 @@ public final class ClientAccess {
         openTelevision(at);
     }
 
+    /** Burning a record at a Gaming PC. */
+    public static void openBurn(net.minecraft.core.BlockPos pc, net.minecraft.world.InteractionHand hand) {
+        Minecraft.getInstance().setScreen(new com.example.skyblocks.client.tv.BurnScreen(pc, hand));
+    }
+
     /** A Gaming Keyboard's search, for the nearest monitor. */
     public static void openSearch(net.minecraft.core.BlockPos from, boolean songs) {
         net.minecraft.core.BlockPos at = nearestScreen(from);

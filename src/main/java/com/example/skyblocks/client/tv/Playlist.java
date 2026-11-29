@@ -38,6 +38,37 @@ final class Playlist {
         return src.startsWith("files:") || src.contains("youtu") && LIST.matcher(src).find() || Spotify.is(src);
     }
 
+    /** Lists' names, as read (by list id). */
+    private static final java.util.Map<String, String> TITLES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A list's name, if it's been read (after resolve); null if not. */
+    @Nullable
+    static String title(String src) {
+        Matcher m = LIST.matcher(src);
+        return m.find() ? TITLES.get(m.group(1)) : null;
+    }
+
+    /** The name in a list page (its microformat's title). */
+    @Nullable
+    private static String titleIn(com.google.gson.JsonElement el) {
+        if (el.isJsonObject()) {
+            JsonObject o = el.getAsJsonObject();
+            if (o.has("microformatDataRenderer") && o.getAsJsonObject("microformatDataRenderer").has("title")) {
+                return o.getAsJsonObject("microformatDataRenderer").get("title").getAsString().replaceFirst(" - YouTube( Music)?$", "");
+            }
+            for (var e : o.entrySet()) {
+                String t = titleIn(e.getValue());
+                if (t != null) return t;
+            }
+        } else if (el.isJsonArray()) {
+            for (var e : el.getAsJsonArray()) {
+                String t = titleIn(e);
+                if (t != null) return t;
+            }
+        }
+        return null;
+    }
+
     static List2 resolve(String src) throws Exception {
         if (src.startsWith("files:")) {
             List<Entry> out = new ArrayList<>();
@@ -148,6 +179,10 @@ final class Playlist {
         for (boolean remix : music ? new boolean[] {true, false} : new boolean[] {false, true}) {
             String ctx = context(remix);
             JsonObject page = post(remix, "browse", "{\"context\":" + ctx + ",\"browseId\":\"VL" + list + "\"}");
+            if (page != null && !TITLES.containsKey(list)) {
+                String name = titleIn(page);
+                if (name != null) TITLES.put(list, name);
+            }
             for (int pages = 0; page != null && pages < 30; pages++) {
                 List<String> next = new ArrayList<>();
                 walk(page, remix ? "musicResponsiveListItemRenderer" : "playlistVideoRenderer", out, next, prefix);

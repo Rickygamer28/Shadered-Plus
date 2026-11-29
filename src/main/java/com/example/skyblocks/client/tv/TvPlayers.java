@@ -52,6 +52,7 @@ public final class TvPlayers {
         VideoPlayer p = PLAYERS.get(key);
         if (p == null && !be.source().isEmpty() && be.getLevel() != null && System.currentTimeMillis() - FAILED.getOrDefault(key, 0L) > 5000) {
             p = new VideoPlayer(Long.toHexString(key.asLong()));
+            p.soundOnly = be instanceof com.example.skyblocks.TurntableBlockEntity;
             PLAYERS.put(key, p);
         }
         return p;
@@ -141,6 +142,29 @@ public final class TvPlayers {
             }
             BlockPos pos = (BlockPos) e.getKey();
             BlockState st = mc.level.getBlockState(pos);
+            if (mc.level.getBlockEntity(pos) instanceof com.example.skyblocks.TurntableBlockEntity tt) {
+                // (a turntable: its sound only, from where it stands)
+                if (tt.source().isEmpty() || pos.getCenter().distanceToSqr(cam) > FAR * FAR) {
+                    if (gone(pos, tt.source().isEmpty() ? "it was stopped" : "too far")) {
+                        e.getValue().release();
+                        it.remove();
+                    }
+                    continue;
+                }
+                MISSING.remove(pos);
+                e.getValue().soundOnly = true;
+                Vec3 centre = pos.getCenter();
+                e.getValue().speakers(speakersNear(mc, centre));
+                try {
+                    e.getValue().update(tt, (a, t, v) -> PacketDistributor.sendToServer(new TelevisionPayload(pos, a, t, v)), centre, 24.0F, pt);
+                } catch (Throwable ex) {
+                    SkyBlocksMod.LOGGER.error("Shadered+ turntable: playing failed", ex);
+                    FAILED.put(pos, System.currentTimeMillis());
+                    e.getValue().release();
+                    it.remove();
+                }
+                continue;
+            }
             if (st.getBlock() instanceof com.example.skyblocks.ProjectorBlock && mc.level.getBlockEntity(pos) instanceof TelevisionBlockEntity pbe
                     && !pbe.source().isEmpty() && pos.getCenter().distanceToSqr(cam) < FAR * FAR) {
                 // (a projector: its sound from where its picture lands)

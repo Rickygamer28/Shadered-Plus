@@ -66,6 +66,9 @@ public final class VideoPlayer {
         void send(int action, String text, long value);
     }
 
+    /** Only its sound (a turntable's): no picture read. */
+    volatile boolean soundOnly;
+
     VideoPlayer(String name) {
         this.name = name;
         textureId = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "tv/" + name);
@@ -249,6 +252,9 @@ public final class VideoPlayer {
                     videoUrl = audioUrl = java.util.List.of(src);
                 } else {
                     throw new Exception("that isn't a link to a video");
+                }
+                if (soundOnly) {
+                    videoUrl = java.util.List.of();
                 }
                 synchronized (this) {
                     if (gen != startGen || released) {
