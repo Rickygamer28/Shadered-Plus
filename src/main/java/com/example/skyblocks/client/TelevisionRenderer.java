@@ -306,6 +306,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             float s = y1 - y0, e = s * 0.05F;
             int c = MonitorDesk.COLOURS[i];
             boolean lit = i == hover;
+            bg = buffers.getBuffer(RenderType.textBackground()); // (again: the text before ended its batch)
             rect(bg, m, x0 + e, y0 - e, x1 - e, y1 + e, z - 0.001F, lit ? c : (c & 0xFFFFFF) | 0x90000000, full);
             rect(bg, m, x0, y0, x1, y1, z - 0.002F, lit ? 0xF0262C3C : 0xE0141824, full);
             icon(bg, m, i, (x0 + x1) / 2, y0 + s * 0.58F, s * 0.34F, z - 0.003F, c);
