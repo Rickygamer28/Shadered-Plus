@@ -42,6 +42,8 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
     private int playId;
     /** A projector's picture width (blocks; 0: by its distance). */
     private int projection;
+    /** How far a projector's picture is raised (or, below 0, lowered) from where its beam lands, in half blocks. */
+    private int lift;
     /** What plays after this, in turn: a link and who added it. */
     public record Queued(String source, String by) {}
     private final java.util.List<Queued> queue = new java.util.ArrayList<>();
@@ -93,6 +95,18 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         projection = Math.max(0, Math.min(32, blocks));
         changed();
     }
+
+    /** How far its picture is raised (blocks; below 0 lowered). */
+    public float lift() {
+        return lift / 2.0F;
+    }
+
+    public void setLift(int halves) {
+        lift = Math.max(-LIFT_DOWN, Math.min(LIFT_UP, halves));
+        changed();
+    }
+
+    public static final int LIFT_DOWN = 16, LIFT_UP = 64;
 
     @Override
     public int playId() {
@@ -334,6 +348,7 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         tag.putInt("channel", channel);
         tag.putInt("play", playId);
         tag.putInt("projection", projection);
+        tag.putInt("lift", lift);
         net.minecraft.nbt.ListTag qu = new net.minecraft.nbt.ListTag();
         for (Queued q : queue) {
             CompoundTag e = new CompoundTag();
@@ -365,6 +380,7 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         channel = tag.contains("channel") ? tag.getInt("channel") : -1;
         playId = tag.getInt("play");
         projection = tag.getInt("projection");
+        lift = tag.getInt("lift");
         queue.clear();
         net.minecraft.nbt.ListTag qu = tag.getList("queue", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < qu.size(); i++) queue.add(new Queued(qu.getCompound(i).getString("s"), qu.getCompound(i).getString("by")));

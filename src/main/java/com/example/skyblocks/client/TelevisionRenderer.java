@@ -44,17 +44,21 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         com.example.skyblocks.TvWall wall = com.example.skyblocks.TvWall.of(level, pos);
         boolean on = !be.source().isEmpty();
         VideoPlayer player = on ? TvPlayers.get(be) : null;
+        // (a monitor on its stand: its screen starts above the stand)
+        float lift = com.example.skyblocks.MonitorBlock.lift(st);
         if (!wall.curved()) {
             column(poseStack, pos, wall.columns().get(0));
-            flat(poseStack, buffers, be, player, wall.width(), wall.height(), light, true);
+            poseStack.translate(0, lift, 0);
+            flat(poseStack, buffers, be, player, wall.width(), wall.height() - lift, light, true);
             poseStack.popPose();
             return;
         }
         // round corners: its glass a column at a time - and where one column's glass doesn't meet the next's (the
         // screens are thin, at the backs of their blocks), a bend of glass and case between them, curving from one
         // to the other - and everything on it drawn as if the wall were flat, bent round with it
-        int n = wall.width(), h = wall.height();
-        Matrix4f base = new Matrix4f(poseStack.last().pose());
+        int n = wall.width();
+        float h = wall.height() - lift;
+        Matrix4f base = new Matrix4f(poseStack.last().pose()).translate(0, lift, 0);
         Vector3f[] lefts = new Vector3f[n], rights = new Vector3f[n];
         Matrix4f[] locals = new Matrix4f[n];
         for (int i = 0; i < n; i++) {
@@ -146,7 +150,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
     }
 
     /** The bends' case: their frame above and below the glass, their back, their top and bottom - in the wall's case. */
-    private static void caseOf(MultiBufferSource buffers, BlockState st, java.util.List<Matrix4f> bends, java.util.List<Float> widths, int h, int light) {
+    private static void caseOf(MultiBufferSource buffers, BlockState st, java.util.List<Matrix4f> bends, java.util.List<Float> widths, float h, int light) {
         int frame = st.hasProperty(TelevisionBlock.FRAME) ? st.getValue(TelevisionBlock.FRAME) : 0;
         String tex = (st.is(com.example.skyblocks.ModBlocks.GAMING_MONITOR.get()) ? "block/gaming_monitor_case" : "block/television_case") + switch (frame) {
             case 1 -> "_white";
@@ -244,7 +248,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
     }
 
     /** A flat stretch w wide and h tall from the frame's column (x from 1 - w to 1): its glass (if asked) and what's on it. */
-    private void flat(PoseStack poseStack, MultiBufferSource buffers, TelevisionBlockEntity be, VideoPlayer player, float w, int h, int light, boolean glassToo) {
+    private void flat(PoseStack poseStack, MultiBufferSource buffers, TelevisionBlockEntity be, VideoPlayer player, float w, float h, int light, boolean glassToo) {
         Matrix4f m = poseStack.last().pose();
         float left = 1 - EDGE, right = 1 - w + EDGE, bottom = EDGE, top = h - EDGE;
         boolean on = !be.source().isEmpty();

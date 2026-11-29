@@ -1,62 +1,122 @@
 {
   "variants": {
-    "facing=north,frame=0": {
+    "facing=north,frame=0,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_stand"
+    },
+    "facing=north,frame=0,stand=false": {
       "model": "skyblocks:block/gaming_monitor"
     },
-    "facing=north,frame=1": {
+    "facing=north,frame=1,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_white_stand"
+    },
+    "facing=north,frame=1,stand=false": {
       "model": "skyblocks:block/gaming_monitor_white"
     },
-    "facing=north,frame=2": {
+    "facing=north,frame=2,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_wood_stand"
+    },
+    "facing=north,frame=2,stand=false": {
       "model": "skyblocks:block/gaming_monitor_wood"
     },
-    "facing=north,frame=3": {
+    "facing=north,frame=3,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_retro_stand"
+    },
+    "facing=north,frame=3,stand=false": {
       "model": "skyblocks:block/gaming_monitor_retro"
     },
-    "facing=east,frame=0": {
+    "facing=east,frame=0,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_stand",
+      "y": 90
+    },
+    "facing=east,frame=0,stand=false": {
       "model": "skyblocks:block/gaming_monitor",
       "y": 90
     },
-    "facing=east,frame=1": {
+    "facing=east,frame=1,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_white_stand",
+      "y": 90
+    },
+    "facing=east,frame=1,stand=false": {
       "model": "skyblocks:block/gaming_monitor_white",
       "y": 90
     },
-    "facing=east,frame=2": {
+    "facing=east,frame=2,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_wood_stand",
+      "y": 90
+    },
+    "facing=east,frame=2,stand=false": {
       "model": "skyblocks:block/gaming_monitor_wood",
       "y": 90
     },
-    "facing=east,frame=3": {
+    "facing=east,frame=3,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_retro_stand",
+      "y": 90
+    },
+    "facing=east,frame=3,stand=false": {
       "model": "skyblocks:block/gaming_monitor_retro",
       "y": 90
     },
-    "facing=south,frame=0": {
+    "facing=south,frame=0,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_stand",
+      "y": 180
+    },
+    "facing=south,frame=0,stand=false": {
       "model": "skyblocks:block/gaming_monitor",
       "y": 180
     },
-    "facing=south,frame=1": {
+    "facing=south,frame=1,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_white_stand",
+      "y": 180
+    },
+    "facing=south,frame=1,stand=false": {
       "model": "skyblocks:block/gaming_monitor_white",
       "y": 180
     },
-    "facing=south,frame=2": {
+    "facing=south,frame=2,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_wood_stand",
+      "y": 180
+    },
+    "facing=south,frame=2,stand=false": {
       "model": "skyblocks:block/gaming_monitor_wood",
       "y": 180
     },
-    "facing=south,frame=3": {
+    "facing=south,frame=3,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_retro_stand",
+      "y": 180
+    },
+    "facing=south,frame=3,stand=false": {
       "model": "skyblocks:block/gaming_monitor_retro",
       "y": 180
     },
-    "facing=west,frame=0": {
+    "facing=west,frame=0,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_stand",
+      "y": 270
+    },
+    "facing=west,frame=0,stand=false": {
       "model": "skyblocks:block/gaming_monitor",
       "y": 270
     },
-    "facing=west,frame=1": {
+    "facing=west,frame=1,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_white_stand",
+      "y": 270
+    },
+    "facing=west,frame=1,stand=false": {
       "model": "skyblocks:block/gaming_monitor_white",
       "y": 270
     },
-    "facing=west,frame=2": {
+    "facing=west,frame=2,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_wood_stand",
+      "y": 270
+    },
+    "facing=west,frame=2,stand=false": {
       "model": "skyblocks:block/gaming_monitor_wood",
       "y": 270
     },
-    "facing=west,frame=3": {
+    "facing=west,frame=3,stand=true": {
+      "model": "skyblocks:block/gaming_monitor_retro_stand",
+      "y": 270
+    },
+    "facing=west,frame=3,stand=false": {
       "model": "skyblocks:block/gaming_monitor_retro",
       "y": 270
     }

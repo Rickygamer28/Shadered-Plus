@@ -141,7 +141,7 @@ public class TelevisionScreen extends Screen {
         com.example.skyblocks.TvState tv = tv();
         boolean isTv = target.television() != null;
         boolean projector = isTv && target.television().getBlockState().getBlock() instanceof com.example.skyblocks.ProjectorBlock;
-        H = projector ? 278 : isTv ? 256 : 220;
+        H = projector ? 298 : isTv ? 256 : 220;
         y = top();
         link = new EditBox(font, x + 10, y + 34, W - (isTv ? 132 : 78), 18, Component.literal("link"));
         link.setMaxLength(TelevisionBlockEntity.MAX_SOURCE);
@@ -220,6 +220,7 @@ public class TelevisionScreen extends Screen {
         if (target.television() != null && target.television().getBlockState().getBlock() instanceof com.example.skyblocks.ProjectorBlock) {
             // (a projector: how big its picture is, in place of the queue list's room)
             addRenderableWidget(new SizeSlider(x + 10, cy + 64, W - 20, 14, target.television().projection()));
+            addRenderableWidget(new LiftSlider(x + 10, cy + 82, W - 20, 14, Math.round(target.television().lift() * 2)));
         }
     }
 
@@ -475,6 +476,32 @@ public class TelevisionScreen extends Screen {
         @Override
         protected void applyValue() {
             send(TelevisionPayload.PROJECTION, "", blocks()); // (live, as it's dragged)
+        }
+    }
+
+    /** A projector's picture raised or lowered: from 8 blocks down to 32 up, by half blocks. */
+    private final class LiftSlider extends AbstractSliderButton {
+        private static final int SPAN = TelevisionBlockEntity.LIFT_DOWN + TelevisionBlockEntity.LIFT_UP;
+
+        LiftSlider(int x, int y, int w, int h, int halves) {
+            super(x, y, w, h, Component.empty(), (halves + TelevisionBlockEntity.LIFT_DOWN) / (double) SPAN);
+            updateMessage();
+        }
+
+        private int halves() {
+            return (int) Math.round(value * SPAN) - TelevisionBlockEntity.LIFT_DOWN;
+        }
+
+        @Override
+        protected void updateMessage() {
+            int h = halves();
+            String b = (h % 2 == 0 ? String.valueOf(Math.abs(h) / 2) : Math.abs(h) / 2 + ".5") + (Math.abs(h) == 2 ? " block" : " blocks");
+            setMessage(Component.literal("Picture height: " + (h == 0 ? "where the beam lands" : h > 0 ? b + " higher" : b + " lower")));
+        }
+
+        @Override
+        protected void applyValue() {
+            send(TelevisionPayload.PROJECTION_LIFT, "", halves()); // (live, as it's dragged)
         }
     }
 

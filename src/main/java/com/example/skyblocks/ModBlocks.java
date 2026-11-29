@@ -224,7 +224,7 @@ public final class ModBlocks {
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK));
 
     /** A gaming monitor: a television in a monitor's frame, with colour-shifting light along its bottom edge (TelevisionBlock). */
-    public static final DeferredBlock<TelevisionBlock> GAMING_MONITOR = BLOCKS.registerBlock("gaming_monitor", TelevisionBlock::new,
+    public static final DeferredBlock<MonitorBlock> GAMING_MONITOR = BLOCKS.registerBlock("gaming_monitor", MonitorBlock::new,
             BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 5)
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK));
     /** A gaming PC tower, lit inside (GamingGearBlock). */
