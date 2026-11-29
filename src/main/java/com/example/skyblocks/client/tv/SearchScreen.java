@@ -34,7 +34,9 @@ import org.lwjgl.glfw.GLFW;
  * to the monitor's queue.
  */
 public class SearchScreen extends Screen {
-    private static final int W = 360, H = 262, ROW = 34, LIST_TOP = 62, ROWS = 5;
+    private static final int W = 360, ROW = 34, LIST_TOP = 62;
+    /** How many results show at once, and so how tall it is: as many as fit the window (3 to 6). */
+    private int ROWS = 5, H = 262;
     private static final int ACCENT = 0xFFE8457A;
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
     private final BlockPos monitor;
@@ -65,6 +67,8 @@ public class SearchScreen extends Screen {
 
     @Override
     protected void init() {
+        ROWS = Math.max(3, Math.min(6, (height - 110) / ROW));
+        H = LIST_TOP + 4 + ROWS * ROW + 22;
         int x = left(), y = top();
         box = new EditBox(font, x + 10, y + 26, W - 86, 18, Component.literal("search"));
         box.setMaxLength(200);
