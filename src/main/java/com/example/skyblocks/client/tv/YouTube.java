@@ -236,6 +236,92 @@ final class YouTube {
         return visitor;
     }
 
+    /** One thing a search found: its video, name, who made it, how long, its picture. */
+    public record Found(String id, String title, String by, String length, String thumb) {}
+
+    /** What YouTube (videos) or YouTube Music (songs) finds for these words: up to 20. */
+    public static java.util.List<Found> search(String words, boolean songs) throws Exception {
+        String visitor = visitorData(false);
+        String host = songs ? "https://music.youtube.com" : "https://www.youtube.com";
+        String ctx = "{\"client\":{\"clientName\":\"" + (songs ? "WEB_REMIX" : "WEB") + "\",\"clientVersion\":\""
+                + (songs ? "1.20250310.01.00" : "2.20250312.04.00") + "\",\"hl\":\"en\",\"gl\":\"US\""
+                + (visitor.isEmpty() ? "" : ",\"visitorData\":\"" + visitor + "\"") + "}}";
+        String body = "{\"context\":" + ctx + ",\"query\":" + new com.google.gson.JsonPrimitive(words)
+                + (songs ? ",\"params\":\"EgWKAQIIAWoMEA4QChADEAQQCRAF\"" : ",\"params\":\"EgIQAQ%3D%3D\"") + "}";
+        HttpRequest.Builder rb = HttpRequest.newBuilder(URI.create(host + "/youtubei/v1/search?prettyPrint=false"))
+                .timeout(Duration.ofSeconds(15))
+                .header("Content-Type", "application/json")
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36")
+                .header("Origin", host).header("Referer", host + "/").header("Cookie", "SOCS=CAISAiAD");
+        if (!visitor.isEmpty()) rb.header("X-Goog-Visitor-Id", visitor);
+        HttpResponse<String> res = HTTP.send(rb.POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() != 200) {
+            throw new Exception("YouTube's search didn't answer (" + res.statusCode() + ")");
+        }
+        java.util.List<Found> out = new java.util.ArrayList<>();
+        found(JsonParser.parseString(res.body()), songs, out);
+        return out;
+    }
+
+    private static void found(com.google.gson.JsonElement el, boolean songs, java.util.List<Found> out) {
+        if (out.size() >= 20) return;
+        if (el.isJsonArray()) {
+            for (com.google.gson.JsonElement e : el.getAsJsonArray()) found(e, songs, out);
+            return;
+        }
+        if (!el.isJsonObject()) return;
+        JsonObject o = el.getAsJsonObject();
+        String kind = songs ? "musicResponsiveListItemRenderer" : "videoRenderer";
+        if (o.has(kind) && o.get(kind).isJsonObject()) {
+            try {
+                JsonObject r = o.getAsJsonObject(kind);
+                if (songs) {
+                    if (!r.has("playlistItemData")) return;
+                    String id = r.getAsJsonObject("playlistItemData").get("videoId").getAsString();
+                    var cols = r.getAsJsonArray("flexColumns");
+                    String title = runs(cols.get(0).getAsJsonObject().getAsJsonObject("musicResponsiveListItemFlexColumnRenderer").getAsJsonObject("text"));
+                    String second = cols.size() > 1 ? runs(cols.get(1).getAsJsonObject().getAsJsonObject("musicResponsiveListItemFlexColumnRenderer").getAsJsonObject("text")) : "";
+                    String length = "";
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+:\\d{2}(?::\\d{2})?)\\s*$").matcher(second);
+                    if (m.find()) {
+                        length = m.group(1);
+                        second = second.substring(0, m.start()).replaceAll("[\\s\u2022]+$", "");
+                    }
+                    String thumb = "";
+                    try {
+                        var t = r.getAsJsonObject("thumbnail").getAsJsonObject("musicThumbnailRenderer").getAsJsonObject("thumbnail").getAsJsonArray("thumbnails");
+                        thumb = t.get(0).getAsJsonObject().get("url").getAsString();
+                    } catch (RuntimeException ignored) {
+                        // (none)
+                    }
+                    out.add(new Found(id, title, second.replaceFirst("^Song\\s*\u2022\\s*", ""), length, thumb));
+                } else {
+                    String id = r.get("videoId").getAsString();
+                    String title = runs(r.getAsJsonObject("title"));
+                    String by = r.has("ownerText") ? runs(r.getAsJsonObject("ownerText")) : "";
+                    String length = r.has("lengthText") && r.getAsJsonObject("lengthText").has("simpleText")
+                            ? r.getAsJsonObject("lengthText").get("simpleText").getAsString() : "live";
+                    var t = r.getAsJsonObject("thumbnail").getAsJsonArray("thumbnails");
+                    String thumb = t.get(0).getAsJsonObject().get("url").getAsString();
+                    out.add(new Found(id, title, by, length, thumb));
+                }
+            } catch (RuntimeException ignored) {
+                // (not one we can read)
+            }
+            return;
+        }
+        for (var e : o.entrySet()) found(e.getValue(), songs, out);
+    }
+
+    /** A text's words (its runs, joined; or its simple text). */
+    private static String runs(JsonObject text) {
+        if (text == null) return "";
+        if (text.has("simpleText")) return text.get("simpleText").getAsString();
+        StringBuilder b = new StringBuilder();
+        if (text.has("runs")) for (var r : text.getAsJsonArray("runs")) b.append(r.getAsJsonObject().get("text").getAsString());
+        return b.toString();
+    }
+
     /** The first song YouTube Music finds for these words (its video id), or - none - the first video YouTube does. */
     @Nullable
     static String searchSong(String words) {

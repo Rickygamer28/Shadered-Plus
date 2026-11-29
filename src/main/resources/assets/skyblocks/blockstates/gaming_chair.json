@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "colour=0,facing=north": {
+      "model": "skyblocks:block/gaming_chair_crimson"
+    },
+    "colour=0,facing=east": {
+      "model": "skyblocks:block/gaming_chair_crimson",
+      "y": 90
+    },
+    "colour=0,facing=south": {
+      "model": "skyblocks:block/gaming_chair_crimson",
+      "y": 180
+    },
+    "colour=0,facing=west": {
+      "model": "skyblocks:block/gaming_chair_crimson",
+      "y": 270
+    },
+    "colour=1,facing=north": {
+      "model": "skyblocks:block/gaming_chair_cobalt"
+    },
+    "colour=1,facing=east": {
+      "model": "skyblocks:block/gaming_chair_cobalt",
+      "y": 90
+    },
+    "colour=1,facing=south": {
+      "model": "skyblocks:block/gaming_chair_cobalt",
+      "y": 180
+    },
+    "colour=1,facing=west": {
+      "model": "skyblocks:block/gaming_chair_cobalt",
+      "y": 270
+    },
+    "colour=2,facing=north": {
+      "model": "skyblocks:block/gaming_chair_frost"
+    },
+    "colour=2,facing=east": {
+      "model": "skyblocks:block/gaming_chair_frost",
+      "y": 90
+    },
+    "colour=2,facing=south": {
+      "model": "skyblocks:block/gaming_chair_frost",
+      "y": 180
+    },
+    "colour=2,facing=west": {
+      "model": "skyblocks:block/gaming_chair_frost",
+      "y": 270
+    },
+    "colour=3,facing=north": {
+      "model": "skyblocks:block/gaming_chair_toxic"
+    },
+    "colour=3,facing=east": {
+      "model": "skyblocks:block/gaming_chair_toxic",
+      "y": 90
+    },
+    "colour=3,facing=south": {
+      "model": "skyblocks:block/gaming_chair_toxic",
+      "y": 180
+    },
+    "colour=3,facing=west": {
+      "model": "skyblocks:block/gaming_chair_toxic",
+      "y": 270
+    }
+  }
+}

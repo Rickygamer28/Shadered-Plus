@@ -46,6 +46,10 @@ public record ArcadeFramePayload(BlockPos pos, int game, int score, String name,
         return new ArcadeFramePayload(pos, game, score, "", 0, 0, new byte[0], sounds, 0);
     }
 
+    private static ServerLevel level(Player p) {
+        return p.level() instanceof ServerLevel l ? l : null;
+    }
+
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
@@ -55,9 +59,11 @@ public record ArcadeFramePayload(BlockPos pos, int game, int score, String name,
         context.enqueueWork(() -> {
             if (context.flow().isServerbound()) {
                 Player player = context.player();
+                boolean monitor = level(player) != null && level(player).isLoaded(payload.pos())
+                        && level(player).getBlockEntity(payload.pos()) instanceof TelevisionBlockEntity;
                 if (player.level() instanceof ServerLevel level && level.isLoaded(payload.pos())
-                        && player.distanceToSqr(payload.pos().getCenter()) <= 10 * 10
-                        && level.getBlockEntity(payload.pos()) instanceof ArcadeBlockEntity
+                        && player.distanceToSqr(payload.pos().getCenter()) <= (monitor ? 16 * 16 : 10 * 10)
+                        && (monitor || level.getBlockEntity(payload.pos()) instanceof ArcadeBlockEntity)
                         && payload.w() >= 0 && payload.w() <= MAX_W && payload.h() >= 0 && payload.h() <= MAX_H && payload.sounds().length <= 32) {
                     // (passed on with the real player's name, to everyone near - them too: their own cabinet, the big screens round it)
                     var c = payload.pos().getCenter();

@@ -25,6 +25,9 @@ public final class ModEntities {
                     .updateInterval(2).fireImmune().build("sky_trail"));
 
     /** An elevator's cabin: a floor riding up and down its shaft. */
+    public static final Supplier<EntityType<ChairSeatEntity>> CHAIR_SEAT = TYPES.register("chair_seat",
+            () -> EntityType.Builder.<ChairSeatEntity>of(ChairSeatEntity::new, MobCategory.MISC).sized(0.2F, 0.01F)
+                    .clientTrackingRange(10).updateInterval(20).noSave().fireImmune().build("chair_seat"));
     public static final Supplier<EntityType<ElevatorCabinEntity>> ELEVATOR_CABIN = TYPES.register("elevator_cabin",
             () -> EntityType.Builder.<ElevatorCabinEntity>of(ElevatorCabinEntity::new, MobCategory.MISC).sized(2.9F, ElevatorCabinEntity.PLATE)
                     .clientTrackingRange(16).updateInterval(10).fireImmune().build("elevator_cabin"));

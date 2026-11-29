@@ -22,7 +22,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public class ArcadeScreen extends Screen {
     private static final int COLS = 24, ROWS = 18, CELL = 8, W = COLS * CELL, H = ROWS * CELL;
-    private static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN"};
+    public static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN"};
     /** The games after the first three, each its own (client/arcade). */
     private final com.example.skyblocks.client.arcade.ArcadeGame[] extra = {new com.example.skyblocks.client.arcade.WhiskerMaze(),
             new com.example.skyblocks.client.arcade.Pong(), new com.example.skyblocks.client.arcade.Frogger(),
@@ -56,9 +56,17 @@ public class ArcadeScreen extends Screen {
     private boolean ballHeld;
     private double mouseX = -1;
 
+    /** Played on a gaming monitor (its wall's first block at pos), not at a cabinet: drawn there, not here. */
+    private final boolean monitor;
+
     public ArcadeScreen(BlockPos pos) {
+        this(pos, false);
+    }
+
+    public ArcadeScreen(BlockPos pos, boolean monitor) {
         super(Component.translatable("block.skyblocks.arcade"));
         this.pos = pos;
+        this.monitor = monitor;
         TikkinSave.load();
     }
 
@@ -94,6 +102,7 @@ public class ArcadeScreen extends Screen {
 
     /** Sitting down at the fighting game (said again every second), or getting up from it. */
     private void seat() {
+        if (monitor) return; // (no versus at a monitor)
         boolean want = game == SHOWDOWN;
         if (want && (!seated || ticks % 20 == 0)) {
             PacketDistributor.sendToServer(new com.example.skyblocks.ArcadeVersusPayload(com.example.skyblocks.ArcadeVersusPayload.SEAT, pos, 0,
@@ -406,8 +415,9 @@ public class ArcadeScreen extends Screen {
     @Override
     public void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !(mc.level.getBlockEntity(pos) instanceof ArcadeBlockEntity)
-                || mc.player == null || mc.player.distanceToSqr(pos.getCenter()) > 8 * 8) {
+        if (mc.level == null || !(monitor ? mc.level.getBlockEntity(pos) instanceof com.example.skyblocks.TelevisionBlockEntity
+                : mc.level.getBlockEntity(pos) instanceof ArcadeBlockEntity)
+                || mc.player == null || mc.player.distanceToSqr(pos.getCenter()) > (monitor ? 16 * 16 : 8 * 8)) {
             onClose();
             return;
         }
@@ -436,7 +446,9 @@ public class ArcadeScreen extends Screen {
             }
         }
         // what's on the screen, to the cabinet (everyone near it sees it on its screen)
-        if (mode != Mode.TITLE && ticks % 2 == 0) {
+        if (monitor) {
+            pictureDue = true; // (on a monitor: twenty a second - its title too - for the one playing; ten to everyone else)
+        } else if (mode != Mode.TITLE && ticks % 2 == 0) {
             pictureDue = true; // (taken as it's next drawn: ten a second)
         } else if (mode == Mode.TITLE && showing) {
             stopShowing();
@@ -713,6 +725,7 @@ public class ArcadeScreen extends Screen {
 
     private void stopShowing() {
         showing = false;
+        if (monitor) MonitorGames.stop(pos);
         if (RenderTest.keepPicture()) return; // (the render test: looking at the cabinet from the room just after)
         PacketDistributor.sendToServer(com.example.skyblocks.ArcadeFramePayload.stopped(pos, game, score, ArcadeSounds.takeForPicture()));
     }
@@ -721,6 +734,8 @@ public class ArcadeScreen extends Screen {
 
     private static final int PIC_W = 96, PIC_H = 72;
     private boolean pictureDue, pictureBroken;
+    /** The last picture at its full size (W x H, 0xRRGGBB). */
+    private int[] lastFull;
     private com.mojang.blaze3d.pipeline.TextureTarget shot;
 
     /** The game as it is now, to the cabinet (and everyone near it): its picture, and what's held on the controls. */
@@ -741,6 +756,13 @@ public class ArcadeScreen extends Screen {
             h = com.example.skyblocks.ArcadeFramePayload.HEIGHT;
             px = new int[w * h];
             for (int i = 0; i < px.length && i < cells.length; i++) px[i] = ArcadeBlockEntity.PALETTE[cells[i] & 15];
+        }
+        if (monitor) {
+            // (on the monitor for whoever plays: every picture, at its full size, straight away)
+            String me = Minecraft.getInstance().player == null ? "" : Minecraft.getInstance().player.getGameProfile().getName();
+            if (lastFull != null && !pictureBroken) MonitorGames.show(pos, lastFull, W, H, game, score, me);
+            else MonitorGames.show(pos, px, w, h, game, score, me);
+            if (ticks % 2 != 0) return; // (to everyone else: ten a second)
         }
         byte[] data = ArcadePicture.encode(px, w, h);
         if (data.length > com.example.skyblocks.ArcadeFramePayload.MAX_BYTES) return;
@@ -787,6 +809,7 @@ public class ArcadeScreen extends Screen {
                 }
             }
         }
+        lastFull = full;
         int[] out = new int[PIC_W * PIC_H];
         int sx = W / PIC_W, sy = H / PIC_H;
         for (int y = 0; y < PIC_H; y++) {
@@ -844,6 +867,7 @@ public class ArcadeScreen extends Screen {
         if (showing) {
             stopShowing();
         }
+        if (monitor) MonitorGames.stop(pos);
         playMusic(null);
         super.removed();
     }
@@ -1002,8 +1026,20 @@ public class ArcadeScreen extends Screen {
 
     // ================= drawing =================
 
+    /** Playing on a monitor: only a strip along the bottom here - the game itself is on the monitor. */
+    private void hud(GuiGraphics g) {
+        String a = NAMES[game] + (mode == Mode.PLAYING ? "   SCORE " + score : "");
+        String b = mode == Mode.PLAYING ? "On the monitor  -  Esc: stop" : "Enter: play   Left / Right: change game   Esc: back to the desktop";
+        int w = Math.max(font.width(a), font.width(b)) + 16, x = (width - w) / 2, y = height - 34;
+        g.fill(x, y, x + w, y + 28, 0xB0080A12);
+        g.fill(x, y, x + w, y + 1, 0xFF5BFF6A);
+        g.drawString(font, a, (width - font.width(a)) / 2, y + 5, 0xFFE9F27A, false);
+        g.drawString(font, b, (width - font.width(b)) / 2, y + 17, 0xFFB8C2D2, false);
+    }
+
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float partialTick) {
+        if (monitor) return; // (the world - the monitor - in full view)
         g.fill(0, 0, width, height, 0x70000000); // (dimmed, not hidden: the room - its big screens - still there round the cabinet)
     }
 
@@ -1094,10 +1130,14 @@ public class ArcadeScreen extends Screen {
         float fastPartial = runFast();
         if (pictureDue) {
             pictureDue = false;
-            if (mode != Mode.TITLE) sendPicture(g, partialTick, fastPartial);
+            if (mode != Mode.TITLE || monitor) sendPicture(g, partialTick, fastPartial);
         }
         playMusic(mode == Mode.PLAYING && ext() != null ? ext().music() : null);
         super.render(g, mx, my, partialTick);
+        if (monitor) {
+            hud(g);
+            return;
+        }
         layout();
         g.pose().pushPose();
         g.pose().scale(scale, scale, 1);

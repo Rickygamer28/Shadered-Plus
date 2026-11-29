@@ -47,6 +47,18 @@ public final class ClientAccess {
     /** Someone's game on an arcade cabinet's screen (or their stopping). */
     public static void arcadeFrame(com.example.skyblocks.ArcadeFramePayload p) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getBlockEntity(p.pos()) instanceof com.example.skyblocks.TelevisionBlockEntity) {
+            // (a game on a monitor: its picture there - not for whoever's playing it, who draws their own)
+            if (mc.player != null && p.name().equals(mc.player.getGameProfile().getName())) return;
+            if (p.picture().length == 0) {
+                MonitorGames.stop(p.pos());
+                return;
+            }
+            int[] picture = ArcadePicture.decode(p.picture(), p.w(), p.h());
+            if (picture != null) MonitorGames.show(p.pos(), picture, p.w(), p.h(), p.game(), p.score(), p.name());
+            ArcadeSounds.playAt(p.pos(), p.sounds());
+            return;
+        }
         if (mc.level != null && mc.level.getBlockEntity(p.pos()) instanceof com.example.skyblocks.ArcadeBlockEntity be) {
             int[] picture = p.picture().length == 0 ? null : ArcadePicture.decode(p.picture(), p.w(), p.h());
             if (picture != null || p.picture().length == 0) { // (one that didn't come right: the last one stays)
@@ -147,26 +159,45 @@ public final class ClientAccess {
         }
     }
 
-    /** The window of the nearest gaming monitor (or, none, television) within 8 blocks - its wall's. */
-    public static void openNearestScreen(net.minecraft.core.BlockPos from) {
+    /** The nearest gaming monitor's (or, none, television's) wall within 8 blocks: its first block; null if none. */
+    @org.jetbrains.annotations.Nullable
+    public static net.minecraft.core.BlockPos nearestScreen(net.minecraft.core.BlockPos from) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        if (mc.level == null) return null;
         net.minecraft.core.BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(from.offset(-8, -4, -8), from.offset(8, 4, 8))) {
             net.minecraft.world.level.block.state.BlockState st = mc.level.getBlockState(p);
-            if (!(st.getBlock() instanceof com.example.skyblocks.TelevisionBlock)) continue;
+            if (!(st.getBlock() instanceof com.example.skyblocks.TelevisionBlock) || st.getBlock() instanceof com.example.skyblocks.ProjectorBlock) continue;
             double d = p.distSqr(from) + (st.is(com.example.skyblocks.ModBlocks.GAMING_MONITOR.get()) ? 0 : 1000); // (monitors first)
             if (d < bestD) {
                 bestD = d;
                 best = p.immutable();
             }
         }
-        if (best == null) {
+        return best == null ? null : com.example.skyblocks.TelevisionBlock.anchor(mc.level, best);
+    }
+
+    /** The window of the nearest gaming monitor (or, none, television) within 8 blocks - its wall's. */
+    public static void openNearestScreen(net.minecraft.core.BlockPos from) {
+        net.minecraft.core.BlockPos at = nearestScreen(from);
+        Minecraft mc = Minecraft.getInstance();
+        if (at == null) {
             if (mc.player != null) mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.no_monitor"), true);
             return;
         }
-        openTelevision(com.example.skyblocks.TelevisionBlock.anchor(mc.level, best));
+        openTelevision(at);
+    }
+
+    /** A Gaming Keyboard's search, for the nearest monitor. */
+    public static void openSearch(net.minecraft.core.BlockPos from, boolean songs) {
+        net.minecraft.core.BlockPos at = nearestScreen(from);
+        Minecraft mc = Minecraft.getInstance();
+        if (at == null) {
+            if (mc.player != null) mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.no_monitor"), true);
+            return;
+        }
+        mc.setScreen(new com.example.skyblocks.client.tv.SearchScreen(at, songs));
     }
 
     public static void openNeonSign(net.minecraft.core.BlockPos pos) {

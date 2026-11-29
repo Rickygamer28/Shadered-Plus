@@ -163,7 +163,11 @@ public class TelevisionBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
-            com.example.skyblocks.client.ClientAccess.openTelevision(anchor(level, pos)); // (client-only class, never loaded on a server)
+            // (a monitor's desktop: the app clicked, if one was; else its window - client-only classes, never loaded on a server)
+            BlockPos a = anchor(level, pos);
+            if (!com.example.skyblocks.client.MonitorDesk.click(a, pos, hit.getLocation())) {
+                com.example.skyblocks.client.ClientAccess.openTelevision(a);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

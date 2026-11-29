@@ -27,7 +27,7 @@ import org.joml.Vector3f;
  * the video, as big as fits and in its own shape - or, while there's none, what it's doing (loading, why it can't play).
  */
 public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEntity> {
-    private static final float FRONT = 14.0F / 16, EDGE = 1.0F / 16;
+    static final float FRONT = 14.0F / 16, EDGE = 1.0F / 16;
     private final Font font;
 
     public TelevisionRenderer(BlockEntityRendererProvider.Context context) {
@@ -96,7 +96,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         if (!bends.isEmpty()) {
             caseOf(buffers, st, bends, bendWidths, h, light);
         }
-        if (on) {
+        if (on || MonitorGames.live(be.getBlockPos()) != null || MonitorDesk.wanted(be)) {
             float[] ws = new float[widths.size()];
             float total = 0;
             for (int i = 0; i < ws.length; i++) total += ws[i] = widths.get(i);
@@ -238,6 +238,160 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         }
     }
 
+    /** An arcade game played on the monitor: its picture (4:3, black round it) and, under it, the game, score, player. */
+    private void gameOn(PoseStack poseStack, MultiBufferSource buffers, MonitorGames.Pic g, float left, float bottom, float right, float top) {
+        Matrix4f m = poseStack.last().pose();
+        float aw = left - right, ah = top - bottom;
+        float strip = Math.min(ah * 0.1F, 0.3F);
+        float room = ah - strip, ar = g.w / (float) Math.max(1, g.h);
+        float pw = Math.min(aw, room * ar), ph = pw / ar;
+        float cx = (left + right) / 2, y0 = bottom + strip + (room - ph) / 2;
+        VertexConsumer v = buffers.getBuffer(RenderType.text(g.loc));
+        float z = FRONT - 0.004F, x0 = cx + pw / 2, x1 = cx - pw / 2;
+        v.addVertex(m, x0, y0, z).setColor(-1).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
+        v.addVertex(m, x1, y0, z).setColor(-1).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
+        v.addVertex(m, x1, y0 + ph, z).setColor(-1).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
+        v.addVertex(m, x0, y0 + ph, z).setColor(-1).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
+        String line = g.name + "   SCORE " + g.score + (g.who.isEmpty() ? "" : "   " + g.who);
+        textAt(poseStack, buffers, line, cx, bottom + strip * 0.22F, strip * 0.55F, aw * 0.95F, 0xFFE9F27A, true);
+    }
+
+    /** The desktop: a wallpaper, the time along its top, four apps (the one looked at lit up), the PC's best score. */
+    private void desktop(PoseStack poseStack, MultiBufferSource buffers, TelevisionBlockEntity be, float left, float bottom, float right, float top) {
+        Matrix4f m = poseStack.last().pose();
+        float aw = left - right, ah = top - bottom;
+        int full = LightTexture.FULL_BRIGHT;
+        float z = FRONT - 0.003F;
+        long now = System.currentTimeMillis();
+        float t = (now % 600000L) / 1000.0F;
+        // its wallpaper: dusk to night, two slow bands of light drifting across it
+        VertexConsumer bg = buffers.getBuffer(RenderType.textBackground());
+        bg.addVertex(m, left, bottom, z).setColor(0xFF0A1630).setLight(full);
+        bg.addVertex(m, right, bottom, z).setColor(0xFF101C44).setLight(full);
+        bg.addVertex(m, right, top, z).setColor(0xFF3A1460).setLight(full);
+        bg.addVertex(m, left, top, z).setColor(0xFF24104A).setLight(full);
+        for (int b = 0; b < 2; b++) {
+            float phase = (t * (0.035F + b * 0.02F) + b * 0.4F) % 1.4F - 0.2F;
+            float hue = (t * 0.01F + b * 0.35F) % 1.0F;
+            int rgb = net.minecraft.util.Mth.hsvToRgb(hue, 0.7F, 1.0F);
+            int c = 0x30000000 | rgb & 0xFFFFFF, c0 = rgb & 0xFFFFFF;
+            float xa = left - aw * phase, wdt = aw * 0.22F, slant = aw * 0.18F;
+            float ya = bottom + ah * 0.12F, yb = top - ah * 0.1F, zz = z - 0.0005F;
+            // (a band fading out to each side: two quads, its middle the brightest - both wound as the glass is)
+            float[][] halves = {{xa, xa - wdt / 2}, {xa - wdt / 2, xa - wdt}};
+            int[][] cols = {{c0, c}, {c, c0}};
+            for (int k = 0; k < 2; k++) {
+                float xl = halves[k][0], xr = halves[k][1];
+                bg.addVertex(m, clampX(xl, left, right), ya, zz).setColor(cols[k][0]).setLight(full);
+                bg.addVertex(m, clampX(xr, left, right), ya, zz).setColor(cols[k][1]).setLight(full);
+                bg.addVertex(m, clampX(xr - slant, left, right), yb, zz).setColor(cols[k][1]).setLight(full);
+                bg.addVertex(m, clampX(xl - slant, left, right), yb, zz).setColor(cols[k][0]).setLight(full);
+            }
+        }
+        // its top bar: the world's day and time at the left, the real time at the right
+        float bar = Math.min(ah * 0.09F, 0.28F);
+        rect(bg, m, left, top - bar, right, top, z - 0.001F, 0xB0080A12, full);
+        long dayTime = be.getLevel() == null ? 0 : be.getLevel().getDayTime();
+        long day = dayTime / 24000 + 1, mins = (dayTime % 24000 * 60 / 1000 + 6 * 60) % (24 * 60);
+        String game = String.format("Day %d   %02d:%02d", day, mins / 60, mins % 60);
+        String real = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        textAt(poseStack, buffers, game, left - bar * 0.4F, top - bar * 0.8F, bar * 0.55F, aw * 0.45F, 0xFFB8C2D2, false);
+        float rw = font.width(real) * (bar * 0.55F / 9.0F);
+        textAt(poseStack, buffers, real, right + bar * 0.4F + rw, top - bar * 0.8F, bar * 0.55F, aw * 0.3F, 0xFFFFFFFF, false);
+        // its apps
+        int hover = MonitorDesk.hovered(be);
+        for (int i = 0; i < MonitorDesk.APPS.length; i++) {
+            float[] r = MonitorDesk.tile(i, aw, ah);
+            float x0 = left - r[0] * aw, x1 = left - r[2] * aw, y0 = bottom + r[1] * ah, y1 = bottom + r[3] * ah;
+            float s = y1 - y0, e = s * 0.05F;
+            int c = MonitorDesk.COLOURS[i];
+            boolean lit = i == hover;
+            rect(bg, m, x0 + e, y0 - e, x1 - e, y1 + e, z - 0.001F, lit ? c : (c & 0xFFFFFF) | 0x90000000, full);
+            rect(bg, m, x0, y0, x1, y1, z - 0.002F, lit ? 0xF0262C3C : 0xE0141824, full);
+            icon(bg, m, i, (x0 + x1) / 2, y0 + s * 0.58F, s * 0.34F, z - 0.003F, c);
+            textAt(poseStack, buffers, MonitorDesk.APPS[i], (x0 + x1) / 2, y0 + s * 0.1F, s * 0.14F, s * 0.9F, lit ? 0xFFFFFFFF : 0xFFD0D8E8, true);
+        }
+        // the PC's best score, and a hint
+        com.example.skyblocks.GamingGearBlockEntity pc = MonitorDesk.pc(be.getLevel(), be.getBlockPos());
+        String best = pc == null ? "" : pc.bestLine();
+        String hint = hover >= 0 ? "Right-click to open " + MonitorDesk.APPS[hover] : "Right-click an app";
+        textAt(poseStack, buffers, hint + (best.isEmpty() ? "" : "     " + best), (left + right) / 2, bottom + ah * 0.06F, bar * 0.5F, aw * 0.9F, 0xFF8A96AA, true);
+    }
+
+    private static float clampX(float x, float left, float right) {
+        return Math.max(right, Math.min(left, x));
+    }
+
+    /** An app's picture: a play mark, a note, a game pad, sliders - centred at cx, cy, about s across. */
+    private static void icon(VertexConsumer v, Matrix4f m, int app, float cx, float cy, float s, float z, int c) {
+        int full = LightTexture.FULL_BRIGHT;
+        switch (app) {
+            case 0 -> { // (a play mark in a rounded box)
+                rect(v, m, cx + s * 0.6F, cy - s * 0.42F, cx - s * 0.6F, cy + s * 0.42F, z, c, full);
+                int w = 0xFFFFFFFF;
+                v.addVertex(m, cx + s * 0.18F, cy - s * 0.22F, z - 0.0005F).setColor(w).setLight(full);
+                v.addVertex(m, cx - s * 0.26F, cy, z - 0.0005F).setColor(w).setLight(full);
+                v.addVertex(m, cx - s * 0.26F, cy, z - 0.0005F).setColor(w).setLight(full);
+                v.addVertex(m, cx + s * 0.18F, cy + s * 0.22F, z - 0.0005F).setColor(w).setLight(full);
+            }
+            case 1 -> { // (a note: two heads, their stems, the beam)
+                rect(v, m, cx + s * 0.42F, cy - s * 0.5F, cx + s * 0.08F, cy - s * 0.24F, z, c, full);
+                rect(v, m, cx - s * 0.12F, cy - s * 0.4F, cx - s * 0.46F, cy - s * 0.14F, z, c, full);
+                rect(v, m, cx + s * 0.12F, cy - s * 0.4F, cx + s * 0.04F, cy + s * 0.42F, z, c, full);
+                rect(v, m, cx - s * 0.38F, cy - s * 0.3F, cx - s * 0.46F, cy + s * 0.52F, z, c, full);
+                rect(v, m, cx + s * 0.12F, cy + s * 0.3F, cx - s * 0.46F, cy + s * 0.52F, z, c, full);
+            }
+            case 2 -> { // (a game pad: its body, a cross, two buttons)
+                rect(v, m, cx + s * 0.62F, cy - s * 0.3F, cx - s * 0.62F, cy + s * 0.3F, z, c, full);
+                int d = 0xFF141824;
+                rect(v, m, cx + s * 0.42F, cy - s * 0.05F, cx + s * 0.18F, cy + s * 0.05F, z - 0.0005F, d, full);
+                rect(v, m, cx + s * 0.35F, cy - s * 0.17F, cx + s * 0.25F, cy + s * 0.17F, z - 0.0005F, d, full);
+                rect(v, m, cx - s * 0.2F, cy - s * 0.12F, cx - s * 0.3F, cy - s * 0.02F, z - 0.0005F, d, full);
+                rect(v, m, cx - s * 0.36F, cy + s * 0.02F, cx - s * 0.46F, cy + s * 0.12F, z - 0.0005F, d, full);
+            }
+            default -> { // (three sliders)
+                for (int k = 0; k < 3; k++) {
+                    float y = cy + s * (0.36F - k * 0.36F), kx = cx + s * (0.3F - k * 0.25F);
+                    rect(v, m, cx + s * 0.55F, y - s * 0.04F, cx - s * 0.55F, y + s * 0.04F, z, (c & 0xFFFFFF) | 0x80000000, full);
+                    rect(v, m, kx + s * 0.1F, y - s * 0.13F, kx - s * 0.1F, y + s * 0.13F, z - 0.0005F, c, full);
+                }
+            }
+        }
+    }
+
+    /** Where each column of a wall starts along it, unrolled (bends between them counted); its last: the whole width. */
+    static float[] starts(BlockPos anchor, com.example.skyblocks.TvWall wall) {
+        int n = wall.width();
+        Vector3f[] lefts = new Vector3f[n], rights = new Vector3f[n];
+        for (int i = 0; i < n; i++) {
+            PoseStack ps = new PoseStack();
+            column(ps, anchor, wall.columns().get(i));
+            Matrix4f m = ps.last().pose();
+            lefts[i] = m.transformPosition(new Vector3f(1, 0, FRONT));
+            rights[i] = m.transformPosition(new Vector3f(0, 0, FRONT));
+        }
+        float[] out = new float[n + 1];
+        float s = 0;
+        for (int i = 0; i < n; i++) {
+            out[i] = s;
+            s += 1;
+            if (i + 1 < n && rights[i].distance(lefts[i + 1]) > 0.01F) {
+                Vector3f d0 = new Vector3f(rights[i]).sub(lefts[i]).normalize(), d1 = new Vector3f(rights[i + 1]).sub(lefts[i + 1]).normalize();
+                for (Matrix4f[] seg : bend(rights[i], d0, lefts[i + 1], d1)) s += seg[1].m00();
+            }
+        }
+        out[n] = s;
+        return out;
+    }
+
+    /** How far across a column (its frame's x: 1 at its left, 0 at its right) a point in the world is. */
+    static float across(BlockPos anchor, com.example.skyblocks.TvWall.Column c, net.minecraft.world.phys.Vec3 at) {
+        PoseStack ps = new PoseStack();
+        column(ps, anchor, c);
+        Matrix4f inv = new Matrix4f(ps.last().pose()).invert();
+        return inv.transformPosition(new Vector3f((float) (at.x - anchor.getX()), (float) (at.y - anchor.getY()), (float) (at.z - anchor.getZ()))).x;
+    }
+
     /** Into a column's frame (pushed): x from 1 (its left, as you look at it) to 0, y from its bottom up, its front at FRONT. */
     private static void column(PoseStack poseStack, BlockPos anchor, com.example.skyblocks.TvWall.Column c) {
         poseStack.pushPose();
@@ -252,19 +406,30 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         Matrix4f m = poseStack.last().pose();
         float left = 1 - EDGE, right = 1 - w + EDGE, bottom = EDGE, top = h - EDGE;
         boolean on = !be.source().isEmpty();
+        MonitorGames.Pic game = MonitorGames.live(be.getBlockPos());
+        boolean desk = !on && game == null && MonitorDesk.wanted(be);
+        boolean lit = on || game != null || desk;
         if (be.getBlockState().is(com.example.skyblocks.ModBlocks.GAMING_MONITOR.get())) {
             rgbEdge(buffers, m, be, player, w);
         }
         if (glassToo) {
             VertexConsumer glass = buffers.getBuffer(RenderType.textBackground());
-            int g = on ? 0xFF050608 : 0xFF0C0D11;
-            rect(glass, m, left, bottom, right, top, FRONT - 0.002F, g, on ? LightTexture.FULL_BRIGHT : light);
-            if (!on) {
+            int g = lit ? 0xFF050608 : 0xFF0C0D11;
+            rect(glass, m, left, bottom, right, top, FRONT - 0.002F, g, lit ? LightTexture.FULL_BRIGHT : light);
+            if (!lit) {
                 // (off: a faint sheen across the glass)
                 float sx = left - (left - right) * 0.18F, ex = left - (left - right) * 0.42F;
                 sheen(glass, m, sx, ex, bottom, top, FRONT - 0.003F, light);
                 return;
             }
+        }
+        if (game != null) {
+            gameOn(poseStack, buffers, game, left, bottom, right, top);
+            return;
+        }
+        if (desk) {
+            desktop(poseStack, buffers, be, left, bottom, right, top);
+            return;
         }
         if (!on) return;
         float cx = 1 - w / 2.0F, cy = h / 2.0F, aw = w - 2 * EDGE, ah = h - 2 * EDGE;

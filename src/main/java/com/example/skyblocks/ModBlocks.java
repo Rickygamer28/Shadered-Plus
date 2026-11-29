@@ -236,6 +236,11 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 3)
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK));
 
+    /** A gaming chair (GamingChairBlock). */
+    public static final DeferredBlock<GamingChairBlock> GAMING_CHAIR = BLOCKS.registerBlock("gaming_chair", GamingChairBlock::new,
+            BlockBehaviour.Properties.of().strength(1.2F).sound(SoundType.WOOL).noOcclusion()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK));
+
     public static final DeferredBlock<BeatLampBlock> BEAT_LAMP = BLOCKS.registerBlock("beat_lamp", BeatLampBlock::new,
             BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.GLASS).noOcclusion().lightLevel(state -> 7));
 

@@ -32,6 +32,20 @@ public record ArcadeScorePayload(BlockPos pos, int game, int score) implements C
                     && player.distanceToSqr(payload.pos().getCenter()) <= 10 * 10
                     && level.getBlockEntity(payload.pos()) instanceof ArcadeBlockEntity be) {
                 be.scored(payload.game(), Math.min(payload.score(), 999999), player.getGameProfile().getName());
+            } else if (player.level() instanceof ServerLevel level && level.isLoaded(payload.pos())
+                    && player.distanceToSqr(payload.pos().getCenter()) <= 16 * 16
+                    && level.getBlockEntity(payload.pos()) instanceof TelevisionBlockEntity) {
+                // (played on a monitor: kept by the Gaming PC nearest it, within 8 blocks)
+                GamingGearBlockEntity best = null;
+                double bd = Double.MAX_VALUE;
+                for (BlockPos p : BlockPos.betweenClosed(payload.pos().offset(-8, -3, -8), payload.pos().offset(8, 3, 8))) {
+                    if (level.getBlockState(p).getBlock() instanceof GamingGearBlock g && !g.keyboard
+                            && level.getBlockEntity(p) instanceof GamingGearBlockEntity pc && p.distSqr(payload.pos()) < bd) {
+                        bd = p.distSqr(payload.pos());
+                        best = pc;
+                    }
+                }
+                if (best != null) best.scored(payload.game(), Math.min(payload.score(), 999999), player.getGameProfile().getName());
             }
         });
     }

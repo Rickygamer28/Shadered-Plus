@@ -150,6 +150,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> GAMING_MONITOR = ITEMS.registerSimpleBlockItem("gaming_monitor", ModBlocks.GAMING_MONITOR);
     public static final DeferredItem<BlockItem> GAMING_PC = ITEMS.registerSimpleBlockItem("gaming_pc", ModBlocks.GAMING_PC);
     public static final DeferredItem<BlockItem> GAMING_KEYBOARD = ITEMS.registerSimpleBlockItem("gaming_keyboard", ModBlocks.GAMING_KEYBOARD);
+    public static final DeferredItem<BlockItem> GAMING_CHAIR = ITEMS.registerSimpleBlockItem("gaming_chair", ModBlocks.GAMING_CHAIR);
     public static final DeferredItem<BlockItem> BEAT_LAMP = ITEMS.registerSimpleBlockItem("beat_lamp", ModBlocks.BEAT_LAMP);
     public static final DeferredItem<RemoteItem> REMOTE = ITEMS.register("remote", () -> new RemoteItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<TabletItem> TABLET = ITEMS.register("tablet", () -> new TabletItem(new Item.Properties().stacksTo(1)));

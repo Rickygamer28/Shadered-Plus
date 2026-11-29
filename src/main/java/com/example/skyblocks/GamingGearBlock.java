@@ -97,7 +97,12 @@ public class GamingGearBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
-            com.example.skyblocks.client.ClientAccess.openNearestScreen(pos); // (client-only class, never loaded on a server)
+            // (the keyboard: its search; the tower: the monitor's own window - client-only classes, never loaded on a server)
+            if (keyboard) {
+                com.example.skyblocks.client.ClientAccess.openSearch(pos, false);
+            } else {
+                com.example.skyblocks.client.ClientAccess.openNearestScreen(pos);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
