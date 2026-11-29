@@ -37,7 +37,7 @@ public class RecordCrateRenderer implements BlockEntityRenderer<RecordCrateBlock
             float z = 3.2F + i * 1.05F;
             pose.pushPose();
             pose.translate(8, 1, z);
-            pose.mulPose(Axis.XP.rotationDegrees(i == 0 ? -22 : -4 - (i % 3)));
+            pose.mulPose(Axis.XP.rotationDegrees(i == 0 ? -16 : -4 - (i % 3)));
             sleeve(buffers, pose, s, light, overlay);
             pose.popPose();
         }
