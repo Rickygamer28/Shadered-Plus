@@ -217,6 +217,15 @@ public final class VideoPlayer {
                     live = s.live();
                     opts.put("user_agent", s.userAgent());
                     opts.put(Decoder.JAVA_HTTP, s.userAgent());
+                    if (live) {
+                        // (a live stream's pieces: fetched over one kept-open connection, the next asked for before the
+                        // last's done - and any dropped connection made again rather than given up on)
+                        opts.put("http_persistent", "1");
+                        opts.put("http_multiple", "1");
+                        opts.put("reconnect", "1");
+                        opts.put("reconnect_streamed", "1");
+                        opts.put("reconnect_delay_max", "4");
+                    }
                     videoUrl = s.video();
                     audioUrl = s.audio();
                     if (src.contains("music.youtube.com") && !live) {

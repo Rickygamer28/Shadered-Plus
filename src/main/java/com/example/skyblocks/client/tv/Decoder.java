@@ -207,6 +207,10 @@ final class Decoder {
                 fail(video ? "no picture in it" : "no sound in it");
                 return;
             }
+            // (every other stream let go: not read, not decoded - and, from an HLS list, not even fetched)
+            for (int k = 0; k < fmt.nb_streams(); k++) {
+                if (k != index) fmt.streams(k).discard(AVDISCARD_ALL);
+            }
             AVStream st = fmt.streams(index);
             AVCodecParameters par = st.codecpar();
             AVCodec codec = avcodec_find_decoder(par.codec_id());

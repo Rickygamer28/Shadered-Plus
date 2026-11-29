@@ -129,6 +129,15 @@ final class YouTube {
      */
     @Nullable
     private static String[] hlsStreams(String master, String userAgent) {
+        return hlsStreams(master, userAgent, false);
+    }
+
+    /**
+     * As above; plain: the lists themselves (for a live stream - FFmpeg reads a live list again as it grows, a picture
+     * and a sound list each, rather than every quality YouTube has at once).
+     */
+    @Nullable
+    private static String[] hlsStreams(String master, String userAgent, boolean plain) {
         try {
             HttpResponse<String> res = HTTP.send(HttpRequest.newBuilder(URI.create(master)).timeout(Duration.ofSeconds(10))
                     .header("User-Agent", userAgent).GET().build(), HttpResponse.BodyHandlers.ofString());
@@ -174,6 +183,9 @@ final class YouTube {
             }
             String ua = UA_TAG + java.net.URLEncoder.encode(userAgent, java.nio.charset.StandardCharsets.UTF_8);
             String v = video != null ? video : audio, a = audio;
+            if (plain) {
+                return new String[] {base.resolve(v).toString(), base.resolve(a).toString()};
+            }
             return new String[] {HLS + base.resolve(v) + ua, HLS + base.resolve(a) + ua};
         } catch (Exception e) {
             return null;
@@ -449,6 +461,13 @@ final class YouTube {
             }
             String hls = str(streaming, "hlsManifestUrl");
             if (live && hls != null) {
+                // (a live stream: one quality's list for its picture (up to 720p), the smallest's for its sound - not the
+                // master list, which had FFmpeg fetching every quality at once, twice over: the live streams' lag)
+                String[] h = hlsStreams(hls, c.userAgent, true);
+                if (h != null) {
+                    com.example.skyblocks.SkyBlocksMod.LOGGER.info("Shadered+ television: live stream - its picture's and sound's own lists");
+                    return new Streams(java.util.List.of(h[0], hls), java.util.List.of(h[1], hls), title, true, c.userAgent, author, thumb, seconds);
+                }
                 return new Streams(java.util.List.of(hls), java.util.List.of(hls), title, true, c.userAgent, author, thumb, seconds);
             }
             java.util.List<String> video = ranked(streaming.getAsJsonArray("adaptiveFormats"), true);
