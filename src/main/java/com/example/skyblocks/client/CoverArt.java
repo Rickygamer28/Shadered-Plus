@@ -48,17 +48,17 @@ public final class CoverArt {
                         // (averaged over the picture's pixels under each of ours)
                         int sx0 = x0 + x * side / n, sx1 = Math.max(sx0 + 1, x0 + (x + 1) * side / n);
                         int sy0 = y0 + y * side / n, sy1 = Math.max(sy0 + 1, y0 + (y + 1) * side / n);
-                        long r = 0, g = 0, b = 0, k = 0;
+                        long rr = 0, g = 0, b = 0, k = 0;
                         for (int yy = sy0; yy < sy1; yy += Math.max(1, (sy1 - sy0) / 3)) {
                             for (int xx = sx0; xx < sx1; xx += Math.max(1, (sx1 - sx0) / 3)) {
                                 int c = img.getRGB(Math.min(w - 1, xx), Math.min(h - 1, yy));
-                                r += c >> 16 & 255;
+                                rr += c >> 16 & 255;
                                 g += c >> 8 & 255;
                                 b += c & 255;
                                 k++;
                             }
                         }
-                        out.setPixelRGBA(x, y, 0xFF000000 | (int) (b / k) << 16 | (int) (g / k) << 8 | (int) (r / k));
+                        out.setPixelRGBA(x, y, 0xFF000000 | (int) (b / k) << 16 | (int) (g / k) << 8 | (int) (rr / k));
                     }
                 }
                 Minecraft.getInstance().execute(() -> {
