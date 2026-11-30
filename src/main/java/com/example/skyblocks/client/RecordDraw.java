@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 public final class RecordDraw {
     public static final ResourceLocation VINYL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_vinyl.png");
     public static final ResourceLocation PLAIN_LABEL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_label.png");
+    public static final ResourceLocation BLANK = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_blank.png");
+    public static final ResourceLocation BLANK_LABEL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_label_blank.png");
     public static final ResourceLocation SLEEVE = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_sleeve.png");
     private static final int SEG = 40;
 
@@ -42,6 +44,22 @@ public final class RecordDraw {
             vert(v, p, cx + Mth.cos(a0) * r, cy + Mth.sin(a0) * r, z, 0.5F + Mth.cos(a0) * 0.5F, 0.5F - Mth.sin(a0) * 0.5F, nz, light, overlay);
             vert(v, p, cx + Mth.cos(a1) * r, cy + Mth.sin(a1) * r, z, 0.5F + Mth.cos(a1) * 0.5F, 0.5F - Mth.sin(a1) * 0.5F, nz, light, overlay);
             vert(v, p, cx, cy, z, 0.5F, 0.5F, nz, light, overlay);
+        }
+    }
+
+    /**
+     * A ring in the XY plane from radius r0 out to r1 (of a record of radius whole), facing +z: the texture's matching
+     * ring on it - a record's grooves, as far as they're cut.
+     */
+    public static void ring(VertexConsumer v, PoseStack.Pose p, float cx, float cy, float r0, float r1, float whole, float z, int light, int overlay) {
+        float f0 = r0 / whole * 0.5F, f1 = r1 / whole * 0.5F;
+        for (int i = 0; i < SEG; i++) {
+            float a0 = i * Mth.TWO_PI / SEG, a1 = (i + 1) * Mth.TWO_PI / SEG;
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            v.addVertex(p, cx + c0 * r0, cy + s0 * r0, z).setColor(-1).setUv(0.5F + c0 * f0, 0.5F - s0 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+            v.addVertex(p, cx + c0 * r1, cy + s0 * r1, z).setColor(-1).setUv(0.5F + c0 * f1, 0.5F - s0 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+            v.addVertex(p, cx + c1 * r1, cy + s1 * r1, z).setColor(-1).setUv(0.5F + c1 * f1, 0.5F - s1 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+            v.addVertex(p, cx + c1 * r0, cy + s1 * r0, z).setColor(-1).setUv(0.5F + c1 * f0, 0.5F - s1 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
         }
     }
 

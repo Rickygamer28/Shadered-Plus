@@ -1536,13 +1536,16 @@
   "tooltip.skyblocks.gaming_chair": "Sit in it to drive the nearest monitor from your keyboard: Space, arrows, N. Dye it red, blue, white or lime",
   "guide.skyblocks.gaming_chair": "A gaming chair - right-click to sit, sneak to get up. While you sit in it, your keys drive the nearest Gaming Monitor (or Television) within 8 blocks: Space plays or pauses, Left and Right go back or on 10 seconds, Up and Down change the volume, N skips to the next in its queue or playlist. These keys only work while you sit in the chair. Red, blue, white or lime dye changes its colour (crimson, cobalt, frost, toxic).",
   "item.skyblocks.blank_record": "Blank Record",
-  "item.skyblocks.burned_record": "Burned Record",
-  "tooltip.skyblocks.burned_record": "A record burned at a Gaming PC",
+  "item.skyblocks.burned_record": "Record",
+  "tooltip.skyblocks.burned_record": "A record cut on a Record Lathe",
   "block.skyblocks.turntable": "Turntable",
   "tooltip.skyblocks.turntable": "Put a burned record on it to play it. Right-click: next track (or pause); sneak + right-click: take the record off",
   "block.skyblocks.record_crate": "Record Crate",
   "tooltip.skyblocks.record_crate": "Holds 10 records, covers showing. Right-click with a record to put it in, right-click to flip, sneak + right-click to take one out",
-  "guide.skyblocks.blank_record": "A blank record. Right-click a Gaming PC with it to burn music onto it: paste a link to a song, album or playlist (YouTube, YouTube Music or Spotify), or type words and Find songs, then Burn. A few seconds later (the PC's fans spinning up) it's a record with the cover printed on its label, its name, artist and tracks in its tooltip. It keeps the link, not the music: it plays from the internet, and goes quiet if the video is ever taken down.",
+  "guide.skyblocks.blank_record": "A blank record. Put it on a Record Lathe and right-click the lathe to cut music onto it: a link to a song, album or playlist (YouTube, YouTube Music or Spotify), or a song found by its name. The cut record has the cover printed on its label, and its name, artist and tracks in its tooltip. It keeps the link, not the music: it plays from the internet, and goes quiet if the video is ever taken down.",
   "guide.skyblocks.turntable": "A turntable for burned records. Put one on and it plays - the platter turning at 33 1/3, the arm swinging onto the record and moving across it as the song goes, the cover on a little stand at the back. Everyone near hears it, in time; speakers, beat lamps and the gaming gear move with it. Right-click: the next track (an album or playlist) or pause and play (a song). Sneak and right-click: take the record off.",
-  "guide.skyblocks.record_crate": "A wooden crate for your records: up to 10, standing on end with their covers showing - the front one leaning forward. Right-click with a record to put it in at the front, right-click to flip to the next, sneak and right-click to take the front one out."
+  "guide.skyblocks.record_crate": "A wooden crate for your records: up to 10, standing on end with their covers showing - the front one leaning forward. Right-click with a record to put it in at the front, right-click to flip to the next, sneak and right-click to take the front one out.",
+  "block.skyblocks.record_lathe": "Record Lathe",
+  "tooltip.skyblocks.record_lathe": "Cuts music onto blank records. Put a blank on it, right-click to choose a link or a song, then watch it cut",
+  "guide.skyblocks.record_lathe": "A record-cutting lathe. Put a Blank Record on its platter and right-click it: paste a link to a song, album or playlist (YouTube, YouTube Music or Spotify), or type words and Find songs and pick one - then Cut. For ten seconds the platter turns, the cutting head crosses the record from its edge in, shavings of vinyl curl off the cutter and the sound's wave runs across its little screen. Then the record's done - its cover printed on its label - and right-clicking takes it off. Sneak and right-click to take off whatever is on the platter."
 }

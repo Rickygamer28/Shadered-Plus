@@ -245,6 +245,10 @@ public final class ModBlocks {
     public static final DeferredBlock<TurntableBlock> TURNTABLE = BLOCKS.registerBlock("turntable", TurntableBlock::new,
             BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.WOOD).noOcclusion()
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BROWN));
+    /** A record lathe (RecordLatheBlock): cuts blank records. */
+    public static final DeferredBlock<RecordLatheBlock> RECORD_LATHE = BLOCKS.registerBlock("record_lathe", RecordLatheBlock::new,
+            BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops()
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL));
     /** A record crate (RecordCrateBlock). */
     public static final DeferredBlock<RecordCrateBlock> RECORD_CRATE = BLOCKS.registerBlock("record_crate", RecordCrateBlock::new,
             BlockBehaviour.Properties.of().strength(1.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava()

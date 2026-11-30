@@ -189,9 +189,9 @@ public final class ClientAccess {
         openTelevision(at);
     }
 
-    /** Burning a record at a Gaming PC. */
-    public static void openBurn(net.minecraft.core.BlockPos pc, net.minecraft.world.InteractionHand hand) {
-        Minecraft.getInstance().setScreen(new com.example.skyblocks.client.tv.BurnScreen(pc, hand));
+    /** Choosing what a Record Lathe cuts. */
+    public static void openLathe(net.minecraft.core.BlockPos pos) {
+        Minecraft.getInstance().setScreen(new com.example.skyblocks.client.tv.LatheScreen(pos));
     }
 
     /** A Gaming Keyboard's search, for the nearest monitor. */

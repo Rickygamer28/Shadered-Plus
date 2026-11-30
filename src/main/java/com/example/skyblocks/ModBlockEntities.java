@@ -60,6 +60,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(GamingGearBlockEntity::new, ModBlocks.GAMING_PC.get(), ModBlocks.GAMING_KEYBOARD.get()).build(null));
     public static final Supplier<BlockEntityType<TurntableBlockEntity>> TURNTABLE = TYPES.register("turntable",
             () -> BlockEntityType.Builder.of(TurntableBlockEntity::new, ModBlocks.TURNTABLE.get()).build(null));
+    public static final Supplier<BlockEntityType<RecordLatheBlockEntity>> RECORD_LATHE = TYPES.register("record_lathe",
+            () -> BlockEntityType.Builder.of(RecordLatheBlockEntity::new, ModBlocks.RECORD_LATHE.get()).build(null));
     public static final Supplier<BlockEntityType<RecordCrateBlockEntity>> RECORD_CRATE = TYPES.register("record_crate",
             () -> BlockEntityType.Builder.of(RecordCrateBlockEntity::new, ModBlocks.RECORD_CRATE.get()).build(null));
     public static final Supplier<BlockEntityType<BeatLampBlockEntity>> BEAT_LAMP = TYPES.register("beat_lamp",

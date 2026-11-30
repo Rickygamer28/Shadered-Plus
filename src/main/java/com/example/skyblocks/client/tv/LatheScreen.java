@@ -1,6 +1,6 @@
 package com.example.skyblocks.client.tv;
 
-import com.example.skyblocks.BurnPayload;
+import com.example.skyblocks.LathePayload;
 import com.example.skyblocks.ModComponents;
 import com.example.skyblocks.client.MachineUi;
 import java.util.List;
@@ -18,16 +18,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Burning a record at a Gaming PC: paste a link (a song, album or playlist - YouTube, YouTube Music or Spotify), or
- * type words and find songs, pick one - then Burn. A few seconds (the PC working hard: its fans spin up), and the blank
- * record in your hand is that record.
+ * Choosing what a Record Lathe cuts: paste a link (a song, album or playlist - YouTube, YouTube Music or Spotify), or
+ * type words and find songs, pick one - then Cut. Once it's been read, the lathe cuts it onto the blank on its platter.
  */
-public class BurnScreen extends Screen {
+public class LatheScreen extends Screen {
     private static final int W = 340, ROW = 26, ACCENT = 0xFFFF9F3A;
-    /** PCs burning right now, until when (their fans spin up: GamingGearRenderer). */
-    public static final Map<BlockPos, Long> BURNING = new ConcurrentHashMap<>();
-    private final BlockPos pc;
-    private final InteractionHand hand;
+    private final BlockPos lathe;
     private EditBox box;
     private List<YouTube.Found> found = List.of();
     private int picked = -1, rows = 4, h = 220;
@@ -37,10 +33,9 @@ public class BurnScreen extends Screen {
     private ModComponents.Burned ready;
     private boolean burning, done;
 
-    public BurnScreen(BlockPos pc, InteractionHand hand) {
-        super(Component.literal("Burn a record"));
-        this.pc = pc;
-        this.hand = hand;
+    public LatheScreen(BlockPos lathe) {
+        super(Component.literal("Cut a record"));
+        this.lathe = lathe;
     }
 
     private int left() {
@@ -61,14 +56,14 @@ public class BurnScreen extends Screen {
         addRenderableWidget(box);
         setInitialFocus(box);
         addRenderableWidget(MachineUi.button(x + 10, y + 48, 100, 16, Component.literal("Find songs"), b -> find(), () -> 0xFFE8457A));
-        addRenderableWidget(MachineUi.button(x + W - 110, y + h - 26, 100, 18, Component.literal("Burn"), b -> burn(), () -> ACCENT));
+        addRenderableWidget(MachineUi.button(x + W - 110, y + h - 26, 100, 18, Component.literal("Cut"), b -> burn(), () -> ACCENT));
     }
 
     private void find() {
         String words = box.getValue().trim();
         if (words.isEmpty() || burning) return;
         if (Burner.looksLikeLink(words)) {
-            status = "That's a link - press Burn";
+            status = "That's a link - press Cut";
             statusColour = MachineUi.WARN;
             return;
         }
@@ -89,7 +84,7 @@ public class BurnScreen extends Screen {
             }
             found = list;
             picked = list.isEmpty() ? -1 : 0;
-            status = list.isEmpty() ? "Nothing found" : "Pick one, then Burn";
+            status = list.isEmpty() ? "Nothing found" : "Pick one, then Cut";
             statusColour = MachineUi.DIM;
         }));
     }
@@ -105,8 +100,7 @@ public class BurnScreen extends Screen {
         }
         burning = true;
         burnStart = System.currentTimeMillis();
-        BURNING.put(pc, burnStart + 60000);
-        status = "Burning...";
+        status = "Reading it...";
         statusColour = ACCENT;
         boolean link = f == null;
         CompletableFuture.supplyAsync(() -> {
@@ -118,8 +112,7 @@ public class BurnScreen extends Screen {
         }).whenComplete((rec, err) -> Minecraft.getInstance().execute(() -> {
             if (err != null) {
                 burning = false;
-                BURNING.remove(pc);
-                status = "Couldn't burn it: " + (err.getCause() != null ? err.getCause().getMessage() : err.getMessage());
+                status = "Couldn't read it: " + (err.getCause() != null ? err.getCause().getMessage() : err.getMessage());
                 statusColour = MachineUi.BAD;
                 return;
             }
@@ -129,22 +122,12 @@ public class BurnScreen extends Screen {
 
     @Override
     public void tick() {
-        // (at least three seconds of burning, however fast the link was read)
-        if (burning && ready != null && !done && System.currentTimeMillis() - burnStart > 3000) {
+        // (read: the lathe starts cutting it - this window's done)
+        if (burning && ready != null && !done) {
             done = true;
-            PacketDistributor.sendToServer(new BurnPayload(pc, hand == InteractionHand.OFF_HAND, ready));
-            BURNING.put(pc, System.currentTimeMillis() + 1200);
-            status = "Burned: " + ready.title();
-            statusColour = MachineUi.GOOD;
-        }
-        if (done && System.currentTimeMillis() - burnStart > 4500) {
+            PacketDistributor.sendToServer(new LathePayload(lathe, ready));
             onClose();
         }
-    }
-
-    @Override
-    public void removed() {
-        if (!done) BURNING.remove(pc);
     }
 
     @Override
@@ -175,7 +158,7 @@ public class BurnScreen extends Screen {
         super.renderBackground(g, mx, my, pt);
         int x = left(), y = top();
         MachineUi.panel(g, x, y, W, h, ACCENT);
-        MachineUi.header(g, font, Component.literal("Burn a record"), Component.literal("Gaming PC"), x, y, W, ACCENT);
+        MachineUi.header(g, font, Component.literal("Cut a record"), Component.literal("Record Lathe"), x, y, W, ACCENT);
         int ly = y + 72;
         g.fill(x + 10, ly - 2, x + W - 10, ly + rows * ROW + 2, 0xFF0B0F17);
         for (int r = 0; r < rows && r < found.size(); r++) {

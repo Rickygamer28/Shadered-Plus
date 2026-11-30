@@ -41,7 +41,7 @@ public class BurnedRecordItem extends Item {
         } else if (b.seconds() > 0) {
             tooltip.add(Component.literal(time(b.seconds())).withStyle(ChatFormatting.GRAY));
         }
-        if (!b.by().isEmpty()) tooltip.add(Component.literal("Burned by " + b.by()).withStyle(ChatFormatting.DARK_PURPLE));
+        if (!b.by().isEmpty()) tooltip.add(Component.literal("Cut by " + b.by()).withStyle(ChatFormatting.DARK_PURPLE));
     }
 
     private static String time(int s) {

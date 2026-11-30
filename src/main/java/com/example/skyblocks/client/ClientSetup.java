@@ -96,6 +96,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.GAMING_GEAR.get(), GamingGearRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TURNTABLE.get(), TurntableRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RECORD_CRATE.get(), RecordCrateRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RECORD_LATHE.get(), RecordLatheRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLAW_MACHINE.get(), ClawMachineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TROPHY.get(), TrophyRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WATERFALL.get(), WaterfallRenderer::new);
