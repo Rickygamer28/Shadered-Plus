@@ -35,6 +35,23 @@ public final class LyricsSettings {
         }
     }
 
+    /** How the letters look: Minecraft's own (plain, bold, slanted, smooth, the enchanting table's) or a font of their own. */
+    public enum Letters {
+        PIXEL("Pixel", "minecraft:default", false, false), BOLD("Bold", "minecraft:default", true, false), SLANTED("Slanted", "minecraft:default", false, true),
+        SMOOTH("Smooth", "minecraft:uniform", false, false), ROUNDED("Rounded", "skyblocks:lyrics_rounded", false, false),
+        SPORTY("Sporty", "skyblocks:lyrics_sporty", false, false), CLASSIC("Classic", "skyblocks:lyrics_classic", false, false),
+        ELEGANT("Elegant", "skyblocks:lyrics_elegant", false, false), TYPEWRITER("Typewriter", "skyblocks:lyrics_typewriter", false, false),
+        ENCHANTED("Enchanted", "minecraft:alt", false, false);
+
+        public final String label;
+        public final net.minecraft.network.chat.Style style;
+
+        Letters(String label, String font, boolean bold, boolean italic) {
+            this.label = label;
+            this.style = net.minecraft.network.chat.Style.EMPTY.withFont(net.minecraft.resources.ResourceLocation.parse(font)).withBold(bold).withItalic(italic);
+        }
+    }
+
     public enum Colours {
         COVER("Song's"), RAINBOW("Rainbow"), WHITE("White"), CUSTOM("Picked");
 
@@ -48,6 +65,7 @@ public final class LyricsSettings {
     public Style style = Style.FLOATING;
     public Animation animation = Animation.POP;
     public Colours colours = Colours.COVER;
+    public Letters letters = Letters.PIXEL;
     /** Size (1: a name tag's), how far from them (blocks), how high (blocks, from their eyes), the colour picked (0-1 hue). */
     public float size = 0.8F, distance = 2.8F, height = 0.7F, hue = 0.75F;
     /** Earlier or later than the song (ms). */
@@ -73,6 +91,7 @@ public final class LyricsSettings {
             if (current.style == null) current.style = Style.FLOATING;
             if (current.animation == null) current.animation = Animation.POP;
             if (current.colours == null) current.colours = Colours.COVER;
+            if (current.letters == null) current.letters = Letters.PIXEL;
         }
         return current;
     }

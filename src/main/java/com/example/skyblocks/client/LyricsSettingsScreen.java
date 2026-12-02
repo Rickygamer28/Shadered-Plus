@@ -47,19 +47,25 @@ public class LyricsSettingsScreen extends Screen {
                     () -> s.style == st ? ACCENT : 0xFF34405A));
         }
         y += 22;
-        addRenderableWidget(cycle(x, y, cw, "Comes in", () -> s.animation.label, () -> s.animation = next(s.animation)));
-        addRenderableWidget(cycle(x + cw + 4, y, cw, "Colours", () -> s.colours.label, () -> s.colours = next(s.colours)));
-        addRenderableWidget(new Slider(x + 2 * (cw + 4), y, cw, 16, "Colour", v -> s.hue = (float) v, st -> st.hue, v -> ""));
+        // the letters: the button shows each style in its own letters
+        MachineUi.Flat letters = (MachineUi.Flat) MachineUi.button(x, y, cw, 16, lettersLabel(), b -> {
+            s.letters = next(s.letters);
+            b.setMessage(lettersLabel());
+        }, () -> 0xFFFFB347);
+        addRenderableWidget(letters);
+        addRenderableWidget(cycle(x + cw + 4, y, cw, "Intro", () -> s.animation.label, () -> s.animation = next(s.animation)));
+        addRenderableWidget(cycle(x + 2 * (cw + 4), y, cw, "Colours", () -> s.colours.label, () -> s.colours = next(s.colours)));
         y += 20;
         int hw = (W - 24) / 2;
         addRenderableWidget(new Slider(x, y, hw, 16, "Size", v -> s.size = (float) (0.5 + v * 2.5), st -> (st.size - 0.5) / 2.5,
                 v -> String.format(": %.1fx", 0.5 + v * 2.5)));
-        addRenderableWidget(new Slider(x + hw + 4, y, hw, 16, "How far", v -> s.distance = (float) (1.2 + v * 3.8), st -> (st.distance - 1.2) / 3.8,
-                v -> String.format(": %.1f blocks", 1.2 + v * 3.8)));
+        addRenderableWidget(new Slider(x + hw + 4, y, hw, 16, "Colour", v -> s.hue = (float) v, st -> st.hue, v -> ""));
         y += 20;
-        addRenderableWidget(new Slider(x, y, hw, 16, "Height", v -> s.height = (float) (-1 + v * 2.5), st -> (st.height + 1) / 2.5,
+        addRenderableWidget(new Slider(x, y, cw, 16, "How far", v -> s.distance = (float) (1.2 + v * 3.8), st -> (st.distance - 1.2) / 3.8,
+                v -> String.format(": %.1f", 1.2 + v * 3.8)));
+        addRenderableWidget(new Slider(x + cw + 4, y, cw, 16, "Height", v -> s.height = (float) (-1 + v * 2.5), st -> (st.height + 1) / 2.5,
                 v -> String.format(": %+.1f", -1 + v * 2.5)));
-        addRenderableWidget(new Slider(x + hw + 4, y, hw, 16, "Timing", v -> s.offset = (int) Math.round((-1 + v * 2) * 1000 / 50) * 50,
+        addRenderableWidget(new Slider(x + 2 * (cw + 4), y, cw, 16, "Timing", v -> s.offset = (int) Math.round((-1 + v * 2) * 1000 / 50) * 50,
                 st -> (st.offset / 1000.0 + 1) / 2, v -> {
                     int ms = (int) Math.round((-1 + v * 2) * 1000 / 50) * 50;
                     return ms == 0 ? ": in step" : String.format(": %+.2fs", ms / 1000.0);
@@ -84,6 +90,10 @@ public class LyricsSettingsScreen extends Screen {
             LyricsSettings.save();
             minecraft.setScreen(back);
         }, () -> MachineUi.GOOD));
+    }
+
+    private Component lettersLabel() {
+        return Component.literal("Letters: ").append(Component.literal(s.letters.label).withStyle(s.letters.style));
     }
 
     private static <E extends Enum<E>> E next(E e) {

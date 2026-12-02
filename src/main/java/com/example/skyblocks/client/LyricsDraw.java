@@ -38,6 +38,16 @@ public final class LyricsDraw {
         }
     }
 
+    /** Text in the letters chosen. */
+    public static FormattedCharSequence seq(String text, LyricsSettings s) {
+        return FormattedCharSequence.forward(text, s.letters.style);
+    }
+
+    /** How wide text is in the letters chosen (font pixels). */
+    public static float width(String text, LyricsSettings s) {
+        return Minecraft.getInstance().font.width(seq(text, s));
+    }
+
     /** How big the line is as it comes in (pop). */
     public static float scale(LyricsSettings s, long age) {
         if (s.animation != LyricsSettings.Animation.POP) return 1.0F;
@@ -50,7 +60,7 @@ public final class LyricsDraw {
     public static List<Glyph> layout(String text, long age, float fill, float alpha, LyricsSettings s, int song, long now) {
         Font font = Minecraft.getInstance().font;
         int[] cps = text.codePoints().toArray();
-        float w = font.width(text), t = Mth.clamp(age / 450.0F, 0, 1), ease = 1 - (1 - t) * (1 - t) * (1 - t);
+        float w = width(text, s), t = Mth.clamp(age / 450.0F, 0, 1), ease = 1 - (1 - t) * (1 - t) * (1 - t);
         float slide = 0;
         switch (s.animation) {
             case FADE -> alpha *= t * t * (3 - 2 * t);
@@ -65,7 +75,7 @@ public final class LyricsDraw {
         float x = -w / 2;
         for (int i = 0; i < cps.length; i++) {
             String g = new String(Character.toChars(cps[i]));
-            float cw = font.width(g), a = alpha, dy = 0;
+            float cw = width(g, s), a = alpha, dy = 0;
             switch (s.animation) {
                 case WAVE -> {
                     dy = Mth.sin(now * 0.005F + i * 0.6F) * 1.4F;
@@ -114,9 +124,9 @@ public final class LyricsDraw {
         float x = centred ? -g.w() / 2 : g.x(), y = -4.5F - g.dy();
         if (s.outline && g.alpha() > 0.55F) {
             int o = Mth.clamp((int) (g.alpha() * g.alpha() * 230), 4, 255) << 24 | MachineUi.shade(g.colour(), 0.18F) & 0xFFFFFF;
-            font.drawInBatch8xOutline(FormattedCharSequence.forward(g.g(), Style.EMPTY), x, y, c, o, pose.last().pose(), buffers, light);
+            font.drawInBatch8xOutline(seq(g.g(), s), x, y, c, o, pose.last().pose(), buffers, light);
         } else {
-            font.drawInBatch(g.g(), x, y, c, g.alpha() > 0.55F, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
+            font.drawInBatch(seq(g.g(), s), x, y, c, g.alpha() > 0.55F, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
         }
     }
 
@@ -130,7 +140,7 @@ public final class LyricsDraw {
         if (bg || s.background) {
             Font font = Minecraft.getInstance().font;
             int ba = Mth.clamp((int) (alpha * 0x70), 4, 255);
-            font.drawInBatch(text, -font.width(text) / 2.0F, -4.5F, 0x04FFFFFF, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, ba << 24,
+            font.drawInBatch(seq(text, s), -width(text, s) / 2.0F, -4.5F, 0x04FFFFFF, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, ba << 24,
                     LightTexture.FULL_BRIGHT);
             pose.translate(0, 0, 0.02F);
         }

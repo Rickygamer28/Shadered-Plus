@@ -1,0 +1,8 @@
+Fonts used for the pocket player's lyric letter styles, each under its own free licence:
+
+lyrics_poppins_bold.ttf, lyrics_poppins_bold_italic.ttf - Poppins, Copyright 2020 The Poppins Project Authors (Indian Type Foundry).
+  Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+lyrics_caladea_bold.ttf, lyrics_caladea_bold_italic.ttf - Caladea, Copyright 2012 Huerta Tipografica.
+  Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+lyrics_dejavu_mono_bold.ttf - DejaVu Sans Mono, Copyright 2003 Bitstream, Inc. (Bitstream Vera); DejaVu changes are in the public domain.
+  Licensed under the Bitstream Vera Fonts licence (https://dejavu-fonts.github.io/License.html).

@@ -172,7 +172,7 @@ public final class LyricsWorld {
         List<LyricsDraw.Glyph> gs = LyricsDraw.layout(line, age, -1, alpha, s, song, time);
         // (the line's middle towards you, swaying a little round them as it's sung)
         Vec3 look = camera.getPosition().subtract(c);
-        float arc = Minecraft.getInstance().font.width(line) * px / radius;
+        float arc = LyricsDraw.width(line, s) * px / radius;
         float base = (float) Mth.atan2(look.z, look.x) + arc / 2 + Mth.sin(time % 3_600_000L * 0.0007F) * 0.35F - ring * 0.25F;
         float k = LyricsDraw.scale(s, age);
         for (LyricsDraw.Glyph g : gs) {
