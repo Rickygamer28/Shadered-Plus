@@ -1324,6 +1324,7 @@ public final class RenderTest {
                                 LyricsSettings.get().letters = spot == 398 ? LyricsSettings.Letters.ROUNDED : spot == 399 ? LyricsSettings.Letters.ELEGANT
                                         : spot == 400 ? LyricsSettings.Letters.TYPEWRITER : spot == 401 ? LyricsSettings.Letters.SPORTY : LyricsSettings.Letters.PIXEL;
                                 if (spot == 402) LyricsSettings.get().letters = LyricsSettings.Letters.SCRIPT;
+                                LyricsSettings.get().second = spot == 392 || spot == 401 ? 0.5F : 0;
                                 if (spot == 403) LyricsSettings.get().letters = LyricsSettings.Letters.BUBBLY;
                                 LyricsSettings.get().style = spot == 402 ? LyricsSettings.Style.WORLD : spot == 403 ? LyricsSettings.Style.SPIRAL : spot == 392 ? LyricsSettings.Style.KARAOKE : spot == 393 ? LyricsSettings.Style.SPIRAL
                                         : LyricsSettings.Style.FLOATING;

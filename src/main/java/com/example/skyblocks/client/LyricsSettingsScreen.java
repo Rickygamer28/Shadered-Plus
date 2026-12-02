@@ -54,10 +54,10 @@ public class LyricsSettingsScreen extends Screen {
         addRenderableWidget(cycle(x + cw + 4, y, cw, "Intro", () -> s.animation.label, () -> s.animation = next(s.animation)));
         addRenderableWidget(cycle(x + 2 * (cw + 4), y, cw, "Colours", () -> s.colours.label, () -> s.colours = next(s.colours)));
         y += 20;
-        int hw = (W - 24) / 2;
-        addRenderableWidget(new Slider(x, y, hw, 16, "Size", v -> s.size = (float) (0.5 + v * 2.5), st -> (st.size - 0.5) / 2.5,
+        addRenderableWidget(new Slider(x, y, cw, 16, "Size", v -> s.size = (float) (0.5 + v * 2.5), st -> (st.size - 0.5) / 2.5,
                 v -> String.format(": %.1fx", 0.5 + v * 2.5)));
-        addRenderableWidget(new Slider(x + hw + 4, y, hw, 16, "Colour", v -> s.hue = (float) v, st -> st.hue, v -> ""));
+        addRenderableWidget(new Slider(x + cw + 4, y, cw, 16, "Colour", v -> s.hue = (float) v, st -> st.hue, v -> ""));
+        addRenderableWidget(new Slider(x + 2 * (cw + 4), y, cw, 16, "2nd colour", v -> s.second = (float) v, st -> st.second, v -> ""));
         y += 20;
         addRenderableWidget(new Slider(x, y, cw, 16, "How far", v -> s.distance = (float) (1.2 + v * 3.8), st -> (st.distance - 1.2) / 3.8,
                 v -> String.format(": %.1f", 1.2 + v * 3.8)));
@@ -130,6 +130,13 @@ public class LyricsSettingsScreen extends Screen {
             if (name.equals("Colour")) {
                 // (a swatch of it)
                 setMessage(Component.literal("\u25A0 ").withColor(Mth.hsvToRgb((float) value, 0.65F, 1.0F)).append(Component.literal("Colour").withColor(0xFFFFFF)));
+            } else if (name.equals("2nd colour")) {
+                // (karaoke's words still to sing: white at the start, then colours)
+                float was = s.second;
+                s.second = (float) value;
+                int c = s.second();
+                s.second = was;
+                setMessage(Component.literal("\u25A0 ").withColor(c).append(Component.literal(value < 0.08 ? "2nd: white" : "2nd colour").withColor(0xFFFFFF)));
             } else {
                 setMessage(Component.literal(name + shows.apply(value)));
             }

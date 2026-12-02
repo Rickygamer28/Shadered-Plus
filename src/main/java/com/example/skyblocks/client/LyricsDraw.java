@@ -94,11 +94,11 @@ public final class LyricsDraw {
             }
             int c = colour(s, song, i, now);
             if (fill >= 0) {
-                // (karaoke: sung in its colour, still to sing in white)
+                // (karaoke: sung in its colour, still to sing in the second colour)
                 float mid = (x + cw / 2 + w / 2) / Math.max(1, w);
                 if (mid > fill) {
-                    c = 0xFFFFFF;
-                    a *= 0.8F;
+                    c = s.second();
+                    a *= 0.85F;
                 }
             }
             out.add(new Glyph(g, x + slide, cw, dy, a, c));
