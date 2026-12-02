@@ -176,11 +176,16 @@ public final class LyricsWorld {
             float along = (g.x() + g.w() / 2) * px;
             float a = base - along / radius;
             Vec3 p = c.add(Mth.cos(a) * radius, along * 0.12F + g.dy() * px, Mth.sin(a) * radius);
+            // (the far side of the ring, behind them, faint)
+            Vec3 to = camera.getPosition().subtract(c);
+            double len = Math.sqrt(to.x * to.x + to.z * to.z);
+            float facing = len < 1e-3 ? 1 : (float) ((Mth.cos(a) * to.x + Mth.sin(a) * to.z) / len);
+            float fa = g.alpha() * (0.25F + 0.75F * Mth.clamp((facing + 0.3F) / 1.3F, 0, 1));
             pose.pushPose();
             pose.translate(p.x, p.y, p.z);
             pose.mulPose(camera.rotation());
             pose.scale(px * k, -px * k, px * k);
-            LyricsDraw.glyph(pose, buffers, new LyricsDraw.Glyph(g.g(), 0, g.w(), 0, g.alpha(), g.colour()), s, true, LightTexture.FULL_BRIGHT);
+            LyricsDraw.glyph(pose, buffers, new LyricsDraw.Glyph(g.g(), 0, g.w(), 0, fa, g.colour()), s, true, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
     }
@@ -203,7 +208,7 @@ public final class LyricsWorld {
     /** The words flat (on screen, and the settings' preview), their middle at x, y. */
     static void screen(GuiGraphics g, LyricsSettings s, Now n, int song, float pulse, long time, float x, float y) {
         PoseStack pose = g.pose();
-        float k = 0.9F + s.size * 0.6F;
+        float k = 0.7F + s.size * 0.6F;
         float out = Mth.clamp(n.age() / 420.0F, 0, 1), up = out * out * (3 - 2 * out);
         pose.pushPose();
         pose.translate(x, y, 200);

@@ -16,7 +16,7 @@ import net.minecraft.util.Mth;
  * and how high, timing, and more - with the words of a made-up song playing in the preview as you change them.
  */
 public class LyricsSettingsScreen extends Screen {
-    private static final int W = 340, H = 268, ACCENT = 0xFFB98CFF;
+    private static final int W = 340, H = 234, ACCENT = 0xFFB98CFF;
     private final Screen back;
     private final LyricsSettings s;
     private final Music sample = Music.sample();
@@ -33,19 +33,20 @@ public class LyricsSettingsScreen extends Screen {
     }
 
     private int top() {
-        return (height - H) / 2;
+        return Math.max(2, (height - H) / 2);
     }
 
     @Override
     protected void init() {
-        int x = left() + 10, y = top() + 104, cw = (W - 28) / 3;
+        int x = left() + 10, y = top() + 90, cw = (W - 28) / 3;
         LyricsSettings.Style[] styles = LyricsSettings.Style.values();
+        int sw = (W - 20 - 3 * (styles.length - 1)) / styles.length;
         for (int i = 0; i < styles.length; i++) {
             LyricsSettings.Style st = styles[i];
-            addRenderableWidget(MachineUi.button(x + (i % 3) * (cw + 4), y + (i / 3) * 18, cw, 16, Component.literal(st.label), b -> s.style = st,
+            addRenderableWidget(MachineUi.button(x + i * (sw + 3), y, sw, 16, Component.literal(st.label), b -> s.style = st,
                     () -> s.style == st ? ACCENT : 0xFF34405A));
         }
-        y += 40;
+        y += 22;
         addRenderableWidget(cycle(x, y, cw, "Comes in", () -> s.animation.label, () -> s.animation = next(s.animation)));
         addRenderableWidget(cycle(x + cw + 4, y, cw, "Colours", () -> s.colours.label, () -> s.colours = next(s.colours)));
         addRenderableWidget(new Slider(x + 2 * (cw + 4), y, cw, 16, "Colour", v -> s.hue = (float) v, st -> st.hue, v -> ""));
@@ -118,7 +119,12 @@ public class LyricsSettingsScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal(name + shows.apply(value)));
+            if (name.equals("Colour")) {
+                // (a swatch of it)
+                setMessage(Component.literal("\u25A0 ").withColor(Mth.hsvToRgb((float) value, 0.65F, 1.0F)).append(Component.literal("Colour").withColor(0xFFFFFF)));
+            } else {
+                setMessage(Component.literal(name + shows.apply(value)));
+            }
         }
 
         @Override
@@ -134,7 +140,7 @@ public class LyricsSettingsScreen extends Screen {
         MachineUi.panel(g, x, y, W, H, ACCENT);
         MachineUi.header(g, font, title, Component.literal(s.style.label), x, y, W, ACCENT);
         // the preview: a night sky, the words of a song going round
-        int px0 = x + 10, py0 = y + 24, px1 = x + W - 10, py1 = y + 88;
+        int px0 = x + 10, py0 = y + 22, px1 = x + W - 10, py1 = y + 74;
         g.fillGradient(px0, py0, px1, py1, 0xFF141A2E, 0xFF2A2140);
         long t = System.currentTimeMillis() - opened;
         for (int i = 0; i < 26; i++) {
@@ -144,7 +150,7 @@ public class LyricsSettingsScreen extends Screen {
         }
         g.fill(px0, py1 - 10, px1, py1, 0xFF1E3322);
         g.fill(px0, py1 - 10, px1, py1 - 9, 0xFF3C6B3E);
-        g.drawString(font, MachineUi.fit(font, s.style.about, W - 20), x + 10, y + 92, MachineUi.DIM, false);
+        g.drawString(font, MachineUi.fit(font, s.style.about, W - 20), x + 10, y + 78, MachineUi.DIM, false);
     }
 
     @Override
@@ -155,7 +161,7 @@ public class LyricsSettingsScreen extends Screen {
 
     private void preview(GuiGraphics g) {
         if (s.style == LyricsSettings.Style.OFF) {
-            g.drawCenteredString(font, "(no words)", left() + W / 2, top() + 52, MachineUi.FAINT);
+            g.drawCenteredString(font, "(no words)", left() + W / 2, top() + 44, MachineUi.FAINT);
             return;
         }
         long now = System.currentTimeMillis(), t = now - opened;
@@ -172,12 +178,12 @@ public class LyricsSettingsScreen extends Screen {
         if (n == null) n = LyricsWorld.now(sample, pos - 2600, s);
         if (n == null) return;
         float pulse = 0.5F + 0.5F * Mth.sin(now * 0.012F);
-        float cx = left() + W / 2.0F, cy = top() + 54;
-        g.enableScissor(left() + 10, top() + 24, left() + W - 10, top() + 88);
+        float cx = left() + W / 2.0F, cy = top() + 46;
+        g.enableScissor(left() + 10, top() + 22, left() + W - 10, top() + 74);
         if (s.style == LyricsSettings.Style.SPIRAL && !n.titleCard()) {
             // (round in a ring, seen from a little above)
             var pose = g.pose();
-            float base = now % 3_600_000L * 0.00045F, k = 0.8F + s.size * 0.35F, radius = 40 + s.distance * 14;
+            float base = now % 3_600_000L * 0.00045F, k = 0.8F + s.size * 0.35F, radius = 30 + s.distance * 10;
             for (LyricsDraw.Glyph gl : LyricsDraw.layout(n.line(), n.age(), -1, n.fade(), s, sample.colour, now)) {
                 float along = (gl.x() + gl.w() / 2) * k;
                 float a = base - along / radius;

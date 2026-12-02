@@ -112,11 +112,11 @@ public final class LyricsDraw {
         int a = Mth.clamp((int) (g.alpha() * 255), 4, 255);
         int c = a << 24 | g.colour() & 0xFFFFFF;
         float x = centred ? -g.w() / 2 : g.x(), y = -4.5F - g.dy();
-        if (s.outline) {
+        if (s.outline && g.alpha() > 0.55F) {
             int o = Mth.clamp((int) (g.alpha() * g.alpha() * 230), 4, 255) << 24 | MachineUi.shade(g.colour(), 0.18F) & 0xFFFFFF;
             font.drawInBatch8xOutline(FormattedCharSequence.forward(g.g(), Style.EMPTY), x, y, c, o, pose.last().pose(), buffers, light);
         } else {
-            font.drawInBatch(g.g(), x, y, c, true, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
+            font.drawInBatch(g.g(), x, y, c, g.alpha() > 0.55F, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
         }
     }
 

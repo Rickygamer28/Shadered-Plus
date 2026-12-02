@@ -74,14 +74,14 @@
     },
     "thirdperson_righthand": {
       "rotation": [
-        20,
-        0,
+        10,
+        90,
         0
       ],
       "translation": [
         0,
-        2,
-        2
+        2.5,
+        1.5
       ],
       "scale": [
         0.5,

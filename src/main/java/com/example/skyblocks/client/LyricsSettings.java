@@ -36,7 +36,7 @@ public final class LyricsSettings {
     }
 
     public enum Colours {
-        COVER("Song colours"), RAINBOW("Rainbow"), WHITE("White"), CUSTOM("Pick a colour");
+        COVER("Song's"), RAINBOW("Rainbow"), WHITE("White"), CUSTOM("Picked");
 
         public final String label;
 
@@ -49,7 +49,7 @@ public final class LyricsSettings {
     public Animation animation = Animation.POP;
     public Colours colours = Colours.COVER;
     /** Size (1: a name tag's), how far from them (blocks), how high (blocks, from their eyes), the colour picked (0-1 hue). */
-    public float size = 1.4F, distance = 2.2F, height = 0.3F, hue = 0.75F;
+    public float size = 0.8F, distance = 2.8F, height = 0.7F, hue = 0.75F;
     /** Earlier or later than the song (ms). */
     public int offset;
     public boolean outline = true, background = false, next = true, others = true, title = true;
