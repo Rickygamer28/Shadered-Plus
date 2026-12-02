@@ -192,7 +192,7 @@ public class LyricsSettingsScreen extends Screen {
         LyricsWorld.Now n;
         if (pos < 2600) {
             if (!s.title) pos = 2600;
-            n = new LyricsWorld.Now("♪ " + sample.title, "", lines.get(0).text(), pos, -1, Mth.clamp((2600 - pos) / 400.0F, 0, 1), true, sample.artist);
+            n = new LyricsWorld.Now("♪ " + sample.title, "", lines.get(0).text(), pos, -1, Mth.clamp((2600 - pos) / 400.0F, 0, 1), true, sample.artist, -1);
         } else {
             n = null;
         }

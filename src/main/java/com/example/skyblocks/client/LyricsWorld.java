@@ -41,7 +41,7 @@ public final class LyricsWorld {
     private LyricsWorld() {}
 
     /** A song's words at this moment: the line now, the one before, the one after, how long the line's been going, how much of it is sung. */
-    record Now(String line, String before, String after, long age, float fill, float fade, boolean titleCard, String sub) {}
+    record Now(String line, String before, String after, long age, float fill, float fade, boolean titleCard, String sub, int index) {}
 
     static Now now(Music m, long pos, LyricsSettings s) {
         List<Music.Line> lines = m.lyrics;
@@ -52,7 +52,7 @@ public final class LyricsWorld {
             long until = timed ? lines.get(0).ms() : 6000;
             if (!s.title || pos > Math.min(until, 8000) || pos < 0) return null;
             float fade = Mth.clamp((Math.min(until, 8000) - pos) / 600.0F, 0, 1);
-            return new Now("♪ " + m.title, "", timed ? lines.get(0).text() : "", pos, -1, fade, true, m.artist);
+            return new Now("♪ " + m.title, "", timed ? lines.get(0).text() : "", pos, -1, fade, true, m.artist, -1);
         }
         Music.Line l = lines.get(i);
         String text = l.text().isBlank() ? "♪ ♪ ♪" : l.text();
@@ -61,7 +61,7 @@ public final class LyricsWorld {
         float fill = Mth.clamp(age / Math.max(1.0F, dur * 0.9F), 0, 1);
         float fade = i + 1 < lines.size() ? 1 : 1 - Mth.clamp((age - 6000) / 1000.0F, 0, 1);
         String before = i > 0 ? lines.get(i - 1).text() : "", after = i + 1 < lines.size() ? lines.get(i + 1).text() : "";
-        return new Now(text, before, after, age, fill, fade, false, "");
+        return new Now(text, before, after, age, fill, fade, false, "", i);
     }
 
     static float pulse(VideoPlayer vp) {
@@ -108,8 +108,7 @@ public final class LyricsWorld {
             YAW.put(pl.getUUID(), yaw);
             Vec3 at = pl.getPosition(pt);
             if (style == LyricsSettings.Style.WORLD) {
-                world(pose, buffers, camera, s, pl.getUUID(), m, n, test ? 2300 : vp.position() + s.offset, test ? 0.3F : pulse(vp), at, pl.getEyeHeight(), yaw, time,
-                        dt);
+                world(pose, buffers, camera, s, pl, m, n, test ? testAt : vp.position() + s.offset, test ? 0.3F : pulse(vp), at, yaw, time, dt);
                 any = true;
                 continue;
             }
@@ -135,8 +134,11 @@ public final class LyricsWorld {
         float out = Mth.clamp(n.age() / 420.0F, 0, 1), up = out * out * (3 - 2 * out);
         switch (style) {
             case FLOATING -> {
-                Vec3 c = at.add(fwd.scale(s.distance)).add(0, eye + s.height, 0);
-                text(pose, buffers, camera, c.add(0, 0.3 * size * up, 0), size * 0.8F, n.before(), 5000, -1, (1 - up * 0.55F) * 0.9F * n.fade(), s, song, time, 0, false);
+                // (off to one side of where they face, the next line to the other - taking turns, the old one rising away)
+                float sideDeg = (n.index() & 1) == 0 ? 22 : -22;
+                Vec3 c = at.add(dir(yaw + sideDeg).scale(s.distance)).add(0, eye + s.height, 0);
+                Vec3 o = at.add(dir(yaw - sideDeg).scale(s.distance)).add(0, eye + s.height, 0);
+                text(pose, buffers, camera, o.add(0, 0.45 * size * up, 0), size * 0.8F, n.before(), 5000, -1, (1 - up * 0.6F) * 0.85F * n.fade(), s, song, time, 0, false);
                 text(pose, buffers, camera, c, size, n.line(), n.age(), -1, n.fade(), s, song, time, pulse, false);
                 if (s.next) text(pose, buffers, camera, c.add(0, -0.27 * size, 0), size * 0.65F, n.after(), 5000, -1, 0.45F * n.fade(), s, song, time, 0, false);
             }
@@ -171,60 +173,68 @@ public final class LyricsWorld {
         pose.popPose();
     }
 
-    /** A line left in the world (the World style): where, which way it faces, which line, its words, when it came. */
+    /** A line left in the world (the World style): where (and where it's gliding to), which way it faces, which line, its words, when it came. */
     private static final class Placed {
-        Vec3 pos;
+        Vec3 pos, to;
         float yaw = Float.NaN;
+        long looked;
         final int index;
         final String text;
         final long start;
 
         Placed(Vec3 pos, int index, String text, long start) {
             this.pos = pos;
+            this.to = pos;
             this.index = index;
             this.text = text;
             this.start = start;
         }
     }
 
-    /** Each one's lines left in the world (newest last), and where their next will come (following them, a little behind). */
+    /** Each one's lines left in the world (newest last). */
     private static final Map<UUID, java.util.ArrayDeque<Placed>> PLACED = new HashMap<>();
-    private static final Map<UUID, Vec3> SPOT = new HashMap<>();
     private static final Map<UUID, Music> SONG = new HashMap<>();
 
     /**
-     * The World style: each line comes where they are as it's sung and stays there, in the world - turning slowly to
-     * face you - rising and fading away a few seconds after; the place the next comes follows them, a little behind, so as
-     * they walk the song's words are left along the way.
+     * The World style: each line comes in front of whoever's playing - somewhere there's room for it, clear of blocks and
+     * in sight (ahead of them if they're walking) - and stays there in the world, turning slowly to face you; if they walk
+     * on or turn away while it's still being sung, it glides round in front of them again. Old lines stay behind, rising
+     * and fading.
      */
-    private static void world(PoseStack pose, MultiBufferSource buffers, Camera camera, LyricsSettings s, UUID who, Music m, Now n, long pos, float pulse,
-                              Vec3 at, float eye, float yaw, long time, float dt) {
-        float r = yaw * Mth.DEG_TO_RAD;
-        Vec3 target = at.add(-Mth.sin(r) * s.distance, eye + s.height, Mth.cos(r) * s.distance);
-        Vec3 spot = SPOT.get(who);
-        if (spot == null || spot.distanceTo(target) > 24) spot = target;
-        // (it stays put while they look about or shuffle - then catches up, gently)
-        double off = spot.distanceTo(target);
-        if (off > 1.0) spot = spot.add(target.subtract(spot).scale(Math.min(1, (1 - Math.exp(-dt * 1.4)) * (off - 0.6) / off)));
-        SPOT.put(who, spot);
+    private static void world(PoseStack pose, MultiBufferSource buffers, Camera camera, LyricsSettings s, Player pl, Music m, Now n, long pos, float pulse,
+                              Vec3 at, float yaw, long time, float dt) {
+        UUID who = pl.getUUID();
         java.util.ArrayDeque<Placed> lines = PLACED.computeIfAbsent(who, k -> new java.util.ArrayDeque<>());
         if (SONG.get(who) != m) {
             lines.clear();
             SONG.put(who, m);
         }
+        Vec3 eye = at.add(0, pl.getEyeHeight(), 0);
+        Vec3 moving = new Vec3(pl.getX() - pl.xo, 0, pl.getZ() - pl.zo).scale(14); // (where they'll be in a moment)
+        if (moving.length() > 3) moving = moving.normalize().scale(3);
         int index = n.titleCard() ? -1 : m.indexAt(pos);
         if (lines.isEmpty() || lines.peekLast().index != index) {
             if (!lines.isEmpty() && lines.peekLast().index > index) lines.clear(); // (gone back in the song)
-            Vec3 p = spot;
-            Placed last = lines.peekLast();
-            if (last != null && last.pos.distanceTo(p) < 0.5 * s.size) p = p.add(0, -0.05, 0); // (the old one rises out of its way)
+            Vec3 p = room(pl, eye, yaw, moving, s, n.line(), lines, null);
             lines.add(new Placed(p, index, n.line(), pos - n.age()));
             while (lines.size() > 6) lines.removeFirst();
+        }
+        Placed now = lines.peekLast();
+        if (now != null && time - now.looked > 150) {
+            // (the line being sung: still in front of them, in sight? if not, somewhere that is)
+            now.looked = time;
+            if (now.to == null || !inFront(pl, eye, yaw, now.to, s)) {
+                Vec3 p = room(pl, eye, yaw, moving, s, now.text, lines, now);
+                if (p != null) {
+                    if (now.pos == null) now.pos = p;
+                    now.to = p;
+                }
+            }
         }
         Vec3 cam = camera.getPosition();
         for (java.util.Iterator<Placed> it = lines.iterator(); it.hasNext(); ) {
             Placed l = it.next();
-            boolean current = l == lines.peekLast();
+            boolean current = l == now;
             long age = pos - l.start;
             // (after its time: rising, fading)
             float gone = current ? 0 : Mth.clamp((pos - nextStart(lines, l)) / 5000.0F, 0, 1);
@@ -232,8 +242,10 @@ public final class LyricsWorld {
                 it.remove();
                 continue;
             }
+            if (l.pos == null) continue; // (no room for it yet)
+            if (l.to != null && l.to != l.pos) l.pos = l.pos.add(l.to.subtract(l.pos).scale(1 - Math.exp(-dt * 5)));
             float alpha = current ? n.fade() : (1 - gone) * 0.75F;
-            Vec3 p = l.pos.add(0, current ? 0 : gone * 0.9 + 0.32 * s.size * Mth.clamp(gone * 6, 0, 1), 0);
+            Vec3 p = l.pos.add(0, current ? 0 : gone * 0.9, 0);
             Vec3 d = cam.subtract(p);
             float want = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG) + 180;
             l.yaw = Float.isNaN(l.yaw) ? want : l.yaw + Mth.wrapDegrees(want - l.yaw) * (1 - (float) Math.exp(-dt * 2.5F));
@@ -251,6 +263,65 @@ public final class LyricsWorld {
             }
             pose.popPose();
         }
+    }
+
+    private static Vec3 dir(float yawDeg) {
+        float r = yawDeg * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(r), 0, Mth.cos(r));
+    }
+
+    /** Whether a line there is still in front of them (not off to the side or behind, not too far, nothing in the way). */
+    private static boolean inFront(Player pl, Vec3 eye, float yaw, Vec3 p, LyricsSettings s) {
+        double dx = p.x - eye.x, dz = p.z - eye.z, flat = Math.sqrt(dx * dx + dz * dz);
+        if (flat > s.distance * 1.8 + 1.0 || flat < 0.6) return false;
+        float r = yaw * Mth.DEG_TO_RAD;
+        double cos = (-Mth.sin(r) * dx + Mth.cos(r) * dz) / flat;
+        return cos > 0.5 && clear(pl, eye, p); // (within 60 degrees of where they face)
+    }
+
+    /** Nothing solid between their eyes and there. */
+    private static boolean clear(Player pl, Vec3 eye, Vec3 p) {
+        return pl.level().clip(new net.minecraft.world.level.ClipContext(eye, p, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, pl)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /** Whether there's nothing solid at a spot. */
+    private static boolean empty(Player pl, Vec3 p) {
+        net.minecraft.core.BlockPos b = net.minecraft.core.BlockPos.containing(p);
+        return pl.level().getBlockState(b).getCollisionShape(pl.level(), b).isEmpty();
+    }
+
+    /**
+     * Somewhere in front of them with room for a line: straight ahead (where they're going, if walking) first, then a
+     * little to either side, nearer, higher or lower - clear of blocks along its whole width, in sight, and not on top of
+     * another line still showing. Null if there's nowhere.
+     */
+    private static Vec3 room(Player pl, Vec3 eye, float yaw, Vec3 moving, LyricsSettings s, String text, java.util.ArrayDeque<Placed> others, Placed self) {
+        float half = LyricsDraw.width(text, s) * PX * s.size / 2 + 0.1F;
+        // (off to a side first - taking turns, line by line - then the other side, wider, straight ahead)
+        float k = (self != null ? self.index : others.isEmpty() ? 0 : others.peekLast().index + 1) % 2 == 0 ? 1 : -1;
+        float[] turns = {24 * k, -24 * k, 40 * k, -40 * k, 10 * k, -10 * k, 58 * k, -58 * k};
+        float[] far = {1.0F, 0.75F, 1.3F, 0.5F};
+        float[] up = {0, 0.5F, -0.4F};
+        for (float f : far) {
+            for (float t : turns) {
+                for (float u : up) {
+                    float r = (yaw + t) * Mth.DEG_TO_RAD;
+                    double d = Math.max(1.1, s.distance * f);
+                    Vec3 fwd = new Vec3(-Mth.sin(r), 0, Mth.cos(r));
+                    Vec3 p = eye.add(fwd.scale(d)).add(0, s.height + u, 0).add(f >= 1 ? moving : Vec3.ZERO);
+                    Vec3 side = new Vec3(-fwd.z, 0, fwd.x).scale(half);
+                    if (!empty(pl, p) || !empty(pl, p.add(side)) || !empty(pl, p.subtract(side)) || !empty(pl, p.add(0, 0.25 * s.size, 0))) continue;
+                    if (!clear(pl, eye, p) || !clear(pl, eye, p.add(side.scale(0.8))) || !clear(pl, eye, p.subtract(side.scale(0.8)))) continue;
+                    boolean crowded = false;
+                    for (Placed o : others) {
+                        if (o.pos != null && o != self && o.pos.distanceTo(p) < 0.45 * s.size + 0.2) crowded = true;
+                    }
+                    if (!crowded) return p;
+                }
+            }
+        }
+        return null;
     }
 
     /** When the line after this one came (so this one's time is over). */
@@ -289,7 +360,9 @@ public final class LyricsWorld {
             vz = (float) (to.z / len);
         }
         float side = inside ? 1 : -1;
-        float base = (float) Mth.atan2(vz, vx) + Mth.sin(time % 3_600_000L * 0.0007F) * 0.25F + side * ring * 0.25F;
+        // (the ring turns on its own, slowly - not with your view; only which way its words run depends on whether
+        // you're inside it or out, so they always read left to right)
+        float base = time % 3_600_000L * 0.0005F + side * ring * 0.25F;
         float k = LyricsDraw.scale(s, age);
         for (LyricsDraw.Glyph g : gs) {
             float along = (g.x() + g.w() / 2) * px;
