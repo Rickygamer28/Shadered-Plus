@@ -76,14 +76,14 @@ public final class LyricsSettings {
     public Animation animation = Animation.POP;
     public Colours colours = Colours.COVER;
     public Letters letters = Letters.PIXEL;
-    /** Size (1: a name tag's), how far from them (blocks), how high (blocks, from their eyes), the colour picked (0-1 hue). */
-    public float size = 0.8F, distance = 2.8F, height = 0.7F, hue = 0.75F;
-    /** Karaoke's second colour, for the words still to sing (under 0.08: white, else a colour along the rest). */
-    public float second = 0;
+    /** Size (1: a name tag's), how far from them (blocks), how high (blocks, from their eyes). */
+    public float size = 0.8F, distance = 2.8F, height = 0.7F;
+    /** The colour picked (RGB), and karaoke's second colour - for the words still to sing (RGB). */
+    public int pickedColour = 0xB98CFF, secondColour = 0xFFFFFF;
 
     /** Karaoke's second colour. */
     public int second() {
-        return second < 0.08F ? 0xFFFFFF : net.minecraft.util.Mth.hsvToRgb((second - 0.08F) / 0.92F, 0.55F, 1.0F);
+        return secondColour & 0xFFFFFF;
     }
     /** Earlier or later than the song (ms). */
     public int offset;

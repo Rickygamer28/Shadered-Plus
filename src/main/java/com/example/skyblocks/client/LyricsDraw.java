@@ -30,7 +30,7 @@ public final class LyricsDraw {
             case WHITE:
                 return 0xFFFFFF;
             case CUSTOM:
-                return Mth.hsvToRgb(s.hue, 0.65F, 1.0F);
+                return s.pickedColour & 0xFFFFFF;
             default:
                 float[] hsb = java.awt.Color.RGBtoHSB(song >> 16 & 255, song >> 8 & 255, song & 255, null);
                 if (hsb[1] < 0.12F) return 0xE8F0FF; // (a grey song: soft white)
