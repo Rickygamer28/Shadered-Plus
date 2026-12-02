@@ -252,7 +252,17 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         if (paused || level == null) {
             return pausedAt;
         }
-        return Math.max(0L, (long) ((level.getGameTime() - startTick + partialTick) * 50.0));
+        long p = (long) ((level.getGameTime() - startTick + partialTick) * 50.0);
+        return early ? p : Math.max(0L, p);
+    }
+
+    /** Whether its clock may read before the start (a turntable's lead-in: the arm on its way to the record). */
+    protected boolean early;
+
+    /** Its clock set to reach the start this long from now (ms) - it holds silent till then. */
+    protected void leadIn(long ms) {
+        startTick = (level == null ? 0 : level.getGameTime()) + ms / 50;
+        changed();
     }
 
     public void choose(String src, String by) {

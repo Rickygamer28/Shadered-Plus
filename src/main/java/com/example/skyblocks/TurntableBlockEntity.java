@@ -13,8 +13,22 @@ import net.minecraft.world.level.block.state.BlockState;
 public class TurntableBlockEntity extends TelevisionBlockEntity {
     private ItemStack record = ItemStack.EMPTY;
 
+    /** How long from a record put on (or started over) to the needle in its groove: the platter getting up to speed, the arm swinging over and lowering. */
+    public static final long LEAD = 2200;
+
     public TurntableBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TURNTABLE.get(), pos, state);
+        early = true;
+    }
+
+    /** Back to its start: the arm lifted and brought down again - its lead-in first. */
+    @Override
+    public void seek(long ms) {
+        if (ms <= 0 && !paused()) {
+            leadIn(LEAD);
+        } else {
+            super.seek(ms);
+        }
     }
 
     public ItemStack record() {
@@ -28,6 +42,7 @@ public class TurntableBlockEntity extends TelevisionBlockEntity {
         if (b != null && !b.source().isEmpty()) {
             choose(b.source(), by);
             setLoop(false); // (a record plays through once - an album, its last track - then the arm comes back)
+            leadIn(LEAD); // (the music starting as the needle lands - not while the arm's still on its way)
         } else {
             stop();
         }

@@ -44,7 +44,9 @@ public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEnti
         long dur = player == null ? 0 : player.duration();
         // (played through: the arm back on its rest, the platter stopping - as a real one does at a record's end)
         boolean over = has && dur > 0 && be.position(pt) >= dur && player.atLast();
-        boolean playing = has && !over && !be.paused() && player != null && player.state() == VideoPlayer.State.PLAYING;
+        long pos = be.position(pt);
+        // (turning from the moment a record's on: the music comes once the needle's down)
+        boolean playing = has && !over && !be.paused();
         pose.pushPose();
         pose.translate(0.5F, 0, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(-be.getBlockState().getValue(TurntableBlock.FACING).toYRot() + 180.0F));
@@ -80,9 +82,10 @@ public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEnti
         // the tone arm: where it should be - at rest, or on the record, its place across it as far along as the song is
         float target = 0, down = 0;
         if (has && !over) {
-            float along = dur > 0 ? Mth.clamp(be.position(pt) / (float) dur, 0, 1) : (be.position(pt) % 240000) / 240000.0F;
+            long p = Math.max(0, pos);
+            float along = dur > 0 ? Mth.clamp(p / (float) dur, 0, 1) : (p % 240000) / 240000.0F;
             target = angleFor(4.8F - 2.6F * along);
-            down = 1;
+            down = pos > -350 ? 1 : 0; // (the needle lowered just before the music)
         }
         arm[0] += (target - arm[0]) * Math.min(1, dt * 3);
         float lowered = Math.abs(arm[0] - target) < 1.5F ? down : 0;

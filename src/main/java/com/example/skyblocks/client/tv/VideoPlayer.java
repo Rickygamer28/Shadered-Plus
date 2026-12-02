@@ -160,7 +160,7 @@ public final class VideoPlayer {
             start(be, 0);
         } else {
             fresh = false;
-            start(be, target);
+            start(be, Math.max(0, target));
         }
     }
 
@@ -383,11 +383,15 @@ public final class VideoPlayer {
             if (live) {
                 fresh = false;
             } else {
-                if (freshSentAt == 0) {
+                if (freshSentAt == 0 && be.position(partialTick) < 0) {
+                    fresh = false; // (loaded before its start's even come - a turntable's lead-in: nothing to set back)
+                } else if (freshSentAt == 0) {
                     freshSentAt = System.currentTimeMillis();
                     sender.send(com.example.skyblocks.TelevisionPayload.SEEK, "", 0);
                 }
-                if (be.position(partialTick) < 1500 || System.currentTimeMillis() - freshSentAt > 2500) {
+                if (!fresh) {
+                    // (done)
+                } else if (be.position(partialTick) < 1500 || System.currentTimeMillis() - freshSentAt > 2500) {
                     fresh = false;
                 } else {
                     target = 0;
@@ -416,7 +420,13 @@ public final class VideoPlayer {
                 askQueue(be);
             }
         }
-        boolean pause = be.paused() || mc.isPaused() || ended || fresh;
+        // (before its start - a turntable's needle still on its way down: held, silent, at its very start)
+        boolean early = !live && target < 0;
+        if (early) {
+            target = 0;
+            placed = true;
+        }
+        boolean pause = be.paused() || mc.isPaused() || ended || fresh || early;
         // the sound: in the world, its volume the television's times the game's jukebox volume
         float gain = be.volume() / 100.0F * mc.options.getSoundSourceVolume(SoundSource.RECORDS);
         audio.place(centre.x, centre.y, centre.z, range, gain);
