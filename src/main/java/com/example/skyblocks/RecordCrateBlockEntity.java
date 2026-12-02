@@ -13,11 +13,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A record crate's records (up to 10, in order; the front one's cover shown full), drawn by client/RecordCrateRenderer. */
+/**
+ * A record crate's records (up to 10, front to back) and which one is showing: those in front of it flipped forward,
+ * it and those behind it leaning back - as a crate's flipped through. Drawn by client/RecordCrateRenderer.
+ */
 public class RecordCrateBlockEntity extends BlockEntity {
     public static final int SIZE = 10;
     private final NonNullList<ItemStack> records = NonNullList.withSize(SIZE, ItemStack.EMPTY);
-    private int count;
+    private int count, shown;
 
     public RecordCrateBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RECORD_CRATE.get(), pos, state);
@@ -27,38 +30,50 @@ public class RecordCrateBlockEntity extends BlockEntity {
         return count;
     }
 
+    /** Which one's showing (those before it flipped forward). */
+    public int shown() {
+        return Math.min(shown, Math.max(0, count - 1));
+    }
+
     /** Record i (0 the front). */
     public ItemStack get(int i) {
         return i < count ? records.get(i) : ItemStack.EMPTY;
     }
 
-    /** One put in at the front; false if it's full. */
+    /** One put in where the crate's open (in front of the one showing - and so showing); false if it's full. */
     public boolean add(ItemStack stack) {
         if (count >= SIZE) return false;
-        for (int i = count; i > 0; i--) records.set(i, records.get(i - 1));
-        records.set(0, stack);
+        int at = shown();
+        for (int i = count; i > at; i--) records.set(i, records.get(i - 1));
+        records.set(at, stack);
+        shown = at;
         count++;
         changed();
         return true;
     }
 
-    /** The front one taken out. */
+    /** The one showing taken out (the next one then showing). */
     public ItemStack take() {
         if (count == 0) return ItemStack.EMPTY;
-        ItemStack out = records.get(0);
-        for (int i = 0; i < count - 1; i++) records.set(i, records.get(i + 1));
+        int at = shown();
+        ItemStack out = records.get(at);
+        for (int i = at; i < count - 1; i++) records.set(i, records.get(i + 1));
         records.set(--count, ItemStack.EMPTY);
+        if (shown >= count) shown = 0;
         changed();
         return out;
     }
 
-    /** Flipped through: the front one to the back. */
+    /** Flipped through: the one showing flipped forward, the next one showing - past the last, all of them back. */
     public void flip() {
         if (count < 2) return;
-        ItemStack front = records.get(0);
-        for (int i = 0; i < count - 1; i++) records.set(i, records.get(i + 1));
-        records.set(count - 1, front);
+        shown = (shown() + 1) % count;
         changed();
+    }
+
+    /** The one showing. */
+    public ItemStack showing() {
+        return get(shown());
     }
 
     public NonNullList<ItemStack> all() {
@@ -74,6 +89,7 @@ public class RecordCrateBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, records, true, registries);
+        tag.putInt("shown", shown);
     }
 
     @Override
@@ -86,6 +102,7 @@ public class RecordCrateBlockEntity extends BlockEntity {
         NonNullList<ItemStack> packed = NonNullList.withSize(SIZE, ItemStack.EMPTY);
         for (ItemStack s : records) if (!s.isEmpty()) packed.set(count++, s);
         for (int i = 0; i < SIZE; i++) records.set(i, packed.get(i));
+        shown = tag.getInt("shown");
     }
 
     @Override

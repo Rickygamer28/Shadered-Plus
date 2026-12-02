@@ -35,8 +35,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A record crate: a wooden crate holding up to 10 records standing on end, their covers showing - the front one's
- * in full. Right-click with a record: put in at the front; right-click: flip to the next; sneak and right-click: the
- * front one taken out.
+ * in full. Right-click with a record: put in where it's open; right-click: flip the one showing forward (a real flip);
+ * sneak and right-click: the one showing taken out.
  */
 public class RecordCrateBlock extends BaseEntityBlock {
     public static final MapCodec<RecordCrateBlock> CODEC = simpleCodec(RecordCrateBlock::new);
@@ -107,8 +107,7 @@ public class RecordCrateBlock extends BaseEntityBlock {
             } else {
                 crate.flip();
                 level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.6F, 1.3F);
-                ItemStack front = crate.get(0);
-                player.displayClientMessage(front.getHoverName(), true);
+                player.displayClientMessage(crate.showing().getHoverName(), true);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

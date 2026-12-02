@@ -1288,6 +1288,12 @@ public final class RenderTest {
                             com.example.skyblocks.client.tv.VideoPlayer.testMusic = null;
                         }
                         com.example.skyblocks.client.GamingGearRenderer.testMusic = spot >= 376 && spot <= 378;
+                        if (spot == 386 && ticks == 60 && mc.getSingleplayerServer() != null) {
+                            var srv = mc.getSingleplayerServer();
+                            srv.execute(() -> {
+                                if (srv.overworld().getBlockEntity(new net.minecraft.core.BlockPos(1366, -60, 35)) instanceof com.example.skyblocks.RecordCrateBlockEntity c) c.flip();
+                            });
+                        }
                         com.example.skyblocks.client.RecordLatheRenderer.testProgress = spot == 389 || spot == 390 ? 0.45F : -1;
                         // (the gaming desk: its desktop; the keyboard's search; a game on the monitor; the chairs; sitting)
                         net.minecraft.core.BlockPos deskMonitor = new net.minecraft.core.BlockPos(1354, -59, 34);
