@@ -106,9 +106,9 @@ public class LyricsSettingsScreen extends Screen {
     private final class Slider extends AbstractSliderButton {
         private final String name;
         private final DoubleFunction<String> shows;
-        private final Consumer<Double> set;
+        private final java.util.function.DoubleConsumer set;
 
-        Slider(int x, int y, int w, int h, String name, Consumer<Double> set, ToDoubleFunction<LyricsSettings> get, DoubleFunction<String> shows) {
+        Slider(int x, int y, int w, int h, String name, java.util.function.DoubleConsumer set, ToDoubleFunction<LyricsSettings> get, DoubleFunction<String> shows) {
             super(x, y, w, h, Component.empty(), Mth.clamp(get.applyAsDouble(s), 0, 1));
             this.name = name;
             this.shows = shows;
