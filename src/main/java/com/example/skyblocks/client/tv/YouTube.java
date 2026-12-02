@@ -124,7 +124,7 @@ final class YouTube {
     private static final Pattern URI_ATTR = Pattern.compile("URI=\"([^\"]+)\"");
 
     /**
-     * From an HLS master list: its picture's list (the best up to 720p, H.264 first) and its sound's (the AAC one, else
+     * From an HLS master list: its picture's list (the best up to 1080p, H.264 first) and its sound's (the AAC one, else
      * the picture's own, which carries its sound too); null if it can't be read.
      */
     @Nullable
@@ -158,7 +158,7 @@ final class YouTube {
                 } else if (l.startsWith("#EXT-X-STREAM-INF:") && i + 1 < lines.length) {
                     Matcher r = RES.matcher(l);
                     int h = r.find() ? Integer.parseInt(r.group(2)) : 0;
-                    if (h > 720) {
+                    if (h > 1080) {
                         continue;
                     }
                     long score = h * 10L + (l.contains("avc1") ? 5 : 0);
@@ -461,7 +461,7 @@ final class YouTube {
             }
             String hls = str(streaming, "hlsManifestUrl");
             if (live && hls != null) {
-                // (a live stream: one quality's list for its picture (up to 720p), the smallest's for its sound - not the
+                // (a live stream: one quality's list for its picture (up to 1080p), the smallest's for its sound - not the
                 // master list, which had FFmpeg fetching every quality at once, twice over: the live streams' lag)
                 String[] h = hlsStreams(hls, c.userAgent, true);
                 if (h != null) {
@@ -522,7 +522,7 @@ final class YouTube {
     }
 
     /**
-     * Its pictures (H.264 first, then VP9; up to 720p) or sounds (AAC first, the plain mix before a quietened or
+     * Its pictures (H.264 first, then VP9; up to 1080p) or sounds (AAC first, the plain mix before a quietened or
      * dubbed one; higher bit rate first) that come with a plain link, best first.
      */
     private static java.util.List<String> ranked(@Nullable JsonArray formats, boolean video) {
@@ -540,7 +540,7 @@ final class YouTube {
             long score;
             if (video) {
                 int h = f.has("height") ? f.get("height").getAsInt() : 0;
-                if (h > 720 || mime.contains("av01")) {
+                if (h > 1080 || mime.contains("av01")) {
                     continue;
                 }
                 score = h * 10L + (mime.contains("avc1") ? 5 : mime.contains("vp9") || mime.contains("vp09") ? 3 : 0);

@@ -142,6 +142,23 @@ public final class VideoPlayer {
 
     // ---- starting
 
+    /** Started from its very start (and the clock set back to it) if we chose it moments ago; else from where it is. */
+    private boolean fresh;
+    private long freshSentAt;
+
+    private void beginAt(TvState be, long target, float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean mine = mc.player != null && mc.player.getGameProfile().getName().equals(be.chosenBy());
+        if (mine && !be.paused() && be.position(pt) < 20000) {
+            fresh = true;
+            freshSentAt = 0;
+            start(be, 0);
+        } else {
+            fresh = false;
+            start(be, target);
+        }
+    }
+
     private void start(TvState be, long atUs) {
         stopDecoders();
         source = be.source();
@@ -320,7 +337,7 @@ public final class VideoPlayer {
         if (!be.source().equals(source) || be.playId() != playId) {
             SkyBlocksMod.LOGGER.info("Shadered+ television {}: starting ({})", name, !be.source().equals(source) ? "something else chosen" : "chosen again");
             playId = be.playId();
-            start(be, target);
+            beginAt(be, target, partialTick);
         } else if (be.item() != item || be.shuffle() != shuffled || be.shuffleSeed() != shuffleSeed || be.shuffleFirst() != shuffleFirst) {
             Playlist.List2 l = list;
             if (l != null && Playlist.index(l, be.shuffle(), be.shuffleSeed(), be.shuffleFirst(), be.item()) == listIndex) {
@@ -333,7 +350,7 @@ public final class VideoPlayer {
                 askedNext = false;
             } else {
                 SkyBlocksMod.LOGGER.info("Shadered+ television {}: starting playlist video {} (was {})", name, be.item(), item);
-                start(be, target);
+                beginAt(be, target, partialTick);
             }
         }
         Decoder p = picture, s = sound;
@@ -354,6 +371,24 @@ public final class VideoPlayer {
         if (p == null || s == null || !p.open && !p.failed || !s.open && !s.failed) {
             state = State.LOADING;
             return;
+        }
+        // (just chosen by us, and loaded from its very start: everyone's clock set back to its start now - till then,
+        // held there - so no one misses its first seconds to the loading)
+        if (fresh) {
+            if (live) {
+                fresh = false;
+            } else {
+                if (freshSentAt == 0) {
+                    freshSentAt = System.currentTimeMillis();
+                    sender.send(com.example.skyblocks.TelevisionPayload.SEEK, "", 0);
+                }
+                if (be.position(partialTick) < 1500 || System.currentTimeMillis() - freshSentAt > 2500) {
+                    fresh = false;
+                } else {
+                    target = 0;
+                    placed = true;
+                }
+            }
         }
         boolean hasSound = s.open && audio.available(), hasPicture = p.open;
         long dur = duration() * 1000L;
@@ -376,7 +411,7 @@ public final class VideoPlayer {
                 askQueue(be);
             }
         }
-        boolean pause = be.paused() || mc.isPaused() || ended;
+        boolean pause = be.paused() || mc.isPaused() || ended || fresh;
         // the sound: in the world, its volume the television's times the game's jukebox volume
         float gain = be.volume() / 100.0F * mc.options.getSoundSourceVolume(SoundSource.RECORDS);
         audio.place(centre.x, centre.y, centre.z, range, gain);
@@ -527,8 +562,7 @@ public final class VideoPlayer {
             return null;
         }
         if (coverTexture == null && m.cover != null) {
-            coverTexture = new net.minecraft.client.renderer.texture.DynamicTexture(m.cover);
-            coverTexture.setFilter(true, false);
+            coverTexture = new com.example.skyblocks.client.SmoothTexture(m.cover);
             coverId = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "tv/cover_" + name + "_" + startGen);
             Minecraft.getInstance().getTextureManager().register(coverId, coverTexture);
         }

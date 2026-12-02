@@ -41,7 +41,7 @@ import org.bytedeco.javacpp.PointerPointer;
  */
 final class Decoder {
     static final int RATE = 48000;
-    static final int MAX_W = 1280, MAX_H = 720;
+    static final int MAX_W = 1920, MAX_H = 1080;
 
     record Picture(long us, ByteBuffer rgba, int w, int h, int gen) {}
 

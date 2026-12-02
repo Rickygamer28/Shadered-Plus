@@ -18,6 +18,14 @@ final class VideoTexture extends AbstractTexture {
     public void load(ResourceManager manager) {
     }
 
+    @Override
+    public void setFilter(boolean blur, boolean mipmap) {
+        // (kept filtered and mipmapped - not the blocky sampling its render type asks for)
+        GlStateManager._bindTexture(getId());
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, width > 0 ? GL11.GL_LINEAR_MIPMAP_LINEAR : GL11.GL_LINEAR);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+    }
+
     void upload(ByteBuffer rgba, int w, int h) {
         RenderSystem.assertOnRenderThread();
         if (rgba.remaining() < w * h * 4) {
@@ -35,8 +43,7 @@ final class VideoTexture extends AbstractTexture {
             height = h;
         }
         GlStateManager._bindTexture(id);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
         GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -44,6 +51,8 @@ final class VideoTexture extends AbstractTexture {
         GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
         GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, rgba);
+        // (filtered, its smaller copies made: sharp up close, no shimmer from afar)
+        com.example.skyblocks.client.SmoothTexture.mipmap(id);
         if (pbo != 0) {
             GlStateManager._glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, pbo);
         }
