@@ -107,6 +107,9 @@ public final class TvPlayers {
                     s = Pockets.playing(e.getUUID());
                     pocket = true;
                 }
+                if (h >= 0 && pocket && e != mc.player && e instanceof net.minecraft.world.entity.player.Player) {
+                    continue; // (someone else's pocket player in their hand: played as the server tells - slot -1 - so a party sounds as one)
+                }
                 if (s == null || s.source().isEmpty() || held.contains(s.id())) {
                     continue;
                 }
