@@ -10,7 +10,7 @@ import net.neoforged.fml.loading.FMLPaths;
 /** How a pocket player's song words look to you (kept in config/shadered_plus_lyrics.json): chosen in LyricsSettingsScreen. */
 public final class LyricsSettings {
     public enum Style {
-        FLOATING("Floating", "The line in the air in front of whoever's playing, old lines drifting up"),
+        FLOATING("Float", "The line in the air in front of whoever's playing, old lines drifting up"),
         WORLD("World", "Each line stays in the world where it's sung, following whoever's playing a little behind - a trail of words as they walk"),
         KARAOKE("Karaoke", "A karaoke panel: the line fills in as it's sung, the next one under it"),
         SPIRAL("Spiral", "The words circle round whoever's playing"),

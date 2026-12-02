@@ -16,7 +16,7 @@ import net.minecraft.util.Mth;
  * and how high, timing, and more - with the words of a made-up song playing in the preview as you change them.
  */
 public class LyricsSettingsScreen extends Screen {
-    private static final int W = 340, H = 234, ACCENT = 0xFFB98CFF;
+    private static final int W = 372, H = 234, ACCENT = 0xFFB98CFF;
     private final Screen back;
     private final LyricsSettings s;
     private final Music sample = Music.sample();
