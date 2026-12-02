@@ -27,6 +27,7 @@ public class TurntableBlockEntity extends TelevisionBlockEntity {
         ModComponents.Burned b = stack.get(ModComponents.RECORD.get());
         if (b != null && !b.source().isEmpty()) {
             choose(b.source(), by);
+            setLoop(false); // (a record plays through once - an album, its last track - then the arm comes back)
         } else {
             stop();
         }

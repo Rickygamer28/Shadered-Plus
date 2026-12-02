@@ -129,6 +129,11 @@ public final class VideoPlayer {
     }
 
     /** How long it is (ms; 0 unknown or live). */
+    /** Whether what's playing is the last there is (a single video, or its playlist's last). */
+    public boolean atLast() {
+        return listSize <= 1 || listAlong + 1 >= listSize;
+    }
+
     public long duration() {
         Decoder p = picture, s = sound;
         long d = Math.max(p != null && p.open ? p.durationUs : 0, s != null && s.open ? s.durationUs : 0);

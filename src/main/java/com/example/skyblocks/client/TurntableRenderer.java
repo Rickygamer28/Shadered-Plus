@@ -41,7 +41,10 @@ public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEnti
         ItemStack rec = be.record();
         boolean has = !rec.isEmpty() && !be.source().isEmpty();
         VideoPlayer player = has ? TvPlayers.get(be) : null; // (its sound: started here, played by TvPlayers)
-        boolean playing = has && !be.paused() && player != null && player.state() == VideoPlayer.State.PLAYING;
+        long dur = player == null ? 0 : player.duration();
+        // (played through: the arm back on its rest, the platter stopping - as a real one does at a record's end)
+        boolean over = has && dur > 0 && be.position(pt) >= dur && player.atLast();
+        boolean playing = has && !over && !be.paused() && player != null && player.state() == VideoPlayer.State.PLAYING;
         pose.pushPose();
         pose.translate(0.5F, 0, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(-be.getBlockState().getValue(TurntableBlock.FACING).toYRot() + 180.0F));
@@ -76,8 +79,7 @@ public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEnti
 
         // the tone arm: where it should be - at rest, or on the record, its place across it as far along as the song is
         float target = 0, down = 0;
-        if (has) {
-            long dur = player == null ? 0 : player.duration();
+        if (has && !over) {
             float along = dur > 0 ? Mth.clamp(be.position(pt) / (float) dur, 0, 1) : (be.position(pt) % 240000) / 240000.0F;
             target = angleFor(4.8F - 2.6F * along);
             down = 1;
