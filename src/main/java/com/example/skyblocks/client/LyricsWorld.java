@@ -107,6 +107,12 @@ public final class LyricsWorld {
             float yaw = was == null ? target : was + Mth.wrapDegrees(target - was) * (1 - (float) Math.exp(-dt * 3.5F));
             YAW.put(pl.getUUID(), yaw);
             Vec3 at = pl.getPosition(pt);
+            if (style == LyricsSettings.Style.WORLD) {
+                world(pose, buffers, camera, s, pl.getUUID(), m, n, test ? 2300 : vp.position() + s.offset, test ? 0.3F : pulse(vp), at, pl.getEyeHeight(), yaw, time,
+                        dt);
+                any = true;
+                continue;
+            }
             draw(pose, buffers, camera, s, style, n, m.colour, test ? 0.3F : pulse(vp), at, pl.getEyeHeight(), pl.getBbHeight(), yaw, time,
                     me && mc.options.getCameraType().isFirstPerson());
             any = true;
@@ -165,6 +171,98 @@ public final class LyricsWorld {
         pose.popPose();
     }
 
+    /** A line left in the world (the World style): where, which way it faces, which line, its words, when it came. */
+    private static final class Placed {
+        Vec3 pos;
+        float yaw = Float.NaN;
+        final int index;
+        final String text;
+        final long start;
+
+        Placed(Vec3 pos, int index, String text, long start) {
+            this.pos = pos;
+            this.index = index;
+            this.text = text;
+            this.start = start;
+        }
+    }
+
+    /** Each one's lines left in the world (newest last), and where their next will come (following them, a little behind). */
+    private static final Map<UUID, java.util.ArrayDeque<Placed>> PLACED = new HashMap<>();
+    private static final Map<UUID, Vec3> SPOT = new HashMap<>();
+    private static final Map<UUID, Music> SONG = new HashMap<>();
+
+    /**
+     * The World style: each line comes where they are as it's sung and stays there, in the world - turning slowly to
+     * face you - rising and fading away a few seconds after; the place the next comes follows them, a little behind, so as
+     * they walk the song's words are left along the way.
+     */
+    private static void world(PoseStack pose, MultiBufferSource buffers, Camera camera, LyricsSettings s, UUID who, Music m, Now n, long pos, float pulse,
+                              Vec3 at, float eye, float yaw, long time, float dt) {
+        float r = yaw * Mth.DEG_TO_RAD;
+        Vec3 target = at.add(-Mth.sin(r) * s.distance, eye + s.height, Mth.cos(r) * s.distance);
+        Vec3 spot = SPOT.get(who);
+        if (spot == null || spot.distanceTo(target) > 24) spot = target;
+        // (it stays put while they look about or shuffle - then catches up, gently)
+        double off = spot.distanceTo(target);
+        if (off > 1.0) spot = spot.add(target.subtract(spot).scale(Math.min(1, (1 - Math.exp(-dt * 1.4)) * (off - 0.6) / off)));
+        SPOT.put(who, spot);
+        java.util.ArrayDeque<Placed> lines = PLACED.computeIfAbsent(who, k -> new java.util.ArrayDeque<>());
+        if (SONG.get(who) != m) {
+            lines.clear();
+            SONG.put(who, m);
+        }
+        int index = n.titleCard() ? -1 : m.indexAt(pos);
+        if (lines.isEmpty() || lines.peekLast().index != index) {
+            if (!lines.isEmpty() && lines.peekLast().index > index) lines.clear(); // (gone back in the song)
+            Vec3 p = spot;
+            Placed last = lines.peekLast();
+            if (last != null && last.pos.distanceTo(p) < 0.5 * s.size) p = p.add(0, -0.05, 0); // (the old one rises out of its way)
+            lines.add(new Placed(p, index, n.line(), pos - n.age()));
+            while (lines.size() > 6) lines.removeFirst();
+        }
+        Vec3 cam = camera.getPosition();
+        for (java.util.Iterator<Placed> it = lines.iterator(); it.hasNext(); ) {
+            Placed l = it.next();
+            boolean current = l == lines.peekLast();
+            long age = pos - l.start;
+            // (after its time: rising, fading)
+            float gone = current ? 0 : Mth.clamp((pos - nextStart(lines, l)) / 5000.0F, 0, 1);
+            if (gone >= 1) {
+                it.remove();
+                continue;
+            }
+            float alpha = current ? n.fade() : (1 - gone) * 0.75F;
+            Vec3 p = l.pos.add(0, current ? 0 : gone * 0.9 + 0.32 * s.size * Mth.clamp(gone * 6, 0, 1), 0);
+            Vec3 d = cam.subtract(p);
+            float want = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG) + 180;
+            l.yaw = Float.isNaN(l.yaw) ? want : l.yaw + Mth.wrapDegrees(want - l.yaw) * (1 - (float) Math.exp(-dt * 2.5F));
+            float size = s.size * near(camera, p) * (current ? 1 : 0.85F);
+            pose.pushPose();
+            pose.translate(p.x, p.y, p.z);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - l.yaw));
+            pose.scale(PX * size, -PX * size, PX * size);
+            String text = l.index < 0 ? n.titleCard() && current ? n.line() : l.text : l.text;
+            LyricsDraw.line(pose, buffers, text, current ? age : 5000, -1, alpha, s, m.colour, time, current ? pulse : 0, false);
+            if (current && n.titleCard()) {
+                pose.translate(0, 12, 0);
+                pose.scale(0.65F, 0.65F, 1);
+                LyricsDraw.line(pose, buffers, n.sub(), age - 200, -1, alpha * 0.8F, s, m.colour, time, 0, false);
+            }
+            pose.popPose();
+        }
+    }
+
+    /** When the line after this one came (so this one's time is over). */
+    private static long nextStart(java.util.ArrayDeque<Placed> lines, Placed l) {
+        boolean found = false;
+        for (Placed p : lines) {
+            if (found) return p.start;
+            if (p == l) found = true;
+        }
+        return Long.MAX_VALUE;
+    }
+
     /** Smaller when right by you (someone playing just in front of you, or your own seen from the front), so it never fills the view. */
     private static float near(Camera camera, Vec3 c) {
         return (float) Mth.clamp(camera.getPosition().distanceTo(c) / 3.0, 0.3, 1.0);
@@ -176,19 +274,29 @@ public final class LyricsWorld {
         if (line == null || line.isEmpty() || alpha < 0.02F) return;
         float px = PX * s.size, radius = s.distance;
         List<LyricsDraw.Glyph> gs = LyricsDraw.layout(line, age, -1, alpha, s, song, time);
-        // (the line's middle towards you, swaying a little round them as it's sung)
-        Vec3 look = camera.getPosition().subtract(c);
-        float arc = LyricsDraw.width(line, s) * px / radius;
-        float base = (float) Mth.atan2(look.z, look.x) + arc / 2 + Mth.sin(time % 3_600_000L * 0.0007F) * 0.35F - ring * 0.25F;
+        // (the line's middle towards you - seen from outside the ring, or, inside it (your own, or near them), where you look -
+        // reading left to right either way, swaying a little round them as it's sung)
+        Vec3 to = camera.getPosition().subtract(c);
+        double len = Math.sqrt(to.x * to.x + to.z * to.z);
+        boolean inside = len < radius;
+        float vx, vz;
+        if (inside) {
+            float cy = camera.getYRot() * Mth.DEG_TO_RAD;
+            vx = -Mth.sin(cy);
+            vz = Mth.cos(cy);
+        } else {
+            vx = (float) (to.x / len);
+            vz = (float) (to.z / len);
+        }
+        float side = inside ? 1 : -1;
+        float base = (float) Mth.atan2(vz, vx) + Mth.sin(time % 3_600_000L * 0.0007F) * 0.25F + side * ring * 0.25F;
         float k = LyricsDraw.scale(s, age);
         for (LyricsDraw.Glyph g : gs) {
             float along = (g.x() + g.w() / 2) * px;
-            float a = base - along / radius;
+            float a = base + side * along / radius;
             Vec3 p = c.add(Mth.cos(a) * radius, along * 0.12F + g.dy() * px, Mth.sin(a) * radius);
-            // (the far side of the ring, behind them, faint)
-            Vec3 to = camera.getPosition().subtract(c);
-            double len = Math.sqrt(to.x * to.x + to.z * to.z);
-            float facing = len < 1e-3 ? 1 : (float) ((Mth.cos(a) * to.x + Mth.sin(a) * to.z) / len);
+            // (the far side of the ring, faint)
+            float facing = Mth.cos(a) * vx + Mth.sin(a) * vz;
             float fa = g.alpha() * (0.25F + 0.75F * Mth.clamp((facing + 0.3F) / 1.3F, 0, 1));
             pose.pushPose();
             pose.translate(p.x, p.y, p.z);

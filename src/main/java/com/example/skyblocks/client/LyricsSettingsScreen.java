@@ -48,10 +48,8 @@ public class LyricsSettingsScreen extends Screen {
         }
         y += 22;
         // the letters: the button shows each style in its own letters
-        MachineUi.Flat letters = (MachineUi.Flat) MachineUi.button(x, y, cw, 16, lettersLabel(), b -> {
-            s.letters = next(s.letters);
-            b.setMessage(lettersLabel());
-        }, () -> 0xFFFFB347);
+        MachineUi.Flat letters = (MachineUi.Flat) MachineUi.button(x, y, cw, 16, lettersLabel(), b -> minecraft.setScreen(new LettersScreen(this, s)),
+                () -> 0xFFFFB347);
         addRenderableWidget(letters);
         addRenderableWidget(cycle(x + cw + 4, y, cw, "Intro", () -> s.animation.label, () -> s.animation = next(s.animation)));
         addRenderableWidget(cycle(x + 2 * (cw + 4), y, cw, "Colours", () -> s.colours.label, () -> s.colours = next(s.colours)));

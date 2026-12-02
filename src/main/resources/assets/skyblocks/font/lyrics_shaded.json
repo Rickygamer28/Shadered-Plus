@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "skyblocks:lyrics_shaded.ttf",
+      "shift": [
+        0,
+        1
+      ],
+      "size": 9.59,
+      "oversample": 6
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

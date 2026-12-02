@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "skyblocks:lyrics_rough.ttf",
+      "shift": [
+        0,
+        1
+      ],
+      "size": 9.28,
+      "oversample": 6
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

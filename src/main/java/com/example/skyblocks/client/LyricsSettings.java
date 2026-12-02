@@ -11,6 +11,7 @@ import net.neoforged.fml.loading.FMLPaths;
 public final class LyricsSettings {
     public enum Style {
         FLOATING("Floating", "The line in the air in front of whoever's playing, old lines drifting up"),
+        WORLD("World", "Each line stays in the world where it's sung, following whoever's playing a little behind - a trail of words as they walk"),
         KARAOKE("Karaoke", "A karaoke panel: the line fills in as it's sung, the next one under it"),
         SPIRAL("Spiral", "The words circle round whoever's playing"),
         STAGE("Stage", "Big words over their head, for everyone round to read"),
@@ -41,7 +42,16 @@ public final class LyricsSettings {
         SMOOTH("Smooth", "minecraft:uniform", false, false), ROUNDED("Rounded", "skyblocks:lyrics_rounded", false, false),
         SPORTY("Sporty", "skyblocks:lyrics_sporty", false, false), CLASSIC("Classic", "skyblocks:lyrics_classic", false, false),
         ELEGANT("Elegant", "skyblocks:lyrics_elegant", false, false), TYPEWRITER("Typewriter", "skyblocks:lyrics_typewriter", false, false),
-        ENCHANTED("Enchanted", "minecraft:alt", false, false);
+        SCRIPT("Script", "skyblocks:lyrics_script", false, false), HANDWRITTEN("Handwritten", "skyblocks:lyrics_handwritten", false, false),
+        MARKER("Marker", "skyblocks:lyrics_marker", false, false), BUBBLY("Bubbly", "skyblocks:lyrics_bubbly", false, false),
+        COMIC("Comic", "skyblocks:lyrics_comic", false, false), RETRO("Retro", "skyblocks:lyrics_retro", false, false),
+        GROOVY("Groovy", "skyblocks:lyrics_groovy", false, false), NEON("Neon", "skyblocks:lyrics_neon", false, false),
+        SHADED("Shaded 3D", "skyblocks:lyrics_shaded", false, false), SIGNAGE("Signage", "skyblocks:lyrics_signage", false, false),
+        RACER("Racer", "skyblocks:lyrics_racer", false, false), STENCIL("Stencil", "skyblocks:lyrics_stencil", false, false),
+        GLITCH("Glitch", "skyblocks:lyrics_glitch", false, false), ARCADE("Arcade", "skyblocks:lyrics_arcade", false, false),
+        TERMINAL("Terminal", "skyblocks:lyrics_terminal", false, false), ROYAL("Royal", "skyblocks:lyrics_royal", false, false),
+        GOTHIC("Gothic", "skyblocks:lyrics_gothic", false, false), HORROR("Horror", "skyblocks:lyrics_horror", false, false),
+        ROUGH("Rough", "skyblocks:lyrics_rough", false, false), ENCHANTED("Enchanted", "minecraft:alt", false, false);
 
         public final String label;
         public final net.minecraft.network.chat.Style style;
