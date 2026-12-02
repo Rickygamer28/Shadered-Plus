@@ -18,6 +18,7 @@ public class ColourScreen extends Screen {
     private int rgb;
     private final Channel[] channels = new Channel[3];
     private EditBox hex;
+    private final net.minecraft.client.gui.components.Button[] swatches = new net.minecraft.client.gui.components.Button[SWATCHES.length];
     private boolean typing;
 
     public ColourScreen(Screen back, LyricsSettings s, String name, int rgb, IntConsumer done) {
@@ -61,7 +62,7 @@ public class ColourScreen extends Screen {
         int sw = (W - 20 - 2 * (SWATCHES.length - 1)) / SWATCHES.length;
         for (int i = 0; i < SWATCHES.length; i++) {
             int c = SWATCHES[i];
-            addRenderableWidget(MachineUi.button(x + i * (sw + 2), y, sw, 14, Component.literal("■").withColor(c), b -> set(c), () -> 0xFF000000 | c));
+            swatches[i] = addRenderableWidget(MachineUi.button(x + i * (sw + 2), y, sw, 14, Component.empty(), b -> set(c), () -> 0xFF000000 | c));
         }
         addRenderableWidget(MachineUi.button(left() + W - 160, top() + H - 22, 70, 16, Component.literal("Cancel"), b -> onClose(), () -> 0xFF34405A));
         addRenderableWidget(MachineUi.button(left() + W - 80, top() + H - 22, 70, 16, Component.literal("Done"), b -> {
@@ -142,6 +143,13 @@ public class ColourScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
+        // (each swatch in its colour; the one picked outlined)
+        for (int i = 0; i < SWATCHES.length; i++) {
+            var b = swatches[i];
+            if (b == null) continue;
+            if (SWATCHES[i] == rgb) g.fill(b.getX() - 1, b.getY() - 1, b.getX() + b.getWidth() + 1, b.getY() + b.getHeight() + 1, 0xFFFFFFFF);
+            g.fill(b.getX() + 1, b.getY() + 1, b.getX() + b.getWidth() - 1, b.getY() + b.getHeight() - 1, 0xFF000000 | SWATCHES[i]);
+        }
         boolean second = name.startsWith("Karaoke");
         int first = second ? LyricsDraw.colour(s, 0xB98CFF, 0, System.currentTimeMillis()) : rgb, rest = second ? rgb : s.second();
         Component sung = Component.literal("Sing it ").withStyle(s.letters.style).withColor(first);

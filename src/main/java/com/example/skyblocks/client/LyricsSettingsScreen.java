@@ -57,12 +57,12 @@ public class LyricsSettingsScreen extends Screen {
         addRenderableWidget(new Slider(x, y, cw, 16, "Size", v -> s.size = (float) (0.5 + v * 2.5), st -> (st.size - 0.5) / 2.5,
                 v -> String.format(": %.1fx", 0.5 + v * 2.5)));
         // (the colours: each opens a picker - red, green and blue sliders and a hex code)
-        addRenderableWidget(MachineUi.button(x + cw + 4, y, cw, 16, swatch("Colour", s.pickedColour), b -> minecraft.setScreen(new ColourScreen(this, s,
+        colourButton = addRenderableWidget(MachineUi.button(x + cw + 4, y, cw, 16, Component.literal("Colour"), b -> minecraft.setScreen(new ColourScreen(this, s,
                 "Colour", s.pickedColour, c -> {
                     s.pickedColour = c;
                     s.colours = LyricsSettings.Colours.CUSTOM;
                 })), () -> 0xFF34405A));
-        addRenderableWidget(MachineUi.button(x + 2 * (cw + 4), y, cw, 16, swatch("Karaoke 2nd", s.secondColour), b -> minecraft.setScreen(new ColourScreen(this, s,
+        secondButton = addRenderableWidget(MachineUi.button(x + 2 * (cw + 4), y, cw, 16, Component.literal("Karaoke 2nd"), b -> minecraft.setScreen(new ColourScreen(this, s,
                 "Karaoke's second colour", s.secondColour, c -> s.secondColour = c)), () -> 0xFF34405A));
         y += 20;
         addRenderableWidget(new Slider(x, y, cw, 16, "How far", v -> s.distance = (float) (1.2 + v * 3.8), st -> (st.distance - 1.2) / 3.8,
@@ -96,8 +96,14 @@ public class LyricsSettingsScreen extends Screen {
         }, () -> MachineUi.GOOD));
     }
 
-    private static Component swatch(String name, int rgb) {
-        return Component.literal("\u25A0 ").withColor(rgb & 0xFFFFFF).append(Component.literal(name).withColor(0xFFFFFF));
+    private net.minecraft.client.gui.components.Button colourButton, secondButton;
+
+    /** A little square of a colour at a button's left. */
+    private static void swatch(GuiGraphics g, net.minecraft.client.gui.components.Button b, int rgb) {
+        if (b == null) return;
+        int x = b.getX() + 5, y = b.getY() + 4;
+        g.fill(x - 1, y - 1, x + 9, y + 9, 0xFF0A0C10);
+        g.fill(x, y, x + 8, y + 8, 0xFF000000 | rgb);
     }
 
     private Component lettersLabel() {
@@ -169,6 +175,8 @@ public class LyricsSettingsScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
+        swatch(g, colourButton, s.colours == LyricsSettings.Colours.CUSTOM ? s.pickedColour : LyricsDraw.colour(s, 0xB98CFF, 0, System.currentTimeMillis()));
+        swatch(g, secondButton, s.secondColour);
         preview(g);
     }
 
