@@ -156,12 +156,18 @@ public final class LyricsWorld {
     private static void text(PoseStack pose, MultiBufferSource buffers, Camera camera, Vec3 c, float size, String line, long age, float fill, float alpha,
                              LyricsSettings s, int song, long time, float pulse, boolean bg) {
         if (line == null || line.isEmpty() || alpha < 0.02F) return;
+        size *= near(camera, c);
         pose.pushPose();
         pose.translate(c.x, c.y, c.z);
         pose.mulPose(camera.rotation());
         pose.scale(PX * size, -PX * size, PX * size);
         LyricsDraw.line(pose, buffers, line, age, fill, alpha, s, song, time, pulse, bg);
         pose.popPose();
+    }
+
+    /** Smaller when right by you (someone playing just in front of you, or your own seen from the front), so it never fills the view. */
+    private static float near(Camera camera, Vec3 c) {
+        return (float) Mth.clamp(camera.getPosition().distanceTo(c) / 3.0, 0.3, 1.0);
     }
 
     /** A line round them (its letters along a circle, each facing you), turning slowly. */
@@ -187,7 +193,8 @@ public final class LyricsWorld {
             pose.pushPose();
             pose.translate(p.x, p.y, p.z);
             pose.mulPose(camera.rotation());
-            pose.scale(px * k, -px * k, px * k);
+            float kk = k * near(camera, p);
+            pose.scale(px * kk, -px * kk, px * kk);
             LyricsDraw.glyph(pose, buffers, new LyricsDraw.Glyph(g.g(), 0, g.w(), 0, fa, g.colour()), s, true, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
