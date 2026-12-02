@@ -67,7 +67,7 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
         // the glass
         rrect(flat, m, GX0, GY0, GX1, GY1, 0.018F, Z1 + 0.0006F, 0xFF07090C, light);
         screen(pose, buffers, flat, s, player, light);
-        back(pose, buffers, flat, light);
+        back(pose, buffers, null, light);
     }
 
     // ---- the body
@@ -199,10 +199,11 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
             c.addVertex(m, cx0 + cs, cy1, cz).setColor(col).setUv(1, 0).setLight(FULL);
             c.addVertex(m, cx0, cy1, cz).setColor(col).setUv(0, 0).setLight(FULL);
         } else {
-            quad(flat, m, cx0, cy0, cx0 + cs, cy1, z + 0.0004F, 0x30FFFFFF, FULL);
+            quad(buffers.getBuffer(RenderType.textBackground()), m, cx0, cy0, cx0 + cs, cy1, z + 0.0004F, 0x30FFFFFF, FULL);
         }
         text(pose, buffers, mu.title, 0.5F, cy0 - 0.034F, 0.021F, aw * 0.9F, 0xFFFFFFFF, z);
         text(pose, buffers, mu.artist, 0.5F, cy0 - 0.058F, 0.016F, aw * 0.9F, 0xB4FFFFFF, z);
+        flat = buffers.getBuffer(RenderType.textBackground());
         // how far along
         long dur = player.duration();
         float f = dur > 0 ? Mth.clamp(player.position() / (float) dur, 0, 1) : 0, py = cy0 - 0.075F;
@@ -223,6 +224,7 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
     /** Its back: a speaker grille near the top, and its name. */
     private void back(PoseStack pose, MultiBufferSource buffers, VertexConsumer flat, int light) {
         Matrix4f m = pose.last().pose();
+        flat = buffers.getBuffer(RenderType.textBackground());
         float z = Z0 - 0.0006F;
         for (int r = 0; r < 5; r++) {
             for (int c = 0; c < 9; c++) {
