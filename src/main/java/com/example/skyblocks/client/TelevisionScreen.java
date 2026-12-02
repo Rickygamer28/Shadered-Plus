@@ -40,6 +40,12 @@ public class TelevisionScreen extends Screen {
         default TelevisionBlockEntity television() {
             return null;
         }
+
+        /** A pocket player: the hand it's in (else null). */
+        @org.jetbrains.annotations.Nullable
+        default net.minecraft.world.InteractionHand pocketHand() {
+            return null;
+        }
     }
 
     private final Target target;
@@ -84,12 +90,14 @@ public class TelevisionScreen extends Screen {
     /** The tablet in this hand. */
     public static TelevisionScreen tablet(net.minecraft.world.InteractionHand hand) {
         int h = hand == net.minecraft.world.InteractionHand.OFF_HAND ? 1 : 0;
-        return new TelevisionScreen(Component.translatable("item.skyblocks.tablet"), new Target() {
+        net.minecraft.client.Minecraft mc0 = net.minecraft.client.Minecraft.getInstance();
+        boolean pocket = mc0.player != null && mc0.player.getItemInHand(hand).is(com.example.skyblocks.ModItems.POCKET_PLAYER.get());
+        return new TelevisionScreen(Component.translatable(pocket ? "item.skyblocks.pocket_player" : "item.skyblocks.tablet"), new Target() {
             private com.example.skyblocks.TabletState data() {
                 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
                 if (mc.player == null) return null;
                 net.minecraft.world.item.ItemStack st = mc.player.getItemInHand(hand);
-                return st.is(com.example.skyblocks.ModItems.TABLET.get())
+                return st.is(pocket ? com.example.skyblocks.ModItems.POCKET_PLAYER.get() : com.example.skyblocks.ModItems.TABLET.get())
                         ? st.getOrDefault(com.example.skyblocks.ModComponents.TABLET.get(), com.example.skyblocks.TabletState.EMPTY) : null;
             }
 
@@ -110,6 +118,10 @@ public class TelevisionScreen extends Screen {
 
             public boolean gone() {
                 return data() == null;
+            }
+
+            public net.minecraft.world.InteractionHand pocketHand() {
+                return pocket ? hand : null;
             }
         });
     }
@@ -214,6 +226,16 @@ public class TelevisionScreen extends Screen {
             }
             addRenderableWidget(MachineUi.button(x + W - 62, cy + 26, 52, 14, Component.literal("Clear"), b -> send(TelevisionPayload.QUEUE_CLEAR, "", 0),
                     () -> 0xFFFF8A7A));
+        } else if (target.pocketHand() != null) {
+            // (a pocket player: find songs, how its words look, parties)
+            net.minecraft.world.InteractionHand hand = target.pocketHand();
+            int bw = (W - 28) / 3;
+            addRenderableWidget(MachineUi.button(x + 10, cy, bw, 18, Component.literal("Find songs"), b -> minecraft.setScreen(new com.example.skyblocks.client.tv.SearchScreen(
+                    url -> send(TelevisionPayload.CHOOSE, url, 0), () -> minecraft.setScreen(TelevisionScreen.tablet(hand)), true)), () -> ACCENT));
+            addRenderableWidget(MachineUi.button(x + 14 + bw, cy, bw, 18, Component.literal("Lyrics style"),
+                    b -> minecraft.setScreen(new LyricsSettingsScreen(this)), () -> 0xFFB98CFF));
+            addRenderableWidget(MachineUi.button(x + 18 + 2 * bw, cy, bw, 18, Component.literal("Party"), b -> minecraft.setScreen(new PartyScreen(this)),
+                    () -> 0xFFFFB347));
         } else {
             addRenderableWidget(MachineUi.button(x + 10, cy, W - 20, 18, Component.literal("Cast to the television you're looking at"), b -> cast(), () -> ACCENT));
         }

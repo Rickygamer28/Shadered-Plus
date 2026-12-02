@@ -179,6 +179,8 @@ public class SkyBlocksMod {
                 .playToServer(TelevisionPayload.TYPE, TelevisionPayload.STREAM_CODEC, TelevisionPayload::handle)
                 .playToServer(TabletPayload.TYPE, TabletPayload.STREAM_CODEC, TabletPayload::handle)
                 .playToServer(LathePayload.TYPE, LathePayload.STREAM_CODEC, LathePayload::handle)
+                .playToServer(PartyPayload.TYPE, PartyPayload.STREAM_CODEC, PartyPayload::handle)
+                .playToClient(NowPlayingPayload.TYPE, NowPlayingPayload.STREAM_CODEC, NowPlayingPayload::handle)
                 .playToServer(ShaderPaintPayload.TYPE, ShaderPaintPayload.STREAM_CODEC, ShaderPaintPayload::handle)
                 .playToServer(EffectBlockPayload.TYPE, EffectBlockPayload.STREAM_CODEC, EffectBlockPayload::handle)
                 .playToServer(ArcadeScorePayload.TYPE, ArcadeScorePayload.STREAM_CODEC, ArcadeScorePayload::handle)

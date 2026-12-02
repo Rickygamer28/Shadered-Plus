@@ -66,7 +66,13 @@ public final class Music {
         // ("Artist - Title (Official Video)": the title alone)
         if (title.toLowerCase(java.util.Locale.ROOT).startsWith(artist.toLowerCase(java.util.Locale.ROOT) + " - ")) {
             title = title.substring(artist.length() + 3);
+        } else if (title.contains(" - ")) {
+            // ("Someone - Song" posted by somebody else: theirs)
+            int d = title.indexOf(" - ");
+            artist = title.substring(0, d).trim();
+            title = title.substring(d + 3);
         }
+        title = title.replaceAll("(?i)\\s*[\\(\\[](feat|ft)\\.?[^\\)\\]]*[\\)\\]]", "").replaceAll("(?i)\\s+(feat|ft)\\.\\s.*$", "");
         title = title.replaceAll("(?i)\\s*[\\(\\[](official|lyric|lyrics|audio|music video|video|visualizer|hd|4k)[^\\)\\]]*[\\)\\]]", "").trim();
         Music m = new Music(title, artist);
         Thread t = new Thread(() -> {
@@ -154,6 +160,20 @@ public final class Music {
                     }
                 }
             }
+            if (best == null || isEmpty(best, "syncedLyrics") && isEmpty(best, "plainLyrics")) {
+                // (not by its name and artist: by any words of both)
+                res = get("https://lrclib.net/api/search?q=" + enc(artist + " " + title));
+                if (res != null && res.statusCode() == 200) {
+                    for (JsonElement e : JsonParser.parseString(res.body()).getAsJsonArray()) {
+                        JsonObject o = e.getAsJsonObject();
+                        long d = o.has("duration") && !o.get("duration").isJsonNull() ? (long) o.get("duration").getAsDouble() : 0;
+                        if (!isEmpty(o, "syncedLyrics") && (seconds <= 0 || d <= 0 || Math.abs(d - seconds) <= 8)) {
+                            best = o;
+                            break;
+                        }
+                    }
+                }
+            }
             List<Line> lines = new ArrayList<>();
             if (best != null && !isEmpty(best, "syncedLyrics")) {
                 for (String l : best.get("syncedLyrics").getAsString().split("\n")) {
@@ -176,6 +196,18 @@ public final class Music {
             SkyBlocksMod.LOGGER.info("Shadered+ television: no lyrics for {} - {} ({})", artist, title, e.toString());
             lyrics = List.of();
         }
+    }
+
+    /** Which line is being sung at this moment (ms): its index, or -1 (before the first, or untimed). */
+    public int indexAt(long ms) {
+        List<Line> l = lyrics;
+        if (l == null || !timed) return -1;
+        int now = -1;
+        for (int i = 0; i < l.size(); i++) {
+            if (l.get(i).ms() <= ms) now = i;
+            else break;
+        }
+        return now;
     }
 
     /** The line being sung at this moment (ms), or "" (no timed lyrics, or between lines). */

@@ -51,10 +51,20 @@ public class SearchScreen extends Screen {
     private final List<DynamicTexture> made = new ArrayList<>();
     private static String lastWords = "";
 
+    /** For something held (a pocket player): what's chosen goes to pick, and its window is back. */
+    private java.util.function.Consumer<String> pick;
+    private Runnable back;
+
     public SearchScreen(BlockPos monitor, boolean songs) {
         super(Component.literal("Search"));
         this.monitor = monitor;
         this.songs = songs;
+    }
+
+    public SearchScreen(java.util.function.Consumer<String> pick, Runnable back, boolean songs) {
+        this(null, songs);
+        this.pick = pick;
+        this.back = back;
     }
 
     private int left() {
@@ -78,7 +88,10 @@ public class SearchScreen extends Screen {
         addRenderableWidget(MachineUi.button(x + W - 70, y + 26, 60, 18, Component.literal("Search"), b -> search(), () -> ACCENT));
         addRenderableWidget(MachineUi.button(x + 10, y + 46, 70, 13, Component.literal("Videos"), b -> tab(false), () -> songs ? 0xFF34405A : ACCENT));
         addRenderableWidget(MachineUi.button(x + 84, y + 46, 70, 13, Component.literal("Songs"), b -> tab(true), () -> songs ? ACCENT : 0xFF34405A));
-        addRenderableWidget(MachineUi.button(x + W - 90, y + 46, 80, 13, Component.literal("Player window"), b -> ClientAccess.openTelevision(monitor), () -> 0xFF4FB3FF));
+        addRenderableWidget(MachineUi.button(x + W - 90, y + 46, 80, 13, Component.literal("Player window"), b -> {
+            if (monitor == null) back.run();
+            else ClientAccess.openTelevision(monitor);
+        }, () -> 0xFF4FB3FF));
     }
 
     private void tab(boolean toSongs) {
@@ -181,7 +194,12 @@ public class SearchScreen extends Screen {
             if (i < found.size()) {
                 YouTube.Found f = found.get(i);
                 String url = (songs ? "https://music.youtube.com/watch?v=" : "https://www.youtube.com/watch?v=") + f.id();
-                boolean queue = hasShiftDown();
+                boolean queue = hasShiftDown() && monitor != null;
+                if (monitor == null) {
+                    pick.accept(url);
+                    back.run();
+                    return true;
+                }
                 PacketDistributor.sendToServer(new TelevisionPayload(monitor, queue ? TelevisionPayload.QUEUE_ADD : TelevisionPayload.CHOOSE, url, 0));
                 if (queue) {
                     status = "Added to the queue: " + f.title();

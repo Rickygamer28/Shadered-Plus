@@ -196,6 +196,17 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.BURNED_RECORD.get());
+        event.registerItem(new IClientItemExtensions() {
+            private PocketPlayerRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    renderer = new PocketPlayerRenderer();
+                }
+                return renderer;
+            }
+        }, ModItems.POCKET_PLAYER.get());
         net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions liquidLook =
                 new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
             private final net.minecraft.resources.ResourceLocation still =

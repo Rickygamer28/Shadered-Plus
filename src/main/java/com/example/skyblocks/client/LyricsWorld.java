@@ -1,0 +1,233 @@
+package com.example.skyblocks.client;
+
+import com.example.skyblocks.SkyBlocksMod;
+import com.example.skyblocks.client.tv.Music;
+import com.example.skyblocks.client.tv.Pockets;
+import com.example.skyblocks.client.tv.VideoPlayer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+/**
+ * The words of the songs pocket players near you play, in the world round whoever's playing (yours round you), as
+ * they're sung - styled as you chose (LyricsSettings): floating in front of them, a karaoke panel, circling them, big
+ * over their head, or (yours) on your screen.
+ */
+@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+public final class LyricsWorld {
+    /** Which way each one's words face (smoothed, so they don't swing about with every turn of the head). */
+    private static final Map<UUID, Float> YAW = new HashMap<>();
+    private static long lastFrame;
+    private static final float PX = 0.025F;
+    /** The render test: your pocket player's words shown at this moment of a made-up song (-1: as it plays). */
+    public static long testAt = -1;
+    private static final Music TEST = Music.sample();
+
+    private LyricsWorld() {}
+
+    /** A song's words at this moment: the line now, the one before, the one after, how long the line's been going, how much of it is sung. */
+    record Now(String line, String before, String after, long age, float fill, float fade, boolean titleCard, String sub) {}
+
+    static Now now(Music m, long pos, LyricsSettings s) {
+        List<Music.Line> lines = m.lyrics;
+        boolean timed = lines != null && !lines.isEmpty() && m.timed;
+        int i = timed ? m.indexAt(pos) : -1;
+        if (i < 0) {
+            // (before the first line, or no timed words: the song's name, for its first seconds)
+            long until = timed ? lines.get(0).ms() : 6000;
+            if (!s.title || pos > Math.min(until, 8000) || pos < 0) return null;
+            float fade = Mth.clamp((Math.min(until, 8000) - pos) / 600.0F, 0, 1);
+            return new Now("♪ " + m.title, "", timed ? lines.get(0).text() : "", pos, -1, fade, true, m.artist);
+        }
+        Music.Line l = lines.get(i);
+        String text = l.text().isBlank() ? "♪ ♪ ♪" : l.text();
+        long age = pos - l.ms();
+        long dur = i + 1 < lines.size() ? Math.min(lines.get(i + 1).ms() - l.ms(), 9000) : 6000;
+        float fill = Mth.clamp(age / Math.max(1.0F, dur * 0.9F), 0, 1);
+        float fade = i + 1 < lines.size() ? 1 : 1 - Mth.clamp((age - 6000) / 1000.0F, 0, 1);
+        String before = i > 0 ? lines.get(i - 1).text() : "", after = i + 1 < lines.size() ? lines.get(i + 1).text() : "";
+        return new Now(text, before, after, age, fill, fade, false, "");
+    }
+
+    static float pulse(VideoPlayer vp) {
+        float[] b = vp.bands();
+        if (b == null || b.length < 4) return 0;
+        return Mth.clamp((b[0] + b[1] + b[2] + b[3]) / 4.0F, 0, 1);
+    }
+
+    @SubscribeEvent
+    public static void onStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        Minecraft mc = Minecraft.getInstance();
+        LyricsSettings s = LyricsSettings.get();
+        if (mc.level == null || mc.player == null || s.style == LyricsSettings.Style.OFF) return;
+        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Camera camera = event.getCamera();
+        Vec3 cam = camera.getPosition();
+        long nano = System.nanoTime();
+        float dt = lastFrame == 0 ? 0.016F : Math.min(0.2F, (nano - lastFrame) / 1e9F);
+        lastFrame = nano;
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        PoseStack pose = new PoseStack();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        boolean any = false;
+        long time = System.currentTimeMillis();
+        for (Player pl : mc.level.players()) {
+            boolean me = pl == mc.player;
+            if (!me && (!s.others || pl.distanceToSqr(cam) > 32 * 32)) continue;
+            VideoPlayer vp = Pockets.state(pl.getUUID()) == null ? null : Pockets.player(pl.getUUID());
+            Music m = vp == null ? null : vp.music();
+            boolean test = me && testAt >= 0 && Pockets.state(pl.getUUID()) != null;
+            if (test) m = TEST;
+            else if (m == null || vp.state() != VideoPlayer.State.PLAYING) continue;
+            LyricsSettings.Style style = s.style;
+            if (style == LyricsSettings.Style.SCREEN) {
+                if (me) continue; // (on your screen: onGui)
+                style = LyricsSettings.Style.STAGE;
+            }
+            Now n = now(m, test ? testAt : vp.position() + s.offset, s);
+            if (n == null) continue;
+            float target = me ? pl.getViewYRot(pt) : Mth.rotLerp(pt, pl.yBodyRotO, pl.yBodyRot);
+            Float was = YAW.get(pl.getUUID());
+            float yaw = was == null ? target : was + Mth.wrapDegrees(target - was) * (1 - (float) Math.exp(-dt * 3.5F));
+            YAW.put(pl.getUUID(), yaw);
+            Vec3 at = pl.getPosition(pt);
+            draw(pose, buffers, camera, s, style, n, m.colour, test ? 0.3F : pulse(vp), at, pl.getEyeHeight(), pl.getBbHeight(), yaw, time,
+                    me && mc.options.getCameraType().isFirstPerson());
+            any = true;
+        }
+        if (any) buffers.endBatch();
+    }
+
+    private static void draw(PoseStack pose, MultiBufferSource buffers, Camera camera, LyricsSettings s, LyricsSettings.Style style, Now n, int song,
+                             float pulse, Vec3 at, float eye, float tall, float yaw, long time, boolean firstPerson) {
+        float size = s.size, r = yaw * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(r), 0, Mth.cos(r));
+        if (style == LyricsSettings.Style.STAGE && firstPerson) style = LyricsSettings.Style.FLOATING; // (over your own head you'd not see it)
+        if (n.titleCard()) {
+            Vec3 c = style == LyricsSettings.Style.STAGE ? at.add(0, tall + 0.75 + s.height, 0) : at.add(fwd.scale(s.distance)).add(0, eye + s.height, 0);
+            float k = style == LyricsSettings.Style.STAGE ? 1.3F : 1.0F;
+            text(pose, buffers, camera, c, size * k, n.line(), n.age(), -1, n.fade(), s, song, time, pulse, false);
+            text(pose, buffers, camera, c.add(0, -0.24 * size * k, 0), size * k * 0.65F, n.sub(), n.age() - 200, -1, n.fade() * 0.8F, s, song, time, 0, false);
+            return;
+        }
+        float out = Mth.clamp(n.age() / 420.0F, 0, 1), up = out * out * (3 - 2 * out);
+        switch (style) {
+            case FLOATING -> {
+                Vec3 c = at.add(fwd.scale(s.distance)).add(0, eye + s.height, 0);
+                text(pose, buffers, camera, c.add(0, 0.3 * size * up, 0), size * 0.8F, n.before(), 5000, -1, (1 - up * 0.55F) * 0.9F * n.fade(), s, song, time, 0, false);
+                text(pose, buffers, camera, c, size, n.line(), n.age(), -1, n.fade(), s, song, time, pulse, false);
+                if (s.next) text(pose, buffers, camera, c.add(0, -0.27 * size, 0), size * 0.65F, n.after(), 5000, -1, 0.45F * n.fade(), s, song, time, 0, false);
+            }
+            case KARAOKE -> {
+                Vec3 c = at.add(fwd.scale(s.distance)).add(0, eye + s.height, 0);
+                text(pose, buffers, camera, c, size, n.line(), n.age(), n.fill(), n.fade(), s, song, time, pulse, true);
+                if (s.next) text(pose, buffers, camera, c.add(0, -0.3 * size, 0), size * 0.75F, n.after(), 5000, -1, 0.6F * n.fade(), s, song, time, 0, true);
+            }
+            case SPIRAL -> {
+                Vec3 c = at.add(0, eye * 0.75 + s.height, 0);
+                spiral(pose, buffers, camera, c, s, n.line(), n.age(), n.fade(), song, time, yaw, 0);
+                spiral(pose, buffers, camera, c.add(0, -0.3 * size * up, 0), s, n.before(), 5000, (1 - up) * 0.6F * n.fade(), song, time, yaw, 1);
+            }
+            default -> {
+                Vec3 c = at.add(0, tall + 0.75 + s.height, 0);
+                text(pose, buffers, camera, c.add(0, 0.38 * size * up, 0), size, n.before(), 5000, -1, (1 - up) * 0.8F * n.fade(), s, song, time, 0, false);
+                text(pose, buffers, camera, c, size * 1.3F, n.line(), n.age(), -1, n.fade(), s, song, time, pulse, false);
+            }
+        }
+    }
+
+    /** A line facing you, its middle at c. */
+    private static void text(PoseStack pose, MultiBufferSource buffers, Camera camera, Vec3 c, float size, String line, long age, float fill, float alpha,
+                             LyricsSettings s, int song, long time, float pulse, boolean bg) {
+        if (line == null || line.isEmpty() || alpha < 0.02F) return;
+        pose.pushPose();
+        pose.translate(c.x, c.y, c.z);
+        pose.mulPose(camera.rotation());
+        pose.scale(PX * size, -PX * size, PX * size);
+        LyricsDraw.line(pose, buffers, line, age, fill, alpha, s, song, time, pulse, bg);
+        pose.popPose();
+    }
+
+    /** A line round them (its letters along a circle, each facing you), turning slowly. */
+    private static void spiral(PoseStack pose, MultiBufferSource buffers, Camera camera, Vec3 c, LyricsSettings s, String line, long age, float alpha,
+                               int song, long time, float yaw, int ring) {
+        if (line == null || line.isEmpty() || alpha < 0.02F) return;
+        float px = PX * s.size, radius = s.distance;
+        float base = (yaw + 90) * Mth.DEG_TO_RAD + time % 3_600_000L * 0.00045F + ring * 0.6F;
+        List<LyricsDraw.Glyph> gs = LyricsDraw.layout(line, age, -1, alpha, s, song, time);
+        float k = LyricsDraw.scale(s, age);
+        for (LyricsDraw.Glyph g : gs) {
+            float along = (g.x() + g.w() / 2) * px;
+            float a = base - along / radius;
+            Vec3 p = c.add(Mth.cos(a) * radius, along * 0.12F + g.dy() * px, Mth.sin(a) * radius);
+            pose.pushPose();
+            pose.translate(p.x, p.y, p.z);
+            pose.mulPose(camera.rotation());
+            pose.scale(px * k, -px * k, px * k);
+            LyricsDraw.glyph(pose, buffers, new LyricsDraw.Glyph(g.g(), 0, g.w(), 0, g.alpha(), g.colour()), s, true, LightTexture.FULL_BRIGHT);
+            pose.popPose();
+        }
+    }
+
+    /** Your own song's words on your screen (the "On screen" style). */
+    @SubscribeEvent
+    public static void onGui(RenderGuiEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        LyricsSettings s = LyricsSettings.get();
+        if (s.style != LyricsSettings.Style.SCREEN || mc.player == null || mc.options.hideGui) return;
+        VideoPlayer vp = Pockets.state(mc.player.getUUID()) == null ? null : Pockets.player(mc.player.getUUID());
+        Music m = vp == null ? null : vp.music();
+        if (m == null || vp.state() != VideoPlayer.State.PLAYING) return;
+        Now n = now(m, vp.position() + s.offset, s);
+        if (n == null) return;
+        GuiGraphics g = event.getGuiGraphics();
+        screen(g, s, n, m.colour, pulse(vp), System.currentTimeMillis(), g.guiWidth() / 2.0F, g.guiHeight() - 72 - s.height * 40);
+    }
+
+    /** The words flat (on screen, and the settings' preview), their middle at x, y. */
+    static void screen(GuiGraphics g, LyricsSettings s, Now n, int song, float pulse, long time, float x, float y) {
+        PoseStack pose = g.pose();
+        float k = 0.9F + s.size * 0.6F;
+        float out = Mth.clamp(n.age() / 420.0F, 0, 1), up = out * out * (3 - 2 * out);
+        pose.pushPose();
+        pose.translate(x, y, 200);
+        pose.scale(k, k, 1);
+        if (n.titleCard()) {
+            LyricsDraw.line(pose, g.bufferSource(), n.line(), n.age(), -1, n.fade(), s, song, time, pulse, false);
+            pose.translate(0, 11, 0);
+            pose.scale(0.75F, 0.75F, 1);
+            LyricsDraw.line(pose, g.bufferSource(), n.sub(), n.age() - 200, -1, n.fade() * 0.8F, s, song, time, 0, false);
+        } else {
+            boolean kar = s.style == LyricsSettings.Style.KARAOKE;
+            pose.pushPose();
+            pose.translate(0, -12 * up, 0);
+            pose.scale(0.8F, 0.8F, 1);
+            if (!kar) LyricsDraw.line(pose, g.bufferSource(), n.before(), 5000, -1, (1 - up * 0.5F) * 0.8F * n.fade(), s, song, time, 0, false);
+            pose.popPose();
+            LyricsDraw.line(pose, g.bufferSource(), n.line(), n.age(), kar ? n.fill() : -1, n.fade(), s, song, time, pulse, kar);
+            if (s.next) {
+                pose.translate(0, 12, 0);
+                pose.scale(0.7F, 0.7F, 1);
+                LyricsDraw.line(pose, g.bufferSource(), n.after(), 5000, -1, 0.5F * n.fade(), s, song, time, 0, kar);
+            }
+        }
+        pose.popPose();
+        g.flush();
+    }
+}

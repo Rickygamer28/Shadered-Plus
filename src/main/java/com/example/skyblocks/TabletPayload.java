@@ -32,7 +32,7 @@ public record TabletPayload(int hand, int action, String text, long value) imple
             // (0 main hand, 1 off hand, 2 on: a slot of its inventory - a tablet put away)
             ItemStack stack = p.hand() >= 2 ? (p.hand() - 2 < player.getInventory().getContainerSize() ? player.getInventory().getItem(p.hand() - 2) : ItemStack.EMPTY)
                     : player.getItemInHand(p.hand() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-            if (!stack.is(ModItems.TABLET.get())) {
+            if (!PocketPlayerItem.handheld(stack)) {
                 return;
             }
             TabletState s = stack.getOrDefault(ModComponents.TABLET.get(), TabletState.EMPTY);
@@ -47,6 +47,9 @@ public record TabletPayload(int hand, int action, String text, long value) imple
             }
             stack.set(ModComponents.TABLET.get(), s.apply(p.action(), p.text(), p.value(), player.level().getGameTime(),
                     player.getGameProfile().getName(), player.getRandom()));
+            if (stack.is(ModItems.POCKET_PLAYER.get()) && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                NowPlaying.changedOwn(sp, p.action()); // (out of a party they'd joined, or - a host - passed on to theirs)
+            }
         });
     }
 }

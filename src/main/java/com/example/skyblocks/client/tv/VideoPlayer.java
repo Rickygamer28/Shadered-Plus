@@ -253,7 +253,7 @@ public final class VideoPlayer {
                     }
                     videoUrl = s.video();
                     audioUrl = s.audio();
-                    if (src.contains("music.youtube.com") && !live) {
+                    if ((src.contains("music.youtube.com") || soundOnly) && !live) {
                         // (a song: its cover and words instead of its video - only its sound is read)
                         music = Music.load(songTitle != null ? songTitle : s.title(), songArtist != null && !songArtist.isEmpty() ? songArtist : s.author(),
                                 s.thumbnail(), id, s.seconds());

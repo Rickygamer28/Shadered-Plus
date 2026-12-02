@@ -148,6 +148,10 @@ public final class ClientAccess {
         }
     }
 
+    public static void nowPlaying(com.example.skyblocks.NowPlayingPayload p) {
+        com.example.skyblocks.client.tv.Pockets.heard(p);
+    }
+
     public static void openTablet(net.minecraft.world.InteractionHand hand) {
         Minecraft.getInstance().setScreen(TelevisionScreen.tablet(hand));
     }

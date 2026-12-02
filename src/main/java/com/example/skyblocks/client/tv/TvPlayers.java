@@ -95,12 +95,18 @@ public final class TvPlayers {
             if (!(e instanceof LivingEntity living) || e.distanceToSqr(cam) > FAR_TABLET * FAR_TABLET) {
                 continue;
             }
-            // (in a hand - and your own anywhere in your inventory: it keeps playing put away)
+            // (in a hand - and your own anywhere in your inventory: it keeps playing put away; others' pocket players, as
+            // the server tells: slot -1)
             int slots = e == mc.player ? 2 + mc.player.getInventory().getContainerSize() : 2;
-            for (int h = 0; h < slots; h++) {
-                ItemStack stack = h < 2 ? living.getItemInHand(h == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND)
+            for (int h = e != mc.player && e instanceof net.minecraft.world.entity.player.Player ? -1 : 0; h < slots; h++) {
+                ItemStack stack = h < 0 ? ItemStack.EMPTY : h < 2 ? living.getItemInHand(h == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND)
                         : mc.player.getInventory().getItem(h - 2);
-                TabletState s = stack.is(ModItems.TABLET.get()) ? stack.get(ModComponents.TABLET.get()) : null;
+                boolean pocket = stack.is(ModItems.POCKET_PLAYER.get());
+                TabletState s = com.example.skyblocks.PocketPlayerItem.handheld(stack) ? stack.get(ModComponents.TABLET.get()) : null;
+                if (h < 0) {
+                    s = Pockets.playing(e.getUUID());
+                    pocket = true;
+                }
                 if (s == null || s.source().isEmpty() || held.contains(s.id())) {
                     continue;
                 }
@@ -113,6 +119,7 @@ public final class TvPlayers {
                 if (p == null) {
                     continue;
                 }
+                p.soundOnly = pocket;
                 // (the one holding it asks for its playlist's next; nobody else can)
                 boolean mine = e == mc.player;
                 int slot = h;

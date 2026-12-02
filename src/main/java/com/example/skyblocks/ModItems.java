@@ -151,6 +151,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> GAMING_PC = ITEMS.registerSimpleBlockItem("gaming_pc", ModBlocks.GAMING_PC);
     public static final DeferredItem<BlockItem> GAMING_KEYBOARD = ITEMS.registerSimpleBlockItem("gaming_keyboard", ModBlocks.GAMING_KEYBOARD);
     public static final DeferredItem<BlockItem> GAMING_CHAIR = ITEMS.registerSimpleBlockItem("gaming_chair", ModBlocks.GAMING_CHAIR);
+    public static final DeferredItem<PocketPlayerItem> POCKET_PLAYER = ITEMS.registerItem("pocket_player", PocketPlayerItem::new,
+            new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> TURNTABLE = ITEMS.registerSimpleBlockItem("turntable", ModBlocks.TURNTABLE);
     public static final DeferredItem<BlockItem> RECORD_LATHE = ITEMS.registerSimpleBlockItem("record_lathe", ModBlocks.RECORD_LATHE);
     public static final DeferredItem<BlockItem> RECORD_CRATE = ITEMS.registerSimpleBlockItem("record_crate", ModBlocks.RECORD_CRATE);
