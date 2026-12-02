@@ -42,7 +42,10 @@ public final class GuideChapters {
                 ModItems.INVERTED_FILTER, ModItems.POSTERIZE_FILTER, ModItems.GRAYSCALE_FILTER, ModItems.CHROMATIC_ABERRATION_FILTER, ModItems.BLUEPRINT_FILTER,
                 ModItems.GAME_BOY_FILTER, ModItems.PIXEL_FILTER, ModItems.CROSS_STITCH_FILTER, ModItems.RED_FILTER, ModItems.SCREEN_FILTER, ModItems.TINT_FILTER, ModItems.SHADER_LIGHT,
                 ModItems.POWER_CORE, ModItems.CORE_FRAME, ModItems.PARTICLE_ACCELERATOR, ModItems.ACCELERATOR_FRAME, ModItems.WEATHER_MACHINE,
-                ModItems.WEATHER_MAST, ModItems.STAR_FORGE, ModItems.FORGE_FRAME, ModItems.STAR_GOLD_INGOT, ModItems.NEBULA_STEEL_INGOT}) {
+                ModItems.WEATHER_MAST, ModItems.STAR_FORGE, ModItems.FORGE_FRAME, ModItems.STAR_GOLD_INGOT, ModItems.NEBULA_STEEL_INGOT,
+                ModItems.TELEVISION, ModItems.REMOTE, ModItems.TABLET, ModItems.PROJECTOR, ModItems.TV_STAND, ModItems.TV_WALL_MOUNT, ModItems.BEAT_LAMP,
+                ModItems.GAMING_MONITOR, ModItems.GAMING_PC, ModItems.GAMING_KEYBOARD, ModItems.GAMING_CHAIR,
+                ModItems.BLANK_RECORD, ModItems.RECORD_LATHE, ModItems.TURNTABLE, ModItems.RECORD_CRATE}) {
             list.add(new ItemStack(i.get()));
         }
         return list;
