@@ -14,7 +14,7 @@ public final class LyricsSettings {
         KARAOKE("Karaoke", "A karaoke panel: the line fills in as it's sung, the next one under it"),
         SPIRAL("Spiral", "The words circle round whoever's playing"),
         STAGE("Stage", "Big words over their head, for everyone round to read"),
-        SCREEN("On screen", "Your own song's words on your screen (others' over their heads)"),
+        SCREEN("Screen", "Your own song's words on your screen (others' over their heads)"),
         OFF("Off", "No words");
 
         public final String label, about;

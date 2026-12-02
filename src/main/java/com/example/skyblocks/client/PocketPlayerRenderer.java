@@ -101,14 +101,14 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
             quad(v, p, oa[0], oa[1], Z0 + CH, ob[0], ob[1], Z0 + CH, ob[0], ob[1], Z1 - CH, oa[0], oa[1], Z1 - CH, 0.05F, 0.2F, 0.45F, 0.2F, 0.45F, 0.3F, 0.05F, 0.3F,
                     tint, light, overlay);
         }
-        // the lanyard loop (a polished ring on top, by its left corner) and the cord through it
-        float lx = 0.36F, ly = Y1 - 0.004F;
-        box(v, p, lx - 0.03F, ly, 0.49F, lx - 0.018F, ly + 0.05F, 0.51F, 0.52F, 0.1F, 0.73F, 0.5F, edge, light, overlay);
-        box(v, p, lx + 0.018F, ly, 0.49F, lx + 0.03F, ly + 0.05F, 0.51F, 0.52F, 0.1F, 0.73F, 0.5F, edge, light, overlay);
-        box(v, p, lx - 0.03F, ly + 0.05F, 0.49F, lx + 0.03F, ly + 0.062F, 0.51F, 0.52F, 0.1F, 0.73F, 0.5F, edge, light, overlay);
-        int cord = 0xFF000000 | MachineUi.shade(tint, 0.45F) & 0xFFFFFF;
-        box(v, p, lx - 0.008F, ly + 0.03F, 0.484F, lx + 0.008F, ly + 0.11F, 0.516F, 0.78F, 0.1F, 0.97F, 0.9F, cord, light, overlay);
-        box(v, p, lx - 0.008F, ly + 0.11F, 0.484F, lx + 0.06F, ly + 0.126F, 0.516F, 0.78F, 0.1F, 0.97F, 0.9F, cord, light, overlay);
+        // the lanyard loop: a little polished ring by its top left corner, half sunk into it
+        float lx = 0.375F, ly = Y1 - 0.004F, lr = 0.02F, lt = 0.0055F;
+        for (int i = 0; i < 14; i++) {
+            float a0 = i * Mth.PI / 13, a1 = (i + 1) * Mth.PI / 13;
+            float x0 = lx + Mth.cos(a0) * lr, y0 = ly + Mth.sin(a0) * lr, x1 = lx + Mth.cos(a1) * lr, y1 = ly + Mth.sin(a1) * lr;
+            box(v, p, Math.min(x0, x1) - lt, Math.min(y0, y1) - lt, 0.5F - lt, Math.max(x0, x1) + lt, Math.max(y0, y1) + lt, 0.5F + lt, 0.52F, 0.1F, 0.73F, 0.5F,
+                    edge, light, overlay);
+        }
         // the volume rocker on its right side, and the headphone socket on top
         box(v, p, X1 - 0.002F, 0.6F, 0.488F, X1 + 0.007F, 0.71F, 0.512F, 0.52F, 0.1F, 0.73F, 0.5F, edge, light, overlay);
         box(v, p, X1 - 0.002F, 0.47F, 0.49F, X1 + 0.005F, 0.53F, 0.51F, 0.78F, 0.1F, 0.97F, 0.9F, 0xFF3A3E44, light, overlay);
