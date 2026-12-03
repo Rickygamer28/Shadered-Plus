@@ -14,6 +14,8 @@ import net.minecraft.util.RandomSource;
  */
 public record TabletState(UUID id, String source, String chosenBy, long start, boolean paused, long at, int volume, boolean loop, int item,
                           boolean shuffle, long shuffleSeed, int shuffleFirst) {
+    /** How long after it's chosen a song starts (ticks): time to load it. */
+    public static final long LEAD = 20;
     public static final TabletState EMPTY = new TabletState(new UUID(0, 0), "", "", 0, false, 0, 70, true, 0, false, 0, 0);
 
     public static final com.mojang.serialization.Codec<TabletState> CODEC = CompoundTag.CODEC.xmap(TabletState::load, TabletState::save);
@@ -43,19 +45,22 @@ public record TabletState(UUID id, String source, String chosenBy, long start, b
     }
 
     /** Where it should be (ms) at this game time. */
+    /** Where it is (ms) - before its start (below 0) for a moment after it's chosen, or while this game's clock is a little behind. */
     public long position(long gameTime, float partialTick) {
-        return paused ? at : Math.max(0L, (long) ((gameTime - start + partialTick) * 50.0));
+        return paused ? at : (long) ((gameTime - start + partialTick) * 50.0);
     }
 
     /** As the window asks (TelevisionPayload's actions), at this game time; by: who's holding it. */
     public TabletState apply(int action, String text, long value, long now, String by, RandomSource random) {
         UUID i = id.getMostSignificantBits() == 0 && id.getLeastSignificantBits() == 0 ? UUID.randomUUID() : id;
-        long pos = position(now, 0.0F);
+        long pos = Math.max(0L, position(now, 0.0F));
         return switch (action) {
             case TelevisionPayload.CHOOSE -> {
                 String s = text.trim();
-                yield new TabletState(i, s.length() > TelevisionBlockEntity.MAX_SOURCE ? s.substring(0, TelevisionBlockEntity.MAX_SOURCE) : s, by, now, false, 0,
-                        volume, loop, 0, shuffle, shuffleSeed, shuffleFirst);
+                // (its start a moment from now: time to load it - so it starts for everyone at once, from its very start,
+                // with nothing set back after)
+                yield new TabletState(i, s.length() > TelevisionBlockEntity.MAX_SOURCE ? s.substring(0, TelevisionBlockEntity.MAX_SOURCE) : s, by, now + LEAD,
+                        false, 0, volume, loop, 0, shuffle, shuffleSeed, shuffleFirst);
             }
             case TelevisionPayload.PLAY -> !paused ? this : new TabletState(i, source, chosenBy, now - at / 50, false, at, volume, loop, item, shuffle,
                     shuffleSeed, shuffleFirst);

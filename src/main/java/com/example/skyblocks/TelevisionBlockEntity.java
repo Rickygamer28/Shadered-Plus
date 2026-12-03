@@ -253,7 +253,9 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
             return pausedAt;
         }
         long p = (long) ((level.getGameTime() - startTick + partialTick) * 50.0);
-        return early ? p : Math.max(0L, p);
+        // (here, in the game: before its start, if this game's clock is a little behind the server's - it waits for its start
+        // rather than playing ahead and being pulled back)
+        return early || level.isClientSide() ? p : Math.max(0L, p);
     }
 
     /** Whether its clock may read before the start (a turntable's lead-in: the arm on its way to the record). */

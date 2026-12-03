@@ -409,6 +409,8 @@ public final class VideoPlayer {
                 } else if (freshSentAt == 0) {
                     freshSentAt = System.currentTimeMillis();
                     freshFrom = pos;
+                    SkyBlocksMod.LOGGER.info("Shadered+ television {}: loaded {} ms after it was chosen - asking for everyone's clock to go back to its start",
+                            name, pos);
                     sender.send(com.example.skyblocks.TelevisionPayload.SEEK, "", 0);
                 }
                 // (held at its start till everyone's clock has been set back - seen here as its time jumping back - so it
@@ -456,7 +458,7 @@ public final class VideoPlayer {
         float gain = be.volume() / 100.0F * mc.options.getSoundSourceVolume(SoundSource.RECORDS);
         audio.place(centre.x, centre.y, centre.z, range, gain);
         if (audio.speakers(speakers, gain) && hasSoundNow()) {
-            seek(be.position(partialTick) * 1000L); // (speakers came or went: everything queued again, from where it is)
+            seekWhy(be.position(partialTick) * 1000L, "speakers changed", clockForLog()); // (speakers came or went: everything queued again, from where it is)
         }
         if (hasSound) {
             audio.pump(s, soundGen, pause, live ? -1 : target);
@@ -467,7 +469,7 @@ public final class VideoPlayer {
         if (!placed && !live) {
             placed = true;
             if (be.position(partialTick) * 1000L != target) {
-                seek(target); // (it started at where it'd be without repeating: past its end)
+                seekWhy(target, "placed past its end", clockForLog()); // (it started at where it'd be without repeating: past its end)
                 settling = true;
             }
         }
@@ -478,7 +480,7 @@ public final class VideoPlayer {
             } else if (System.currentTimeMillis() - soundGoneAt > 3000) {
                 SkyBlocksMod.LOGGER.info("Shadered+ television {}: its sound stopped coming at {} ms, going on from there", name, target / 1000);
                 soundGoneAt = 0;
-                seek(target);
+                seekWhy(target, "sound stopped coming", clockForLog());
                 settling = true;
             }
         } else {
@@ -487,11 +489,11 @@ public final class VideoPlayer {
         // (its sound ran out before its end - the link dropped: it goes on from where it should be)
         if (!live && !settling && hasSound && s.ended && s.sounds.isEmpty() && dur > 0 && target < dur - 2_000_000L && !pause
                 && !audio.playing()) {
-            seek(target);
+            seekWhy(target, "sound ran out early", clockForLog());
             settling = true;
         }
         if (!live && !settling && hasPicture && current == null && p.ended && p.pictures.isEmpty()) {
-            seek(target); // (ran out with nothing to show: back to where it should be)
+            seekWhy(target, "picture ran out", clockForLog()); // (ran out with nothing to show: back to where it should be)
             settling = true;
         }
         if (!live) {
@@ -502,7 +504,7 @@ public final class VideoPlayer {
                     || !hasSound && head >= 0 && Math.abs(head - target) > 1_500_000L
                     || pause && head >= 0 && Math.abs(head - target) > 250_000L && !settling;
             if (off && !settling) {
-                seek(target);
+                seekWhy(target, "drifted", clockForLog());
                 clock = -1;
             }
         }
@@ -623,6 +625,20 @@ public final class VideoPlayer {
     private boolean hasSoundNow() {
         Decoder s = sound;
         return s != null && s.open && !live;
+    }
+
+    /** Goes somewhere - and says why in the log (to find what makes a song jump). */
+    private void seekWhy(long us, String why, long clockUs) {
+        SkyBlocksMod.LOGGER.info("Shadered+ television {}: going to {} ms ({}; its sound was at {} ms)", name, us / 1000, why, clockUs < 0 ? -1 : clockUs / 1000);
+        seek(us);
+    }
+
+    private long clockForLog() {
+        try {
+            return audio.clock();
+        } catch (Throwable t) {
+            return -1;
+        }
     }
 
     private void seek(long us) {
