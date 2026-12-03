@@ -233,7 +233,6 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         vert(v, m, c.x, y, c.z, ub, vb, n, light);
         vert(v, m, d.x, y, d.z, ua, vb, n, light);
     }
-    }
 
     /** An upright face, x0 to x1 across, at depth z0 (at x0) to z1 (at x1), y0 up to y1. */
     private static void face(VertexConsumer v, org.joml.Matrix3f nm, Matrix4f m, net.minecraft.client.renderer.texture.TextureAtlasSprite sp,
