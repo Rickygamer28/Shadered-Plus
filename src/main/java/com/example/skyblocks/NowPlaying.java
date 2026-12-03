@@ -87,6 +87,18 @@ public final class NowPlaying {
         List<ServerPlayer> all = server.getPlayerList().getPlayers();
         Map<UUID, TabletState> playing = new HashMap<>();
         for (ServerPlayer p : all) {
+            // (two players carried that think they're the same one - a copied stack: the copy made its own, so each plays)
+            java.util.Set<UUID> ids = new java.util.HashSet<>();
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                ItemStack st = p.getInventory().getItem(i);
+                if (!PocketPlayerItem.handheld(st)) continue;
+                TabletState t = st.get(ModComponents.TABLET.get());
+                if (t == null || t.id().getMostSignificantBits() == 0 && t.id().getLeastSignificantBits() == 0) continue;
+                if (!ids.add(t.id())) {
+                    st.set(ModComponents.TABLET.get(), new TabletState(UUID.randomUUID(), t.source(), t.chosenBy(), t.start(), t.paused(), t.at(), t.volume(),
+                            t.loop(), t.item(), t.shuffle(), t.shuffleSeed(), t.shuffleFirst()));
+                }
+            }
             ItemStack s = pocket(p);
             TabletState st = s.isEmpty() ? null : s.get(ModComponents.TABLET.get());
             if (st != null && !st.source().isEmpty()) playing.put(p.getUUID(), st);

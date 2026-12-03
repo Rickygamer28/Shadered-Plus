@@ -66,6 +66,9 @@ public final class VideoPlayer {
         void send(int action, String text, long value);
     }
 
+    /** Since when it's been loading without getting anywhere (0: it isn't). */
+    private long loadingSince;
+
     /** Only its sound (a turntable's): no picture read. */
     volatile boolean soundOnly;
 
@@ -187,6 +190,7 @@ public final class VideoPlayer {
         placed = false;
         current = null;
         state = State.LOADING;
+        loadingSince = 0;
         String whole = source.trim();
         String by = be.chosenBy();
         int at = item;
@@ -375,8 +379,22 @@ public final class VideoPlayer {
         }
         if (p == null || s == null || !p.open && !p.failed || !s.open && !s.failed) {
             state = State.LOADING;
+            // (still loading after half a minute - a link that never answered, or a stream that never opened: tried again
+            // from scratch, rather than left stuck)
+            long nowMs = System.currentTimeMillis();
+            if (loadingSince == 0) {
+                loadingSince = nowMs;
+            } else if (nowMs - loadingSince > 30000) {
+                SkyBlocksMod.LOGGER.warn("Shadered+ television {}: still loading after 30 s ({}) - trying again", name,
+                        p == null || s == null ? (resolving ? "finding the link" : "no stream") : "picture open " + p.open + " failed " + p.failed
+                                + ", sound open " + s.open + " failed " + s.failed);
+                loadingSince = 0;
+                fresh = false;
+                start(be, Math.max(0, target));
+            }
             return;
         }
+        loadingSince = 0;
         // (just chosen by us, and loaded from its very start: everyone's clock set back to its start now - till then,
         // held there - so no one misses its first seconds to the loading)
         if (fresh) {
