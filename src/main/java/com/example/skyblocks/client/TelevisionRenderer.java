@@ -72,6 +72,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         java.util.List<Float> widths = new java.util.ArrayList<>();
         java.util.List<Matrix4f> bends = new java.util.ArrayList<>();
         java.util.List<Float> bendWidths = new java.util.ArrayList<>();
+        java.util.List<Bend> curves = new java.util.ArrayList<>();
         for (int i = 0; i < n; i++) {
             Matrix4f m = new Matrix4f(base).mul(locals[i]);
             frames.add(m);
@@ -81,7 +82,9 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
                     on ? LightTexture.FULL_BRIGHT : light);
             if (i + 1 < n && rights[i].distance(lefts[i + 1]) > 0.01F) {
                 Vector3f d0 = new Vector3f(rights[i]).sub(lefts[i]).normalize(), d1 = new Vector3f(rights[i + 1]).sub(lefts[i + 1]).normalize();
-                for (Matrix4f[] seg : bend(rights[i], d0, lefts[i + 1], d1)) {
+                Bend curve = bend(rights[i], d0, lefts[i + 1], d1);
+                curves.add(curve);
+                for (Matrix4f[] seg : curve.pieces()) {
                     Matrix4f bm = new Matrix4f(base).mul(seg[0]);
                     float w = seg[1].m00();
                     frames.add(bm);
@@ -94,7 +97,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             }
         }
         if (!bends.isEmpty()) {
-            caseOf(buffers, st, bends, bendWidths, h, light);
+            caseOf(buffers, st, bends, bendWidths, curves, base, h, light);
         }
         if (on || MonitorGames.live(be.getBlockPos()) != null || MonitorDesk.wanted(be)) {
             float[] ws = new float[widths.size()];
@@ -111,7 +114,24 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
      * curve through where the two lines meet, in a few flat pieces - each its frame (as a column's: x from 1 at its
      * start to 0, its glass at FRONT) and, in the second's m00, how wide it is.
      */
-    private static java.util.List<Matrix4f[]> bend(Vector3f a, Vector3f da, Vector3f b, Vector3f db) {
+    /** A bend: its flat pieces (as below), and the curve they follow - from a, towards c, to b - in how many pieces. */
+    record Bend(java.util.List<Matrix4f[]> pieces, Vector3f a, Vector3f c, Vector3f b, int segs) {
+        /** The point s (0-1) along it, on the glass. */
+        Vector3f at(float s) {
+            float r = 1 - s;
+            return new Vector3f(a).mul(r * r).fma(2 * r * s, c).fma(s * s, b);
+        }
+
+        /** Out of the glass at s (level, unit). */
+        Vector3f out(float s) {
+            Vector3f t = new Vector3f(c).sub(a).mul(2 * (1 - s)).fma(2 * s, new Vector3f(b).sub(c));
+            if (t.x * t.x + t.z * t.z < 1.0e-8F) t = new Vector3f(b).sub(a);
+            float len = (float) Math.sqrt(t.x * t.x + t.z * t.z);
+            return len < 1.0e-6F ? new Vector3f(0, 0, 1) : new Vector3f(-t.z / len, 0, t.x / len);
+        }
+    }
+
+    private static Bend bend(Vector3f a, Vector3f da, Vector3f b, Vector3f db) {
         // (where the lines meet: a + t da = b - u db)
         float cross = da.x * db.z - da.z * db.x;
         float ex = b.x - a.x, ez = b.z - a.z;
@@ -146,11 +166,12 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             }
             prev = p;
         }
-        return out;
+        return new Bend(out, new Vector3f(a), c, new Vector3f(b), segs);
     }
 
     /** The bends' case: their frame above and below the glass, their back, their top and bottom - in the wall's case. */
-    private static void caseOf(MultiBufferSource buffers, BlockState st, java.util.List<Matrix4f> bends, java.util.List<Float> widths, float h, int light) {
+    private static void caseOf(MultiBufferSource buffers, BlockState st, java.util.List<Matrix4f> bends, java.util.List<Float> widths, java.util.List<Bend> curves,
+                               Matrix4f base, float h, int light) {
         int frame = st.hasProperty(TelevisionBlock.FRAME) ? st.getValue(TelevisionBlock.FRAME) : 0;
         String tex = (st.is(com.example.skyblocks.ModBlocks.GAMING_MONITOR.get()) ? "block/gaming_monitor_case" : "block/television_case") + switch (frame) {
             case 1 -> "_white";
@@ -169,12 +190,49 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             // front: the frame above and below the glass
             face(v, nm, m, sp, 1, 0, FRONT - 0.001F, FRONT - 0.001F, 0, EDGE, 0, 0, -1, light);
             face(v, nm, m, sp, 1, 0, FRONT - 0.001F, FRONT - 0.001F, h - EDGE, h, 0, 0, -1, light);
-            // back
-            face(v, nm, m, sp, 0, 1, back, back, 0, h, 0, 0, 1, light);
-            // top and bottom
-            faceFlat(v, nm, m, sp, h, FRONT - 0.001F, back, 0, 1, 0, light);
-            faceFlat(v, nm, m, sp, 0, back, FRONT - 0.001F, 0, -1, 0, light);
         }
+        // the back, top and bottom: one smooth strip along each curve - its back the glass's curve moved back by the
+        // panel's depth, square to it at every point (so, round the outside of a bend, no gaps between its pieces), meeting
+        // the panels' backs either side
+        float depth = back - FRONT;
+        for (Bend b : curves) {
+            int n = Math.max(1, b.segs()) * 2;
+            Vector3f[] glass = new Vector3f[n + 1], rear = new Vector3f[n + 1], outs = new Vector3f[n + 1];
+            for (int k = 0; k <= n; k++) {
+                float s = k / (float) n;
+                glass[k] = b.at(s);
+                outs[k] = b.out(s);
+                rear[k] = new Vector3f(glass[k]).fma(-depth, outs[k]);
+            }
+            org.joml.Matrix3f nb = new org.joml.Matrix3f(base).invert().transpose();
+            for (int k = 0; k < n; k++) {
+                float ua = sp.getU0() + (sp.getU1() - sp.getU0()) * (k / (float) n), ub = sp.getU0() + (sp.getU1() - sp.getU0()) * ((k + 1) / (float) n);
+                Vector3f nBack = nb.transform(new Vector3f(outs[k]).add(outs[k + 1]).mul(-0.5F)).normalize();
+                strip(v, base, rear[k], rear[k + 1], 0, h, ua, ub, sp.getV1(), sp.getV0(), nBack, light);
+                Vector3f up = nb.transform(new Vector3f(0, 1, 0)).normalize(), down = new Vector3f(up).negate();
+                level(v, base, glass[k], glass[k + 1], rear[k + 1], rear[k], h, ua, ub, sp.getV0(), sp.getV(2.0F / 16), up, light);
+                level(v, base, rear[k], rear[k + 1], glass[k + 1], glass[k], 0, ua, ub, sp.getV0(), sp.getV(2.0F / 16), down, light);
+            }
+        }
+    }
+
+    /** An upright strip from p to q (points on the floor of the wall's frame), y0 up to y1. */
+    private static void strip(VertexConsumer v, Matrix4f m, Vector3f p, Vector3f q, float y0, float y1, float ua, float ub, float va, float vb, Vector3f n,
+                              int light) {
+        vert(v, m, p.x, y0, p.z, ua, va, n, light);
+        vert(v, m, q.x, y0, q.z, ub, va, n, light);
+        vert(v, m, q.x, y1, q.z, ub, vb, n, light);
+        vert(v, m, p.x, y1, p.z, ua, vb, n, light);
+    }
+
+    /** A level face at height y through four points (their own x and z). */
+    private static void level(VertexConsumer v, Matrix4f m, Vector3f a, Vector3f b, Vector3f c, Vector3f d, float y, float ua, float ub, float va, float vb,
+                              Vector3f n, int light) {
+        vert(v, m, a.x, y, a.z, ua, va, n, light);
+        vert(v, m, b.x, y, b.z, ub, va, n, light);
+        vert(v, m, c.x, y, c.z, ub, vb, n, light);
+        vert(v, m, d.x, y, d.z, ua, vb, n, light);
+    }
     }
 
     /** An upright face, x0 to x1 across, at depth z0 (at x0) to z1 (at x1), y0 up to y1. */
