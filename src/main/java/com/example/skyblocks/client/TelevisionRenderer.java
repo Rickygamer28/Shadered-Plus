@@ -435,7 +435,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             s += 1;
             if (i + 1 < n && rights[i].distance(lefts[i + 1]) > 0.01F) {
                 Vector3f d0 = new Vector3f(rights[i]).sub(lefts[i]).normalize(), d1 = new Vector3f(rights[i + 1]).sub(lefts[i + 1]).normalize();
-                for (Matrix4f[] seg : bend(rights[i], d0, lefts[i + 1], d1)) s += seg[1].m00();
+                for (Matrix4f[] seg : bend(rights[i], d0, lefts[i + 1], d1).pieces()) s += seg[1].m00();
             }
         }
         out[n] = s;
