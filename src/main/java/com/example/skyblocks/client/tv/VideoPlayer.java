@@ -153,6 +153,8 @@ public final class VideoPlayer {
     /** Started from its very start (and the clock set back to it) if we chose it moments ago; else from where it is. */
     private boolean fresh;
     private long freshSentAt;
+    /** Where its clock was when we asked for it to be set back (ms). */
+    private long freshFrom;
 
     private void beginAt(TvState be, long target, float pt) {
         Minecraft mc = Minecraft.getInstance();
@@ -401,16 +403,21 @@ public final class VideoPlayer {
             if (live) {
                 fresh = false;
             } else {
-                if (freshSentAt == 0 && be.position(partialTick) < 0) {
-                    fresh = false; // (loaded before its start's even come - a turntable's lead-in: nothing to set back)
+                long pos = be.position(partialTick);
+                if (freshSentAt == 0 && pos < 400) {
+                    fresh = false; // (loaded at once - or before its start's even come, a turntable's lead-in: nothing to set back)
                 } else if (freshSentAt == 0) {
                     freshSentAt = System.currentTimeMillis();
+                    freshFrom = pos;
                     sender.send(com.example.skyblocks.TelevisionPayload.SEEK, "", 0);
                 }
+                // (held at its start till everyone's clock has been set back - seen here as its time jumping back - so it
+                // starts once, from the start, and never plays a moment then jumps back)
                 if (!fresh) {
                     // (done)
-                } else if (be.position(partialTick) < 1500 || System.currentTimeMillis() - freshSentAt > 2500) {
+                } else if (pos + 300 < freshFrom || System.currentTimeMillis() - freshSentAt > 3000) {
                     fresh = false;
+                    target = Math.max(0, pos) * 1000L;
                 } else {
                     target = 0;
                     placed = true;
