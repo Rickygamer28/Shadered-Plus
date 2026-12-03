@@ -314,6 +314,18 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
     }
 
     /** The desktop: a wallpaper, the time along its top, four apps (the one looked at lit up), the PC's best score. */
+    /** The desktop wallpaper's colour at a point (x from left, across aw; y up from bottom, through ah). */
+    private static int wallAt(float left, float aw, float bottom, float ah, float x, float y) {
+        float fx = net.minecraft.util.Mth.clamp((left - x) / aw, 0, 1), fy = net.minecraft.util.Mth.clamp((y - bottom) / ah, 0, 1);
+        int lo = MachineUi.mix(0xFF0A1630, 0xFF101C44, fx), hi = MachineUi.mix(0xFF24104A, 0xFF3A1460, fx);
+        return MachineUi.mix(lo, hi, fy) & 0xFFFFFF;
+    }
+
+    /** A colour with some of another's light mixed in - solid. */
+    private static int lit(int base, int light, float k) {
+        return 0xFF000000 | MachineUi.mix(0xFF000000 | base, 0xFF000000 | light, k) & 0xFFFFFF;
+    }
+
     private void desktop(PoseStack poseStack, MultiBufferSource buffers, TelevisionBlockEntity be, float left, float bottom, float right, float top) {
         Matrix4f m = poseStack.last().pose();
         float aw = left - right, ah = top - bottom;
@@ -331,23 +343,24 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             float phase = (t * (0.035F + b * 0.02F) + b * 0.4F) % 1.4F - 0.2F;
             float hue = (t * 0.01F + b * 0.35F) % 1.0F;
             int rgb = net.minecraft.util.Mth.hsvToRgb(hue, 0.7F, 1.0F);
-            int c = 0x30000000 | rgb & 0xFFFFFF, c0 = rgb & 0xFFFFFF;
             float xa = left - aw * phase, wdt = aw * 0.22F, slant = aw * 0.18F;
-            float ya = bottom + ah * 0.12F, yb = top - ah * 0.1F, zz = z - 0.0005F;
-            // (a band fading out to each side: two quads, its middle the brightest - both wound as the glass is)
+            float ya = bottom + ah * 0.12F, yb = top - ah * 0.1F, zz = z - 0.0005F - b * 0.0002F;
+            // (a band fading out to each side: two quads, its middle the brightest - solid colours, the wallpaper's own
+            // with the band's light mixed in, so nothing behind can show through it, shaders or not)
             float[][] halves = {{xa, xa - wdt / 2}, {xa - wdt / 2, xa - wdt}};
-            int[][] cols = {{c0, c}, {c, c0}};
+            float[][] glow = {{0, 0.19F}, {0.19F, 0}};
             for (int k = 0; k < 2; k++) {
-                float xl = halves[k][0], xr = halves[k][1];
-                bg.addVertex(m, clampX(xl, left, right), ya, zz).setColor(cols[k][0]).setLight(full);
-                bg.addVertex(m, clampX(xr, left, right), ya, zz).setColor(cols[k][1]).setLight(full);
-                bg.addVertex(m, clampX(xr - slant, left, right), yb, zz).setColor(cols[k][1]).setLight(full);
-                bg.addVertex(m, clampX(xl - slant, left, right), yb, zz).setColor(cols[k][0]).setLight(full);
+                float xl = clampX(halves[k][0], left, right), xr = clampX(halves[k][1], left, right);
+                float xr2 = clampX(halves[k][1] - slant, left, right), xl2 = clampX(halves[k][0] - slant, left, right);
+                bg.addVertex(m, xl, ya, zz).setColor(lit(wallAt(left, aw, bottom, ah, xl, ya), rgb, glow[k][0])).setLight(full);
+                bg.addVertex(m, xr, ya, zz).setColor(lit(wallAt(left, aw, bottom, ah, xr, ya), rgb, glow[k][1])).setLight(full);
+                bg.addVertex(m, xr2, yb, zz).setColor(lit(wallAt(left, aw, bottom, ah, xr2, yb), rgb, glow[k][1])).setLight(full);
+                bg.addVertex(m, xl2, yb, zz).setColor(lit(wallAt(left, aw, bottom, ah, xl2, yb), rgb, glow[k][0])).setLight(full);
             }
         }
         // its top bar: the world's day and time at the left, the real time at the right
         float bar = Math.min(ah * 0.09F, 0.28F);
-        rect(bg, m, left, top - bar, right, top, z - 0.001F, 0xB0080A12, full);
+        rect(bg, m, left, top - bar, right, top, z - 0.001F, lit(wallAt(left, aw, bottom, ah, (left + right) / 2, top - bar / 2), 0x080A12, 0.69F), full);
         long dayTime = be.getLevel() == null ? 0 : be.getLevel().getDayTime();
         long day = dayTime / 24000 + 1, mins = (dayTime % 24000 * 60 / 1000 + 6 * 60) % (24 * 60);
         String game = String.format("Day %d   %02d:%02d", day, mins / 60, mins % 60);
@@ -364,8 +377,9 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             int c = MonitorDesk.COLOURS[i];
             boolean lit = i == hover;
             bg = buffers.getBuffer(RenderType.textBackground()); // (again: the text before ended its batch)
-            rect(bg, m, x0 + e, y0 - e, x1 - e, y1 + e, z - 0.001F, lit ? c : (c & 0xFFFFFF) | 0x90000000, full);
-            rect(bg, m, x0, y0, x1, y1, z - 0.002F, lit ? 0xF0262C3C : 0xE0141824, full);
+            int under = wallAt(left, aw, bottom, ah, (x0 + x1) / 2, (y0 + y1) / 2);
+            rect(bg, m, x0 + e, y0 - e, x1 - e, y1 + e, z - 0.001F, lit ? 0xFF000000 | c : lit(under, c, 0.56F), full);
+            rect(bg, m, x0, y0, x1, y1, z - 0.002F, lit(under, lit ? 0x262C3C : 0x141824, lit ? 0.94F : 0.88F), full);
             icon(bg, m, i, (x0 + x1) / 2, y0 + s * 0.58F, s * 0.34F, z - 0.003F, c);
             textAt(poseStack, buffers, MonitorDesk.APPS[i], (x0 + x1) / 2, y0 + s * 0.1F, s * 0.14F, s * 0.9F, lit ? 0xFFFFFFFF : 0xFFD0D8E8, true);
         }
