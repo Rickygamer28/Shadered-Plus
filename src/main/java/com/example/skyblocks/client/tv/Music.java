@@ -52,7 +52,7 @@ public final class Music {
         Music m = new Music("A Song Round the Corner", "Shadered+");
         m.colour = 0xFF5A3A78;
         List<Line> l = new ArrayList<>();
-        String[] words = {"The first line of the song", "Bending round the corner now", "Every word along the glass", "Still in step as it goes on", "And the last line fades away"};
+        String[] words = {"The first line of the song", "Bending round the corner now and every word is lighting up the glass as it goes", "Every word along the glass", "Still in step as it goes on", "And the last line fades away"};
         for (int i = 0; i < words.length; i++) l.add(new Line(i * 1500L, words[i]));
         m.lyrics = l;
         m.timed = true;

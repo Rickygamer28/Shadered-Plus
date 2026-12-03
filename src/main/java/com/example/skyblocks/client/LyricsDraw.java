@@ -131,20 +131,76 @@ public final class LyricsDraw {
     }
 
     /** A whole line, flat, centred on 0 (bg: a dark panel behind it). */
+    /** How wide a row may be (font pixels) before a line is split into rows. */
+    public static final float WRAP = 150;
+    /** How far apart rows are (font pixels). */
+    public static final float ROW = 11;
+
+    /** A line split into rows of about the same width (at the spaces), so a long one stays compact: one row if it's short. */
+    public static List<String> rows(String text, LyricsSettings s) {
+        float w = width(text, s);
+        if (w <= WRAP || !text.contains(" ")) return List.of(text);
+        int n = (int) Math.ceil(w / WRAP);
+        float target = w / n;
+        List<String> out = new ArrayList<>();
+        StringBuilder row = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) continue;
+            String tryRow = row.length() == 0 ? word : row + " " + word;
+            if (row.length() > 0 && width(tryRow, s) > target * 1.12F && out.size() < n - 1) {
+                out.add(row.toString());
+                row = new StringBuilder(word);
+            } else {
+                row = new StringBuilder(tryRow);
+            }
+        }
+        if (row.length() > 0) out.add(row.toString());
+        return out;
+    }
+
+    /** How wide a line is once split into rows (its widest), font pixels. */
+    public static float wrappedWidth(String text, LyricsSettings s) {
+        float w = 0;
+        for (String r : rows(text, s)) w = Math.max(w, width(r, s));
+        return w;
+    }
+
+    /** How much taller than one row a line is once split, as a share of a row (0: one row). */
+    public static int extraRows(String text, LyricsSettings s) {
+        return text == null || text.isEmpty() ? 0 : rows(text, s).size() - 1;
+    }
+
+    /** A whole line, flat, centred on 0 - in rows if it's long (bg: a dark panel behind it). */
     public static void line(PoseStack pose, MultiBufferSource buffers, String text, long age, float fill, float alpha, LyricsSettings s, int song, long now,
                             float pulse, boolean bg) {
         if (alpha < 0.02F || text.isEmpty()) return;
         pose.pushPose();
         float k = scale(s, age) * (1 + pulse * 0.07F);
         pose.scale(k, k, 1);
-        if (bg || s.background) {
-            Font font = Minecraft.getInstance().font;
-            int ba = Mth.clamp((int) (alpha * 0x70), 4, 255);
-            font.drawInBatch(seq(text, s), -width(text, s) / 2.0F, -4.5F, 0x04FFFFFF, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, ba << 24,
-                    LightTexture.FULL_BRIGHT);
-            pose.translate(0, 0, 0.02F);
+        List<String> rows = rows(text, s);
+        float total = 0, before = 0;
+        int chars = 0;
+        for (String r : rows) total += width(r, s);
+        for (int i = 0; i < rows.size(); i++) {
+            String r = rows.get(i);
+            float rw = width(r, s), y = (i - (rows.size() - 1) / 2.0F) * ROW;
+            // (each row comes in just after the one above; karaoke fills them in turn)
+            long rowAge = s.animation == LyricsSettings.Animation.TYPEWRITER ? age - chars * 38L : age - i * 90L;
+            float rowFill = fill < 0 ? -1 : Mth.clamp((fill * total - before) / Math.max(1, rw), 0, 1);
+            pose.pushPose();
+            pose.translate(0, y, 0);
+            if (bg || s.background) {
+                Font font = Minecraft.getInstance().font;
+                int ba = Mth.clamp((int) (alpha * 0x70), 4, 255);
+                font.drawInBatch(seq(r, s), -rw / 2.0F, -4.5F, 0x04FFFFFF, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, ba << 24,
+                        LightTexture.FULL_BRIGHT);
+                pose.translate(0, 0, 0.02F);
+            }
+            for (Glyph g : layout(r, rowAge, rowFill, alpha, s, song, now)) glyph(pose, buffers, g, s, false, LightTexture.FULL_BRIGHT);
+            pose.popPose();
+            before += rw;
+            chars += r.codePointCount(0, r.length()) + 1;
         }
-        for (Glyph g : layout(text, age, fill, alpha, s, song, now)) glyph(pose, buffers, g, s, false, LightTexture.FULL_BRIGHT);
         pose.popPose();
     }
 }

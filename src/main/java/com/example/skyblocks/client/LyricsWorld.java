@@ -135,17 +135,17 @@ public final class LyricsWorld {
         switch (style) {
             case FLOATING -> {
                 // (off to one side of where they face, the next line to the other - taking turns, the old one rising away)
-                float sideDeg = (n.index() & 1) == 0 ? 22 : -22;
+                float sideDeg = ((n.index() & 1) == 0 ? 1 : -1) * Math.min(22, sideRoom(n.line(), s, size, s.distance));
                 Vec3 c = at.add(dir(yaw + sideDeg).scale(s.distance)).add(0, eye + s.height, 0);
                 Vec3 o = at.add(dir(yaw - sideDeg).scale(s.distance)).add(0, eye + s.height, 0);
-                text(pose, buffers, camera, o.add(0, 0.45 * size * up, 0), size * 0.8F, n.before(), 5000, -1, (1 - up * 0.6F) * 0.85F * n.fade(), s, song, time, 0, false);
+                text(pose, buffers, camera, o.add(0, (0.45 + rowsUp(n.before(), s) * 0.8) * size * up, 0), size * 0.8F, n.before(), 5000, -1, (1 - up * 0.6F) * 0.85F * n.fade(), s, song, time, 0, false);
                 text(pose, buffers, camera, c, size, n.line(), n.age(), -1, n.fade(), s, song, time, pulse, false);
-                if (s.next) text(pose, buffers, camera, c.add(0, -0.27 * size, 0), size * 0.65F, n.after(), 5000, -1, 0.45F * n.fade(), s, song, time, 0, false);
+                if (s.next) text(pose, buffers, camera, c.add(0, -(0.27 + rowsUp(n.line(), s) + rowsUp(n.after(), s) * 0.65) * size, 0), size * 0.65F, n.after(), 5000, -1, 0.45F * n.fade(), s, song, time, 0, false);
             }
             case KARAOKE -> {
                 Vec3 c = at.add(fwd.scale(s.distance)).add(0, eye + s.height, 0);
                 text(pose, buffers, camera, c, size, n.line(), n.age(), n.fill(), n.fade(), s, song, time, pulse, true);
-                if (s.next) text(pose, buffers, camera, c.add(0, -0.3 * size, 0), size * 0.75F, n.after(), 5000, -1, 0.6F * n.fade(), s, song, time, 0, true);
+                if (s.next) text(pose, buffers, camera, c.add(0, -(0.3 + rowsUp(n.line(), s) + rowsUp(n.after(), s) * 0.75) * size, 0), size * 0.75F, n.after(), 5000, -1, 0.6F * n.fade(), s, song, time, 0, true);
             }
             case SPIRAL -> {
                 Vec3 c = at.add(0, eye * 0.75 + s.height, 0);
@@ -154,7 +154,7 @@ public final class LyricsWorld {
             }
             default -> {
                 Vec3 c = at.add(0, tall + 0.75 + s.height, 0);
-                text(pose, buffers, camera, c.add(0, 0.38 * size * up, 0), size, n.before(), 5000, -1, (1 - up) * 0.8F * n.fade(), s, song, time, 0, false);
+                text(pose, buffers, camera, c.add(0, (0.38 + rowsUp(n.line(), s) * 1.3 + rowsUp(n.before(), s)) * size * up, 0), size, n.before(), 5000, -1, (1 - up) * 0.8F * n.fade(), s, song, time, 0, false);
                 text(pose, buffers, camera, c, size * 1.3F, n.line(), n.age(), -1, n.fade(), s, song, time, pulse, false);
             }
         }
@@ -223,7 +223,7 @@ public final class LyricsWorld {
         if (now != null && time - now.looked > 150) {
             // (the line being sung: still in front of them, in sight? if not, somewhere that is)
             now.looked = time;
-            if (now.to == null || !inFront(pl, eye, yaw, now.to, s)) {
+            if (now.to == null || !inFront(pl, eye, yaw, now.to, s, now.text)) {
                 Vec3 p = room(pl, eye, yaw, moving, s, now.text, lines, now);
                 if (p != null) {
                     if (now.pos == null) now.pos = p;
@@ -265,18 +265,39 @@ public final class LyricsWorld {
         }
     }
 
+    /** Half the height a line's extra rows add, in blocks at size 1 (0: one row). */
+    private static double rowsUp(String text, LyricsSettings s) {
+        return LyricsDraw.extraRows(text, s) * LyricsDraw.ROW * PX / 2;
+    }
+
+    /** Half of what you see across (degrees). */
+    private static float halfView() {
+        Minecraft mc = Minecraft.getInstance();
+        double v = Math.toRadians(mc.options.fov().get()) / 2, aspect = mc.getWindow().getWidth() / (double) Math.max(1, mc.getWindow().getHeight());
+        return (float) Math.toDegrees(Math.atan(Math.tan(v) * aspect));
+    }
+
+    /** How far to the side (degrees) a line can go, this far off, and still all be in view. */
+    private static float sideRoom(String text, LyricsSettings s, float size, double distance) {
+        double half = LyricsDraw.wrappedWidth(text, s) * PX * size / 2;
+        float across = (float) Math.toDegrees(Math.atan2(half, Math.max(0.5, distance)));
+        return Math.max(0, halfView() - across - 5);
+    }
+
     private static Vec3 dir(float yawDeg) {
         float r = yawDeg * Mth.DEG_TO_RAD;
         return new Vec3(-Mth.sin(r), 0, Mth.cos(r));
     }
 
     /** Whether a line there is still in front of them (not off to the side or behind, not too far, nothing in the way). */
-    private static boolean inFront(Player pl, Vec3 eye, float yaw, Vec3 p, LyricsSettings s) {
+    private static boolean inFront(Player pl, Vec3 eye, float yaw, Vec3 p, LyricsSettings s, String text) {
         double dx = p.x - eye.x, dz = p.z - eye.z, flat = Math.sqrt(dx * dx + dz * dz);
-        if (flat > s.distance * 1.8 + 1.0 || flat < 0.6) return false;
+        if (flat > s.distance * 1.8 + 1.0 || flat < 0.9) return false;
         float r = yaw * Mth.DEG_TO_RAD;
-        double cos = (-Mth.sin(r) * dx + Mth.cos(r) * dz) / flat;
-        return cos > 0.5 && clear(pl, eye, p); // (within 60 degrees of where they face)
+        double cos = Mth.clamp((-Mth.sin(r) * dx + Mth.cos(r) * dz) / flat, -1, 1);
+        // (all of it in view: its middle no further to the side than the line leaves room for, a little slack)
+        float off = (float) Math.toDegrees(Math.acos(cos));
+        return cos > 0 && off <= sideRoom(text, s, s.size, flat) + 4 && clear(pl, eye, p);
     }
 
     /** Nothing solid between their eyes and there. */
@@ -297,17 +318,20 @@ public final class LyricsWorld {
      * another line still showing. Null if there's nowhere.
      */
     private static Vec3 room(Player pl, Vec3 eye, float yaw, Vec3 moving, LyricsSettings s, String text, java.util.ArrayDeque<Placed> others, Placed self) {
-        float half = LyricsDraw.width(text, s) * PX * s.size / 2 + 0.1F;
+        float half = LyricsDraw.wrappedWidth(text, s) * PX * s.size / 2 + 0.1F;
         // (off to a side first - taking turns, line by line - then the other side, wider, straight ahead)
         float k = (self != null ? self.index : others.isEmpty() ? 0 : others.peekLast().index + 1) % 2 == 0 ? 1 : -1;
-        float[] turns = {24 * k, -24 * k, 40 * k, -40 * k, 10 * k, -10 * k, 58 * k, -58 * k};
+        float[] turns = {24 * k, -24 * k, 40 * k, -40 * k, 10 * k, -10 * k, 0, 58 * k, -58 * k};
         float[] far = {1.0F, 0.75F, 1.3F, 0.5F};
         float[] up = {0, 0.5F, -0.4F};
         for (float f : far) {
             for (float t : turns) {
                 for (float u : up) {
-                    float r = (yaw + t) * Mth.DEG_TO_RAD;
                     double d = Math.max(1.1, s.distance * f);
+                    // (no further to the side than it can go and still all be seen)
+                    float room = sideRoom(text, s, s.size, d);
+                    if (Math.abs(t) > room + 0.5F) continue;
+                    float r = (yaw + t) * Mth.DEG_TO_RAD;
                     Vec3 fwd = new Vec3(-Mth.sin(r), 0, Mth.cos(r));
                     Vec3 p = eye.add(fwd.scale(d)).add(0, s.height + u, 0).add(f >= 1 ? moving : Vec3.ZERO);
                     Vec3 side = new Vec3(-fwd.z, 0, fwd.x).scale(half);
@@ -412,13 +436,13 @@ public final class LyricsWorld {
         } else {
             boolean kar = s.style == LyricsSettings.Style.KARAOKE;
             pose.pushPose();
-            pose.translate(0, -12 * up, 0);
+            pose.translate(0, -(12 + (LyricsDraw.extraRows(n.line(), s) + LyricsDraw.extraRows(n.before(), s) * 0.8F) * LyricsDraw.ROW / 2) * up, 0);
             pose.scale(0.8F, 0.8F, 1);
             if (!kar) LyricsDraw.line(pose, g.bufferSource(), n.before(), 5000, -1, (1 - up * 0.5F) * 0.8F * n.fade(), s, song, time, 0, false);
             pose.popPose();
             LyricsDraw.line(pose, g.bufferSource(), n.line(), n.age(), kar ? n.fill() : -1, n.fade(), s, song, time, pulse, kar);
             if (s.next) {
-                pose.translate(0, 12, 0);
+                pose.translate(0, 12 + (LyricsDraw.extraRows(n.line(), s) + LyricsDraw.extraRows(n.after(), s) * 0.7F) * LyricsDraw.ROW / 2, 0);
                 pose.scale(0.7F, 0.7F, 1);
                 LyricsDraw.line(pose, g.bufferSource(), n.after(), 5000, -1, 0.5F * n.fade(), s, song, time, 0, kar);
             }
