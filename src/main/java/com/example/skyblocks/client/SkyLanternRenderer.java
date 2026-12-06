@@ -87,6 +87,8 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
     private static final class Lit {
         long at = -1000;
         boolean hanging;
+        /** What the blocks round it were when its light was last worked out (only worked out again if they've changed). */
+        long blocks = Long.MIN_VALUE;
         /** Each lit face: four corners (x y z, from the lantern's block) and how strong the light is at each. */
         final List<float[]> faces = new ArrayList<>();
     }
@@ -130,7 +132,13 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
         Lit lit = LIT.computeIfAbsent(be, k -> new Lit());
         long now = level.getGameTime();
         if (now - lit.at > 40 || now < lit.at - 40 || lit.hanging != hanging) {
-            light(level, be.getBlockPos(), hanging, lit);
+            // (the blocks round it looked over - cheap - and its light, which traces a line to every face, worked
+            // out again only if any changed)
+            long blocks = blocksAround(level, be.getBlockPos());
+            if (blocks != lit.blocks || lit.hanging != hanging) {
+                light(level, be.getBlockPos(), hanging, lit);
+                lit.blocks = blocks;
+            }
             lit.at = now + Math.floorMod(be.getBlockPos().hashCode(), 20); // (lanterns take turns)
             lit.hanging = hanging;
         }
@@ -343,6 +351,21 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
      * Its light: every face of a block round it that faces it and that it can see, fading with distance (worked out at
      * each corner, so it fades smoothly across the faces).
      */
+    /** A fingerprint of the blocks within its reach (any change - a block placed, broken or changed - changes it). */
+    private static long blocksAround(Level level, BlockPos pos) {
+        long h = 1125899906842597L;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int dx = -REACH - 1; dx <= REACH + 1; dx++) {
+            for (int dy = -REACH - 1; dy <= REACH + 1; dy++) {
+                for (int dz = -REACH - 1; dz <= REACH + 1; dz++) {
+                    at.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz);
+                    h = 31 * h + System.identityHashCode(level.getBlockState(at));
+                }
+            }
+        }
+        return h;
+    }
+
     private static void light(Level level, BlockPos pos, boolean hanging, Lit lit) {
         lit.faces.clear();
         Vec3 centre = Vec3.atLowerCornerOf(pos).add(0.5, hanging ? 0.38 : 0.31, 0.5);
