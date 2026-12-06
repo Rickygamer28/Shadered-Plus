@@ -2,6 +2,8 @@ name: Analyze
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ 'analyze-run' ]
 
 jobs:
   spotbugs:
