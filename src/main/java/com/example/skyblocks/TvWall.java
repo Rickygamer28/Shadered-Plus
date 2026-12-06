@@ -201,10 +201,17 @@ public record TvWall(BlockPos anchor, List<Column> columns, int height, boolean 
         return best;
     }
 
-    // ---- remembered for a tick on the client (every one of a wall's blocks asks, every frame)
+    // ---- remembered on the client (every one of a wall's blocks asks, every frame) till a screen's added, taken
+    // away or turned (TelevisionBlockEntity says so: changed()) - and, to be safe, two seconds at the most
 
     private static Level cacheLevel;
-    private static long cacheTime = Long.MIN_VALUE;
+    private static long cacheTime = Long.MIN_VALUE, cacheVersion = -1;
+    private static volatile long version;
+
+    /** A screen was added, taken away or changed somewhere: walls are worked out again. */
+    public static void changed() {
+        version++;
+    }
     private static final Map<BlockPos, TvWall> WALLS = new HashMap<>();
     private static final Map<BlockPos, BlockPos> ANCHORS = new HashMap<>();
 
@@ -220,9 +227,11 @@ public record TvWall(BlockPos anchor, List<Column> columns, int height, boolean 
 
     private static boolean fresh(BlockGetter level) {
         if (!(level instanceof Level l) || !l.isClientSide) return false;
-        if (l != cacheLevel || l.getGameTime() != cacheTime) {
+        long v = version, t = l.getGameTime();
+        if (l != cacheLevel || v != cacheVersion || t < cacheTime || t - cacheTime > 40) {
             cacheLevel = l;
-            cacheTime = l.getGameTime();
+            cacheTime = t;
+            cacheVersion = v;
             WALLS.clear();
             ANCHORS.clear();
         }

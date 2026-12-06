@@ -63,6 +63,26 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         super(type, pos, state);
     }
 
+    // (a screen added, taken away or turned: the walls it's in are worked out again)
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        TvWall.changed();
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        TvWall.changed();
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void setBlockState(BlockState state) {
+        super.setBlockState(state);
+        TvWall.changed();
+    }
+
     public String source() {
         return source;
     }
@@ -206,7 +226,7 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         if (from != item || source.isEmpty()) {
             return;
         }
-        item = to;
+        item = Math.max(0, Math.min(100_000, to));
         paused = false;
         pausedAt = 0;
         startTick = level == null ? 0 : level.getGameTime();

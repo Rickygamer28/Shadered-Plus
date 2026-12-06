@@ -117,6 +117,14 @@ public final class LyricsWorld {
             any = true;
         }
         if (any) buffers.endBatch();
+        // (forget those no longer here)
+        if (YAW.size() + PLACED.size() > 2 * mc.level.players().size() + 8) {
+            java.util.Set<UUID> here = new java.util.HashSet<>();
+            for (Player pl : mc.level.players()) here.add(pl.getUUID());
+            YAW.keySet().retainAll(here);
+            PLACED.keySet().retainAll(here);
+            SONG.keySet().retainAll(here);
+        }
     }
 
     private static void draw(PoseStack pose, MultiBufferSource buffers, Camera camera, LyricsSettings s, LyricsSettings.Style style, Now n, int song,

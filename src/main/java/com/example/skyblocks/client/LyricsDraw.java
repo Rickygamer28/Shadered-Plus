@@ -138,6 +138,19 @@ public final class LyricsDraw {
 
     /** A line split into rows of about the same width (at the spaces), so a long one stays compact: one row if it's short. */
     public static List<String> rows(String text, LyricsSettings s) {
+        // (asked several times a frame for each line showing: remembered)
+        String key = s.letters.name() + '\u0000' + text;
+        List<String> known = ROWS.get(key);
+        if (known != null) return known;
+        if (ROWS.size() > 96) ROWS.clear();
+        List<String> made = split(text, s);
+        ROWS.put(key, made);
+        return made;
+    }
+
+    private static final java.util.Map<String, List<String>> ROWS = new java.util.HashMap<>();
+
+    private static List<String> split(String text, LyricsSettings s) {
         float w = width(text, s);
         if (w <= WRAP || !text.contains(" ")) return List.of(text);
         int n = (int) Math.ceil(w / WRAP);
@@ -155,7 +168,7 @@ public final class LyricsDraw {
             }
         }
         if (row.length() > 0) out.add(row.toString());
-        return out;
+        return List.copyOf(out);
     }
 
     /** How wide a line is once split into rows (its widest), font pixels. */

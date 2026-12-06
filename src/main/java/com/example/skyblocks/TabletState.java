@@ -77,7 +77,7 @@ public record TabletState(UUID id, String source, String chosenBy, long start, b
             case TelevisionPayload.LOOP -> new TabletState(i, source, chosenBy, start, paused, at, volume, value != 0, item, shuffle, shuffleSeed,
                     shuffleFirst);
             case TelevisionPayload.GOTO -> (int) (value >> 32) != item || source.isEmpty() ? this
-                    : new TabletState(i, source, chosenBy, now, false, 0, volume, loop, (int) value, shuffle, shuffleSeed, shuffleFirst);
+                    : new TabletState(i, source, chosenBy, now, false, 0, volume, loop, Math.max(0, Math.min(100_000, (int) value)), shuffle, shuffleSeed, shuffleFirst);
             case TelevisionPayload.SHUFFLE -> {
                 int newItem;
                 try {

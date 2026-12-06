@@ -22,8 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class NowPlaying {
     /** Who's joined whose party (member: host). */
     private static final Map<UUID, UUID> PARTY = new HashMap<>();
-    /** Who was last told there was nothing near (so they're not told it again each second). */
-    private static final java.util.Set<UUID> TOLD_NOTHING = new java.util.HashSet<>();
+    /** What each was last told (they're told again only when it changes - and every other second, so they know it holds). */
+    private static final Map<UUID, List<NowPlayingPayload.Entry>> TOLD = new HashMap<>();
 
     private NowPlaying() {}
 
@@ -85,6 +85,11 @@ public final class NowPlaying {
         if (server.getTickCount() % 20 != 0) return;
         follow(server);
         List<ServerPlayer> all = server.getPlayerList().getPlayers();
+        if (TOLD.size() > all.size()) {
+            java.util.Set<UUID> online = new java.util.HashSet<>();
+            for (ServerPlayer p : all) online.add(p.getUUID());
+            TOLD.keySet().retainAll(online);
+        }
         Map<UUID, TabletState> playing = new HashMap<>();
         for (ServerPlayer p : all) {
             // (two players carried that think they're the same one - a copied stack: the copy made its own, so each plays)
@@ -114,8 +119,10 @@ public final class NowPlaying {
                             host == null ? new UUID(0, 0) : host));
                 }
             }
-            if (list.isEmpty() && !TOLD_NOTHING.add(to.getUUID())) continue;
-            if (!list.isEmpty()) TOLD_NOTHING.remove(to.getUUID());
+            List<NowPlayingPayload.Entry> was = TOLD.get(to.getUUID());
+            boolean same = list.equals(was);
+            if (same && (list.isEmpty() || server.getTickCount() % 40 != 0)) continue;
+            TOLD.put(to.getUUID(), list);
             PacketDistributor.sendToPlayer(to, new NowPlayingPayload(list));
         }
     }
