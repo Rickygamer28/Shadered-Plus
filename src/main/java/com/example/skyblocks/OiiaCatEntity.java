@@ -782,6 +782,9 @@ public class OiiaCatEntity extends TamableAnimal {
 
         @Override
         public void tick() {
+            // (goals tick on between their checks: the groomer may have gone since)
+            OiiaCatEntity groomer = OiiaCatEntity.this.groomer;
+            if (groomer == null) return;
             getNavigation().stop();
             getLookControl().setLookAt(groomer.getX(), groomer.getEyeY() - 0.1, groomer.getZ());
             setMood(groomer.mood() == GREETING ? GREETING : GROOMED);
@@ -856,6 +859,7 @@ public class OiiaCatEntity extends TamableAnimal {
         @Override
         public void tick() {
             Chase c = chase;
+            if (c == null) return; // (goals tick on between their checks: the chase may have ended since)
             OiiaCatEntity other = c.other(OiiaCatEntity.this);
             if (c.a == OiiaCatEntity.this) {
                 c.ticks++;
