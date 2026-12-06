@@ -1,0 +1,42 @@
+name: Analyze
+
+on:
+  workflow_dispatch:
+
+jobs:
+  spotbugs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Compile, and write the classpath
+        run: |
+          cat > cp.gradle <<'G'
+          allprojects {
+            afterEvaluate {
+              tasks.register('printCp') {
+                doLast { rootProject.file('cp.txt').text = sourceSets.main.compileClasspath.asPath }
+              }
+            }
+          }
+          G
+          gradle compileJava printCp -I cp.gradle --no-daemon -q
+      - name: SpotBugs
+        run: |
+          curl -sSL -o sb.tgz https://github.com/spotbugs/spotbugs/releases/download/4.8.6/spotbugs-4.8.6.tgz
+          tar xzf sb.tgz
+          java -jar spotbugs-4.8.6/lib/spotbugs.jar -textui -effort:max -medium -longBugCodes -auxclasspath "$(cat cp.txt)" \
+            -onlyAnalyze com.example.skyblocks.- build/classes/java/main > spotbugs.txt 2> spotbugs.err || true
+          wc -l spotbugs.txt; tail -5 spotbugs.err
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spotbugs
+          path: |
+            spotbugs.txt
+            spotbugs.err
