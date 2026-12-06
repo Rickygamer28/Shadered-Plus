@@ -36,6 +36,7 @@ jobs:
           java -jar spotbugs-4.8.6/lib/spotbugs.jar -textui -effort:max -medium -longBugCodes -auxclasspath "$(cat cp.txt)" \
             -onlyAnalyze com.example.skyblocks.- build/classes/java/main > spotbugs.txt 2> spotbugs.err || true
           wc -l spotbugs.txt; tail -5 spotbugs.err
+          echo '=====REPORT====='; cat spotbugs.txt
       - uses: actions/upload-artifact@v4
         with:
           name: spotbugs
