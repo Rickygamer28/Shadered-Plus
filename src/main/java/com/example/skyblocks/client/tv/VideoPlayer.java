@@ -72,6 +72,10 @@ public final class VideoPlayer {
 
     /** Since when it's been loading without getting anywhere (0: it isn't). */
     private long loadingSince;
+    /** Times in a row it's been started again for loading too long (3 at most: then it's an error, not tried forever). */
+    private int stuckRetries;
+    /** The YouTube video it plays (its links let go of if they won't play), or null. */
+    private volatile String ytId;
 
     /** Only its sound (a turntable's): no picture read. */
     volatile boolean soundOnly;
@@ -198,6 +202,7 @@ public final class VideoPlayer {
         current = null;
         state = State.LOADING;
         loadingSince = 0;
+        ytId = null;
         String whole = source.trim();
         String by = be.chosenBy();
         int at = item;
@@ -246,6 +251,7 @@ public final class VideoPlayer {
                     videoUrl = audioUrl = java.util.List.of(src);
                     title = "HLS";
                 } else if (id != null) {
+                    ytId = id;
                     YouTube.Streams s = YouTube.resolve(id);
                     if (!s.title().isEmpty()) {
                         title = s.title();
@@ -353,6 +359,8 @@ public final class VideoPlayer {
         if (!be.source().equals(source) || be.playId() != playId) {
             SkyBlocksMod.LOGGER.info("Shadered+ television {}: starting ({})", name, !be.source().equals(source) ? "something else chosen" : "chosen again");
             playId = be.playId();
+            failedInARow = 0; // (chosen: its counts start again)
+            stuckRetries = 0;
             beginAt(be, target, partialTick);
         } else if (be.item() != item || be.shuffle() != shuffled || be.shuffleSeed() != shuffleSeed || be.shuffleFirst() != shuffleFirst) {
             Playlist.List2 l = list;
@@ -379,6 +387,7 @@ public final class VideoPlayer {
             audio.flush();
             if (errorAt == 0) {
                 errorAt = System.currentTimeMillis();
+                YouTube.forget(ytId); // (its links didn't play: asked for afresh if it's chosen again)
             } else if (System.currentTimeMillis() - errorAt > 3000 && !failCounted) {
                 failCounted = true;
                 if (++failedInARow <= 3) {
@@ -396,7 +405,13 @@ public final class VideoPlayer {
             long nowMs = System.currentTimeMillis();
             if (loadingSince == 0) {
                 loadingSince = nowMs;
+            } else if (nowMs - loadingSince > 30000 && stuckRetries >= 3) {
+                // (tried again 3 times, never getting anywhere: an error - not tried on and on, asking YouTube each time)
+                loadingSince = 0;
+                error = "it wouldn't load - choose it again to try once more";
             } else if (nowMs - loadingSince > 30000) {
+                stuckRetries++;
+                YouTube.forget(ytId);
                 SkyBlocksMod.LOGGER.warn("Shadered+ television {}: still loading after 30 s ({}) - trying again", name,
                         p == null || s == null ? (resolving ? "finding the link" : "no stream") : "picture open " + p.open + " failed " + p.failed
                                 + ", sound open " + s.open + " failed " + s.failed);
@@ -557,6 +572,7 @@ public final class VideoPlayer {
         state = ended ? State.ENDED : pause ? State.PAUSED : !shown && hasPicture || hasSound && clock < 0 && !pause ? State.LOADING : State.PLAYING;
         if (state == State.PLAYING) {
             failedInARow = 0;
+            stuckRetries = 0;
         }
     }
 

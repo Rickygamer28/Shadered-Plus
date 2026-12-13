@@ -26,6 +26,16 @@ final class HttpSource {
     /** The YouTube video it's of (a fresh link asked for when YouTube stops taking this one), or null. */
     private final String videoId;
     private int refreshes;
+    /** Fresh links asked for since it last read anything (2 at most: a link refused again straight away isn't asked
+     *  for again and again - that only had YouTube refuse the computer itself). */
+    private int freshInRow;
+
+    /** YouTube answering with a refusal (not a dropped connection: asking again at once won't help). */
+    static final class Refused extends IOException {
+        Refused(String why) {
+            super(why);
+        }
+    }
     private long length = -1, pos, inPos = -1, inEnd;
     private InputStream in;
 
@@ -154,6 +164,8 @@ final class HttpSource {
                     open();
                 }
                 r = in.read(b, 0, n);
+            } catch (Refused e) {
+                throw e;
             } catch (IOException e) {
                 // (a dropped connection, or YouTube's server busy: again, a little later)
                 last = e;
@@ -169,6 +181,7 @@ final class HttpSource {
             if (r > 0) {
                 pos += r;
                 inPos = pos;
+                freshInRow = 0;
                 return r;
             }
             closeStream();
@@ -200,10 +213,11 @@ final class HttpSource {
             Thread.currentThread().interrupt();
             throw new IOException("interrupted");
         }
-        if ((res.statusCode() == 403 || res.statusCode() == 410) && videoId != null && refreshes < 20) {
+        if ((res.statusCode() == 403 || res.statusCode() == 410) && videoId != null && refreshes < 20 && freshInRow < 2) {
             // (YouTube stopped taking this link part way: a fresh one to the same copy, going on from here)
             res.body().close();
             refreshes++;
+            freshInRow++;
             String[] fresh = YouTube.freshAny(videoId, url, userAgent);
             com.example.skyblocks.SkyBlocksMod.LOGGER.info("Shadered+ television: YouTube refused part way ({}), {}", res.statusCode(),
                     fresh == null ? "no fresh link" : "going on with a fresh link");
@@ -217,7 +231,12 @@ final class HttpSource {
         if (res.statusCode() != 200 && res.statusCode() != 206) {
             res.body().close();
             com.example.skyblocks.SkyBlocksMod.LOGGER.info("Shadered+ television: YouTube answered {} at byte {}", res.statusCode(), pos);
-            throw new IOException("YouTube answered " + res.statusCode());
+            int code = res.statusCode();
+            // (refused - 4xx but 408/429: asking again won't help; a server error, or busy: may be over in a moment)
+            if (code >= 400 && code < 500 && code != 408 && code != 429) {
+                throw new Refused("YouTube answered " + code);
+            }
+            throw new IOException("YouTube answered " + code);
         }
         in = res.body();
         inPos = pos;

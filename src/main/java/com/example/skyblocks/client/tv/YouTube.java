@@ -66,8 +66,25 @@ final class YouTube {
      * through now and then; null if it gave none.
      */
     /** A fresh link to the same copy, from the same app if it'll give one, else from any of them: its link and user agent. */
+    /** When a video's fresh links were last asked for in vain (not asked again for 30 s - nor while YouTube's refusing). */
+    private static final java.util.Map<String, Long> NO_FRESH = new java.util.concurrent.ConcurrentHashMap<>();
+
     @Nullable
     static String[] freshAny(String id, String oldUrl, String userAgent) {
+        long now = System.currentTimeMillis();
+        if (refusing() || now - NO_FRESH.getOrDefault(id, 0L) < 30_000L) {
+            return null;
+        }
+        String[] got = freshAny0(id, oldUrl, userAgent);
+        if (got == null) {
+            if (NO_FRESH.size() > 64) NO_FRESH.clear();
+            NO_FRESH.put(id, now);
+        }
+        return got;
+    }
+
+    @Nullable
+    private static String[] freshAny0(String id, String oldUrl, String userAgent) {
         String same = fresh(id, oldUrl, userAgent);
         if (same != null) {
             return new String[] {same, userAgent};
@@ -218,10 +235,17 @@ final class YouTube {
      * An anonymous visitor id, from music.youtube.com's own page (as ytm-rs gets it; kept an hour, or fresh when
      * asked); "" if none came.
      */
+    private static volatile long visitorTriedAt;
+
     static String visitorData(boolean fresh) {
-        if (!fresh && !visitor.isEmpty() && System.currentTimeMillis() - visitorAt < 3_600_000L) {
+        long now = System.currentTimeMillis();
+        if (!fresh && !visitor.isEmpty() && now - visitorAt < 3_600_000L) {
             return visitor;
         }
+        if (now - visitorTriedAt < 120_000L && (visitor.isEmpty() || !fresh)) {
+            return visitor; // (asked a moment ago and none came: not asked again, every video, till a while has passed)
+        }
+        visitorTriedAt = now;
         try {
             HttpResponse<String> res = HTTP.send(HttpRequest.newBuilder(URI.create("https://music.youtube.com")).timeout(Duration.ofSeconds(15))
                     .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36")
@@ -335,8 +359,24 @@ final class YouTube {
     }
 
     /** The first song YouTube Music finds for these words (its video id), or - none - the first video YouTube does. */
+    private static final java.util.Map<String, String> SONGS = new java.util.concurrent.ConcurrentHashMap<>();
+
     @Nullable
     static String searchSong(String words) {
+        String had = SONGS.get(words);
+        if (had != null) {
+            return had; // (found before: a Spotify list played again, or round)
+        }
+        String id = searchSong0(words);
+        if (id != null) {
+            if (SONGS.size() > 512) SONGS.clear();
+            SONGS.put(words, id);
+        }
+        return id;
+    }
+
+    @Nullable
+    private static String searchSong0(String words) {
         String visitor = visitorData(false);
         com.google.gson.JsonPrimitive query = new com.google.gson.JsonPrimitive(words);
         for (int attempt = 0; attempt < 3; attempt++) {
@@ -407,8 +447,34 @@ final class YouTube {
      *  keeps refusing - and longer - so nothing's asked till then. */
     private static volatile long refusedUntil;
 
+    /** Videos' links found lately (10 min - YouTube's last hours): the same song on a TV and a pocket player, or
+     *  started again, isn't asked for again. Let go of when they don't play ({@link #forget}). */
+    private record Found2(Streams streams, long at) {}
+    private static final java.util.Map<String, Found2> RESOLVED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Its links let go of (they didn't play: asked for afresh next time). */
+    static void forget(@Nullable String id) {
+        if (id != null) {
+            RESOLVED.remove(id);
+        }
+    }
+
+    /** Whether YouTube's refusing this computer right now (nothing's asked of it till it stops). */
+    static boolean refusing() {
+        return refusedUntil > System.currentTimeMillis();
+    }
+
     static Streams resolve(String id) throws Exception {
-        long wait = refusedUntil - System.currentTimeMillis();
+        long now = System.currentTimeMillis();
+        Found2 known = RESOLVED.get(id);
+        if (known != null && now - known.at() < 600_000L) {
+            com.example.skyblocks.SkyBlocksMod.LOGGER.info("Shadered+ television: {}'s links found a moment ago - used again", id);
+            return known.streams();
+        }
+        if (RESOLVED.size() > 64) {
+            RESOLVED.values().removeIf(f -> now - f.at() >= 600_000L);
+        }
+        long wait = refusedUntil - now;
         if (wait > 0) {
             throw new Exception("YouTube is refusing this connection for now - try again in " + (wait / 1000 + 1) + " s");
         }
@@ -441,6 +507,9 @@ final class YouTube {
             if (!"OK".equals(state)) {
                 String reason = status == null ? null : str(status, "reason");
                 why = reason != null && !reason.isEmpty() ? reason : "YouTube won't play it here (" + state + ")";
+                if (reason != null && reason.toLowerCase(java.util.Locale.ROOT).contains("not a bot")) {
+                    refused++; // (YouTube's "sign in to confirm you're not a bot": this computer refused, not the video)
+                }
                 continue;
             }
             JsonObject details = obj(root, "videoDetails");
@@ -535,7 +604,9 @@ final class YouTube {
             }
             throw new Exception(why);
         }
-        return new Streams(allVideo, allAudio, fTitle, false, fAgent, fAuthor, fThumb, fSeconds);
+        Streams found = new Streams(allVideo, allAudio, fTitle, false, fAgent, fAuthor, fThumb, fSeconds);
+        RESOLVED.put(id, new Found2(found, System.currentTimeMillis()));
+        return found;
     }
 
     /**

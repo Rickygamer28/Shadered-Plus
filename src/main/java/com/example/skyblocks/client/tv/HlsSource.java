@@ -104,7 +104,11 @@ final class HlsSource {
                 for (int attempt = 0; attempt < 6 && !gone; attempt++) {
                     try {
                         long t0 = System.currentTimeMillis();
-                        data[next] = getBytes(pieces.get(next).url());
+                        byte[] got = getBytes(pieces.get(next).url());
+                        synchronized (this) {
+                            data[next] = got;
+                            notifyAll();
+                        }
                         if (logged++ < 3) {
                             SkyBlocksMod.LOGGER.info("Shadered+ television: HLS piece {} came ({} KB in {} ms)", next, data[next].length / 1024,
                                     System.currentTimeMillis() - t0);
@@ -113,6 +117,9 @@ final class HlsSource {
                         break;
                     } catch (IOException e) {
                         last = e;
+                        if (e instanceof HttpSource.Refused && attempt >= 1) {
+                            break; // (refused twice: asking on won't help)
+                        }
                         Thread.sleep(300L << Math.min(attempt, 3));
                     }
                 }
@@ -241,8 +248,10 @@ final class HlsSource {
             Thread.currentThread().interrupt();
             throw new IOException("interrupted");
         }
-        if (res.statusCode() != 200) {
-            throw new IOException("YouTube answered " + res.statusCode());
+        int code = res.statusCode();
+        if (code != 200) {
+            throw code >= 400 && code < 500 && code != 408 && code != 429 ? new HttpSource.Refused("YouTube answered " + code)
+                    : new IOException("YouTube answered " + code);
         }
         return res.body();
     }
