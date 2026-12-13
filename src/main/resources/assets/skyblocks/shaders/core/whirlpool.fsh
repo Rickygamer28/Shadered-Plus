@@ -61,7 +61,8 @@ float hash3(vec3 p) {
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
 }
 
-float noise3(vec3 p) {
+// (not "noise3": an old built-in of GLSL's by that name - strict drivers refuse a float one)
+float swirlNoise(vec3 p) {
     vec3 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
@@ -74,12 +75,12 @@ float noise3(vec3 p) {
 vec2 surface(float swirl, float inward, float deep) {
     float sw = swirl + 2.5 * inward; // (wound a little tighter than the arms: drawn out along the flow)
     vec3 c = vec3(cos(sw), sin(sw), 0.0);
-    float n = noise3(c * 6.0 + vec3(0.0, 0.0, inward * 1.6 - Time * 0.8));
-    float n2 = noise3(c * 13.0 + vec3(5.0, 0.0, inward * 3.0 - Time * 1.1));
+    float n = swirlNoise(c * 6.0 + vec3(0.0, 0.0, inward * 1.6 - Time * 0.8));
+    float n2 = swirlNoise(c * 13.0 + vec3(5.0, 0.0, inward * 3.0 - Time * 1.1));
     float ridge = 1.0 - abs(2.0 * mix(n, n2, 0.35) - 1.0);
-    float threads = pow(ridge, 12.0) * 0.85 * (1.0 - smoothstep(0.25, 0.85, deep)) * smoothstep(0.35, 0.65, noise3(c * 2.0 + vec3(0.0, 0.0, inward - Time * 0.3)));
+    float threads = pow(ridge, 12.0) * 0.85 * (1.0 - smoothstep(0.25, 0.85, deep)) * smoothstep(0.35, 0.65, swirlNoise(c * 2.0 + vec3(0.0, 0.0, inward - Time * 0.3)));
     vec3 c2 = vec3(cos(swirl), sin(swirl), 0.0);
-    float gl = noise3(c2 * 34.0 + vec3(0.0, Time * 3.0, inward * 45.0 - Time * 5.0));
+    float gl = swirlNoise(c2 * 34.0 + vec3(0.0, Time * 3.0, inward * 45.0 - Time * 5.0));
     float glints = pow(smoothstep(0.8, 1.0, gl), 3.0) * (1.0 - smoothstep(0.4, 0.9, deep));
     return vec2(threads, glints);
 }
@@ -157,8 +158,8 @@ void alone() {
     // foam where it pours over its rim, white, churning, broken into bubbles; threads of it drawn down the spiral;
     // glints of light on it
     vec3 c2 = vec3(cos(swirl), sin(swirl), 0.0);
-    float churn = noise3(c2 * 6.0 + vec3(Time * 1.7, -Time * 1.3, s * 4.0));
-    float bubbles = noise3(c2 * 26.0 + vec3(0.0, Time * 2.0, s * 40.0));
+    float churn = swirlNoise(c2 * 6.0 + vec3(Time * 1.7, -Time * 1.3, s * 4.0));
+    float bubbles = swirlNoise(c2 * 26.0 + vec3(0.0, Time * 2.0, s * 40.0));
     float foam = smoothstep(0.1, 0.0, abs(s)) * smoothstep(0.3, 0.7, churn + 0.25) * (0.75 + 0.25 * bubbles)
                + smoothstep(0.18, 0.06, s) * smoothstep(0.78, 0.9, bubbles) * 0.8;
     vec2 sf = surface(swirl, inward, s);
@@ -221,7 +222,7 @@ void tank() {
     float foam = crown ? smoothstep(0.13, 0.02, sRaw - 2.0) * smoothstep(0.1, 0.5, churn + 0.35)
             : smoothstep(0.09, 0.0, abs(s)) * smoothstep(0.3, 0.7, churn + 0.25);
     vec2 sf = surface(swirl, xi * 0.6, clamp(s, 0.0, 1.0));
-    float bubbles = noise3(vec3(cos(swirl), sin(swirl), 0.0) * 26.0 + vec3(0.0, Time * 2.0, xi * 20.0));
+    float bubbles = swirlNoise(vec3(cos(swirl), sin(swirl), 0.0) * 26.0 + vec3(0.0, Time * 2.0, xi * 20.0));
     foam *= 0.75 + 0.25 * bubbles;
     col = mix(col * shade, foamColour(), clamp(foam * 0.85 + sf.x * 0.45 * (crown ? 0.0 : 1.0), 0.0, 1.0));
     col += foamColour() * sf.y * 0.6 * (crown ? 0.0 : 1.0);
