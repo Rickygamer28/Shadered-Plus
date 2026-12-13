@@ -29,9 +29,16 @@ public record TabletPayload(int hand, int action, String text, long value) imple
     public static void handle(TabletPayload p, IPayloadContext context) {
         context.enqueueWork(() -> {
             Player player = context.player();
-            // (0 main hand, 1 off hand, 2 on: a slot of its inventory - a tablet put away)
-            ItemStack stack = p.hand() >= 2 ? (p.hand() - 2 < player.getInventory().getContainerSize() ? player.getInventory().getItem(p.hand() - 2) : ItemStack.EMPTY)
-                    : player.getItemInHand(p.hand() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+            // (0 main hand, 1 off hand, 2 on: a slot of its inventory - a tablet put away; 10000 on: a curio slot - a pocket
+            // player worn)
+            ItemStack stack;
+            if (p.hand() >= CuriosCompat.FIRST) {
+                java.util.List<ItemStack> worn = CuriosCompat.stacks(player);
+                stack = p.hand() - CuriosCompat.FIRST < worn.size() ? worn.get(p.hand() - CuriosCompat.FIRST) : ItemStack.EMPTY;
+            } else {
+                stack = p.hand() >= 2 ? (p.hand() - 2 < player.getInventory().getContainerSize() ? player.getInventory().getItem(p.hand() - 2) : ItemStack.EMPTY)
+                        : player.getItemInHand(p.hand() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+            }
             if (!PocketPlayerItem.handheld(stack)) {
                 return;
             }
@@ -43,6 +50,13 @@ public record TabletPayload(int hand, int action, String text, long value) imple
                         && player.level().getBlockEntity(TelevisionBlock.anchor(player.level(), at)) instanceof TelevisionBlockEntity tv && !s.source().isEmpty()) {
                     tv.castFrom(s, player.getGameProfile().getName());
                 }
+                return;
+            }
+            if ((p.action() == TelevisionPayload.GOTO || p.action() == TelevisionPayload.SEEK) && stack.is(ModItems.POCKET_PLAYER.get())
+                    && player instanceof net.minecraft.server.level.ServerPlayer member && NowPlaying.isMember(member)) {
+                // (a party member's own player asking on - a video it couldn't play, one that ended - or seeking for
+                // itself: the host's player decides; taken, it'd only be put back to the host's a moment later and
+                // asked again, over and over)
                 return;
             }
             stack.set(ModComponents.TABLET.get(), s.apply(p.action(), p.text(), p.value(), player.level().getGameTime(),

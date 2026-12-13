@@ -403,8 +403,17 @@ final class YouTube {
         return res.statusCode() == 200 ? JsonParser.parseString(res.body()).getAsJsonObject() : null;
     }
 
+    /** Until when YouTube's refusing this computer outright (every app answered 403/429): asked again sooner, it only
+     *  keeps refusing - and longer - so nothing's asked till then. */
+    private static volatile long refusedUntil;
+
     static Streams resolve(String id) throws Exception {
+        long wait = refusedUntil - System.currentTimeMillis();
+        if (wait > 0) {
+            throw new Exception("YouTube is refusing this connection for now - try again in " + (wait / 1000 + 1) + " s");
+        }
         String why = "YouTube didn't answer";
+        int refused = 0;
         // (every app's copies that really read, the first app's first: YouTube refuses one app's now and then)
         java.util.List<String> allVideo = new java.util.ArrayList<>(), allAudio = new java.util.ArrayList<>();
         String fTitle = null, fAuthor = "", fThumb = "", fAgent = "";
@@ -421,6 +430,9 @@ final class YouTube {
             }
             if (res.statusCode() != 200) {
                 why = "YouTube answered " + res.statusCode();
+                if (res.statusCode() == 403 || res.statusCode() == 429) {
+                    refused++;
+                }
                 continue;
             }
             JsonObject root = JsonParser.parseString(res.body()).getAsJsonObject();
@@ -516,6 +528,11 @@ final class YouTube {
             }
         }
         if (fTitle == null) {
+            if (refused == CLIENTS.length) {
+                refusedUntil = System.currentTimeMillis() + 60_000;
+                com.example.skyblocks.SkyBlocksMod.LOGGER.warn("Shadered+ television: YouTube refused every app ({}) - not asking again for a minute", why);
+                why = "YouTube is refusing this connection for now - try again in a minute";
+            }
             throw new Exception(why);
         }
         return new Streams(allVideo, allAudio, fTitle, false, fAgent, fAuthor, fThumb, fSeconds);

@@ -28,16 +28,27 @@ public final class NowPlaying {
     private NowPlaying() {}
 
     /** The pocket player someone carries that's playing (else their first one); empty if none. */
+    /** Everything someone carries: what they wear in curio slots (Curios), then their inventory. */
+    static java.util.List<ItemStack> carried(ServerPlayer p) {
+        java.util.List<ItemStack> all = new ArrayList<>(CuriosCompat.stacks(p));
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) all.add(p.getInventory().getItem(i));
+        return all;
+    }
+
     static ItemStack pocket(ServerPlayer p) {
         ItemStack first = ItemStack.EMPTY;
-        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
-            ItemStack s = p.getInventory().getItem(i);
+        for (ItemStack s : carried(p)) {
             if (!s.is(ModItems.POCKET_PLAYER.get())) continue;
             TabletState st = s.get(ModComponents.TABLET.get());
             if (st != null && !st.source().isEmpty()) return s;
             if (first.isEmpty()) first = s;
         }
         return first;
+    }
+
+    /** Whether they're in someone else's party (following its host - not choosing for themselves). */
+    public static boolean isMember(ServerPlayer p) {
+        return PARTY.containsKey(p.getUUID());
     }
 
     public static void join(ServerPlayer member, UUID host) {
@@ -94,8 +105,7 @@ public final class NowPlaying {
         for (ServerPlayer p : all) {
             // (two players carried that think they're the same one - a copied stack: the copy made its own, so each plays)
             java.util.Set<UUID> ids = new java.util.HashSet<>();
-            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
-                ItemStack st = p.getInventory().getItem(i);
+            for (ItemStack st : carried(p)) {
                 if (!PocketPlayerItem.handheld(st)) continue;
                 TabletState t = st.get(ModComponents.TABLET.get());
                 if (t == null || t.id().getMostSignificantBits() == 0 && t.id().getLeastSignificantBits() == 0) continue;

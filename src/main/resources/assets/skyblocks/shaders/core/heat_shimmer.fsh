@@ -4,7 +4,6 @@
 // wavering - strongest low in the middle of the sheet, fading to nothing at its edges and top, and smaller far away.
 
 uniform sampler2D Sampler0;
-uniform vec2 ScreenSize;
 uniform float GameTime;
 
 in vec2 uv;
@@ -34,6 +33,8 @@ void main() {
     bend += (vec2(noise(vec3(p * 2.7, t)), noise(vec3(p * 2.7 + 9.1, t))) - 0.5) * 0.5;
     float fade = smoothstep(1.0, 0.4, abs(uv.x)) * smoothstep(0.0, 0.15, uv.y) * smoothstep(1.0, 0.45, uv.y);
     float far = clamp(gl_FragCoord.w * 4.0, 0.15, 1.0);
-    vec2 at = gl_FragCoord.xy / ScreenSize + bend * 0.02 * fade * far;
+    // (where on the picture this bit of sheet is: by the copied picture's own size - the size drawn into - not the window's,
+    // which a mod drawing the world bigger or smaller makes different: the shimmer then showed some other part of the view)
+    vec2 at = gl_FragCoord.xy / vec2(textureSize(Sampler0, 0)) + bend * 0.02 * fade * far;
     fragColor = vec4(texture(Sampler0, at).rgb, 1.0);
 }

@@ -11,6 +11,7 @@ import com.example.skyblocks.TelevisionPayload;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -98,9 +99,11 @@ public final class TvPlayers {
             // (in a hand - and your own anywhere in your inventory: it keeps playing put away; others' pocket players, as
             // the server tells: slot -1)
             int slots = e == mc.player ? 2 + mc.player.getInventory().getContainerSize() : 2;
-            for (int h = e != mc.player && e instanceof net.minecraft.world.entity.player.Player ? -1 : 0; h < slots; h++) {
-                ItemStack stack = h < 0 ? ItemStack.EMPTY : h < 2 ? living.getItemInHand(h == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND)
-                        : mc.player.getInventory().getItem(h - 2);
+            // (and your own worn in a curio slot - Curios - after them)
+            List<ItemStack> worn = e == mc.player ? com.example.skyblocks.CuriosCompat.stacks(mc.player) : List.of();
+            for (int h = e != mc.player && e instanceof net.minecraft.world.entity.player.Player ? -1 : 0; h < slots + worn.size(); h++) {
+                ItemStack stack = h < 0 ? ItemStack.EMPTY : h >= slots ? worn.get(h - slots)
+                        : h < 2 ? living.getItemInHand(h == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND) : mc.player.getInventory().getItem(h - 2);
                 boolean pocket = stack.is(ModItems.POCKET_PLAYER.get());
                 TabletState s = com.example.skyblocks.PocketPlayerItem.handheld(stack) ? stack.get(ModComponents.TABLET.get()) : null;
                 if (h < 0) {
@@ -125,7 +128,7 @@ public final class TvPlayers {
                 p.soundOnly = pocket;
                 // (the one holding it asks for its playlist's next; nobody else can)
                 boolean mine = e == mc.player;
-                int slot = h;
+                int slot = h >= slots ? com.example.skyblocks.CuriosCompat.FIRST + (h - slots) : h;
                 VideoPlayer.Sender send = mine ? (a, t, v) -> PacketDistributor.sendToServer(new TabletPayload(slot, a, t, v)) : (a, t, v) -> { };
                 try {
                     p.update(s.view(mc.level), send, e.getEyePosition(pt).add(0, -0.3, 0), 16.0F, pt);

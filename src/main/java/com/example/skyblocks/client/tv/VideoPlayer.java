@@ -47,6 +47,10 @@ public final class VideoPlayer {
     private net.minecraft.client.renderer.texture.DynamicTexture coverTexture;
     private ResourceLocation coverId;
     private long errorAt;
+    /** Playlist videos that wouldn't play, one after another: after 3, it stops skipping (no running through - and
+     *  hammering YouTube with - a whole list it can't get); one that plays starts the count again. */
+    private int failedInARow;
+    private boolean failCounted;
     private volatile Decoder picture, sound;
     private volatile String error = "", title = "";
     private volatile boolean live;
@@ -183,6 +187,7 @@ public final class VideoPlayer {
         askedNext = false;
         askedQueue = false;
         errorAt = 0;
+        failCounted = false;
         listSize = 0;
         listIndex = 0;
         error = "";
@@ -374,8 +379,13 @@ public final class VideoPlayer {
             audio.flush();
             if (errorAt == 0) {
                 errorAt = System.currentTimeMillis();
-            } else if (System.currentTimeMillis() - errorAt > 3000) {
-                askNext(be); // (a playlist's video that won't play: on to the next)
+            } else if (System.currentTimeMillis() - errorAt > 3000 && !failCounted) {
+                failCounted = true;
+                if (++failedInARow <= 3) {
+                    askNext(be); // (a playlist's video that won't play: on to the next)
+                } else {
+                    SkyBlocksMod.LOGGER.info("Shadered+ television {}: {} videos in a row wouldn't play - not skipping on", name, failedInARow - 1);
+                }
             }
             return;
         }
@@ -545,6 +555,9 @@ public final class VideoPlayer {
             }
         }
         state = ended ? State.ENDED : pause ? State.PAUSED : !shown && hasPicture || hasSound && clock < 0 && !pause ? State.LOADING : State.PLAYING;
+        if (state == State.PLAYING) {
+            failedInARow = 0;
+        }
     }
 
     /** Asks for its playlist's next video (once; everyone watching asks - the television takes the first). */
