@@ -101,8 +101,7 @@ Everything has a page in the **Shadered+ Guide** book, with what it does, how to
 <details>
 <summary><b>🌌 Space and Storage</b></summary>
 
-- **Brass Orrery**: a working clockwork solar system.
-- **Hologram Planetarium**: the solar system in a dome of stars.
+- **Brass Orrery** and **Hologram Planetarium**: working solar systems. Choose paused, slow, fast or real time, switch to real sizes, stop them with redstone, and read the Earth's year with a comparator.
 - **Black Hole** and **Big Black Hole**: bend the world behind them, the big one with a glowing disk.
 - **Singularity**: a black hole that stores huge amounts of items. Looks: black hole, Dyson sphere, tesseract or item galaxy.
 - **Containment Frame**, **Port Frame**, **Display Frame**, **Monitor Frame**, **Redstone Frame** and **Crafting Frame**: build a chamber round the singularity to hold far more, move items in and out, show what it holds, give redstone, or craft straight from it.
@@ -186,7 +185,7 @@ From The Valley Mod by D0nkey100, used with permission:
 <details>
 <summary><b>☁️ Skies and Sky Crafting</b></summary>
 
-- **Sky Blocks**: blocks that show a whole sky through them, like windows into another world.
+- **Sky Blocks**: blocks that show a whole sky through them, like windows into another world. Our skies are real Shadered sky types, so they also work with Shadered's filters, the Sky Emitter and Illusorite ores.
 - **Sky Liquids**: pour rivers and waterfalls of sky.
 - **Sky Shapes**: stairs, slabs, walls, panes, carpets and buttons for every sky.
 - **Sky Studio**: design up to 8 skies of your own from layers (nebula, stars, aurora, sun or moon, shooting stars, horizon grid), live.
@@ -203,8 +202,9 @@ From The Valley Mod by D0nkey100, used with permission:
 <details>
 <summary><b>🏝️ Sky Islands</b></summary>
 
-- **Island Scanner**: scans the area round it, mobs included, into a little **Sky Island** item.
-- **Island Painting**: a framed shadow box with your island inside. Right-click with an ender pearl to travel to it.
+- **Island Scanner**: scans an area (up to 25×25) into a **Sky Island**: a floating miniature with its blocks, chests, signs and little wandering mobs.
+- **Island Painting**: a window into a small sky room with your island inside. Paintings join up to 8×8 and come in several frame styles with a name plaque. Islands also sit on their own pedestal or inside a Weather Globe.
+- Right-click an island with an ender pearl to travel back to where it was scanned.
 </details>
 
 <details>
@@ -231,8 +231,18 @@ Every structure has its own page in JEI.
 | **Requires** | Shadered 1.21.1-1.5.8 | Shadered 1.4.3 or newer |
 | **Optional** | JEI, Curios, Iris, Sodium | JEI, Curios, Oculus, Embeddium |
 
-Works with shader packs. Install it on both the client and the server.
+## ⚙️ Compatibility
+
+- Works with Sodium / Embeddium and Iris / Oculus shader packs: the shader blocks are drawn on top of the pack.
+- For Shadered's own effects with shader packs, use the Shadered Compat Fix mod.
+- Install it on both the client and the server.
+- Before removing the mod from a world, break all Shadered+ skies (blocks, ores and Sky Emitter settings), because Shadered can't load skies that no longer exist.
 
 ---
 
-<sub>Shadered+ is an unofficial addon made with the permission of Noodlegamer76, the author of Shadered (CC BY-NC 4.0). Filter blocks, the Shader Light and some skies come from The Valley Mod by D0nkey100, used with permission.</sub>
+## ❤️ Credits
+
+- Shadered by Noodlegamer76 (CC BY-NC 4.0), used with the author's permission. Shadered+ is an unofficial addon.
+- Filter blocks, the Shader Light and the Valley Mod skies come from The Valley Mod by D0nkey100, used with permission.
+- The Chaos sky's shader is adapted from Draconic Evolution / BrandonsCore by brandon3055.
+- The shader pack overlay comes from Shadered Compat Fix (MIT).
