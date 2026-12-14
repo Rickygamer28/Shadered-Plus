@@ -79,7 +79,7 @@ jobs:
         run: |
           set +e
           mkdir -p run && echo "eula=true" > run/eula.txt
-          (gradle runServer --no-daemon > server.log 2>&1 &)
+          (gradle runServer -PserverLwjgl --no-daemon > server.log 2>&1 &)
           for i in $(seq 1 90); do
             sleep 5
             if grep -qE "Done \(|Crash report saved|Failed to start|BUILD FAILED|Exception in server tick loop" server.log; then sleep 3; break; fi
