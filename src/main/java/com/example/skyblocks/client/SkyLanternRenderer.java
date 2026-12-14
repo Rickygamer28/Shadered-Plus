@@ -396,7 +396,10 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
                         if (hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(at) && !hit.getBlockPos().equals(pos)) {
                             continue; // (something in the way)
                         }
-                        lit.faces.add(face(at, d, pos, centre));
+                        float[] f = face(at, d, pos, centre);
+                        if (f[12] + f[13] + f[14] + f[15] > 0.004F) {
+                            lit.faces.add(f); // (one its light doesn't reach - at the edge of its reach - not drawn at all)
+                        }
                     }
                 }
             }

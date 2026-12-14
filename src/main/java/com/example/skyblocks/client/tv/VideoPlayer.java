@@ -59,7 +59,7 @@ public final class VideoPlayer {
     private boolean shown;
     private long seekedAt;
     private Decoder.Picture current;
-    private long liveStart;
+    private volatile long liveStart;
     private long lastPosition;
     /** Whether it has gone to where it should be once its length is known (joining a repeating video part way). */
     private boolean placed;
