@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:magic_circle",
     "fragment": "skyblocks:magic_circle",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

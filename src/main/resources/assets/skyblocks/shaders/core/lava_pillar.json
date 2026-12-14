@@ -1,6 +1,9 @@
 {
     "vertex": "skyblocks:lava_pillar",
     "fragment": "skyblocks:lava_pillar",
+    "attributes": [
+        "Position"
+    ],
     "samplers": [],
     "uniforms": [
         {

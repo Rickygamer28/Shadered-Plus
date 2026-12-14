@@ -1,6 +1,10 @@
 {
     "vertex": "skyblocks:sonar_line",
     "fragment": "skyblocks:sonar_line",
+    "attributes": [
+        "Position",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

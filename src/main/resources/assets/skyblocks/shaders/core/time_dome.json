@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:time_dome",
     "fragment": "skyblocks:time_dome",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

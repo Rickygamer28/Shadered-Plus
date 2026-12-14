@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:geode_crystal",
     "fragment": "skyblocks:geode_crystal",
+    "attributes": [
+        "Position",
+        "Color",
+        "Normal"
+    ],
     "samplers": [],
     "uniforms": [
         {

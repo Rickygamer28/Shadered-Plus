@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:time_crystal",
     "fragment": "skyblocks:time_crystal",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

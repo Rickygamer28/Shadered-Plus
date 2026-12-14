@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:teleport_beam",
     "fragment": "skyblocks:teleport_beam",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

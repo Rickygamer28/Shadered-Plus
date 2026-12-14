@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:geode_spot",
     "fragment": "skyblocks:geode_spot",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

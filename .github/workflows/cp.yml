@@ -31,6 +31,7 @@ jobs:
             }
           }
           G
+          gradle compileJava --no-daemon -q > /dev/null 2>&1 || true
           gradle printCp -I cp.gradle --no-daemon -q || gradle printCp -I cp.gradle --no-daemon
           mkdir -p out
           tr ':' '\n' < cp.txt | while read f; do [ -f "$f" ] && cp "$f" out/; done

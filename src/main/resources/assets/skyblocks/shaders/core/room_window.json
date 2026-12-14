@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:room_window",
     "fragment": "skyblocks:room_window",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

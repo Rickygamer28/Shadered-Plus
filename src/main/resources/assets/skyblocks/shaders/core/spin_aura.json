@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:spin_aura",
     "fragment": "skyblocks:spin_aura",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [
         {
             "name": "Sampler0"

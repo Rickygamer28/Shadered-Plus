@@ -1,6 +1,9 @@
 {
     "vertex": "skyblocks:shader_light",
     "fragment": "skyblocks:shader_light",
+    "attributes": [
+        "Position"
+    ],
     "samplers": [
         {
             "name": "Sampler0"

@@ -1,6 +1,9 @@
 {
     "vertex": "skyblocks:shader_sky",
     "fragment": "skyblocks:tvm_lava_blobs_sky",
+    "attributes": [
+        "Position"
+    ],
     "samplers": [
         {
             "name": "Sampler0"

@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:prism_light",
     "fragment": "skyblocks:prism_light",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

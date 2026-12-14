@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:energy_core",
     "fragment": "skyblocks:energy_core",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:sky_clock",
     "fragment": "skyblocks:sky_clock",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

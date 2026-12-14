@@ -1,6 +1,10 @@
 {
     "vertex": "skyblocks:elevator_button",
     "fragment": "skyblocks:elevator_button",
+    "attributes": [
+        "Position",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

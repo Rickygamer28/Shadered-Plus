@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:sky_paint",
     "fragment": "skyblocks:sky_paint",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [
         {
             "name": "Sampler0"

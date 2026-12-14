@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:elevator_cabin",
     "fragment": "skyblocks:elevator_cabin",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

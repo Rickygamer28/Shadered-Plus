@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:hourglass",
     "fragment": "skyblocks:hourglass",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

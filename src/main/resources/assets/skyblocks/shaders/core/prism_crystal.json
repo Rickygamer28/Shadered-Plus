@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:prism_crystal",
     "fragment": "skyblocks:prism_crystal",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

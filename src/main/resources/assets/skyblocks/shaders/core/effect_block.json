@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:effect_block",
     "fragment": "skyblocks:effect_block",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [
         {
             "name": "Sampler0"

@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:sun_orb",
     "fragment": "skyblocks:sun_orb",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

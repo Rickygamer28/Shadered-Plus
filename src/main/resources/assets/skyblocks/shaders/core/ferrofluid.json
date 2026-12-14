@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:ferrofluid",
     "fragment": "skyblocks:ferrofluid",
+    "attributes": [
+        "Position",
+        "Color",
+        "Normal"
+    ],
     "samplers": [],
     "uniforms": [
         {

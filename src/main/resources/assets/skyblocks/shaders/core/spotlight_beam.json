@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:spotlight_beam",
     "fragment": "skyblocks:spotlight_beam",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

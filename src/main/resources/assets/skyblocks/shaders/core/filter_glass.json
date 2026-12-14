@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:filter_glass",
     "fragment": "skyblocks:filter_glass",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [
         {
             "name": "Sampler0"

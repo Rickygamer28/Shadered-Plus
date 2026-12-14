@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:light_bridge",
     "fragment": "skyblocks:light_bridge",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

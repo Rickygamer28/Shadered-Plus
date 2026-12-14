@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:laser_beam",
     "fragment": "skyblocks:laser_beam",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

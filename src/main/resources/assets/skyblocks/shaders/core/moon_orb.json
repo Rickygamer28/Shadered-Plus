@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:moon_orb",
     "fragment": "skyblocks:moon_orb",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

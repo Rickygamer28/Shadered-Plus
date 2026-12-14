@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:waterfall",
     "fragment": "skyblocks:waterfall",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {

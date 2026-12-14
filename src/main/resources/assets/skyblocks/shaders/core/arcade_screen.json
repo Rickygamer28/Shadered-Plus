@@ -1,6 +1,10 @@
 {
     "vertex": "skyblocks:arcade_screen",
     "fragment": "skyblocks:arcade_screen",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
     "samplers": [
         {
             "name": "Sampler0"

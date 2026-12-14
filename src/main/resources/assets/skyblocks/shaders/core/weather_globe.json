@@ -1,6 +1,9 @@
 {
     "vertex": "skyblocks:weather_globe",
     "fragment": "skyblocks:weather_globe",
+    "attributes": [
+        "Position"
+    ],
     "samplers": [],
     "uniforms": [
         {

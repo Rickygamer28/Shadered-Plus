@@ -1,0 +1,4 @@
+-proc:none
+-d
+/tmp/o
+@/tmp/all.txt

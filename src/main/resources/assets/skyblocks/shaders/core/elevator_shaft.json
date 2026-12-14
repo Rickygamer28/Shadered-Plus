@@ -1,6 +1,11 @@
 {
     "vertex": "skyblocks:elevator_shaft",
     "fragment": "skyblocks:elevator_shaft",
+    "attributes": [
+        "Position",
+        "UV0",
+        "Color"
+    ],
     "samplers": [],
     "uniforms": [
         {
