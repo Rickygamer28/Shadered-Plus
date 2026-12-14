@@ -2,14 +2,14 @@ package com.example.skyblocks;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.PacketDistributor;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * What's on an arcade cabinet's screen while someone plays it: a picture of their game (w x h, its own colours -
@@ -25,10 +25,10 @@ public record ArcadeFramePayload(BlockPos pos, int game, int score, String name,
     public static final int WIDTH = 32, HEIGHT = 24;
     /** How far the picture goes (blocks). */
     public static final double RANGE = 48;
-    public static final Type<ArcadeFramePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "arcade_frame"));
+    public static final Type<ArcadeFramePayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "arcade_frame"));
 
     public static final StreamCodec<ByteBuf, ArcadeFramePayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
-        BlockPos.STREAM_CODEC.encode(buf, p.pos());
+        com.example.skyblocks.compat.StreamCodecs.BLOCK_POS.encode(buf, p.pos());
         ByteBufCodecs.VAR_INT.encode(buf, p.game());
         ByteBufCodecs.VAR_INT.encode(buf, p.score());
         ByteBufCodecs.stringUtf8(64).encode(buf, p.name());
@@ -37,7 +37,7 @@ public record ArcadeFramePayload(BlockPos pos, int game, int score, String name,
         ByteBufCodecs.byteArray(MAX_BYTES).encode(buf, p.picture());
         ByteBufCodecs.byteArray(32).encode(buf, p.sounds());
         ByteBufCodecs.VAR_INT.encode(buf, p.input());
-    }, buf -> new ArcadeFramePayload(BlockPos.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+    }, buf -> new ArcadeFramePayload(com.example.skyblocks.compat.StreamCodecs.BLOCK_POS.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
             ByteBufCodecs.stringUtf8(64).decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
             ByteBufCodecs.byteArray(MAX_BYTES).decode(buf), ByteBufCodecs.byteArray(32).decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
 

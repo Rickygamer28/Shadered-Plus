@@ -8,10 +8,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 
 /**
  * Shadered+: adds skies to Shadered as real Shadered sky types (see the mixins in skyblocks.mixins.json).
@@ -25,9 +24,10 @@ public class SkyBlocksMod {
 
     /** Shadered's creative tab (shadered:shadered_tab). */
     public static final ResourceKey<CreativeModeTab> SHADERED_TAB = ResourceKey.create(
-            Registries.CREATIVE_MODE_TAB, ResourceLocation.fromNamespaceAndPath("shadered", "shadered_tab"));
+            Registries.CREATIVE_MODE_TAB, new ResourceLocation("shadered", "shadered_tab"));
 
-    public SkyBlocksMod(IEventBus modEventBus) {
+    public SkyBlocksMod() {
+        IEventBus modEventBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModBlockEntities.TYPES.register(modEventBus);
@@ -45,17 +45,17 @@ public class SkyBlocksMod {
         SingularityMenu.MENUS.register(modEventBus);
         TABS.register(modEventBus);
         modEventBus.addListener(SkyBlocksMod::addToShaderedTab);
-        modEventBus.addListener(SkyBlocksMod::registerCapabilities);
-        modEventBus.addListener(SkyBlocksMod::registerPayloads);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(SkyBlocksMod::giveGuide);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ArcadeVersus::tick);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ArcadeVersus::loggedOut);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ArcadeVersus::stopped);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BonsaiTrees::register);
+        modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> registerCapabilities());
+        registerPayloads();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(SkyBlocksMod::giveGuide);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ArcadeVersus::tick);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ArcadeVersus::loggedOut);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ArcadeVersus::stopped);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(BonsaiTrees::register);
     }
 
     /** The guide book, once, the first time a player joins a world with Shadered+. */
-    private static void giveGuide(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+    private static void giveGuide(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         net.minecraft.world.entity.player.Player player = event.getEntity();
         // (kept where it outlives dying, so it's only ever once)
         net.minecraft.nbt.CompoundTag all = player.getPersistentData();
@@ -68,8 +68,8 @@ public class SkyBlocksMod {
     }
 
     /** Shadered+'s own creative tab, right after Shadered's: everything, grouped (see {@link #fillTab}). */
-    public static final net.neoforged.neoforge.registries.DeferredRegister<CreativeModeTab> TABS =
-            net.neoforged.neoforge.registries.DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+    public static final com.example.skyblocks.compat.DeferredRegister<CreativeModeTab> TABS =
+            com.example.skyblocks.compat.DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
     public static final java.util.function.Supplier<CreativeModeTab> TAB = TABS.register("shadered_plus", () -> CreativeModeTab.builder()
             .title(net.minecraft.network.chat.Component.translatable("itemGroup.skyblocks.shadered_plus"))
             .icon(() -> new net.minecraft.world.item.ItemStack(ModItems.EFFECT_BLOCK.get()))
@@ -130,42 +130,42 @@ public class SkyBlocksMod {
     }
 
     /** Hoppers and pipes (any mod's) put things into the singularity and take them out. */
-    private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SINGULARITY.get(),
+    private static void registerCapabilities() {
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SINGULARITY.get(),
                 (be, side) -> be.handler);
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.CONTAINMENT_FRAME.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.ItemHandler.BLOCK, ModBlockEntities.CONTAINMENT_FRAME.get(),
                 (be, side) -> be.handler());
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SPECIAL_FRAME.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SPECIAL_FRAME.get(),
                 (be, side) -> be.handler());
         // (the whirlpool's fluids: buckets, pipes; on its tank's frames too)
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, ModBlockEntities.WHIRLPOOL.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.FluidHandler.BLOCK, ModBlockEntities.WHIRLPOOL.get(),
                 (be, side) -> be.handler);
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, ModBlockEntities.TANK_FRAME.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.FluidHandler.BLOCK, ModBlockEntities.TANK_FRAME.get(),
                 (be, side) -> be.handler());
         // (the spin pad's energy: cables and machines take it out)
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.SPIN_PAD.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.SPIN_PAD.get(),
                 (be, side) -> be.energyHere());
         // (the power core's energy: on it, and on its chamber's frames)
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.POWER_CORE.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.POWER_CORE.get(),
                 (be, side) -> be.handler);
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.CORE_FRAME.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.CORE_FRAME.get(),
                 (be, side) -> be.handler());
         // (the new machines: their energy and items, on them and on their frames)
         for (var type : java.util.List.of(ModBlockEntities.PARTICLE_ACCELERATOR.get(), ModBlockEntities.WEATHER_MACHINE.get(), ModBlockEntities.STAR_FORGE.get())) {
-            event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, type, (be, side) -> be.size() > 0 ? be.energyHandler() : null);
-            event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, type, (be, side) -> be.itemHandler());
+            com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.EnergyStorage.BLOCK, type, (be, side) -> be.size() > 0 ? be.energyHandler() : null);
+            com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.ItemHandler.BLOCK, type, (be, side) -> be.itemHandler());
         }
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.MACHINE_FRAME.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.MACHINE_FRAME.get(),
                 (be, side) -> be.energy());
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.MACHINE_FRAME.get(),
+        com.example.skyblocks.compat.Caps.registerBlockEntity(com.example.skyblocks.compat.Capabilities.ItemHandler.BLOCK, ModBlockEntities.MACHINE_FRAME.get(),
                 (be, side) -> be.items());
     }
 
-    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+    private static void registerPayloads() {
         // (versus at the arcade: each frame's buttons passed straight on as they come - not waiting for the next tick)
-        event.registrar("1").executesOn(net.neoforged.neoforge.network.registration.HandlerThread.NETWORK)
+        com.example.skyblocks.compat.Net.registrar("1").executesOn("network")
                 .playBidirectional(ArcadeNetPayload.TYPE, ArcadeNetPayload.STREAM_CODEC, ArcadeNetPayload::handle);
-        event.registrar("1").playToClient(SkyPaint.Set.TYPE, SkyPaint.Set.STREAM_CODEC, SkyPaint.Set::handle)
+        com.example.skyblocks.compat.Net.registrar("1").playToClient(SkyPaint.Set.TYPE, SkyPaint.Set.STREAM_CODEC, SkyPaint.Set::handle)
                 .playToClient(SkyPaint.Chunk.TYPE, SkyPaint.Chunk.STREAM_CODEC, SkyPaint.Chunk::handle)
                 .playToClient(StudioSkies.Sync.TYPE, StudioSkies.Sync.STREAM_CODEC, StudioSkies.Sync::handle)
                 .playToClient(SkyGlow.Trail.TYPE, SkyGlow.Trail.STREAM_CODEC, SkyGlow.Trail::handle)
@@ -173,7 +173,7 @@ public class SkyBlocksMod {
                 .playToClient(HeatMarks.Chunk.TYPE, HeatMarks.Chunk.STREAM_CODEC, HeatMarks.Chunk::handle)
                 .playToServer(StudioSkies.Save.TYPE, StudioSkies.Save.STREAM_CODEC, StudioSkies.Save::handle)
                 .playToServer(StudioSkies.Take.TYPE, StudioSkies.Take.STREAM_CODEC, StudioSkies.Take::handle);
-        event.registrar("1").playToServer(ScanIslandPayload.TYPE, ScanIslandPayload.STREAM_CODEC, ScanIslandPayload::handle)
+        com.example.skyblocks.compat.Net.registrar("1").playToServer(ScanIslandPayload.TYPE, ScanIslandPayload.STREAM_CODEC, ScanIslandPayload::handle)
                 .playToServer(FogAreaPayload.TYPE, FogAreaPayload.STREAM_CODEC, FogAreaPayload::handle)
                 .playToServer(NeonSignPayload.TYPE, NeonSignPayload.STREAM_CODEC, NeonSignPayload::handle)
                 .playToServer(TelevisionPayload.TYPE, TelevisionPayload.STREAM_CODEC, TelevisionPayload::handle)

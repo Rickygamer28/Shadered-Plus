@@ -95,7 +95,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         }
         int scene = be.getBlockState().getValue(TerrariumBlock.SCENE);
         TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, scene == 0 ? "block/gecko_desert" : "block/gecko_jungle"));
+                .apply(new ResourceLocation(SkyBlocksMod.MOD_ID, scene == 0 ? "block/gecko_desert" : "block/gecko_jungle"));
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
         float t = now + partialTick;
         for (int i = 0; i < be.geckos.length; i++) {
@@ -174,8 +174,8 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         float shade = ny > 0 ? 1.0F : ny < 0 ? 0.55F : nz != 0 ? 0.85F : 0.7F;
         int c = (int) (255 * shade);
         for (int i = 0; i < 4; i++) {
-            vc.addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(c, c, c, 255).setUv(uv[i][0], uv[i][1])
-                    .setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
+            com.example.skyblocks.compat.V.of(vc).addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(c, c, c, 255).setUv(uv[i][0], uv[i][1])
+                    .setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz).endVertex();
         }
     }
 }

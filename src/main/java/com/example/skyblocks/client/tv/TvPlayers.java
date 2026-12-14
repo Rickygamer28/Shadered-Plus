@@ -25,19 +25,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import com.example.skyblocks.compat.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * The screens playing on this computer: televisions (by the bottom left block of each) and tablets held by anyone
  * near (by the tablet's id) - kept going every frame, let go when gone or far away.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class TvPlayers {
     /** How far away a screen stops playing (blocks). */
     private static final double FAR = 96, FAR_TABLET = 48;
@@ -76,7 +74,8 @@ public final class TvPlayers {
     }
 
     @SubscribeEvent
-    public static void onFrame(RenderFrameEvent.Pre event) {
+    public static void onFrame(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != level) {
             releaseAll();
@@ -89,7 +88,7 @@ public final class TvPlayers {
             OwnSound.listener(); // (the screens' sound heard from where the game's is)
         }
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
-        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float pt = event.renderTickTime;
         // the tablets held near: started, and where they are
         Set<UUID> held = new HashSet<>();
         for (Entity e : mc.level.entitiesForRendering()) {
@@ -105,7 +104,7 @@ public final class TvPlayers {
                 ItemStack stack = h < 0 ? ItemStack.EMPTY : h >= slots ? worn.get(h - slots)
                         : h < 2 ? living.getItemInHand(h == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND) : mc.player.getInventory().getItem(h - 2);
                 boolean pocket = stack.is(ModItems.POCKET_PLAYER.get());
-                TabletState s = com.example.skyblocks.PocketPlayerItem.handheld(stack) ? stack.get(ModComponents.TABLET.get()) : null;
+                TabletState s = com.example.skyblocks.PocketPlayerItem.handheld(stack) ? ModComponents.TABLET.get().get(stack) : null;
                 if (h < 0) {
                     s = Pockets.playing(e.getUUID());
                     pocket = true;

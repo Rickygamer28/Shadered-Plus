@@ -43,7 +43,8 @@ public class SkyTrailEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
+        SynchedEntityData builder = this.entityData;
         builder.define(POINTS, new CompoundTag());
         builder.define(SKY, "SPACE");
         builder.define(PASS, "NORMAL");

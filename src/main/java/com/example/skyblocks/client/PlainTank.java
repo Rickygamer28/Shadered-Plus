@@ -306,10 +306,10 @@ final class PlainTank {
     private static void quad(VertexConsumer v, Matrix4f m, float[] p, float r, float g, float b, float a0, float a1) {
         float[] al = {a0, a1, a1, a0};
         for (int i = 0; i < 4; i++) {
-            v.addVertex(m, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(r, g, b, al[i]);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(r, g, b, al[i]).endVertex();
         }
         for (int i = 3; i >= 0; i--) {
-            v.addVertex(m, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(r, g, b, al[i]);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(r, g, b, al[i]).endVertex();
         }
     }
 
@@ -417,13 +417,13 @@ final class PlainTank {
 
     /** A flat coloured rectangle (a label's plate) at depth z (more negative: nearer the glass), seen from both sides. */
     private static void rect(VertexConsumer v, Matrix4f m, float x0, float y0, float x1, float y1, float z, int argb, int light) {
-        v.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
-        v.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
-        v.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
-        v.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(argb).setLight(light).endVertex();
     }
 }

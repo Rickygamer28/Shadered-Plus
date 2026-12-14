@@ -32,7 +32,7 @@ public class WeatherGlobeBlockEntity extends BlockEntity {
 
     @Nullable
     public IslandData island() {
-        return island.isEmpty() ? null : island.get(ModComponents.ISLAND.get());
+        return island.isEmpty() ? null : ModComponents.ISLAND.get().get(island);
     }
 
     public long shakenAt() {
@@ -74,10 +74,11 @@ public class WeatherGlobeBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         if (!island.isEmpty()) {
-            tag.put("island", island.save(registries));
+            tag.put("island", island.save(new net.minecraft.nbt.CompoundTag()));
         }
         if (base != null) {
             tag.put("base", net.minecraft.nbt.NbtUtils.writeBlockState(base));
@@ -88,9 +89,10 @@ public class WeatherGlobeBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        ItemStack loaded = tag.contains("island") ? ItemStack.parse(registries, tag.getCompound("island")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
+        ItemStack loaded = tag.contains("island") ? ItemStack.of(tag.getCompound("island")) : ItemStack.EMPTY;
         if (!ItemStack.matches(loaded, island)) {
             island = loaded;
         }
@@ -101,7 +103,8 @@ public class WeatherGlobeBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag, registries);
         return tag;

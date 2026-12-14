@@ -18,10 +18,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -36,13 +35,13 @@ public class EffectBlockRenderer implements BlockEntityRenderer<EffectBlockEntit
     /** The size of the drawn block's group, in blocks (x, y, z). */
     private static final float[] extent = {1.0F, 1.0F, 1.0F};
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerEffectBlockShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "effect_block"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "effect_block"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
         }
     }
 
@@ -107,7 +106,7 @@ public class EffectBlockRenderer implements BlockEntityRenderer<EffectBlockEntit
             java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads;
             try {
                 quads = model.getQuads(state, Direction.NORTH, net.minecraft.util.RandomSource.create(42L),
-                        net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
+                        net.minecraftforge.client.model.data.ModelData.EMPTY, null);
             } catch (RuntimeException e) {
                 quads = java.util.List.of();
             }
@@ -227,22 +226,22 @@ public class EffectBlockRenderer implements BlockEntityRenderer<EffectBlockEntit
 
     private static final java.util.List<GlassJob> GLASS_JOBS = new java.util.ArrayList<>();
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class Later {
         private Later() {}
 
         @SubscribeEvent
-        public static void onStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
-            if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
+        public static void onStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+            if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
                 GLASS_JOBS.clear(); // (a frame's left over, if it never got drawn)
                 return;
             }
-            if (event.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
+            if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
                     || GLASS_JOBS.isEmpty() || shader == null) {
                 return;
             }
             GLASS_JOBS.sort((a, b) -> Double.compare(b.distance, a.distance)); // (the far ones first)
-            time = seconds(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            time = seconds(event.getPartialTick());
             MultiBufferSource.BufferSource source = DrawNow.now(Minecraft.getInstance().renderBuffers().bufferSource());
             for (GlassJob job : GLASS_JOBS) {
                 current = job.settings;
@@ -331,7 +330,7 @@ public class EffectBlockRenderer implements BlockEntityRenderer<EffectBlockEntit
                     case WEST -> { x = 0.0F; y = cv; z = cu; u = dz + cu; v = dy + cv; }
                     default -> { x = 1.0F; y = cv; z = cu; u = dz + cu; v = dy + cv; }
                 }
-                vc.addVertex(m, x, y, z).setUv(u, v).setColor(s, s, s, faceCode);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, x, y, z).setUv(u, v).setColor(s, s, s, faceCode).endVertex();
             }
         }
     }

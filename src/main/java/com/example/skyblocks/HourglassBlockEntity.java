@@ -127,8 +127,9 @@ public class HourglassBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         save(tag);
     }
 
@@ -140,8 +141,9 @@ public class HourglassBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         duration = tag.contains("duration") ? Mth.clamp(tag.getInt("duration"), 0, DURATIONS.length - 1) : 3;
         loop = tag.getBoolean("loop");
         start = tag.contains("start") ? tag.getLong("start") : -1;
@@ -149,7 +151,8 @@ public class HourglassBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         save(tag);
         return tag;

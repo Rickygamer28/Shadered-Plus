@@ -18,10 +18,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** A light bridge, drawn by the emitter that keeps it along its path: a plate of light, a wall of it, or a tunnel. */
@@ -31,13 +30,13 @@ public class LightBridgeRenderer implements BlockEntityRenderer<LightBridgeEmitt
     private static int colour;
     private static final float THICK = 2.0F / 16.0F;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerLightBridgeShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "light_bridge"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "light_bridge"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
         }
     }
 
@@ -153,10 +152,10 @@ public class LightBridgeRenderer implements BlockEntityRenderer<LightBridgeEmitt
 
     private static void quad(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float u0, float v0, float x1, float y1, float z1, float u1, float v1,
             float x2, float y2, float z2, float u2, float v2, float x3, float y3, float z3, float u3, float v3, int shade) {
-        vc.addVertex(m, x0, y0, z0).setUv(u0, v0).setColor(shade, shade, shade, 255);
-        vc.addVertex(m, x1, y1, z1).setUv(u1, v1).setColor(shade, shade, shade, 255);
-        vc.addVertex(m, x2, y2, z2).setUv(u2, v2).setColor(shade, shade, shade, 255);
-        vc.addVertex(m, x3, y3, z3).setUv(u3, v3).setColor(shade, shade, shade, 255);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, y0, z0).setUv(u0, v0).setColor(shade, shade, shade, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, y1, z1).setUv(u1, v1).setColor(shade, shade, shade, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x2, y2, z2).setUv(u2, v2).setColor(shade, shade, shade, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x3, y3, z3).setUv(u3, v3).setColor(shade, shade, shade, 255).endVertex();
     }
 
     @Override

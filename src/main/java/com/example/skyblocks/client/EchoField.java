@@ -3,7 +3,7 @@ package com.example.skyblocks.client;
 import com.example.skyblocks.EchoFieldBlock;
 import com.example.skyblocks.SimpleRenderedBlockEntity;
 import com.example.skyblocks.SkyBlocksMod;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.lang.reflect.Field;
@@ -28,11 +28,9 @@ import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 
 /**
  * Echo fields (EchoFieldBlock): whatever moves near one - players, mobs, dropped items - leaves a trail of ghosts of
@@ -40,7 +38,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * violet from oldest to newest, fading away. Its block entity's renderer only says where the fields are; every few
  * ticks things in them that have moved are noted, and after the world's creatures are drawn, their ghosts are.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class EchoField {
     /** How long a ghost lasts, how often one's left (ticks), how far it must have moved (blocks), how many at most each. */
     private static final int LIFE = 32, EVERY = 3, MOST = 9, MOST_THINGS = 48;
@@ -60,7 +58,7 @@ public final class EchoField {
     }
 
     private static final Map<Integer, Trail> TRAILS = new HashMap<>();
-    private static ByteBufferBuilder memory;
+    private static BufferBuilder memory;
 
     private EchoField() {}
 
@@ -99,7 +97,8 @@ public final class EchoField {
     }
 
     @SubscribeEvent
-    public static void onTick(ClientTickEvent.Post event) {
+    public static void onTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             FIELDS.clear();
@@ -151,12 +150,12 @@ public final class EchoField {
         if (level == null) {
             return;
         }
-        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float pt = event.getPartialTick();
         float now = level.getGameTime() + pt;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         if (memory == null) {
-            memory = new ByteBufferBuilder(1 << 20);
+            memory = new BufferBuilder(1 << 20);
         }
         MultiBufferSource.BufferSource out = MultiBufferSource.immediate(memory);
         for (Iterator<Map.Entry<Integer, Trail>> it = TRAILS.entrySet().iterator(); it.hasNext(); ) {
@@ -328,7 +327,7 @@ public final class EchoField {
     private record Tinted(VertexConsumer to, int r, int g, int b, int a) implements VertexConsumer {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            to.addVertex(x, y, z);
+            com.example.skyblocks.compat.V.of(to).addVertex(x, y, z).endVertex();
             return this;
         }
 

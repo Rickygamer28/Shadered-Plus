@@ -28,7 +28,6 @@ import org.jetbrains.annotations.Nullable;
  * 12 - and they're one screen, showing whoever's playing at the nearest arcade cabinet (client/BigScreenRenderer).
  */
 public class BigScreenBlock extends BaseEntityBlock {
-    public static final MapCodec<BigScreenBlock> CODEC = simpleCodec(BigScreenBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     /** Against the wall behind it (the model's facing north: its back at the south side). */
     private static final VoxelShape[] SHAPES = {
@@ -42,10 +41,6 @@ public class BigScreenBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -86,7 +81,7 @@ public class BigScreenBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.big_screen").withStyle(ChatFormatting.GRAY));
     }
 }

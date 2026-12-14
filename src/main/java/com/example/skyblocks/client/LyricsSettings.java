@@ -5,7 +5,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 /** How a pocket player's song words look to you (kept in config/shadered_plus_lyrics.json): chosen in LyricsSettingsScreen. */
 public final class LyricsSettings {
@@ -58,7 +58,7 @@ public final class LyricsSettings {
 
         Letters(String label, String font, boolean bold, boolean italic) {
             this.label = label;
-            this.style = net.minecraft.network.chat.Style.EMPTY.withFont(net.minecraft.resources.ResourceLocation.parse(font)).withBold(bold).withItalic(italic);
+            this.style = net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.resources.ResourceLocation(font)).withBold(bold).withItalic(italic);
         }
     }
 

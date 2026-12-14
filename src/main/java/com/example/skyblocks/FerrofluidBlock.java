@@ -35,17 +35,12 @@ import org.jetbrains.annotations.Nullable;
  * back into a gently heaving pool (client/FerrofluidRenderer).
  */
 public class FerrofluidBlock extends BaseEntityBlock {
-    public static final MapCodec<FerrofluidBlock> CODEC = simpleCodec(FerrofluidBlock::new);
     private static final VoxelShape SHAPE = Shapes.or(Block.box(3, 0, 3, 13, 2.5, 13), Block.box(1.5, 2.5, 1.5, 14.5, 5, 14.5));
 
     public FerrofluidBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
@@ -64,7 +59,7 @@ public class FerrofluidBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.ferrofluid").withStyle(ChatFormatting.GRAY));
     }
 }

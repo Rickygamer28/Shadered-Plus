@@ -14,10 +14,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -36,17 +35,17 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
     private static final float CY = 1.25F, HALF = 1.45F;
     private static final int AROUND = 64, UP = 16;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "time_crystal"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "time_crystal"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> crystalShader = s);
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "time_dome"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "time_dome"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> domeShader = s);
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "clock_face"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "clock_face"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> faceShader = s);
         }
     }
@@ -132,9 +131,9 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
 
     /** One part, drawn right now. */
     private static void drawNow(RenderType type, java.util.function.Consumer<VertexConsumer> emit) {
-        com.mojang.blaze3d.vertex.BufferBuilder builder = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(type.mode(), type.format());
+        com.mojang.blaze3d.vertex.BufferBuilder builder = com.mojang.blaze3d.vertex.com.example.skyblocks.compat.Compat.begin(type.mode(), type.format());
         emit.accept(builder);
-        com.mojang.blaze3d.vertex.MeshData mesh = builder.build();
+        com.mojang.blaze3d.vertex.com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = builder.build();
         if (mesh != null) {
             type.draw(mesh);
         }
@@ -157,7 +156,7 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
             }
             for (int c : faces[f]) {
                 float x = ((c & 1) * 2 - 1) * HALF, y = (((c >> 1) & 1) * 2 - 1) * HALF, z = (((c >> 2) & 1) * 2 - 1) * HALF;
-                vc.addVertex(m, 0.5F + x, CY + y, 0.5F + z).setColor(r, g, b, a).setUv(c, HALF);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + x, CY + y, 0.5F + z).setColor(r, g, b, a).setUv(c, HALF).endVertex();
             }
         }
     }
@@ -167,10 +166,10 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
         int g = Math.round(radius), a = Math.round(on * 255);
         float s = radius + 0.3F, y = 0.03F;
         float k = s / radius;
-        vc.addVertex(m, 0.5F - s, y, 0.5F - s).setColor(speed, g, 0, a).setUv(-k, -k);
-        vc.addVertex(m, 0.5F - s, y, 0.5F + s).setColor(speed, g, 0, a).setUv(-k, k);
-        vc.addVertex(m, 0.5F + s, y, 0.5F + s).setColor(speed, g, 0, a).setUv(k, k);
-        vc.addVertex(m, 0.5F + s, y, 0.5F - s).setColor(speed, g, 0, a).setUv(k, -k);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F - s, y, 0.5F - s).setColor(speed, g, 0, a).setUv(-k, -k).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F - s, y, 0.5F + s).setColor(speed, g, 0, a).setUv(-k, k).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + s, y, 0.5F + s).setColor(speed, g, 0, a).setUv(k, k).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + s, y, 0.5F - s).setColor(speed, g, 0, a).setUv(k, -k).endVertex();
     }
 
     /** The dome: a half ball (side 0: its inside, the sky; 255: its outside, the rim). */
@@ -190,8 +189,8 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
 
     private static void point(VertexConsumer vc, Matrix4f m, float radius, float az, float el, int speed, int side, int a) {
         float c = Mth.cos(el);
-        vc.addVertex(m, 0.5F + radius * c * Mth.cos(az), radius * Mth.sin(el), 0.5F + radius * c * Mth.sin(az))
-                .setColor(speed, side, 0, a).setUv(az, el);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + radius * c * Mth.cos(az), radius * Mth.sin(el), 0.5F + radius * c * Mth.sin(az))
+                .setColor(speed, side, 0, a).setUv(az, el).endVertex();
     }
 
     @Override

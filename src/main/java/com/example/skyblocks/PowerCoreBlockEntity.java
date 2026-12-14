@@ -14,9 +14,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.example.skyblocks.compat.Capabilities;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -223,7 +223,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
                             return false; // (another one's)
                         }
                     } else if (rims == 1) {
-                        if (!s.isAir() && !s.is(Tags.Blocks.GLASS_BLOCKS) && !s.is(ModBlocks.TANK_GLASS.get()) && !(s.getBlock() instanceof CoreFrameBlock)) {
+                        if (!s.isAir() && !s.is(Tags.Blocks.GLASS) && !s.is(ModBlocks.TANK_GLASS.get()) && !(s.getBlock() instanceof CoreFrameBlock)) {
                             return false; // (its sides: open, or glass)
                         }
                     } else if (!s.isAir()) {
@@ -320,17 +320,17 @@ public class PowerCoreBlockEntity extends BlockEntity {
     /** A block's energy, from whichever side shows it (inside first, then the side towards it, then any). */
     @Nullable
     private IEnergyStorage energyAt(BlockPos p) {
-        IEnergyStorage e = level.getCapability(Capabilities.EnergyStorage.BLOCK, p, null);
+        IEnergyStorage e = com.example.skyblocks.compat.Caps.get(level, Capabilities.EnergyStorage.BLOCK, p, null);
         if (e != null) {
             return e;
         }
         Direction toward = Direction.getNearest(worldPosition.getX() - p.getX(), worldPosition.getY() - p.getY(), worldPosition.getZ() - p.getZ());
-        e = level.getCapability(Capabilities.EnergyStorage.BLOCK, p, toward);
+        e = com.example.skyblocks.compat.Caps.get(level, Capabilities.EnergyStorage.BLOCK, p, toward);
         if (e != null) {
             return e;
         }
         for (Direction d : Direction.values()) {
-            e = level.getCapability(Capabilities.EnergyStorage.BLOCK, p, d);
+            e = com.example.skyblocks.compat.Caps.get(level, Capabilities.EnergyStorage.BLOCK, p, d);
             if (e != null) {
                 return e;
             }
@@ -460,8 +460,9 @@ public class PowerCoreBlockEntity extends BlockEntity {
     // ---- saving, and what the client sees ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         save(tag);
     }
 
@@ -480,8 +481,9 @@ public class PowerCoreBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         energy = Math.max(0, tag.getLong("energy"));
         skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
         legacyPush = tag.getBoolean("push");
@@ -505,7 +507,8 @@ public class PowerCoreBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         save(tag);
         tag.putLong("rate_in", rateIn);
@@ -536,7 +539,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
     public ItemStack asItem(HolderLookup.Provider registries) {
         ItemStack stack = new ItemStack(ModItems.POWER_CORE.get());
         if (energy > 0 || skin != 0) {
-            CompoundTag tag = saveWithoutMetadata(registries);
+            CompoundTag tag = saveWithoutMetadata();
             tag.remove("chamber");
             tag.remove("links");
             net.minecraft.world.item.BlockItem.setBlockEntityData(stack, ModBlockEntities.POWER_CORE.get(), tag);

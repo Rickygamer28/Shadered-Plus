@@ -33,7 +33,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * ramps up or down to it.
  */
 public class LightBridgeBenderBlock extends Block {
-    public static final MapCodec<LightBridgeBenderBlock> CODEC = simpleCodec(LightBridgeBenderBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final IntegerProperty RADIUS = IntegerProperty.create("radius", 0, 3);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1.5, 16);
@@ -43,10 +42,6 @@ public class LightBridgeBenderBlock extends Block {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(RADIUS, 1));
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -64,8 +59,7 @@ public class LightBridgeBenderBlock extends Block {
         return SHAPE;
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem121(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
             BlockState next;
             if (player.isShiftKeyDown()) {
@@ -82,7 +76,15 @@ public class LightBridgeBenderBlock extends Block {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.light_bridge_bender").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? useWithoutItem121(state, level, pos, player, hit) : net.minecraft.world.InteractionResult.PASS;
     }
 }

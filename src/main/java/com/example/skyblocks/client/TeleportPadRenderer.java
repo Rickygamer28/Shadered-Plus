@@ -13,23 +13,22 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** A teleport pad's beam: a column of rising light in its colour while something charges on it, a burst when it goes. */
 public class TeleportPadRenderer implements BlockEntityRenderer<TeleportPadBlockEntity> {
     static ShaderInstance shader;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerTeleportShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "teleport_beam"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "teleport_beam"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
         }
     }
 
@@ -70,10 +69,10 @@ public class TeleportPadRenderer implements BlockEntityRenderer<TeleportPadBlock
                 float x0 = 0.5F + (float) Math.cos(t0) * radius, z0 = 0.5F + (float) Math.sin(t0) * radius;
                 float x1 = 0.5F + (float) Math.cos(t1) * radius, z1 = 0.5F + (float) Math.sin(t1) * radius;
                 float u0 = (float) k / n, u1 = (float) (k + 1) / n;
-                out.addVertex(m, x0, y0, z0).setUv(u0, 0).setColor(r, g, b, a);
-                out.addVertex(m, x1, y0, z1).setUv(u1, 0).setColor(r, g, b, a);
-                out.addVertex(m, x1, y0 + height, z1).setUv(u1, 1).setColor(r, g, b, a);
-                out.addVertex(m, x0, y0 + height, z0).setUv(u0, 1).setColor(r, g, b, a);
+                com.example.skyblocks.compat.V.of(out).addVertex(m, x0, y0, z0).setUv(u0, 0).setColor(r, g, b, a).endVertex();
+                com.example.skyblocks.compat.V.of(out).addVertex(m, x1, y0, z1).setUv(u1, 0).setColor(r, g, b, a).endVertex();
+                com.example.skyblocks.compat.V.of(out).addVertex(m, x1, y0 + height, z1).setUv(u1, 1).setColor(r, g, b, a).endVertex();
+                com.example.skyblocks.compat.V.of(out).addVertex(m, x0, y0 + height, z0).setUv(u0, 1).setColor(r, g, b, a).endVertex();
             }
             source.endBatch(Types.BEAM);
         };

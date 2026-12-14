@@ -12,16 +12,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * EffectBlockRenderer). Joins effect blocks and other effect glass like they join each other.
  */
 public class EffectGlassBlock extends EffectBlock {
-    public static final MapCodec<EffectGlassBlock> CODEC = simpleCodec(EffectGlassBlock::new);
 
     public EffectGlassBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {

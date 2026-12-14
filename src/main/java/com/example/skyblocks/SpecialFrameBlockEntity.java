@@ -109,7 +109,7 @@ public class SpecialFrameBlockEntity extends ContainmentFrameBlockEntity {
 
     private void stream(SingularityBlockEntity s, boolean out) {
         if (level instanceof net.minecraft.server.level.ServerLevel sl && !moved.isEmpty()) {
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(sl, new net.minecraft.world.level.ChunkPos(worldPosition),
+            com.example.skyblocks.compat.PacketDistributor.sendToPlayersTrackingChunk(sl, new net.minecraft.world.level.ChunkPos(worldPosition),
                     new SingularityPayloads.Stream(worldPosition, s.getBlockPos(), moved.copyWithCount(1), out));
         }
         moved = ItemStack.EMPTY;

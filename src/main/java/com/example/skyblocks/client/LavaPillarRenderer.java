@@ -16,10 +16,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -33,13 +32,13 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
     private static int wax, liquid;
     private static final float X0 = 0.14F, X1 = 0.86F, FOOT = 0.1875F;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerLavaPillarShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "lava_pillar"), DefaultVertexFormat.POSITION, s -> shader = s);
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "lava_pillar"), DefaultVertexFormat.POSITION, s -> shader = s);
         }
     }
 
@@ -120,7 +119,7 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
         if (shader == null) {
             return;
         }
-        float seconds = mc.level == null ? 0.0F : ((mc.level.getGameTime() % 240000L) + mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20.0F;
+        float seconds = mc.level == null ? 0.0F : ((mc.level.getGameTime() % 240000L) + mc.getFrameTime()) / 20.0F;
         time = seconds;
         segY = 0.0F;
         height = 1.0F;
@@ -141,7 +140,7 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
                 {X0, y0, X0, X0, y0, X1, X0, y1, X1, X0, y1, X0}, {X1, y0, X0, X1, y1, X0, X1, y1, X1, X1, y0, X1}};
         for (float[] f : faces) {
             for (int i = 0; i < 12; i += 3) {
-                vc.addVertex(m, f[i], f[i + 1], f[i + 2]);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, f[i], f[i + 1], f[i + 2]).endVertex();
             }
         }
     }

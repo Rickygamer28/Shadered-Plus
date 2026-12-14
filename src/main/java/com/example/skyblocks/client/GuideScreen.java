@@ -149,7 +149,7 @@ public class GuideScreen extends Screen {
                 }
                 boolean dup = false;
                 for (ItemStack o : seen) {
-                    dup |= tb.kind == Kind.ITEMS && ItemStack.isSameItemSameComponents(o, s);
+                    dup |= tb.kind == Kind.ITEMS && ItemStack.isSameItemSameTags(o, s);
                 }
                 if (!dup) {
                     if (tb.kind == Kind.ITEMS) {
@@ -271,9 +271,8 @@ public class GuideScreen extends Screen {
 
     // ================= drawing =================
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float partialTick) {
-        super.renderBackground(g, mx, my, partialTick);
+    public void renderBackground121(GuiGraphics g, int mx, int my, float partialTick) {
+        super.renderBackground(g);
         // the book: its frame, then its three columns in three shades of paper (no lines needed between them)
         g.fill(px - 3, py - 3, px + w + 3, py + h + 3, FRAME);
         g.fill(px, py, listX, py + h, SIDE);
@@ -297,6 +296,7 @@ public class GuideScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        this.renderBackground121(g, mx, my, partialTick);
         super.render(g, mx, my, partialTick);
         shown.clear();
         Component hoverChapter = drawChapters(g, mx, my);
@@ -592,7 +592,7 @@ public class GuideScreen extends Screen {
                     }
                     List<ItemStack> items = tabs.get(ti).items;
                     for (int e = 0; e < items.size(); e++) {
-                        if (ItemStack.isSameItemSameComponents(items.get(e), stack) && !(ti == tab && e == entry)) {
+                        if (ItemStack.isSameItemSameTags(items.get(e), stack) && !(ti == tab && e == entry)) {
                             search.setValue("");
                             select(ti, e);
                             relist();
@@ -617,7 +617,7 @@ public class GuideScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         if (mx < listX) {
             chapScroll -= dy * CHAP_ROW;
         } else if (mx < pageX) {

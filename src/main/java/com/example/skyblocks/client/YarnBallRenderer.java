@@ -15,7 +15,7 @@ import org.joml.Quaternionf;
 
 /** The yarn ball: a little wound ball, rolling the way it goes. */
 public class YarnBallRenderer extends EntityRenderer<YarnBallEntity> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/yarn_ball.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/entity/yarn_ball.png");
     private static final float R = 0.13F;
     private static final int LAT = 8, LON = 12;
 
@@ -46,8 +46,8 @@ public class YarnBallRenderer extends EntityRenderer<YarnBallEntity> {
         // a loose end of yarn trailing off it
         float x = Mth.sin(1.2F) * R;
         vertex(vc, p, 1.2F, 0, 0, 0.5F, light);
-        vc.addVertex(p, x + 0.12F, -R + 0.005F, 0.05F).setColor(-1).setUv(0.1F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
-        vc.addVertex(p, x + 0.12F, -R + 0.005F, 0.07F).setColor(-1).setUv(0.1F, 0.55F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+        com.example.skyblocks.compat.V.of(vc).addVertex(p, x + 0.12F, -R + 0.005F, 0.05F).setColor(-1).setUv(0.1F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(p, x + 0.12F, -R + 0.005F, 0.07F).setColor(-1).setUv(0.1F, 0.55F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0).endVertex();
         vertex(vc, p, 1.25F, 0.15F, 0, 0.55F, light);
         pose.popPose();
         super.render(ball, yaw, partialTick, pose, buffers, light);
@@ -55,7 +55,7 @@ public class YarnBallRenderer extends EntityRenderer<YarnBallEntity> {
 
     private static void vertex(VertexConsumer vc, PoseStack.Pose p, float theta, float phi, float u, float v, int light) {
         float nx = Mth.sin(theta) * Mth.cos(phi), ny = Mth.cos(theta), nz = Mth.sin(theta) * Mth.sin(phi);
-        vc.addVertex(p, nx * R, ny * R, nz * R).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        com.example.skyblocks.compat.V.of(vc).addVertex(p, nx * R, ny * R, nz * R).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz).endVertex();
     }
 
     @Override

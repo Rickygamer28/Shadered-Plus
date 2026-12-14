@@ -22,7 +22,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** An open cardboard box. If it fits, it sits: a cat companion climbs in now and then, only its head showing. */
 public class CardboardBoxBlock extends Block {
-    public static final MapCodec<CardboardBoxBlock> CODEC = simpleCodec(CardboardBoxBlock::new);
     private static final VoxelShape OUTLINE = Block.box(2, 0, 2, 14, 7, 14);
     private static final VoxelShape COLLISION = Shapes.or(Block.box(2, 0, 2, 14, 1, 14), Block.box(2, 0, 2, 14, 7, 3), Block.box(2, 0, 13, 14, 7, 14),
             Block.box(2, 0, 3, 3, 7, 13), Block.box(13, 0, 3, 14, 7, 13));
@@ -31,10 +30,6 @@ public class CardboardBoxBlock extends Block {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -63,7 +58,7 @@ public class CardboardBoxBlock extends Block {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.cardboard_box").withStyle(ChatFormatting.GRAY));
     }
 }

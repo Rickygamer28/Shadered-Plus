@@ -5379,7 +5379,7 @@ public class Showdown extends ArcadeGame {
             }
             for (int k = 0; k < 4; k++) {
                 int i = area > 0 ? 3 - k : k; // (always wound the way the screen draws)
-                vc.addVertex(m, x0 + q.xs()[i], y0 + q.ys()[i], 0).setColor(q.colours()[i]);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, x0 + q.xs()[i], y0 + q.ys()[i], 0).setColor(q.colours()[i]).endVertex();
             }
         }
         g.flush();
@@ -5442,7 +5442,7 @@ public class Showdown extends ArcadeGame {
         }
         for (int k = 0; k < 4; k++) {
             int i = area > 0 ? 3 - k : k;
-            vc.addVertex(m, x0 + p[i][0], y0 + p[i][1], 0).setColor(argb);
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, x0 + p[i][0], y0 + p[i][1], 0).setColor(argb).endVertex();
         }
         g.flush();
     }
@@ -5462,7 +5462,7 @@ public class Showdown extends ArcadeGame {
         }
         for (int k = 0; k < 4; k++) {
             int i = area > 0 ? 3 - k : k; // (wound the way the screen draws)
-            vc.addVertex(m, x0 + xs[i], y0 + ys[i], 0).setColor(argb[i]);
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, x0 + xs[i], y0 + ys[i], 0).setColor(argb[i]).endVertex();
         }
         g.flush();
     }

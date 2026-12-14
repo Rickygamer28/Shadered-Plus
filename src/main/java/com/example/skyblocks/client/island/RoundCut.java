@@ -139,7 +139,7 @@ final class RoundCut {
         BakedModel model = blocks.getBlockModel(state);
         List<BakedQuad> quads;
         try {
-            quads = model.getQuads(state, Direction.NORTH, RandomSource.create(state.getSeed(pos)), net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
+            quads = model.getQuads(state, Direction.NORTH, RandomSource.create(state.getSeed(pos)), net.minecraftforge.client.model.data.ModelData.EMPTY, null);
         } catch (RuntimeException e) {
             quads = List.of();
         }

@@ -156,7 +156,7 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
             for (int c = 0; c < 4; c++) {
                 // (white - no change - far off; the sky's colour close by: multiplied onto what's there)
                 float w = Mth.clamp(f[12 + c] * flicker, 0.0F, 1.0F);
-                g.addVertex(p, f[c * 3], f[c * 3 + 1], f[c * 3 + 2]).setColor(1.0F + (col.r - 1.0F) * w, 1.0F + (col.g - 1.0F) * w, 1.0F + (col.b - 1.0F) * w, 1.0F);
+                com.example.skyblocks.compat.V.of(g).addVertex(p, f[c * 3], f[c * 3 + 1], f[c * 3 + 2]).setColor(1.0F + (col.r - 1.0F) * w, 1.0F + (col.g - 1.0F) * w, 1.0F + (col.b - 1.0F) * w, 1.0F).endVertex();
             }
         }
         source.endBatch(Types.GLOW);

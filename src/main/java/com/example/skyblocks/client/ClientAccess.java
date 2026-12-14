@@ -129,7 +129,7 @@ public final class ClientAccess {
             if (mc.screen instanceof ArcadeScreen s && s.pos().equals(p.pos())) {
                 s.startVersus(p);
             } else { // (not at it any more)
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(com.example.skyblocks.ArcadeVersusPayload.of(
+                com.example.skyblocks.compat.PacketDistributor.sendToServer(com.example.skyblocks.ArcadeVersusPayload.of(
                         com.example.skyblocks.ArcadeVersusPayload.LEAVE, p.pos(), p.match()));
             }
         } else if (p.kind() == com.example.skyblocks.ArcadeVersusPayload.END && mc.screen instanceof ArcadeScreen s) {

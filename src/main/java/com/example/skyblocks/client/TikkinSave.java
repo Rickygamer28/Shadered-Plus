@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 /**
  * Tikkin, remembered on this computer (config/skyblocks-tikkin.txt): NYX unlocked; and for each fighter, how you fight

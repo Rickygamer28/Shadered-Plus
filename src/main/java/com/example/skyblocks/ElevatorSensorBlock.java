@@ -33,7 +33,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * the nearest cabin within 4 blocks across and its floor within a block or two of its own height, every tick.
  */
 public class ElevatorSensorBlock extends Block {
-    public static final MapCodec<ElevatorSensorBlock> CODEC = simpleCodec(ElevatorSensorBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 3);
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
@@ -51,10 +50,6 @@ public class ElevatorSensorBlock extends Block {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(MODE, 0).setValue(POWERED, false).setValue(HERE, false).setValue(PULSE, 0));
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -78,8 +73,7 @@ public class ElevatorSensorBlock extends Block {
         }
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem121(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         int mode = (state.getValue(MODE) + 1) % MODES.length;
         if (!level.isClientSide) {
             level.setBlock(pos, state.setValue(MODE, mode).setValue(PULSE, 0), Block.UPDATE_ALL);
@@ -166,5 +160,13 @@ public class ElevatorSensorBlock extends Block {
     protected BlockState updateShape(BlockState state, Direction dir, BlockState next, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos nextPos) {
         return dir == state.getValue(FACING).getOpposite() && !state.canSurvive(level, pos) ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
                 : super.updateShape(state, dir, next, level, pos, nextPos);
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? useWithoutItem121(state, level, pos, player, hit) : net.minecraft.world.InteractionResult.PASS;
     }
 }

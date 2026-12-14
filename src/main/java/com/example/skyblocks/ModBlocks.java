@@ -7,24 +7,24 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.example.skyblocks.compat.DeferredBlock;
+import com.example.skyblocks.compat.DeferredRegister;
 
 /** Model blocks (like Shadered's Maxwell). Skies are not blocks here: they are Shadered sky types (ModItems). */
 public final class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(SkyBlocksMod.MOD_ID);
 
     public static final DeferredBlock<OiiaCatBlock> OIIA_CAT = BLOCKS.registerBlock("oiia_cat", OiiaCatBlock::new,
-            BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).sound(SoundType.WOOL).noOcclusion());
+            BlockBehaviour.Properties.copy(Blocks.STONE).sound(SoundType.WOOL).noOcclusion());
 
     /** What a 3x3x3 cube of OIIA cats turns into (no item: it is only made by building the cube). */
     public static final DeferredBlock<BigOiiaCatBlock> BIG_OIIA_CAT = BLOCKS.registerBlock("big_oiia_cat", BigOiiaCatBlock::new,
-            BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).sound(SoundType.WOOL).noOcclusion()
+            BlockBehaviour.Properties.copy(Blocks.STONE).sound(SoundType.WOOL).noOcclusion()
                     .pushReaction(PushReaction.BLOCK));
 
     /** Scans the area around it into a Sky Island item (island/IslandScannerBlock). */
     public static final DeferredBlock<IslandScannerBlock> ISLAND_SCANNER = BLOCKS.registerBlock("island_scanner",
-            IslandScannerBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.LODESTONE).noOcclusion().lightLevel(state -> 7));
+            IslandScannerBlock::new, BlockBehaviour.Properties.copy(Blocks.LODESTONE).noOcclusion().lightLevel(state -> 7));
 
     /** A placed Sky Island: a pedestal with the scanned island floating above it (island/SkyIslandBlock). */
     public static final DeferredBlock<SkyIslandBlock> SKY_ISLAND = BLOCKS.registerBlock("sky_island", SkyIslandBlock::new,
@@ -68,31 +68,31 @@ public final class ModBlocks {
 
     /** An aquarium: touching blocks make one tank with fish in it (AquariumBlock, client/AquariumRenderer). */
     public static final DeferredBlock<AquariumBlock> AQUARIUM = BLOCKS.registerBlock("aquarium", AquariumBlock::new,
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 6));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 6));
 
     /** The ocean aquarium: the same, with sharks, rays, turtles... for giant tanks. */
     public static final DeferredBlock<AquariumBlock> OCEAN_AQUARIUM = BLOCKS.registerBlock("ocean_aquarium",
             properties -> new AquariumBlock(properties, true),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 6));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 6));
 
     /** The deep sea aquarium: always dark, its creatures glowing (anglerfish, lanternfish, jellyfish, glow squid). */
     public static final DeferredBlock<AquariumBlock> DEEP_SEA_AQUARIUM = BLOCKS.registerBlock("deep_sea_aquarium",
             properties -> new AquariumBlock(properties, false, true),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 2));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 2));
 
     /** The coral reef aquarium: white sand, corals and anemones, reef fish (clownfish, tangs, pufferfish...). */
     public static final DeferredBlock<AquariumBlock> REEF_AQUARIUM = BLOCKS.registerBlock("reef_aquarium",
             properties -> new AquariumBlock(properties, false, false, 1),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 7));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 7));
 
     /** The jungle river aquarium: tea-coloured water, driftwood and plants, piranhas, tetras, angelfish, an axolotl. */
     public static final DeferredBlock<AquariumBlock> JUNGLE_AQUARIUM = BLOCKS.registerBlock("jungle_aquarium",
             properties -> new AquariumBlock(properties, false, false, 2),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 5));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 5));
 
     /** An aquarium stand: a dark wood cabinet for a tank to sit on. */
     public static final DeferredBlock<AquariumStandBlock> AQUARIUM_STAND = BLOCKS.registerBlock("aquarium_stand", AquariumStandBlock::new,
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS));
     /** An aquarium lid: a hood with a lamp over a tank; click it to change the tank's light. */
     public static final DeferredBlock<AquariumLidBlock> AQUARIUM_LID = BLOCKS.registerBlock("aquarium_lid", AquariumLidBlock::new,
             BlockBehaviour.Properties.of().strength(1.0F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 10)
@@ -101,10 +101,10 @@ public final class ModBlocks {
     /** The aquariums in plain Minecraft style (VanillaAquariumBlock, client/VanillaAquariumRenderer). */
     public static final DeferredBlock<VanillaAquariumBlock> VANILLA_AQUARIUM = BLOCKS.registerBlock("vanilla_aquarium",
             properties -> new VanillaAquariumBlock(properties, false),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 6));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 6));
     public static final DeferredBlock<VanillaAquariumBlock> VANILLA_OCEAN_AQUARIUM = BLOCKS.registerBlock("vanilla_ocean_aquarium",
             properties -> new VanillaAquariumBlock(properties, true),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 6));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS).lightLevel(state -> 6));
 
     /** A disco ball throwing real light spots around (DiscoBallBlock, client/DiscoBallRenderer). */
     public static final DeferredBlock<DiscoBallBlock> DISCO_BALL = BLOCKS.registerBlock("disco_ball", DiscoBallBlock::new,
@@ -392,7 +392,7 @@ public final class ModBlocks {
 
     /** Tank glass: clear glass without a border - a containment tank's sides of it read as one pane. */
     public static final DeferredBlock<TankGlassBlock> TANK_GLASS = BLOCKS.registerBlock("tank_glass",
-            TankGlassBlock::new, BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            TankGlassBlock::new, BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
 
     /** The special containment frames: a frame that does something more (SpecialFrameBlock). */
     public static final DeferredBlock<SpecialFrameBlock> PORT_FRAME = specialFrame("port_frame", SpecialFrameBlock.Kind.PORT);
@@ -641,27 +641,27 @@ public final class ModBlocks {
 
     // ---- the filter blocks (from The Valley Mod by D0nkey100, used with permission) ----
     public static final DeferredBlock<FilterBlock> INVERTED_FILTER = BLOCKS.registerBlock("inverted_filter", p -> new FilterBlock(1, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> POSTERIZE_FILTER = BLOCKS.registerBlock("posterize_filter", p -> new FilterBlock(2, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> GRAYSCALE_FILTER = BLOCKS.registerBlock("grayscale_filter", p -> new FilterBlock(3, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> CHROMATIC_ABERRATION_FILTER = BLOCKS.registerBlock("chromatic_aberration_filter", p -> new FilterBlock(4, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> BLUEPRINT_FILTER = BLOCKS.registerBlock("blueprint_filter", p -> new FilterBlock(5, true, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> GAME_BOY_FILTER = BLOCKS.registerBlock("game_boy_filter", p -> new FilterBlock(6, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> PIXEL_FILTER = BLOCKS.registerBlock("pixel_filter", p -> new FilterBlock(7, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> CROSS_STITCH_FILTER = BLOCKS.registerBlock("cross_stitch_filter", p -> new FilterBlock(8, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> RED_FILTER = BLOCKS.registerBlock("red_filter", p -> new FilterBlock(9, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> SCREEN_FILTER = BLOCKS.registerBlock("screen_filter", p -> new FilterBlock(14, false, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> TINT_FILTER = BLOCKS.registerBlock("tint_filter", p -> new FilterBlock(20, true, p),
-            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+            BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<?>[] FILTERS = {INVERTED_FILTER, POSTERIZE_FILTER, GRAYSCALE_FILTER, CHROMATIC_ABERRATION_FILTER, BLUEPRINT_FILTER, GAME_BOY_FILTER, PIXEL_FILTER, CROSS_STITCH_FILTER, RED_FILTER, SCREEN_FILTER, TINT_FILTER};
 
     public static final DeferredBlock<ShaderLightBlock> SHADER_LIGHT = BLOCKS.registerBlock("shader_light", ShaderLightBlock::new,

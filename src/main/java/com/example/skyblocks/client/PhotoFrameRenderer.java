@@ -23,10 +23,10 @@ import net.minecraft.world.phys.AABB;
  * wood, large gilded; on a wall, two or three blocks wide; standing, on a wooden easel, leaning back a little.
  */
 public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEntity> {
-    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
-    private static final ResourceLocation BIRCH = ResourceLocation.withDefaultNamespace("block/birch_planks");
-    private static final ResourceLocation GOLD = ResourceLocation.withDefaultNamespace("block/gold_block");
-    private static final ResourceLocation EASEL = ResourceLocation.withDefaultNamespace("block/stripped_spruce_log");
+    private static final ResourceLocation WHITE = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
+    private static final ResourceLocation BIRCH = new ResourceLocation("block/birch_planks");
+    private static final ResourceLocation GOLD = new ResourceLocation("block/gold_block");
+    private static final ResourceLocation EASEL = new ResourceLocation("block/stripped_spruce_log");
 
     public PhotoFrameRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -119,7 +119,7 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
     }
 
     private static void v(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float z, float u, float v, int light, int overlay) {
-        vc.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1).endVertex();
     }
 
     /** A box (blocks) with a block texture: each side the part of the sprite as big as it (wound to be seen from outside). */
@@ -140,8 +140,8 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
         float u0 = sp.getU(0), u1 = sp.getU(uw), v0 = sp.getV(0), v1 = sp.getV(vh);
         float[][] uv = {{u0, v0}, {u0, v1}, {u1, v1}, {u1, v0}};
         for (int i = 0; i < 4; i++) {
-            vc.addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(colour).setUv(uv[i][0], uv[i][1]).setOverlay(overlay).setLight(light)
-                    .setNormal(pose, nx, ny, nz);
+            com.example.skyblocks.compat.V.of(vc).addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(colour).setUv(uv[i][0], uv[i][1]).setOverlay(overlay).setLight(light)
+                    .setNormal(pose, nx, ny, nz).endVertex();
         }
     }
 

@@ -3,23 +3,23 @@ package com.example.skyblocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** A phase wall's look (a block's name; empty: its own panel) and how it opens (PhaseBlockEntity.MODES): set on all of it. */
 public record PhasePayload(BlockPos pos, String look, int mode) implements CustomPacketPayload {
-    public static final Type<PhasePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "phase"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PhasePayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, PhasePayload::pos, ByteBufCodecs.STRING_UTF8, PhasePayload::look, ByteBufCodecs.VAR_INT, PhasePayload::mode, PhasePayload::new);
+    public static final Type<PhasePayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "phase"));
+    public static final StreamCodec<FriendlyByteBuf, PhasePayload> STREAM_CODEC = StreamCodec.composite(
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, PhasePayload::pos, ByteBufCodecs.STRING_UTF8, PhasePayload::look, ByteBufCodecs.VAR_INT, PhasePayload::mode, PhasePayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

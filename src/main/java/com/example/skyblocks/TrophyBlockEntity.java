@@ -33,7 +33,7 @@ public class TrophyBlockEntity extends BlockEntity {
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        ModComponents.Trophy t = input.get(ModComponents.TROPHY.get());
+        ModComponents.Trophy t = ModComponents.TROPHY.get().get(input);
         if (t != null) {
             name = t.name();
             game = t.game();
@@ -45,28 +45,31 @@ public class TrophyBlockEntity extends BlockEntity {
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         if (!name.isEmpty()) {
-            components.set(ModComponents.TROPHY.get(), new ModComponents.Trophy(name, game, score));
+            ModComponents.TROPHY.get().set(components, new ModComponents.Trophy(name, game, score));
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         tag.putString("name", name);
         tag.putString("game", game);
         tag.putInt("score", score);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         name = tag.getString("name");
         game = tag.getString("game");
         score = tag.getInt("score");
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag, registries);
         return tag;

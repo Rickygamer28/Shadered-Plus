@@ -23,17 +23,12 @@ import org.jetbrains.annotations.Nullable;
  * music; when a song starts, a burst of stage smoke (client/StageRenderer).
  */
 public class StageBlock extends BaseEntityBlock {
-    public static final MapCodec<StageBlock> CODEC = simpleCodec(StageBlock::new);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 8, 16);
 
     public StageBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
@@ -52,7 +47,7 @@ public class StageBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.stage").withStyle(ChatFormatting.GRAY));
     }
 }

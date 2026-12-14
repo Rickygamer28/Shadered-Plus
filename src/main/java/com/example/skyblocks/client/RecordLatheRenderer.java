@@ -26,8 +26,8 @@ import org.joml.Matrix4f;
  * cut's progress on its little screen.
  */
 public class RecordLatheRenderer implements BlockEntityRenderer<RecordLatheBlockEntity> {
-    private static final ResourceLocation PLATTER = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/turntable_platter.png");
-    private static final ResourceLocation METAL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/turntable_metal.png");
+    private static final ResourceLocation PLATTER = new ResourceLocation("skyblocks", "textures/entity/turntable_platter.png");
+    private static final ResourceLocation METAL = new ResourceLocation("skyblocks", "textures/entity/turntable_metal.png");
     private static final float PX = 1.0F / 16;
     /** The platter's middle and size; the record's; where the grooves start and end (pixels). */
     private static final float CX = 6.8F, CZ = 7.6F, PR = 4.6F, RR = 4.4F, OUTER = 4.2F, INNER = 1.8F, REST = 12.4F;
@@ -147,9 +147,9 @@ public class RecordLatheRenderer implements BlockEntityRenderer<RecordLatheBlock
     }
 
     private static void quad(VertexConsumer v, Matrix4f m, float xa, float ya, float xb, float yb, float z, int c, int light) {
-        v.addVertex(m, xa, ya, z).setColor(c).setLight(light);
-        v.addVertex(m, xb, ya, z).setColor(c).setLight(light);
-        v.addVertex(m, xb, yb, z).setColor(c).setLight(light);
-        v.addVertex(m, xa, yb, z).setColor(c).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, xa, ya, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, xb, ya, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, xb, yb, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, xa, yb, z).setColor(c).setLight(light).endVertex();
     }
 }

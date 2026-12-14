@@ -17,11 +17,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import com.example.skyblocks.compat.Capabilities;
+import net.minecraftforge.energy.EnergyStorage;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 /**
  * A machine: its heart (MachineBlock) and the frames built round it. It looks at its frames now and then (and when one's
@@ -300,7 +300,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
             if (level.getBlockEntity(q) instanceof MachineFrameBlockEntity || q.equals(worldPosition)) {
                 continue;
             }
-            IEnergyStorage next = level.getCapability(Capabilities.EnergyStorage.BLOCK, q, sides.get(i));
+            IEnergyStorage next = com.example.skyblocks.compat.Caps.get(level, Capabilities.EnergyStorage.BLOCK, q, sides.get(i));
             if (next != null && next.canReceive()) {
                 int got = next.receiveEnergy(Math.min(max - given, from.getEnergyStored()), false);
                 from.set(from.getEnergyStored() - got);
@@ -321,8 +321,9 @@ public abstract class MachineBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         tag.putInt("size", size);
         tag.putInt("energy", energy.getEnergyStored());
         tag.put("items", items.serializeNBT(registries));
@@ -330,8 +331,9 @@ public abstract class MachineBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         size = tag.getInt("size");
         energy.setCapacity(capacityFor(Math.max(1, size)));
         energy.set(tag.getInt("energy"));
@@ -346,8 +348,9 @@ public abstract class MachineBlockEntity extends BlockEntity {
     protected void loadMore(CompoundTag tag, HolderLookup.Provider registries) {}
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        return saveWithoutMetadata();
     }
 
     @Nullable

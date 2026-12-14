@@ -80,7 +80,7 @@ public class SkyShapeItemRenderer extends BlockEntityWithoutLevelRenderer {
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            out.addVertex(pose, x, y, z);
+            com.example.skyblocks.compat.V.of(out).addVertex(pose, x, y, z).endVertex();
             return this;
         }
 

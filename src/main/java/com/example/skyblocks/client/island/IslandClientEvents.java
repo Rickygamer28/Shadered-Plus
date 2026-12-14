@@ -38,7 +38,8 @@ public final class IslandClientEvents {
         }
 
         @SubscribeEvent
-        public static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
+        public static void onFrame(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.START) return;
             IslandView.nextFrame();
         }
 

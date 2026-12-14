@@ -2,20 +2,20 @@ package com.example.skyblocks;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Arcade cabinet -> server: a game played to its end, and its score. */
 public record ArcadeScorePayload(BlockPos pos, int game, int score) implements CustomPacketPayload {
-    public static final Type<ArcadeScorePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "arcade_score"));
+    public static final Type<ArcadeScorePayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "arcade_score"));
 
     public static final StreamCodec<ByteBuf, ArcadeScorePayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, ArcadeScorePayload::pos,
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, ArcadeScorePayload::pos,
             ByteBufCodecs.VAR_INT, ArcadeScorePayload::game,
             ByteBufCodecs.VAR_INT, ArcadeScorePayload::score,
             ArcadeScorePayload::new);

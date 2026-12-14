@@ -3,7 +3,7 @@ package com.example.skyblocks;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
+import com.example.skyblocks.compat.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
+import com.example.skyblocks.compat.CustomData;
 import net.minecraft.world.level.Level;
 
 /**
@@ -38,7 +38,7 @@ public class SonarItem extends Item {
     }
 
     public static List<Entry> entries(ItemStack stack) {
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag tag = DataComponents.CUSTOM_DATA.getOrDefault(stack, CustomData.EMPTY).copyTag();
         List<Entry> out = new ArrayList<>();
         if (!tag.contains("entries")) {
             out.add(new Entry("#c:ores", false, PALETTE[0]));

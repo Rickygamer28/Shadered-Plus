@@ -6,25 +6,25 @@ import com.example.skyblocks.SkyBlocksMod;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Island Scanner menu -> server: save the settings, and scan if asked. */
 public record ScanIslandPayload(BlockPos pos, int size, int above, int depth, boolean showArea, boolean scan)
         implements CustomPacketPayload {
     public static final Type<ScanIslandPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "scan_island"));
+            new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "scan_island"));
 
     public static final StreamCodec<ByteBuf, ScanIslandPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, ScanIslandPayload::pos,
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, ScanIslandPayload::pos,
             ByteBufCodecs.VAR_INT, ScanIslandPayload::size,
             ByteBufCodecs.VAR_INT, ScanIslandPayload::above,
             ByteBufCodecs.VAR_INT, ScanIslandPayload::depth,
@@ -68,7 +68,7 @@ public record ScanIslandPayload(BlockPos pos, int size, int above, int depth, bo
                 return;
             }
             ItemStack stack = new ItemStack(ModItems.SKY_ISLAND.get());
-            stack.set(ModComponents.ISLAND.get(), island);
+            ModComponents.ISLAND.get().set(stack, island);
             if (!player.getInventory().add(stack)) {
                 player.drop(stack, false);
             }

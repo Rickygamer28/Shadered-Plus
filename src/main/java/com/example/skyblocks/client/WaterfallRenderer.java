@@ -20,10 +20,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** The waterfall: a sheet of water from the spout down the wall to what's below, foam and mist where it lands. */
@@ -32,13 +31,13 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
     private static float time, length;
     private static final int MAX = 48;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerWaterfallShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "waterfall"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "waterfall"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
         }
     }
 
@@ -102,10 +101,10 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         quad(vc, m, 2.5F / 16, 13.5F / 16, top, z1, bottom, z1 + 0.5F / 16, lip, lip + length, c, 200);
         // the foam where it lands
         float pz = z1 - 0.2F, r = 0.75F;
-        vc.addVertex(m, 0.5F - r, bottom + 0.02F, pz - r).setUv(0, 0).setColor(c, c, c, 255);
-        vc.addVertex(m, 0.5F - r, bottom + 0.02F, pz + r).setUv(0, 1).setColor(c, c, c, 255);
-        vc.addVertex(m, 0.5F + r, bottom + 0.02F, pz + r).setUv(1, 1).setColor(c, c, c, 255);
-        vc.addVertex(m, 0.5F + r, bottom + 0.02F, pz - r).setUv(1, 0).setColor(c, c, c, 255);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F - r, bottom + 0.02F, pz - r).setUv(0, 0).setColor(c, c, c, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F - r, bottom + 0.02F, pz + r).setUv(0, 1).setColor(c, c, c, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + r, bottom + 0.02F, pz + r).setUv(1, 1).setColor(c, c, c, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + r, bottom + 0.02F, pz - r).setUv(1, 0).setColor(c, c, c, 255).endVertex();
         source.endBatch(Types.WATER);
         poseStack.popPose();
 
@@ -133,10 +132,10 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
 
     /** A strip from (y0, z0) at the top to (y1, z1) at the bottom, across x0-x1; v along it. */
     private static void quad(VertexConsumer vc, Matrix4f m, float x0, float x1, float y0, float z0, float y1, float z1, float v0, float v1, int c, int a) {
-        vc.addVertex(m, x0, y0, z0).setUv(1, v0).setColor(c, c, c, a);
-        vc.addVertex(m, x1, y0, z0).setUv(0, v0).setColor(c, c, c, a);
-        vc.addVertex(m, x1, y1, z1).setUv(0, v1).setColor(c, c, c, a);
-        vc.addVertex(m, x0, y1, z1).setUv(1, v1).setColor(c, c, c, a);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, y0, z0).setUv(1, v0).setColor(c, c, c, a).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, y0, z0).setUv(0, v0).setColor(c, c, c, a).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, y1, z1).setUv(0, v1).setColor(c, c, c, a).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, y1, z1).setUv(1, v1).setColor(c, c, c, a).endVertex();
     }
 
     @Override

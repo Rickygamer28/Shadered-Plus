@@ -3,12 +3,12 @@ package com.example.skyblocks;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** A teleport pad's menu: what the server shows (Menu), and what's chosen in it (Action). */
 public final class TeleportPadPayloads {
@@ -21,8 +21,8 @@ public final class TeleportPadPayloads {
     /** Server -> client: a pad's settings, whether you may change them, where crouching sends you, and where you can go. */
     public record Menu(BlockPos pos, String name, int colour, boolean priv, boolean canEdit, long target, List<Entry> pads)
             implements CustomPacketPayload {
-        public static final Type<Menu> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "teleport_pad_menu"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Menu> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+        public static final Type<Menu> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "teleport_pad_menu"));
+        public static final StreamCodec<FriendlyByteBuf, Menu> STREAM_CODEC = StreamCodec.of((buf, p) -> {
             buf.writeBlockPos(p.pos());
             buf.writeUtf(p.name(), 64);
             buf.writeVarInt(p.colour());
@@ -60,8 +60,8 @@ public final class TeleportPadPayloads {
 
     /** Client -> server: rename it, its colour, keep it private, where crouching sends you, or go somewhere now. */
     public record Action(BlockPos pos, int action, String text, long target, int value) implements CustomPacketPayload {
-        public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "teleport_pad_action"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Action> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+        public static final Type<Action> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "teleport_pad_action"));
+        public static final StreamCodec<FriendlyByteBuf, Action> STREAM_CODEC = StreamCodec.of((buf, p) -> {
             buf.writeBlockPos(p.pos());
             buf.writeVarInt(p.action());
             buf.writeUtf(p.text(), 64);

@@ -131,7 +131,7 @@ public class VanillaPondScreen extends Screen {
         } else {
             rim = id;
         }
-        com.example.skyblocks.SkyBlocksMod.NETWORK.sendToServer(new PondMaterialsPayload(pos, rim, floor));
+        com.example.skyblocks.compat.PacketDistributor.sendToServer(new PondMaterialsPayload(pos, rim, floor));
     }
 
     /** Which block of the grid is under the mouse (-1: none). */

@@ -2,12 +2,12 @@ package com.example.skyblocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * The whirlpool's screen: drain mode on / off, a fluid marked void or not, a fluid tag in the void filter or not, shown
@@ -15,8 +15,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record WhirlpoolPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
     public static final int DRAIN = 0, VOID_FLUID = 1, VOID_TAG = 2, STILL = 3, SKIN = 4;
-    public static final Type<WhirlpoolPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "whirlpool_action"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, WhirlpoolPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+    public static final Type<WhirlpoolPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "whirlpool_action"));
+    public static final StreamCodec<FriendlyByteBuf, WhirlpoolPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
         buf.writeVarInt(p.action);
         buf.writeUtf(p.text, 256);

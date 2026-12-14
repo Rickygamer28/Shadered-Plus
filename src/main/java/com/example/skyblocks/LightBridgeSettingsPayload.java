@@ -3,19 +3,19 @@ package com.example.skyblocks;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Client -> server: a light bridge's settings from its screen, for both its emitters. Colour: a dye (0-15), 16 rainbow. */
 public record LightBridgeSettingsPayload(BlockPos pos, int mode, boolean reverse, int width, int pattern, int opacity, boolean rails, int colour)
         implements CustomPacketPayload {
-    public static final Type<LightBridgeSettingsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "light_bridge_settings"));
+    public static final Type<LightBridgeSettingsPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "light_bridge_settings"));
     public static final StreamCodec<ByteBuf, LightBridgeSettingsPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
                 FriendlyByteBuf b = new FriendlyByteBuf(buf);

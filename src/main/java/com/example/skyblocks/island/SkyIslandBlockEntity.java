@@ -292,8 +292,7 @@ public class SkyIslandBlockEntity extends BlockEntity {
 
     private void sendMobs(Level level) {
         if (level instanceof ServerLevel server) {
-            com.example.skyblocks.SkyBlocksMod.NETWORK.send(
-                    PacketDistributor.TRACKING_CHUNK.with(() -> server.getChunkAt(worldPosition)),
+            com.example.skyblocks.compat.PacketDistributor.sendToPlayersTrackingChunk(server, new net.minecraft.world.level.ChunkPos(worldPosition),
                     new IslandMobsPayload(worldPosition, mobsTag(true)));
         }
     }

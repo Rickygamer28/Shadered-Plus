@@ -7,15 +7,15 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,10 +23,10 @@ import org.jetbrains.annotations.Nullable;
  * vanilla koi pond joined to it).
  */
 public record PondMaterialsPayload(BlockPos pos, String rim, String floor) implements CustomPacketPayload {
-    public static final Type<PondMaterialsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "pond_materials"));
+    public static final Type<PondMaterialsPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "pond_materials"));
 
     public static final StreamCodec<ByteBuf, PondMaterialsPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, PondMaterialsPayload::pos,
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, PondMaterialsPayload::pos,
             ByteBufCodecs.stringUtf8(256), PondMaterialsPayload::rim,
             ByteBufCodecs.stringUtf8(256), PondMaterialsPayload::floor,
             PondMaterialsPayload::new);

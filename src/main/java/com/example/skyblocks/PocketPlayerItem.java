@@ -25,7 +25,7 @@ public class PocketPlayerItem extends TabletItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.pocket_player").withStyle(ChatFormatting.GRAY));
-        TabletState s = stack.get(ModComponents.TABLET.get());
+        TabletState s = ModComponents.TABLET.get().get(stack);
         if (s != null && !s.source().isEmpty()) {
             String src = s.source();
             tooltip.add(Component.literal(src.startsWith("file") ? "Playing a file" : src.length() > 48 ? src.substring(0, 48) + "..." : src)

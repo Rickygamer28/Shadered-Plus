@@ -15,7 +15,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 import com.noodlegamer76.shadered.client.util.SkyblockType;
 import com.noodlegamer76.shadered.client.util.ModRenderTypes;
@@ -70,7 +70,7 @@ public final class ShaderPaintRender {
     /** A sky's picture (by its index in skies()) as a texture (registered the first time). */
     static ResourceLocation picture(int sky) {
         return PICTURES.computeIfAbsent(sky, k -> {
-            ResourceLocation picture = ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "sky_paint/" + k);
+            ResourceLocation picture = new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "sky_paint/" + k);
             net.minecraft.client.Minecraft.getInstance().getTextureManager().register(picture, new Picture(skies()[k]));
             return picture;
         });
@@ -82,14 +82,14 @@ public final class ShaderPaintRender {
     private static final java.util.Map<Integer, RenderType> TYPES = new java.util.HashMap<>();
     private static java.lang.reflect.Method pictureOf;
 
-    @net.neoforged.fml.common.EventBusSubscriber(modid = com.example.skyblocks.SkyBlocksMod.MOD_ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD,
-            value = net.neoforged.api.distmarker.Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.example.skyblocks.SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD,
+            value = net.minecraftforge.api.distmarker.Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
-        @net.neoforged.bus.api.SubscribeEvent
-        public static void registerSkyPaint(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "sky_paint"),
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void registerSkyPaint(net.minecraftforge.client.event.RegisterShadersEvent event) {
+            ShaderLoad.register(event, new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "sky_paint"),
                     com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
         }
     }
@@ -209,7 +209,7 @@ public final class ShaderPaintRender {
     }
 
     private static boolean drawing;
-    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/misc/white.png");
+    private static final ResourceLocation WHITE = new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/misc/white.png");
 
     /**
      * Instead of the item's own model, the texture drawn for it at the altar, if it has one: each pixel a little block
@@ -220,8 +220,8 @@ public final class ShaderPaintRender {
         if (buffers == null || stack.isEmpty()) {
             return false;
         }
-        ModComponents.ItemTexture tex = stack.get(ModComponents.ITEM_TEXTURE.get());
-        ModComponents.ShaderPaint paint = stack.get(ModComponents.SHADER_PAINT.get());
+        ModComponents.ItemTexture tex = ModComponents.ITEM_TEXTURE.get().get(stack);
+        ModComponents.ShaderPaint paint = ModComponents.SHADER_PAINT.get().get(stack);
         if (tex == null && paint == null) {
             return false;
         }
@@ -281,7 +281,7 @@ public final class ShaderPaintRender {
 
     private static void face(VertexConsumer vc, PoseStack.Pose p, int c, int light, int overlay, float nx, float ny, float nz, float... v) {
         for (int i = 0; i < 12; i += 3) {
-            vc.addVertex(p, v[i], v[i + 1], v[i + 2]).setColor(c).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+            com.example.skyblocks.compat.V.of(vc).addVertex(p, v[i], v[i + 1], v[i + 2]).setColor(c).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz).endVertex();
         }
     }
 
@@ -294,14 +294,14 @@ public final class ShaderPaintRender {
         if (drawing || buffers == null || stack.isEmpty()) {
             return;
         }
-        ModComponents.ShaderPaint paint = stack.get(ModComponents.SHADER_PAINT.get());
+        ModComponents.ShaderPaint paint = ModComponents.SHADER_PAINT.get().get(stack);
         if (paint == null) {
             return;
         }
         drawing = true;
         try {
             // (what's solid, for the edges: its redrawn texture, or its own)
-            ModComponents.ItemTexture tex = stack.get(ModComponents.ITEM_TEXTURE.get());
+            ModComponents.ItemTexture tex = ModComponents.ITEM_TEXTURE.get().get(stack);
             TextureAtlasSprite sprite = tex == null ? sprite(model) : null;
             java.util.function.BiPredicate<Integer, Integer> solid = tex != null ? (x, y) -> (tex.at(x, y) >>> 24) > 16
                     : sprite != null ? (x, y) -> opaque(sprite, x, y) : (x, y) -> paint.at(x, y) != 0;
@@ -438,7 +438,7 @@ public final class ShaderPaintRender {
 
     static void vertex(VertexConsumer vc, Matrix4f m, float x, float y, float z, float u, float v, int style, int w) {
         // (the look in red, the texture's width in green, how much of the sky shows in alpha: shaders/core/sky_paint)
-        vc.addVertex(m, x, y, z).setUv(u, v).setColor(ShaderPaintStyles.pass(style), Math.min(255, w), 0, Math.round(ShaderPaintStyles.opacity(style) * 255));
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x, y, z).setUv(u, v).setColor(ShaderPaintStyles.pass(style), Math.min(255, w), 0, Math.round(ShaderPaintStyles.opacity(style) * 255)).endVertex();
     }
 
     /** A flat square of one style (the editor's swatches and canvas): x, y .. x + size, y + size on screen. */

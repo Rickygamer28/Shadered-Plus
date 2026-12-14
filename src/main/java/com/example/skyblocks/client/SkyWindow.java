@@ -112,8 +112,8 @@ public final class SkyWindow {
     }
 
     private static void vertex(VertexConsumer c, Matrix4f m, float x, float y, float z) {
-        c.addVertex(m, x, y, z).setColor(255, 255, 255, 255).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F);
+        com.example.skyblocks.compat.V.of(c).addVertex(m, x, y, z).setColor(255, 255, 255, 255).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightTexture.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F).endVertex();
     }
 
     /** A growing list of quads (4 corners, x y z each). */

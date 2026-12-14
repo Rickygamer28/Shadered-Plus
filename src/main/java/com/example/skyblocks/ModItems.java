@@ -8,8 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.example.skyblocks.compat.DeferredItem;
+import com.example.skyblocks.compat.DeferredRegister;
 
 /**
  * One Shadered skyblock item per sky. They are real Shadered SkyblockItems: they place Shadered's own
@@ -177,7 +177,7 @@ public final class ModItems {
     public static final java.util.List<DeferredItem<BlockItem>> PLUSHIES = new ArrayList<>();
 
     static {
-        for (net.neoforged.neoforge.registries.DeferredBlock<PlushieBlock> b : ModBlocks.PLUSHIES) {
+        for (com.example.skyblocks.compat.DeferredBlock<PlushieBlock> b : ModBlocks.PLUSHIES) {
             PLUSHIES.add(ITEMS.registerSimpleBlockItem(b));
         }
     }
@@ -192,8 +192,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ZEN_STONE = ITEMS.registerSimpleBlockItem("zen_stone", ModBlocks.ZEN_STONE);
     public static final DeferredItem<BlockItem> BONSAI = ITEMS.registerSimpleBlockItem("bonsai", ModBlocks.BONSAI);
     public static final DeferredItem<BlockItem> HOT_SPRING = ITEMS.registerSimpleBlockItem("hot_spring", ModBlocks.HOT_SPRING);
-    public static final DeferredItem<net.neoforged.neoforge.common.DeferredSpawnEggItem> OIIA_CAT_SPAWN_EGG = ITEMS.register("oiia_cat_spawn_egg",
-            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(ModEntities.OIIA_CAT, 0x8C8C8C, 0xE8E2D8, new Item.Properties()));
+    public static final DeferredItem<net.minecraftforge.common.ForgeSpawnEggItem> OIIA_CAT_SPAWN_EGG = ITEMS.register("oiia_cat_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.OIIA_CAT, 0x8C8C8C, 0xE8E2D8, new Item.Properties()));
     public static final DeferredItem<CameraItem> CAMERA = ITEMS.register("camera", () -> new CameraItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<PhotoItem> PHOTO = ITEMS.register("photo", () -> new PhotoItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<PhotoFrameItem> SMALL_PHOTO_FRAME = ITEMS.register("small_photo_frame",

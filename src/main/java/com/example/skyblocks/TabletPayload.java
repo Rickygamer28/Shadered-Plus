@@ -1,18 +1,18 @@
 package com.example.skyblocks;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Tablet window -> server: the same asks as a television's (TelevisionPayload's actions), for the tablet in this hand. */
 public record TabletPayload(int hand, int action, String text, long value) implements CustomPacketPayload {
-    public static final Type<TabletPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "tablet"));
+    public static final Type<TabletPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "tablet"));
 
     public static final StreamCodec<ByteBuf, TabletPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, TabletPayload::hand,
@@ -42,7 +42,7 @@ public record TabletPayload(int hand, int action, String text, long value) imple
             if (!PocketPlayerItem.handheld(stack)) {
                 return;
             }
-            TabletState s = stack.getOrDefault(ModComponents.TABLET.get(), TabletState.EMPTY);
+            TabletState s = ModComponents.TABLET.get().getOrDefault(stack, TabletState.EMPTY);
             if (p.action() == TelevisionPayload.CAST) {
                 // (what it plays, where it is, onto a television: value its position)
                 net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.of(p.value());
@@ -59,7 +59,7 @@ public record TabletPayload(int hand, int action, String text, long value) imple
                 // asked again, over and over)
                 return;
             }
-            stack.set(ModComponents.TABLET.get(), s.apply(p.action(), p.text(), p.value(), player.level().getGameTime(),
+            ModComponents.TABLET.get().set(stack, s.apply(p.action(), p.text(), p.value(), player.level().getGameTime(),
                     player.getGameProfile().getName(), player.getRandom()));
             if (stack.is(ModItems.POCKET_PLAYER.get()) && player instanceof net.minecraft.server.level.ServerPlayer sp) {
                 NowPlaying.changedOwn(sp, p.action()); // (out of a party they'd joined, or - a host - passed on to theirs)

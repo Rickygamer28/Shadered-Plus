@@ -17,10 +17,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -37,13 +36,13 @@ public class WeatherGlobeRenderer implements BlockEntityRenderer<WeatherGlobeBlo
     private static final float ISLAND_R = 0.245F;
     private static final float X0 = 0.14F, X1 = 0.86F, Y0 = 0.255F, Y1 = 0.975F;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerWeatherGlobeShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "weather_globe"), DefaultVertexFormat.POSITION, s -> shader = s);
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "weather_globe"), DefaultVertexFormat.POSITION, s -> shader = s);
         }
     }
 
@@ -139,7 +138,7 @@ public class WeatherGlobeRenderer implements BlockEntityRenderer<WeatherGlobeBlo
             return;
         }
         ClientLevel level = mc.level;
-        float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        float partialTick = mc.getFrameTime();
         time = ((level.getGameTime() % 240000L) + partialTick) / 20.0F;
         sunY = Mth.cos(level.getTimeOfDay(partialTick) * Mth.TWO_PI);
         rain = level.getRainLevel(partialTick);
@@ -166,7 +165,7 @@ public class WeatherGlobeRenderer implements BlockEntityRenderer<WeatherGlobeBlo
                 {X0, Y0, X0, X0, Y0, X1, X0, Y1, X1, X0, Y1, X0}, {X1, Y0, X0, X1, Y1, X0, X1, Y1, X1, X1, Y0, X1}};
         for (float[] f : faces) {
             for (int i = 0; i < 12; i += 3) {
-                vc.addVertex(m, f[i], f[i + 1], f[i + 2]);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, f[i], f[i + 1], f[i + 2]).endVertex();
             }
         }
     }

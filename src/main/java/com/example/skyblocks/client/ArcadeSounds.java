@@ -10,7 +10,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 /**
  * The arcade cabinet's sounds: played for whoever's playing (in their ears, on the Jukebox/Note Blocks volume), and
@@ -53,7 +53,7 @@ public final class ArcadeSounds {
     }
 
     private static ResourceLocation id(Sfx s) {
-        return ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "arcade." + s.file());
+        return new ResourceLocation(SkyBlocksMod.MOD_ID, "arcade." + s.file());
     }
 
     /** The player's own game: in their ears. */
@@ -75,7 +75,7 @@ public final class ArcadeSounds {
     /** A music loop (on the Music volume), or none if the sound's off. */
     public static SoundInstance music(String name) {
         if (muted() || name == null) return null;
-        SoundInstance s = new SimpleSoundInstance(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "arcade." + name), SoundSource.MUSIC,
+        SoundInstance s = new SimpleSoundInstance(new ResourceLocation(SkyBlocksMod.MOD_ID, "arcade." + name), SoundSource.MUSIC,
                 0.55F, 1.0F, SoundInstance.createUnseededRandom(), true, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
         Minecraft mc = Minecraft.getInstance();
         mc.getMusicManager().stopPlaying(); // (the world's own music: quiet while the cabinet's plays)

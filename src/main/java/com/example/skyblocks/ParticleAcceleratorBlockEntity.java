@@ -14,8 +14,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * The particle accelerator: a round ring of accelerator frames (7, 11 or 15 across, flat, round its collider) - give it energy
@@ -272,7 +272,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
         ItemStack left = stack.copy();
         for (int k = 1; k <= OUTPUTS && !left.isEmpty(); k++) {
             ItemStack there = items.getStackInSlot(k);
-            if (!there.isEmpty() && ItemStack.isSameItemSameComponents(there, left)) {
+            if (!there.isEmpty() && ItemStack.isSameItemSameTags(there, left)) {
                 int n = Math.min(left.getCount(), there.getMaxStackSize() - there.getCount());
                 if (n > 0) {
                     items.setStackInSlot(k, there.copyWithCount(there.getCount() + n));
@@ -423,7 +423,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
         tag.putFloat("speed", speed);
         tag.putInt("collisions", collisions);
         if (!last.isEmpty()) {
-            tag.put("last", last.save(registries));
+            tag.put("last", last.save(new net.minecraft.nbt.CompoundTag()));
         }
     }
 
@@ -431,6 +431,6 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     protected void loadMore(CompoundTag tag, HolderLookup.Provider registries) {
         speed = tag.getFloat("speed");
         collisions = tag.getInt("collisions");
-        last = tag.contains("last") ? ItemStack.parseOptional(registries, tag.getCompound("last")) : ItemStack.EMPTY;
+        last = tag.contains("last") ? ItemStack.of(tag.getCompound("last")) : ItemStack.EMPTY;
     }
 }

@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * through to the pale stone, glowing faintly of its own; reaching across into the next spring where they join.
  */
 public class HotSpringRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
-    private static final ResourceLocation WATER = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/hot_spring_water");
+    private static final ResourceLocation WATER = new ResourceLocation(SkyBlocksMod.MOD_ID, "block/hot_spring_water");
 
     public HotSpringRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -48,7 +48,7 @@ public class HotSpringRenderer implements BlockEntityRenderer<SimpleRenderedBloc
     }
 
     private static void v(VertexConsumer vc, PoseStack.Pose pose, TextureAtlasSprite sp, float x, float y, float z, int light, int overlay) {
-        vc.addVertex(pose, x, y, z).setColor(255, 255, 255, 214).setUv(sp.getU(x), sp.getV(z)).setOverlay(overlay).setLight(light)
-                .setNormal(pose, 0, 1, 0);
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose, x, y, z).setColor(255, 255, 255, 214).setUv(sp.getU(x), sp.getV(z)).setOverlay(overlay).setLight(light)
+                .setNormal(pose, 0, 1, 0).endVertex();
     }
 }

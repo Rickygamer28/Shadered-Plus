@@ -48,12 +48,11 @@ public class OiiaCatBlock extends HorizontalDirectionalBlock implements EntityBl
     }
 
     /** Fed a fish, the cat hops off its block: your companion now (OiiaCatEntity). */
-    @Override
-    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected com.example.skyblocks.compat.ItemInteractionResult useItemOn121(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                                  net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
                                                                  net.minecraft.world.phys.BlockHitResult hit) {
         if (this != ModBlocks.OIIA_CAT.get() || !stack.is(net.minecraft.tags.ItemTags.CAT_FOOD)) {
-            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return com.example.skyblocks.compat.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
             OiiaCatEntity cat = ModEntities.OIIA_CAT.get().create(level);
@@ -70,7 +69,7 @@ public class OiiaCatBlock extends HorizontalDirectionalBlock implements EntityBl
                 stack.consume(1, player);
             }
         }
-        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return com.example.skyblocks.compat.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
@@ -111,5 +110,17 @@ public class OiiaCatBlock extends HorizontalDirectionalBlock implements EntityBl
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        com.example.skyblocks.compat.ItemInteractionResult r = useItemOn121(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        if (r != com.example.skyblocks.compat.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            return r.result();
+        }
+        return net.minecraft.world.InteractionResult.PASS;
     }
 }

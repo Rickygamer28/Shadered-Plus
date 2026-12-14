@@ -23,10 +23,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -47,13 +46,13 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
     /** (as the shader's: how long each demo runs) */
     static final float CYCLE = 18.0F;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerArcadeShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "arcade_screen"), DefaultVertexFormat.POSITION_TEX, s -> shader = s);
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "arcade_screen"), DefaultVertexFormat.POSITION_TEX, s -> shader = s);
         }
     }
 
@@ -112,10 +111,10 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
         MultiBufferSource.BufferSource now = DrawNow.now(buffers);
         Matrix4f m = poseStack.last().pose();
         VertexConsumer vc = now.getBuffer(Types.SCREEN);
-        vc.addVertex(m, x1, y0, z).setUv(0.0F, 0.0F);
-        vc.addVertex(m, x0, y0, z).setUv(1.0F, 0.0F);
-        vc.addVertex(m, x0, y1, z).setUv(1.0F, 1.0F);
-        vc.addVertex(m, x1, y1, z).setUv(0.0F, 1.0F);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, y0, z).setUv(0.0F, 0.0F).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, y0, z).setUv(1.0F, 0.0F).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, y1, z).setUv(1.0F, 1.0F).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, y1, z).setUv(0.0F, 1.0F).endVertex();
         now.endBatch(Types.SCREEN);
     }
 
@@ -160,7 +159,7 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
     private static final String[] BUTTON_COLOURS = {"lime_concrete", "red_concrete", "blue_concrete", "red_concrete", "blue_concrete", "yellow_concrete"};
 
     private static TextureAtlasSprite sprite(String block) {
-        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace("block/" + block));
+        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(new ResourceLocation("block/" + block));
     }
 
     private void panel(ArcadeBlockEntity be, PoseStack poseStack, MultiBufferSource buffers, int light, boolean playing) {
@@ -228,8 +227,8 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer vc, int light, float nx, float ny, float nz, float x, float y, float z, float u, float v) {
-        vc.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
-                .setNormal(pose, nx, ny, nz);
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                .setNormal(pose, nx, ny, nz).endVertex();
     }
 
     /** Puts a game's picture (0xRRGGBB, w x h) into the texture the tube shows. */

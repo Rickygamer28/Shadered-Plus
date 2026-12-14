@@ -423,8 +423,8 @@ public final class ArmorPaintRender {
             for (int k = 0; k < 4; k++) {
                 float s = uv[k * 2] > um ? 1.0F + over[0] : -over[0], t = uv[k * 2 + 1] > vm ? 1.0F + over[1] : -over[1];
                 at(c, s, t, at);
-                vc.addVertex(at[0], at[1], at[2]).setColor(-1).setUv(uv[k * 2], uv[k * 2 + 1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
-                        .setNormal(n.x, n.y, n.z);
+                com.example.skyblocks.compat.V.of(vc).addVertex(at[0], at[1], at[2]).setColor(-1).setUv(uv[k * 2], uv[k * 2 + 1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                        .setNormal(n.x, n.y, n.z).endVertex();
             }
         };
         for (ModelPart part : parts(model)) {
@@ -535,7 +535,7 @@ public final class ArmorPaintRender {
         if (entity != null && !noHook) {
             try {
                 if (hookTexture == null) {
-                    for (Method m : net.neoforged.neoforge.client.ClientHooks.class.getMethods()) {
+                    for (Method m : net.minecraftforge.client.ForgeHooksClient.class.getMethods()) {
                         if (m.getName().equals("getArmorTexture") && m.getParameterCount() == 5 && m.getReturnType() == ResourceLocation.class
                                 && m.getParameterTypes()[2] == ArmorMaterial.Layer.class) {
                             hookTexture = m;
@@ -561,7 +561,7 @@ public final class ArmorPaintRender {
         if (stack.getItem() instanceof ArmorItem armor) {
             List<ArmorMaterial.Layer> layers = armor.getMaterial().value().layers();
             if (!layers.isEmpty() && layers.get(0).dyeable()) {
-                return 0xFF000000 | net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, -6265536);
+                return 0xFF000000 | com.example.skyblocks.compat.DataComponents.DyedItemColor.getOrDefault(stack, -6265536);
             }
         }
         return -1;
@@ -613,13 +613,13 @@ public final class ArmorPaintRender {
     private static Auto auto(ItemStack stack, ModComponents.ShaderPaint paint) {
         return AUTOS.computeIfAbsent(paint.pixels(), k -> {
             java.util.function.BiPredicate<Integer, Integer> solid = (x, y) -> true;
-            ModComponents.ItemTexture tex = stack.get(ModComponents.ITEM_TEXTURE.get());
+            ModComponents.ItemTexture tex = ModComponents.ITEM_TEXTURE.get().get(stack);
             if (tex != null && tex.w() == paint.w() && tex.h() == paint.h()) {
                 solid = (x, y) -> (tex.at(x, y) >>> 24) > 16;
             } else {
                 try {
                     ItemStack plain = stack.copy();
-                    plain.remove(ModComponents.ITEM_TEXTURE.get());
+                    ModComponents.ITEM_TEXTURE.get().remove(plain);
                     BakedModel model = Minecraft.getInstance().getItemRenderer().getModel(plain, null, null, 0);
                     TextureAtlasSprite sprite = ShaderPaintRender.sprite(model);
                     if (sprite != null && sprite.contents().width() == paint.w() && sprite.contents().height() == paint.h()) {
@@ -689,7 +689,7 @@ public final class ArmorPaintRender {
                 img.setPixelRGBA(x, y, abgr);
             }
         }
-        rl = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "armor_paint/" + textureCount++);
+        rl = new ResourceLocation(SkyBlocksMod.MOD_ID, "armor_paint/" + textureCount++);
         Minecraft.getInstance().getTextureManager().register(rl, new DynamicTexture(img));
         TEXTURES.put(paint.argb(), rl);
         if (TEXTURES.size() > 48) {
@@ -727,7 +727,7 @@ public final class ArmorPaintRender {
             if (stack.isEmpty() || slotOf(stack) != slot) {
                 return false;
             }
-            ModComponents.ArmorPaint paint = stack.get(ModComponents.ARMOR_PAINT.get());
+            ModComponents.ArmorPaint paint = ModComponents.ARMOR_PAINT.get().get(stack);
             if (!glassy(paint)) {
                 return false;
             }
@@ -756,7 +756,7 @@ public final class ArmorPaintRender {
                 img.setPixelRGBA(x, y, (c >>> 24) > 16 ? (c & 0xFF000000) | (c & 0xFF) << 16 | (c & 0xFF00) | (c >> 16) & 0xFF : 0);
             }
         }
-        rl = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "armor_glass/" + textureCount++);
+        rl = new ResourceLocation(SkyBlocksMod.MOD_ID, "armor_glass/" + textureCount++);
         Minecraft.getInstance().getTextureManager().register(rl, new DynamicTexture(img));
         MERGED.put(paint.argb(), rl);
         if (MERGED.size() > 32) {
@@ -791,8 +791,8 @@ public final class ArmorPaintRender {
                     continue;
                 }
                 drawSkyTrim(layer, ps, buffers, entity, stack, slot);
-                ModComponents.ArmorPaint paint = stack.get(ModComponents.ARMOR_PAINT.get());
-                ModComponents.ShaderPaint icon = paint == null ? stack.get(ModComponents.SHADER_PAINT.get()) : null;
+                ModComponents.ArmorPaint paint = ModComponents.ARMOR_PAINT.get().get(stack);
+                ModComponents.ShaderPaint icon = paint == null ? ModComponents.SHADER_PAINT.get().get(stack) : null;
                 if (paint == null && icon == null) {
                     continue;
                 }
@@ -812,7 +812,7 @@ public final class ArmorPaintRender {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void drawSkyTrim(HumanoidArmorLayer<?, ?, ?> layer, PoseStack ps, MultiBufferSource buffers, LivingEntity entity, ItemStack stack,
                                     EquipmentSlot slot) {
-        net.minecraft.world.item.armortrim.ArmorTrim trim = stack.get(net.minecraft.core.component.DataComponents.TRIM);
+        net.minecraft.world.item.armortrim.ArmorTrim trim = com.example.skyblocks.compat.DataComponents.TRIM.get(stack);
         com.noodlegamer76.shadered.client.util.SkyblockType sky = com.example.skyblocks.SkyGlow.sky(com.example.skyblocks.SkyGlow.of(stack));
         if (trim == null || sky == null || !trim.material().unwrapKey().map(k -> k.location().equals(com.example.skyblocks.SkyGlow.TRIM_MATERIAL)).orElse(false)) {
             return;

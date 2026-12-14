@@ -56,14 +56,15 @@ public class PhotoFrameBlockEntity extends BlockEntity {
     public ItemStack stack() {
         ItemStack s = new ItemStack(ModItems.PHOTO.get());
         if (photo != null) {
-            s.set(ModComponents.PHOTO.get(), photo);
+            ModComponents.PHOTO.get().set(s, photo);
         }
         return s;
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         if (photo != null) {
             tag.putInt("photo", photo.id());
             tag.putString("by", photo.by());
@@ -73,14 +74,16 @@ public class PhotoFrameBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         photo = tag.contains("photo") ? new ModComponents.Photo(tag.getInt("photo"), tag.getString("by"), tag.getLong("day")) : null;
         framed = tag.getBoolean("framed");
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag, registries);
         return tag;

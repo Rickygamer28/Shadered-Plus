@@ -2,13 +2,13 @@ package com.example.skyblocks;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Effect block menu -> server: the settings, for the clicked block's whole group. */
 public record EffectBlockPayload(BlockPos pos, int look, java.util.List<Integer> colours, int amounts, String block) implements CustomPacketPayload {
@@ -32,10 +32,10 @@ public record EffectBlockPayload(BlockPos pos, int look, java.util.List<Integer>
                 block.length() > 200 ? "" : block);
     }
 
-    public static final Type<EffectBlockPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "effect_block"));
+    public static final Type<EffectBlockPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "effect_block"));
 
     public static final StreamCodec<ByteBuf, EffectBlockPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, EffectBlockPayload::pos,
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, EffectBlockPayload::pos,
             ByteBufCodecs.VAR_INT, EffectBlockPayload::look,
             ByteBufCodecs.INT.apply(ByteBufCodecs.list(EffectBlockEntity.MAX_COLOURS + 1)), EffectBlockPayload::colours,
             ByteBufCodecs.VAR_INT, EffectBlockPayload::amounts,

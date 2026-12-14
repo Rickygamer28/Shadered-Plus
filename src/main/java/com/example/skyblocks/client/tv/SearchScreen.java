@@ -25,7 +25,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -181,7 +181,7 @@ public class SearchScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         scroll = Math.max(0, Math.min(Math.max(0, found.size() - ROWS), scroll - (int) Math.signum(dy)));
         return true;
     }
@@ -213,9 +213,8 @@ public class SearchScreen extends Screen {
         return super.mouseClicked(mx, my, button);
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
+    public void renderBackground121(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g);
         int x = left(), y = top();
         MachineUi.panel(g, x, y, W, H, ACCENT);
         MachineUi.header(g, font, Component.literal("Search"), Component.literal(songs ? "Songs" : "Videos"), x, y, W, ACCENT);
@@ -256,5 +255,12 @@ public class SearchScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /** 1.20.1: the background first, as 1.21's Screen.render does. */
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
+        super.render(g, mouseX, mouseY, partialTick);
     }
 }

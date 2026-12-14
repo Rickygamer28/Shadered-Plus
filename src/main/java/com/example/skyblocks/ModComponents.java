@@ -2,14 +2,14 @@ package com.example.skyblocks;
 
 import com.example.skyblocks.island.IslandData;
 import java.util.function.Supplier;
-import net.minecraft.core.component.DataComponentType;
+import com.example.skyblocks.compat.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.example.skyblocks.compat.DeferredRegister;
 
 /** Item data components. */
 public final class ModComponents {
-    public static final DeferredRegister<DataComponentType<?>> COMPONENTS =
-            DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, SkyBlocksMod.MOD_ID);
+    /** (1.20.1: no registry for them - they're named here and kept in the stack's NBT) */
+    public static final com.example.skyblocks.compat.ComponentRegister COMPONENTS = new com.example.skyblocks.compat.ComponentRegister();
 
     /** The scanned island a Sky Island item holds. */
     public static final Supplier<DataComponentType<IslandData>> ISLAND = COMPONENTS.register("island",
@@ -35,7 +35,7 @@ public final class ModComponents {
 
     public static final Supplier<DataComponentType<Burned>> RECORD = COMPONENTS.register("burned_record",
             () -> DataComponentType.<Burned>builder().persistent(Burned.CODEC)
-                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.fromCodec(Burned.CODEC)).build());
+                    .networkSynchronized(com.example.skyblocks.compat.ByteBufCodecs.fromCodec(Burned.CODEC)).build());
 
     /** What a tablet plays (TabletState). */
     public static final Supplier<DataComponentType<TabletState>> TABLET = COMPONENTS.register("tablet",
@@ -47,11 +47,11 @@ public final class ModComponents {
                 com.mojang.serialization.Codec.STRING.fieldOf("name").forGetter(Trophy::name),
                 com.mojang.serialization.Codec.STRING.fieldOf("game").forGetter(Trophy::game),
                 com.mojang.serialization.Codec.INT.fieldOf("score").forGetter(Trophy::score)).apply(i, Trophy::new));
-        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Trophy> STREAM_CODEC =
-                net.minecraft.network.codec.StreamCodec.composite(
-                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Trophy::name,
-                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Trophy::game,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Trophy::score, Trophy::new);
+        public static final com.example.skyblocks.compat.StreamCodec<io.netty.buffer.ByteBuf, Trophy> STREAM_CODEC =
+                com.example.skyblocks.compat.StreamCodec.composite(
+                        com.example.skyblocks.compat.ByteBufCodecs.STRING_UTF8, Trophy::name,
+                        com.example.skyblocks.compat.ByteBufCodecs.STRING_UTF8, Trophy::game,
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_INT, Trophy::score, Trophy::new);
     }
 
     public static final Supplier<DataComponentType<Trophy>> TROPHY = COMPONENTS.register("trophy",
@@ -60,12 +60,12 @@ public final class ModComponents {
     /** A sky's glow (SkyGlow): arrows, tridents and elytra trail it; a Sky Crystal and armour trimmed with one show it. */
     public static final Supplier<DataComponentType<String>> SKY_GLOW = COMPONENTS.register("sky_glow",
             () -> DataComponentType.<String>builder().persistent(com.mojang.serialization.Codec.STRING)
-                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8).build());
+                    .networkSynchronized(com.example.skyblocks.compat.ByteBufCodecs.STRING_UTF8).build());
 
     /** The sky a Sky Brush (SkyBrushItem) is loaded with: its name (Shadered's SkyblockType). */
     public static final Supplier<DataComponentType<String>> SKY_BRUSH = COMPONENTS.register("sky_brush",
             () -> DataComponentType.<String>builder().persistent(com.mojang.serialization.Codec.STRING)
-                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8).build());
+                    .networkSynchronized(com.example.skyblocks.compat.ByteBufCodecs.STRING_UTF8).build());
 
     /** A photo (CameraItem): which picture (PhotoStore), who took it, on which day. */
     public record Photo(int id, String by, long day) {
@@ -73,11 +73,11 @@ public final class ModComponents {
                 com.mojang.serialization.Codec.INT.fieldOf("id").forGetter(Photo::id),
                 com.mojang.serialization.Codec.STRING.fieldOf("by").forGetter(Photo::by),
                 com.mojang.serialization.Codec.LONG.fieldOf("day").forGetter(Photo::day)).apply(i, Photo::new));
-        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Photo> STREAM_CODEC =
-                net.minecraft.network.codec.StreamCodec.composite(
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Photo::id,
-                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Photo::by,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_LONG, Photo::day, Photo::new);
+        public static final com.example.skyblocks.compat.StreamCodec<io.netty.buffer.ByteBuf, Photo> STREAM_CODEC =
+                com.example.skyblocks.compat.StreamCodec.composite(
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_INT, Photo::id,
+                        com.example.skyblocks.compat.ByteBufCodecs.STRING_UTF8, Photo::by,
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_LONG, Photo::day, Photo::new);
     }
 
     public static final Supplier<DataComponentType<Photo>> PHOTO = COMPONENTS.register("photo",
@@ -96,11 +96,11 @@ public final class ModComponents {
                     b.duplicate().get(a);
                     return a;
                 }, java.nio.ByteBuffer::wrap).fieldOf("pixels").forGetter(ShaderPaint::pixels)).apply(i, ShaderPaint::new));
-        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, ShaderPaint> STREAM_CODEC =
-                net.minecraft.network.codec.StreamCodec.composite(
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, ShaderPaint::w,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, ShaderPaint::h,
-                        net.minecraft.network.codec.ByteBufCodecs.byteArray(64 * 64 * 2), ShaderPaint::pixels, ShaderPaint::new);
+        public static final com.example.skyblocks.compat.StreamCodec<io.netty.buffer.ByteBuf, ShaderPaint> STREAM_CODEC =
+                com.example.skyblocks.compat.StreamCodec.composite(
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_INT, ShaderPaint::w,
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_INT, ShaderPaint::h,
+                        com.example.skyblocks.compat.ByteBufCodecs.byteArray(64 * 64 * 2), ShaderPaint::pixels, ShaderPaint::new);
 
         public static ShaderPaint of(int w, int h, int[] styles) {
             byte[] b = new byte[w * h * 2];
@@ -165,11 +165,11 @@ public final class ModComponents {
                     b.duplicate().get(a);
                     return a;
                 }, java.nio.ByteBuffer::wrap).fieldOf("argb").forGetter(ItemTexture::argb)).apply(i, ItemTexture::new));
-        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, ItemTexture> STREAM_CODEC =
-                net.minecraft.network.codec.StreamCodec.composite(
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, ItemTexture::w,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, ItemTexture::h,
-                        net.minecraft.network.codec.ByteBufCodecs.byteArray(64 * 64 * 4), ItemTexture::argb, ItemTexture::new);
+        public static final com.example.skyblocks.compat.StreamCodec<io.netty.buffer.ByteBuf, ItemTexture> STREAM_CODEC =
+                com.example.skyblocks.compat.StreamCodec.composite(
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_INT, ItemTexture::w,
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_INT, ItemTexture::h,
+                        com.example.skyblocks.compat.ByteBufCodecs.byteArray(64 * 64 * 4), ItemTexture::argb, ItemTexture::new);
 
         public static ItemTexture of(int w, int h, int[] argb) {
             byte[] b = new byte[w * h * 4];
@@ -225,12 +225,12 @@ public final class ModComponents {
                     b.duplicate().get(a);
                     return a;
                 }, java.nio.ByteBuffer::wrap).optionalFieldOf("argb", new byte[0]).forGetter(ArmorPaint::argb)).apply(i, ArmorPaint::new));
-        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, ArmorPaint> STREAM_CODEC =
-                net.minecraft.network.codec.StreamCodec.composite(
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, ArmorPaint::w,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, ArmorPaint::h,
-                        net.minecraft.network.codec.ByteBufCodecs.byteArray(MAX * MAX * 2), ArmorPaint::skies,
-                        net.minecraft.network.codec.ByteBufCodecs.byteArray(MAX * MAX * 4), ArmorPaint::argb, ArmorPaint::new);
+        public static final com.example.skyblocks.compat.StreamCodec<io.netty.buffer.ByteBuf, ArmorPaint> STREAM_CODEC =
+                com.example.skyblocks.compat.StreamCodec.composite(
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_INT, ArmorPaint::w,
+                        com.example.skyblocks.compat.ByteBufCodecs.VAR_INT, ArmorPaint::h,
+                        com.example.skyblocks.compat.ByteBufCodecs.byteArray(MAX * MAX * 2), ArmorPaint::skies,
+                        com.example.skyblocks.compat.ByteBufCodecs.byteArray(MAX * MAX * 4), ArmorPaint::argb, ArmorPaint::new);
 
         /** styles: w x h (0: none); argb: w x h (alpha 0: as it was), or null (nothing redrawn). */
         public static ArmorPaint of(int w, int h, int[] styles, @org.jetbrains.annotations.Nullable int[] argb) {

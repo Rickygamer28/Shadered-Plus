@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
  * inventory, on the ground. While the picture's still coming from the server, a blank grey-blue one.
  */
 public class PhotoItemRenderer extends BlockEntityWithoutLevelRenderer {
-    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
+    private static final ResourceLocation WHITE = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
     private static final int CARD = 0xFFF4F0E6, EDGE = 0xFFD8D2C4, BLANK = 0xFF8C9AAE;
 
     public PhotoItemRenderer() {
@@ -26,7 +26,7 @@ public class PhotoItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        ModComponents.Photo photo = stack.get(ModComponents.PHOTO.get());
+        ModComponents.Photo photo = ModComponents.PHOTO.get().get(stack);
         ResourceLocation tex = photo == null ? null : PhotoCache.get(photo.id());
         PoseStack.Pose pose = poseStack.last();
         float x0 = 1.5F / 16, x1 = 14.5F / 16, y0 = 0.5F / 16, y1 = 15.5F / 16, zf = 8.4F / 16, zb = 7.6F / 16;
@@ -53,13 +53,13 @@ public class PhotoItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     private static void quad(VertexConsumer vc, PoseStack.Pose pose, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy,
                              float cz, float dx, float dy, float dz, int colour, float nx, float ny, float nz, int light, int overlay) {
-        vc.addVertex(pose, ax, ay, az).setColor(colour).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
-        vc.addVertex(pose, bx, by, bz).setColor(colour).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
-        vc.addVertex(pose, cx, cy, cz).setColor(colour).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
-        vc.addVertex(pose, dx, dy, dz).setColor(colour).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose, ax, ay, az).setColor(colour).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose, bx, by, bz).setColor(colour).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose, cx, cy, cz).setColor(colour).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose, dx, dy, dz).setColor(colour).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz).endVertex();
     }
 
     private static void v(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float z, float u, float v, int light, int overlay) {
-        vc.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, 1);
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, 1).endVertex();
     }
 }

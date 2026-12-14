@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 import com.example.skyblocks.client.arcade.ArcadeGame.Sfx;
 import org.lwjgl.glfw.GLFW;
 
@@ -1037,8 +1037,7 @@ public class ArcadeScreen extends Screen {
         g.drawString(font, b, (width - font.width(b)) / 2, y + 17, 0xFFB8C2D2, false);
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float partialTick) {
+    public void renderBackground121(GuiGraphics g, int mx, int my, float partialTick) {
         if (monitor) return; // (the world - the monitor - in full view)
         g.fill(0, 0, width, height, 0x70000000); // (dimmed, not hidden: the room - its big screens - still there round the cabinet)
     }
@@ -1126,6 +1125,7 @@ public class ArcadeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        this.renderBackground121(g, mx, my, partialTick);
         pollPad();
         float fastPartial = runFast();
         if (pictureDue) {

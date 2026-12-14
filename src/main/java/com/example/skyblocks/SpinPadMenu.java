@@ -7,10 +7,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
+import com.example.skyblocks.compat.DeferredHolder;
 
 /**
  * A spin pad's screen (client/SpinPadScreen): its cats' slot (OIIA cat blocks: one on a pad alone, up to its side cubed
@@ -18,7 +18,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  */
 public class SpinPadMenu extends AbstractContainerMenu {
     public static final DeferredHolder<MenuType<?>, MenuType<SpinPadMenu>> TYPE = SingularityMenu.MENUS.register("spin_pad",
-            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create((id, inv, buf) -> new SpinPadMenu(id, inv, buf.readBlockPos())));
+            () -> net.minecraftforge.common.extensions.IForgeMenuType.create((id, inv, buf) -> new SpinPadMenu(id, inv, buf.readBlockPos())));
     /** Where things are in the screen (pixels). */
     public static final int CAT_X = 26, CAT_Y = 44, INVENTORY_Y = 110;
 

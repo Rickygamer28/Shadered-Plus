@@ -2,9 +2,9 @@ package com.example.skyblocks;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -13,19 +13,18 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.example.skyblocks.compat.PacketDistributor;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * The moon, caught in a jar (MoonJarBlock): whether it's out of the sky - kept with the world (by the overworld), and
  * told to every player, whose sky then draws no moon (mixin/MoonSkyMixin). There's one moon: caught, it can't be
  * caught again until it's let out - by opening the jar, or the jar being destroyed (burnt, despawned).
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE)
 public final class MoonJar {
     private MoonJar() {}
 
@@ -47,7 +46,8 @@ public final class MoonJar {
         }
 
         @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        public CompoundTag save(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
             tag.putBoolean("caught", caught);
             return tag;
         }
@@ -67,8 +67,8 @@ public final class MoonJar {
     }
 
     public record Payload(boolean caught) implements CustomPacketPayload {
-        public static final Type<Payload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "moon_jar"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Payload> STREAM_CODEC = StreamCodec.of((buf, p) -> buf.writeBoolean(p.caught),
+        public static final Type<Payload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "moon_jar"));
+        public static final StreamCodec<FriendlyByteBuf, Payload> STREAM_CODEC = StreamCodec.of((buf, p) -> buf.writeBoolean(p.caught),
                 buf -> new Payload(buf.readBoolean()));
 
         @Override

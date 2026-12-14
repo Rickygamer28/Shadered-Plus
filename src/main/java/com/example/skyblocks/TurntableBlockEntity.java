@@ -38,7 +38,7 @@ public class TurntableBlockEntity extends TelevisionBlockEntity {
     /** The record on it - set (and played), or taken off (and stopped). */
     public void setRecord(ItemStack stack, String by) {
         record = stack;
-        ModComponents.Burned b = stack.get(ModComponents.RECORD.get());
+        ModComponents.Burned b = ModComponents.RECORD.get().get(stack);
         if (b != null && !b.source().isEmpty()) {
             choose(b.source(), by);
             setLoop(false); // (a record plays through once - an album, its last track - then the arm comes back)
@@ -50,14 +50,16 @@ public class TurntableBlockEntity extends TelevisionBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!record.isEmpty()) tag.put("record", record.save(registries));
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
+        if (!record.isEmpty()) tag.put("record", record.save(new net.minecraft.nbt.CompoundTag()));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        record = tag.contains("record") ? ItemStack.parse(registries, tag.getCompound("record")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
+        record = tag.contains("record") ? ItemStack.of(tag.getCompound("record")) : ItemStack.EMPTY;
     }
 }

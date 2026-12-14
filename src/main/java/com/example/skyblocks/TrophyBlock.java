@@ -28,7 +28,6 @@ import org.jetbrains.annotations.Nullable;
  * (client/TrophyRenderer). Claimed at an arcade cabinet by whoever holds a game's best score.
  */
 public class TrophyBlock extends BaseEntityBlock {
-    public static final MapCodec<TrophyBlock> CODEC = simpleCodec(TrophyBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 14, 13);
 
@@ -37,10 +36,6 @@ public class TrophyBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -69,8 +64,8 @@ public class TrophyBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        ModComponents.Trophy t = stack.get(ModComponents.TROPHY.get());
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
+        ModComponents.Trophy t = ModComponents.TROPHY.get().get(stack);
         if (t != null) {
             tooltip.add(Component.literal(t.name()).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("tooltip.skyblocks.trophy.score", t.game(), t.score()).withStyle(ChatFormatting.GRAY));

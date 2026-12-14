@@ -684,7 +684,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         ListTag list = new ListTag();
         long[] counts = new long[top.size()];
         for (int i = 0; i < top.size(); i++) {
-            list.add(top.get(i).item.save(registries));
+            list.add(top.get(i).item.save(new net.minecraft.nbt.CompoundTag()));
             counts[i] = top.get(i).count;
         }
         tag.put("shown", list);

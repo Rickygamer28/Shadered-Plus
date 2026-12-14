@@ -19,7 +19,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * JEI's + on a crafting recipe, at a singularity opened from a crafting frame: lays the recipe in its grid, taking what
@@ -63,10 +63,10 @@ final class CraftingFrameTransfer implements IRecipeTransferHandler<SingularityM
             boolean found = false;
             for (ItemStack want : options) {
                 for (int i = 0; i < menu.items.size() && !found; i++) {
-                    found = ItemStack.isSameItemSameComponents(menu.items.get(i), want) && menu.counts.get(i) > 0;
+                    found = ItemStack.isSameItemSameTags(menu.items.get(i), want) && menu.counts.get(i) > 0;
                 }
                 for (ItemStack s : player.getInventory().items) {
-                    found |= !s.isEmpty() && ItemStack.isSameItemSameComponents(s, want);
+                    found |= !s.isEmpty() && ItemStack.isSameItemSameTags(s, want);
                 }
                 if (found) {
                     break;

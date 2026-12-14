@@ -28,11 +28,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 
 /**
@@ -42,13 +41,13 @@ import org.joml.Matrix4f;
 public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "bottomless_pit"), DefaultVertexFormat.NEW_ENTITY,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "bottomless_pit"), DefaultVertexFormat.NEW_ENTITY,
                     s -> shader = s);
         }
     }
@@ -107,7 +106,7 @@ public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRendered
     }
 
     private static void vertex(VertexConsumer vc, Matrix4f m, float x, float z, int r, int g, int b, int a, int sx, int sy, int size, int bright) {
-        vc.addVertex(m, x, 1.0F, z).setColor(r, g, b, a).setUv(x, z).setUv1(sx, sy).setUv2(size, bright).setNormal(0.0F, 1.0F, 0.0F);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x, 1.0F, z).setColor(r, g, b, a).setUv(x, z).setUv1(sx, sy).setUv2(size, bright).setNormal(0.0F, 1.0F, 0.0F).endVertex();
     }
 
     /** The hole a pit block is part of: every pit block joined to it on its level, as a rectangle round them all. */

@@ -218,9 +218,9 @@ public final class PortalSkies extends SavedData {
         data.put("skies", names);
         PortalSkiesPayload payload = new PortalSkiesPayload(data);
         if (only != null) {
-            com.example.skyblocks.SkyBlocksMod.NETWORK.send(PacketDistributor.PLAYER.with(() -> only), payload);
+            com.example.skyblocks.compat.PacketDistributor.sendToPlayer(only, payload);
         } else {
-            com.example.skyblocks.SkyBlocksMod.NETWORK.send(PacketDistributor.DIMENSION.with(level::dimension), payload);
+            com.example.skyblocks.compat.PacketDistributor.sendToPlayersInDimension((net.minecraft.server.level.ServerLevel) level, payload);
         }
     }
 

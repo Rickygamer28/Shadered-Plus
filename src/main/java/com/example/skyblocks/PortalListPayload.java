@@ -4,20 +4,20 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** The portal mirrors in your world (PortalMirrors.Registry): which links to which, however far. */
 public record PortalListPayload(List<Entry> portals) implements CustomPacketPayload {
     public record Entry(BlockPos min, Direction facing, DyeColor colour, Vec3 origin) {}
 
-    public static final Type<PortalListPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "portal_list"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PortalListPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+    public static final Type<PortalListPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "portal_list"));
+    public static final StreamCodec<FriendlyByteBuf, PortalListPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeVarInt(p.portals.size());
         for (Entry e : p.portals) {
             buf.writeBlockPos(e.min());

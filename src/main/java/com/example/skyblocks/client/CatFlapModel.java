@@ -10,14 +10,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.ChunkRenderTypeSet;
+import net.minecraftforge.client.model.BakedModelWrapper;
+import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 
 /** The cat flap built of the block it was given: its oak planks swapped for that block's faces (and tint); the flap stays. */
 public class CatFlapModel extends BakedModelWrapper<BakedModel> {
-    private static final ResourceLocation PLANKS = ResourceLocation.withDefaultNamespace("block/oak_planks");
+    private static final ResourceLocation PLANKS = new ResourceLocation("block/oak_planks");
     /** The tint numbers the flap's colour handler takes: the block's own tint + this. */
     public static final int TINT = 100;
 

@@ -17,23 +17,22 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** The sun in a sun jar (shaders/core/sun_orb): a little sun, boiling, its flares licking out, bobbing gently, turned to face you. */
 public class SunJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "sun_orb"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "sun_orb"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
     }
@@ -78,7 +77,7 @@ public class SunJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEn
     }
 
     private static void vertex(VertexConsumer vc, Matrix4f m, float x, float y, float u, float v, int phase) {
-        vc.addVertex(m, x, y, 0).setColor(phase & 7, 0, 0, 255).setUv(u, v);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x, y, 0).setColor(phase & 7, 0, 0, 255).setUv(u, v).endVertex();
     }
 
     /** (drawn - and so its light given - whenever anything its light reaches is on screen, not only the block itself) */

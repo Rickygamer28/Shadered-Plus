@@ -121,20 +121,20 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         for (int i = 0; i < TEAR; i++) {
             int j = (i + 1) % TEAR;
             float in = 0.88F;
-            glow.addVertex(m, rx[i], 0.02F, rz[i]).setColor(0.75F, 0.65F, 1.0F, 0.5F * tear);
-            glow.addVertex(m, 0.5F + (rx[i] - 0.5F) * in, 0.02F, 0.5F + (rz[i] - 0.5F) * in).setColor(0.75F, 0.65F, 1.0F, 0.0F);
-            glow.addVertex(m, 0.5F + (rx[j] - 0.5F) * in, 0.02F, 0.5F + (rz[j] - 0.5F) * in).setColor(0.75F, 0.65F, 1.0F, 0.0F);
-            glow.addVertex(m, rx[j], 0.02F, rz[j]).setColor(0.75F, 0.65F, 1.0F, 0.5F * tear);
+            com.example.skyblocks.compat.V.of(glow).addVertex(m, rx[i], 0.02F, rz[i]).setColor(0.75F, 0.65F, 1.0F, 0.5F * tear).endVertex();
+            com.example.skyblocks.compat.V.of(glow).addVertex(m, 0.5F + (rx[i] - 0.5F) * in, 0.02F, 0.5F + (rz[i] - 0.5F) * in).setColor(0.75F, 0.65F, 1.0F, 0.0F).endVertex();
+            com.example.skyblocks.compat.V.of(glow).addVertex(m, 0.5F + (rx[j] - 0.5F) * in, 0.02F, 0.5F + (rz[j] - 0.5F) * in).setColor(0.75F, 0.65F, 1.0F, 0.0F).endVertex();
+            com.example.skyblocks.compat.V.of(glow).addVertex(m, rx[j], 0.02F, rz[j]).setColor(0.75F, 0.65F, 1.0F, 0.5F * tear).endVertex();
         }
         // (one buffer at a time: asking for another ends the last)
         VertexConsumer ink = buffers.getBuffer(GlowTypes.SHADE);
         for (int i = 0; i < TEAR; i++) {
             int j = (i + 1) % TEAR;
             float s = 1.0F + 0.45F * open;
-            ink.addVertex(m, rx[i], 0.008F, rz[i]).setColor(0.02F, 0.0F, 0.05F, 0.95F * tear);
-            ink.addVertex(m, 0.5F + (rx[i] - 0.5F) * s, 0.008F, 0.5F + (rz[i] - 0.5F) * s).setColor(0.0F, 0.0F, 0.0F, 0.0F);
-            ink.addVertex(m, 0.5F + (rx[j] - 0.5F) * s, 0.008F, 0.5F + (rz[j] - 0.5F) * s).setColor(0.0F, 0.0F, 0.0F, 0.0F);
-            ink.addVertex(m, rx[j], 0.008F, rz[j]).setColor(0.02F, 0.0F, 0.05F, 0.95F * tear);
+            com.example.skyblocks.compat.V.of(ink).addVertex(m, rx[i], 0.008F, rz[i]).setColor(0.02F, 0.0F, 0.05F, 0.95F * tear).endVertex();
+            com.example.skyblocks.compat.V.of(ink).addVertex(m, 0.5F + (rx[i] - 0.5F) * s, 0.008F, 0.5F + (rz[i] - 0.5F) * s).setColor(0.0F, 0.0F, 0.0F, 0.0F).endVertex();
+            com.example.skyblocks.compat.V.of(ink).addVertex(m, 0.5F + (rx[j] - 0.5F) * s, 0.008F, 0.5F + (rz[j] - 0.5F) * s).setColor(0.0F, 0.0F, 0.0F, 0.0F).endVertex();
+            com.example.skyblocks.compat.V.of(ink).addVertex(m, rx[j], 0.008F, rz[j]).setColor(0.02F, 0.0F, 0.05F, 0.95F * tear).endVertex();
         }
     }
 
@@ -156,7 +156,7 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         float edge = (1.0F - facing);
         float a = (edge * edge * 0.9F + 0.06F) * column;
         float r = 1.02F;
-        g.addVertex(m, 0.5F + (x - 0.5F) * r, y, 0.5F + (z - 0.5F) * r).setColor(0.85F, 0.82F, 1.0F, Math.min(1.0F, a));
+        com.example.skyblocks.compat.V.of(g).addVertex(m, 0.5F + (x - 0.5F) * r, y, 0.5F + (z - 0.5F) * r).setColor(0.85F, 0.82F, 1.0F, Math.min(1.0F, a)).endVertex();
     }
 
     @Override

@@ -29,7 +29,7 @@ import org.joml.Vector3f;
  * (wandering loops, wings beating), and every so often a bird swoops past.
  */
 public class CatWindowPerchRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
-    private static final ResourceLocation WINGS = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/window_wings.png");
+    private static final ResourceLocation WINGS = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/entity/window_wings.png");
 
     public CatWindowPerchRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -103,7 +103,7 @@ public class CatWindowPerchRenderer implements BlockEntityRenderer<SimpleRendere
     }
 
     private static void vertex(VertexConsumer vc, Matrix4f m, float x, float y, float z, float u, float v, int light, Vector3f n) {
-        vc.addVertex(m, x, y, z).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(n.x, n.y, n.z);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x, y, z).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(n.x, n.y, n.z).endVertex();
     }
 
     @Override

@@ -37,10 +37,10 @@ import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.LootParams;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.example.skyblocks.compat.DeferredBlock;
+import com.example.skyblocks.compat.DeferredHolder;
+import com.example.skyblocks.compat.DeferredItem;
+import com.example.skyblocks.compat.DeferredRegister;
 
 /**
  * Sky Shapes: stairs, slabs, walls, panes, carpets and buttons of every Shadered sky, made automatically from

@@ -17,7 +17,7 @@ import org.joml.Vector3f;
  * tag at the front when it has a name.
  */
 final class OiiaCatCollar {
-    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
+    private static final ResourceLocation WHITE = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
 
     /** A ring: its centre (x, y, z), the way round it goes forward-down (z, y), and its radius every 15 degrees from -180. */
     private record Ring(float cx, float cy, float cz, float dz, float dy, float[] radii) {}
@@ -151,7 +151,7 @@ final class OiiaCatCollar {
 
     private static void quad(VertexConsumer vc, PoseStack.Pose p, Vector3f a, Vector3f b, Vector3f c, Vector3f d, int colour, Vector3f n, int light) {
         for (Vector3f v : new Vector3f[] {a, b, c, d}) {
-            vc.addVertex(p, v.x, v.y, v.z).setColor(colour).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, n.x, n.y, n.z);
+            com.example.skyblocks.compat.V.of(vc).addVertex(p, v.x, v.y, v.z).setColor(colour).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, n.x, n.y, n.z).endVertex();
         }
     }
 

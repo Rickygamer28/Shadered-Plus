@@ -161,10 +161,10 @@ public class SingularityRenderer implements BlockEntityRenderer<SingularityBlock
         for (int i = 0; i < n; i++) {
             float a0 = i * Mth.TWO_PI / n, a1 = (i + 1) * Mth.TWO_PI / n;
             float c0 = Mth.cos(a0) * size, s0 = Mth.sin(a0) * size, c1 = Mth.cos(a1) * size, s1 = Mth.sin(a1) * size;
-            v.addVertex(p, x, y, z).setColor(r, g, b, a);
-            v.addVertex(p, x, y, z).setColor(r, g, b, a);
-            v.addVertex(p, x + cam[0].x() * c1 + cam[1].x() * s1, y + cam[0].y() * c1 + cam[1].y() * s1, z + cam[0].z() * c1 + cam[1].z() * s1).setColor(r, g, b, 0.0F);
-            v.addVertex(p, x + cam[0].x() * c0 + cam[1].x() * s0, y + cam[0].y() * c0 + cam[1].y() * s0, z + cam[0].z() * c0 + cam[1].z() * s0).setColor(r, g, b, 0.0F);
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x, y, z).setColor(r, g, b, a).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x, y, z).setColor(r, g, b, a).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x + cam[0].x() * c1 + cam[1].x() * s1, y + cam[0].y() * c1 + cam[1].y() * s1, z + cam[0].z() * c1 + cam[1].z() * s1).setColor(r, g, b, 0.0F).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x + cam[0].x() * c0 + cam[1].x() * s0, y + cam[0].y() * c0 + cam[1].y() * s0, z + cam[0].z() * c0 + cam[1].z() * s0).setColor(r, g, b, 0.0F).endVertex();
         }
     }
 

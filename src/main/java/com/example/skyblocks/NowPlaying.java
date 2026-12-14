@@ -8,17 +8,15 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * What everyone's pocket player plays (wherever it's carried), told once a second to those within 64 blocks - so they
  * hear it from them and see its words round them - and parties: those who've joined someone's party have their pocket
  * player play what the host's does, in step (its song, its time, paused or not), till they leave or change it themselves.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE)
 public final class NowPlaying {
     /** Who's joined whose party (member: host). */
     private static final Map<UUID, UUID> PARTY = new HashMap<>();
@@ -39,7 +37,7 @@ public final class NowPlaying {
         ItemStack first = ItemStack.EMPTY;
         for (ItemStack s : carried(p)) {
             if (!s.is(ModItems.POCKET_PLAYER.get())) continue;
-            TabletState st = s.get(ModComponents.TABLET.get());
+            TabletState st = ModComponents.TABLET.get().get(s);
             if (st != null && !st.source().isEmpty()) return s;
             if (first.isEmpty()) first = s;
         }
@@ -82,16 +80,17 @@ public final class NowPlaying {
             if (member == null || host == null || member.level() != host.level() || member.distanceToSqr(host) > 128 * 128) return true;
             ItemStack h = pocket(host), m = pocket(member);
             if (h.isEmpty() || m.isEmpty()) return true;
-            TabletState hs = h.getOrDefault(ModComponents.TABLET.get(), TabletState.EMPTY), ms = m.getOrDefault(ModComponents.TABLET.get(), TabletState.EMPTY);
+            TabletState hs = ModComponents.TABLET.get().getOrDefault(h, TabletState.EMPTY), ms = ModComponents.TABLET.get().getOrDefault(m, TabletState.EMPTY);
             TabletState want = new TabletState(ms.id().getMostSignificantBits() == 0 && ms.id().getLeastSignificantBits() == 0 ? UUID.randomUUID() : ms.id(),
                     hs.source(), hs.chosenBy(), hs.start(), hs.paused(), hs.at(), ms.volume(), hs.loop(), hs.item(), hs.shuffle(), hs.shuffleSeed(), hs.shuffleFirst());
-            if (!want.equals(ms)) m.set(ModComponents.TABLET.get(), want);
+            if (!want.equals(ms)) ModComponents.TABLET.get().set(m, want);
             return false;
         });
     }
 
     @SubscribeEvent
-    public static void onTick(ServerTickEvent.Post event) {
+    public static void onTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % 20 != 0) return;
         follow(server);
@@ -107,15 +106,15 @@ public final class NowPlaying {
             java.util.Set<UUID> ids = new java.util.HashSet<>();
             for (ItemStack st : carried(p)) {
                 if (!PocketPlayerItem.handheld(st)) continue;
-                TabletState t = st.get(ModComponents.TABLET.get());
+                TabletState t = ModComponents.TABLET.get().get(st);
                 if (t == null || t.id().getMostSignificantBits() == 0 && t.id().getLeastSignificantBits() == 0) continue;
                 if (!ids.add(t.id())) {
-                    st.set(ModComponents.TABLET.get(), new TabletState(UUID.randomUUID(), t.source(), t.chosenBy(), t.start(), t.paused(), t.at(), t.volume(),
+                    ModComponents.TABLET.get().set(st, new TabletState(UUID.randomUUID(), t.source(), t.chosenBy(), t.start(), t.paused(), t.at(), t.volume(),
                             t.loop(), t.item(), t.shuffle(), t.shuffleSeed(), t.shuffleFirst()));
                 }
             }
             ItemStack s = pocket(p);
-            TabletState st = s.isEmpty() ? null : s.get(ModComponents.TABLET.get());
+            TabletState st = s.isEmpty() ? null : ModComponents.TABLET.get().get(s);
             if (st != null && !st.source().isEmpty()) playing.put(p.getUUID(), st);
         }
         for (ServerPlayer to : all) {

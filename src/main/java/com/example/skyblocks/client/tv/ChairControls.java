@@ -8,11 +8,10 @@ import com.example.skyblocks.client.ClientAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.InputEvent;
+import com.example.skyblocks.compat.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -20,7 +19,7 @@ import org.lwjgl.glfw.GLFW;
  * Right go back or on 10 seconds, Up and Down turn it up or down, N skips to the next (in its queue, or its
  * playlist). Only while sitting in the chair, with no window open.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE)
 public final class ChairControls {
     private ChairControls() {}
 

@@ -10,13 +10,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 
 /** Someone listening to a song on a tablet: the line being sung floats above their head, for everyone near to see. */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class TabletLyrics {
     @SubscribeEvent
     public static void onRender(RenderLivingEvent.Post<?, ?> event) {
@@ -24,7 +23,7 @@ public final class TabletLyrics {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = e.getItemInHand(hand);
             if (!stack.is(ModItems.TABLET.get())) continue;
-            TabletState s = stack.get(ModComponents.TABLET.get());
+            TabletState s = ModComponents.TABLET.get().get(stack);
             VideoPlayer p = s == null || s.source().isEmpty() ? null : TvPlayers.tablet(s.id());
             Music m = p == null ? null : p.music();
             if (m == null || p.state() != VideoPlayer.State.PLAYING) continue;

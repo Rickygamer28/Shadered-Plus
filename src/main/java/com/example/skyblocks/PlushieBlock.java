@@ -27,7 +27,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A plushie (cat, slimes, frog): sits facing you; right-click to squeeze it - a squeak and a heart. */
 public class PlushieBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<PlushieBlock> CODEC = simpleCodec(PlushieBlock::new);
     private static final VoxelShape SHAPE = Block.box(3.5, 0, 3.5, 12.5, 11, 13);
 
     public PlushieBlock(Properties properties) {
@@ -35,10 +34,6 @@ public class PlushieBlock extends HorizontalDirectionalBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -55,8 +50,7 @@ public class PlushieBlock extends HorizontalDirectionalBlock {
         return SHAPE;
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem121(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
             level.addParticle(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5, 0, 0.05, 0);
         } else {
@@ -67,7 +61,15 @@ public class PlushieBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.plushie").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? useWithoutItem121(state, level, pos, player, hit) : net.minecraft.world.InteractionResult.PASS;
     }
 }

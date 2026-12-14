@@ -84,7 +84,7 @@ public class FogMachineScreen extends Screen {
     }
 
     private void send() {
-        com.example.skyblocks.SkyBlocksMod.NETWORK.sendToServer(new FogAreaPayload(pos, values[0], values[1], values[2], values[3], values[4], showArea));
+        com.example.skyblocks.compat.PacketDistributor.sendToServer(new FogAreaPayload(pos, values[0], values[1], values[2], values[3], values[4], showArea));
     }
 
     @Override

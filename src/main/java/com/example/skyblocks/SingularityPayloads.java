@@ -2,13 +2,13 @@ package com.example.skyblocks;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** The singularity's menu over the network: what it holds (server -> client), what you clicked (client -> server). */
 public final class SingularityPayloads {
@@ -23,13 +23,13 @@ public final class SingularityPayloads {
      * out of it to the port) - see client/ItemStreams.
      */
     public record Stream(net.minecraft.core.BlockPos port, net.minecraft.core.BlockPos core, ItemStack item, boolean out) implements CustomPacketPayload {
-        public static final Type<Stream> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "singularity_stream"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Stream> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+        public static final Type<Stream> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "singularity_stream"));
+        public static final StreamCodec<FriendlyByteBuf, Stream> STREAM_CODEC = StreamCodec.of((buf, p) -> {
             buf.writeBlockPos(p.port);
             buf.writeBlockPos(p.core);
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, p.item);
+            com.example.skyblocks.compat.StreamCodecs.OPTIONAL_ITEM.encode(buf, p.item);
             buf.writeBoolean(p.out);
-        }, buf -> new Stream(buf.readBlockPos(), buf.readBlockPos(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readBoolean()));
+        }, buf -> new Stream(buf.readBlockPos(), buf.readBlockPos(), com.example.skyblocks.compat.StreamCodecs.OPTIONAL_ITEM.decode(buf), buf.readBoolean()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -43,14 +43,14 @@ public final class SingularityPayloads {
 
     public record Contents(int containerId, int start, int total, List<ItemStack> items, List<Long> counts, List<String> destroyed, List<String> tags, boolean vacuum)
             implements CustomPacketPayload {
-        public static final Type<Contents> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "singularity_contents"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Contents> STREAM_CODEC = StreamCodec.of((buf, c) -> {
+        public static final Type<Contents> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "singularity_contents"));
+        public static final StreamCodec<FriendlyByteBuf, Contents> STREAM_CODEC = StreamCodec.of((buf, c) -> {
             buf.writeVarInt(c.containerId);
             buf.writeVarInt(c.start);
             buf.writeVarInt(c.total);
             buf.writeVarInt(c.items.size());
             for (int i = 0; i < c.items.size(); i++) {
-                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, c.items.get(i));
+                com.example.skyblocks.compat.StreamCodecs.OPTIONAL_ITEM.encode(buf, c.items.get(i));
                 buf.writeVarLong(c.counts.get(i));
             }
             buf.writeVarInt(c.destroyed.size());
@@ -69,7 +69,7 @@ public final class SingularityPayloads {
             List<ItemStack> items = new ArrayList<>(n);
             List<Long> counts = new ArrayList<>(n);
             for (int i = 0; i < n; i++) {
-                items.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+                items.add(com.example.skyblocks.compat.StreamCodecs.OPTIONAL_ITEM.decode(buf));
                 counts.add(buf.readVarLong());
             }
             int m = Math.min(buf.readVarInt(), 4096);
@@ -102,14 +102,14 @@ public final class SingularityPayloads {
 
     /** A click in the menu: take (a stack / one / into your inventory), put in what you hold, mark to destroy, vacuum, a tag. */
     public record Action(int containerId, int action, ItemStack item, int button, String text) implements CustomPacketPayload {
-        public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "singularity_action"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Action> STREAM_CODEC = StreamCodec.of((buf, a) -> {
+        public static final Type<Action> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "singularity_action"));
+        public static final StreamCodec<FriendlyByteBuf, Action> STREAM_CODEC = StreamCodec.of((buf, a) -> {
             buf.writeVarInt(a.containerId);
             buf.writeVarInt(a.action);
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, a.item);
+            com.example.skyblocks.compat.StreamCodecs.OPTIONAL_ITEM.encode(buf, a.item);
             buf.writeVarInt(a.button);
             buf.writeUtf(a.text, 256);
-        }, buf -> new Action(buf.readVarInt(), buf.readVarInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readUtf(256)));
+        }, buf -> new Action(buf.readVarInt(), buf.readVarInt(), com.example.skyblocks.compat.StreamCodecs.OPTIONAL_ITEM.decode(buf), buf.readVarInt(), buf.readUtf(256)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

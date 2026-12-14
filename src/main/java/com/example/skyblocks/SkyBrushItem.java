@@ -39,7 +39,7 @@ public class SkyBrushItem extends Item {
     /** The sky it's loaded with, or null. */
     @Nullable
     public static SkyblockType sky(ItemStack stack) {
-        String name = stack.get(ModComponents.SKY_BRUSH.get());
+        String name = ModComponents.SKY_BRUSH.get().get(stack);
         if (name == null) {
             return null;
         }
@@ -54,9 +54,9 @@ public class SkyBrushItem extends Item {
     public static ItemStack with(ItemStack brush, @Nullable SkyblockType sky) {
         ItemStack out = brush.copyWithCount(1);
         if (sky == null) {
-            out.remove(ModComponents.SKY_BRUSH.get());
+            ModComponents.SKY_BRUSH.get().remove(out);
         } else {
-            out.set(ModComponents.SKY_BRUSH.get(), sky.name());
+            ModComponents.SKY_BRUSH.get().set(out, sky.name());
         }
         return out;
     }
@@ -85,7 +85,7 @@ public class SkyBrushItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+    public int getUseDuration(ItemStack stack) {
         return 72000;
     }
 

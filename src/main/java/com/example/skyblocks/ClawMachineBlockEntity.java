@@ -150,8 +150,9 @@ public class ClawMachineBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         savePrizes(tag);
         CompoundTag c = new CompoundTag();
         credits.forEach((id, n) -> c.putInt(id.toString(), n));
@@ -159,8 +160,9 @@ public class ClawMachineBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         prizes.clear();
         for (Tag e : tag.getList("prizes", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) e;
@@ -181,7 +183,8 @@ public class ClawMachineBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         savePrizes(tag); // (the prizes - not who has paid)
         return tag;

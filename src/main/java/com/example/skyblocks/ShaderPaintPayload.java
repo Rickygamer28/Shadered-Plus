@@ -4,9 +4,9 @@ import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -14,7 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * The infusion altar's editor -> server: the skies painted on the item on the altar, and its own texture if it was
@@ -23,10 +23,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record ShaderPaintPayload(BlockPos pos, ModComponents.ShaderPaint paint, Optional<ModComponents.ItemTexture> texture,
                                  Optional<ModComponents.ArmorPaint> armor) implements CustomPacketPayload {
-    public static final Type<ShaderPaintPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "shader_paint"));
+    public static final Type<ShaderPaintPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "shader_paint"));
 
     public static final StreamCodec<ByteBuf, ShaderPaintPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, ShaderPaintPayload::pos,
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, ShaderPaintPayload::pos,
             ModComponents.ShaderPaint.STREAM_CODEC, ShaderPaintPayload::paint,
             ByteBufCodecs.optional(ModComponents.ItemTexture.STREAM_CODEC), ShaderPaintPayload::texture,
             ByteBufCodecs.optional(ModComponents.ArmorPaint.STREAM_CODEC), ShaderPaintPayload::armor,
@@ -53,9 +53,9 @@ public record ShaderPaintPayload(BlockPos pos, ModComponents.ShaderPaint paint, 
                 return;
             }
             ItemStack item = altar.item().copy();
-            ModComponents.ShaderPaint hadPaint = item.get(ModComponents.SHADER_PAINT.get());
-            ModComponents.ItemTexture hadTexture = item.get(ModComponents.ITEM_TEXTURE.get());
-            ModComponents.ArmorPaint hadArmor = item.get(ModComponents.ARMOR_PAINT.get());
+            ModComponents.ShaderPaint hadPaint = ModComponents.SHADER_PAINT.get().get(item);
+            ModComponents.ItemTexture hadTexture = ModComponents.ITEM_TEXTURE.get().get(item);
+            ModComponents.ArmorPaint hadArmor = ModComponents.ARMOR_PAINT.get().get(item);
             ModComponents.ShaderPaint newPaint = paint.empty() ? null : paint;
             if (java.util.Objects.equals(newPaint, hadPaint) && java.util.Objects.equals(texture, hadTexture) && java.util.Objects.equals(armor, hadArmor)) {
                 return;
@@ -70,19 +70,19 @@ public record ShaderPaintPayload(BlockPos pos, ModComponents.ShaderPaint paint, 
                 player.getInventory().removeItem(slot, 1);
             }
             if (newPaint == null) {
-                item.remove(ModComponents.SHADER_PAINT.get());
+                ModComponents.SHADER_PAINT.get().remove(item);
             } else {
-                item.set(ModComponents.SHADER_PAINT.get(), newPaint);
+                ModComponents.SHADER_PAINT.get().set(item, newPaint);
             }
             if (texture == null) {
-                item.remove(ModComponents.ITEM_TEXTURE.get());
+                ModComponents.ITEM_TEXTURE.get().remove(item);
             } else {
-                item.set(ModComponents.ITEM_TEXTURE.get(), texture);
+                ModComponents.ITEM_TEXTURE.get().set(item, texture);
             }
             if (armor == null) {
-                item.remove(ModComponents.ARMOR_PAINT.get());
+                ModComponents.ARMOR_PAINT.get().remove(item);
             } else {
-                item.set(ModComponents.ARMOR_PAINT.get(), armor);
+                ModComponents.ARMOR_PAINT.get().set(item, armor);
             }
             altar.setItem(item);
             level.playSound(null, payload.pos(), undoing ? SoundEvents.AMETHYST_BLOCK_BREAK : SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.0F);

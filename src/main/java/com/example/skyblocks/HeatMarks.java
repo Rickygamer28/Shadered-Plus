@@ -10,9 +10,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -24,18 +24,17 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.ChunkWatchEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ChunkWatchEvent;
+import com.example.skyblocks.compat.PacketDistributor;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * Blocks given heat shimmer with the Heat Wand (client/HeatShimmer draws it over them, as over fire and lava): kept
  * per world, by chunk, and sent to the players who can see them. Breaking the block takes its shimmer away.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
 public final class HeatMarks extends SavedData {
     private final Map<Long, Set<Long>> chunks = new HashMap<>();
 
@@ -68,7 +67,8 @@ public final class HeatMarks extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         tag.putLongArray("pos", chunks.values().stream().flatMap(Set::stream).mapToLong(Long::longValue).toArray());
         return tag;
     }
@@ -94,7 +94,7 @@ public final class HeatMarks extends SavedData {
 
     /** One block's shimmer, on or off. */
     public record Mark(long pos, boolean on) implements CustomPacketPayload {
-        public static final Type<Mark> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "heat_mark"));
+        public static final Type<Mark> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "heat_mark"));
         public static final StreamCodec<ByteBuf, Mark> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_LONG, Mark::pos, ByteBufCodecs.BOOL, Mark::on, Mark::new);
 
         @Override
@@ -109,7 +109,7 @@ public final class HeatMarks extends SavedData {
 
     /** A chunk's shimmering blocks, as it's sent to a player. */
     public record Chunk(long chunk, long[] pos) implements CustomPacketPayload {
-        public static final Type<Chunk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "heat_chunk"));
+        public static final Type<Chunk> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "heat_chunk"));
         public static final StreamCodec<ByteBuf, Chunk> STREAM_CODEC = StreamCodec.of(
                 (buf, p) -> {
                     buf.writeLong(p.chunk);
@@ -160,7 +160,7 @@ public final class HeatMarks extends SavedData {
         }
 
         @Override
-        public void appendHoverText(ItemStack stack, Item.TooltipContext context, java.util.List<Component> tooltip, TooltipFlag flag) {
+        public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, java.util.List<Component> tooltip, TooltipFlag flag) {
             tooltip.add(Component.translatable("tooltip.skyblocks.heat_wand").withStyle(ChatFormatting.GRAY));
         }
     }

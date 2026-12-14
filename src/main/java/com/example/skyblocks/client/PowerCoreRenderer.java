@@ -17,10 +17,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -33,13 +32,13 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
     /** Each skin's light. */
     private static final int[] LIGHT = {0xFFA040, 0x9A9CFF, 0xC070FF, 0x60C8FF};
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "energy_core"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "energy_core"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
     }
@@ -66,13 +65,13 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
     private static final java.util.List<float[]> VERTS = new java.util.ArrayList<>();
     private static boolean queued;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class Frames {
         private Frames() {}
 
         @SubscribeEvent
-        public static void onStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
-            if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
+        public static void onStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+            if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
                 VERTS.clear();
                 queued = false;
             }
@@ -88,7 +87,7 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
         VertexConsumer vc = source.getBuffer(Types.CORE);
         Matrix4f identity = new Matrix4f();
         for (float[] v : VERTS) {
-            vc.addVertex(identity, v[0], v[1], v[2]).setColor((int) v[5], (int) v[6], (int) v[7], 255).setUv(v[3], v[4]);
+            com.example.skyblocks.compat.V.of(vc).addVertex(identity, v[0], v[1], v[2]).setColor((int) v[5], (int) v[6], (int) v[7], 255).setUv(v[3], v[4]).endVertex();
         }
         VERTS.clear();
         source.endBatch(Types.CORE);
@@ -153,7 +152,7 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
             for (int c : faces[f]) {
                 float x = ((c & 1) * 2 - 1) * half, y = (((c >> 1) & 1) * 2 - 1) * half, z = (((c >> 2) & 1) * 2 - 1) * half;
                 if (vc != null) {
-                    vc.addVertex(m, 0.5F + x, 0.5F + y, 0.5F + z).setColor(r, g, b, 255).setUv(c, half);
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + x, 0.5F + y, 0.5F + z).setColor(r, g, b, 255).setUv(c, half).endVertex();
                 } else if (VERTS.size() < 65536) {
                     m.transformPosition(0.5F + x, 0.5F + y, 0.5F + z, at);
                     VERTS.add(new float[] {at.x, at.y, at.z, c, half, r, g, b});
@@ -303,14 +302,14 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
         sx *= w / sl;
         sy *= w / sl;
         sz *= w / sl;
-        v.addVertex(m, ax - sx, ay - sy, az - sz).setColor(r, g, b, a);
-        v.addVertex(m, ax + sx, ay + sy, az + sz).setColor(r, g, b, a);
-        v.addVertex(m, bx + sx, by + sy, bz + sz).setColor(r, g, b, a);
-        v.addVertex(m, bx - sx, by - sy, bz - sz).setColor(r, g, b, a);
-        v.addVertex(m, bx - sx, by - sy, bz - sz).setColor(r, g, b, a);
-        v.addVertex(m, bx + sx, by + sy, bz + sz).setColor(r, g, b, a);
-        v.addVertex(m, ax + sx, ay + sy, az + sz).setColor(r, g, b, a);
-        v.addVertex(m, ax - sx, ay - sy, az - sz).setColor(r, g, b, a);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, ax - sx, ay - sy, az - sz).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, ax + sx, ay + sy, az + sz).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, bx + sx, by + sy, bz + sz).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, bx - sx, by - sy, bz - sz).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, bx - sx, by - sy, bz - sz).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, bx + sx, by + sy, bz + sz).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, ax + sx, ay + sy, az + sz).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, ax - sx, ay - sy, az - sz).setColor(r, g, b, a).endVertex();
     }
 
     /**
@@ -360,14 +359,14 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
 
     /** A flat rectangle (a plate) at depth z, seen from both sides. */
     private static void plate(VertexConsumer v, Matrix4f m, float x0, float y0, float x1, float y1, float z, int argb, int light) {
-        v.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
-        v.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
-        v.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
-        v.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, z).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(argb).setLight(light).endVertex();
     }
 
     /**
@@ -404,7 +403,7 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
         }
         int[] order = {0, 1, 2, 3, 3, 2, 1, 0}; // (both ways round: seen from either side)
         for (int i : order) {
-            v.addVertex(m, 0.5F + p[i][0], 0.5F + p[i][1], 0.5F + p[i][2]).setColor(r, g, bl, alpha);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F + p[i][0], 0.5F + p[i][1], 0.5F + p[i][2]).setColor(r, g, bl, alpha).endVertex();
         }
     }
 

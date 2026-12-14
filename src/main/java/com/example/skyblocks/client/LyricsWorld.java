@@ -17,18 +17,17 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 
 /**
  * The words of the songs pocket players near you play, in the world round whoever's playing (yours round you), as
  * they're sung - styled as you chose (LyricsSettings): floating in front of them, a karaoke panel, circling them, big
  * over their head, or (yours) on your screen.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class LyricsWorld {
     /** Which way each one's words face (smoothed, so they don't swing about with every turn of the head). */
     private static final Map<UUID, Float> YAW = new HashMap<>();
@@ -76,7 +75,7 @@ public final class LyricsWorld {
         Minecraft mc = Minecraft.getInstance();
         LyricsSettings s = LyricsSettings.get();
         if (mc.level == null || mc.player == null || s.style == LyricsSettings.Style.OFF) return;
-        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float pt = event.getPartialTick();
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
         long nano = System.nanoTime();

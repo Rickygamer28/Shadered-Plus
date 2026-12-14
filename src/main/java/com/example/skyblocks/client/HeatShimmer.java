@@ -7,7 +7,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
@@ -21,11 +20,9 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -35,7 +32,7 @@ import org.lwjgl.opengl.GL30;
  * then sheets of hot air (turned to face you) drawn over it seeing it a little bent (shaders/core/heat_shimmer).
  * Looked for round the player twice a second. Not with a shader pack (packs bring their own effects).
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT)
 public final class HeatShimmer {
     private static final int RANGE = 14, UP = 6, MAX = 160;
     /** The sheets: x, bottom, z (the middle of their foot), height, half their width. */
@@ -49,7 +46,7 @@ public final class HeatShimmer {
 
     /** (leaving a world: its marks go; the next world's come with its chunks) */
     @SubscribeEvent
-    public static void unload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+    public static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             MARKED.clear();
         }
@@ -64,7 +61,8 @@ public final class HeatShimmer {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || mc.player == null || level.getGameTime() % 10 != 0) {
@@ -126,7 +124,7 @@ public final class HeatShimmer {
             }
             main.bindWrite(false);
             Vec3 cam = event.getCamera().getPosition();
-            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+            BufferBuilder b = com.example.skyblocks.compat.Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
             for (float[] s : SHEETS) {
                 float cx = (float) (s[0] - cam.x), cz = (float) (s[2] - cam.z), y0 = (float) (s[1] - cam.y), y1 = y0 + s[3];
                 float len = (float) Math.sqrt(cx * cx + cz * cz);
@@ -134,12 +132,12 @@ public final class HeatShimmer {
                     continue; // (standing in it)
                 }
                 float rx = -cz / len * s[4], rz = cx / len * s[4];
-                b.addVertex(cx - rx, y0, cz - rz).setUv(-1, 0);
-                b.addVertex(cx + rx, y0, cz + rz).setUv(1, 0);
-                b.addVertex(cx + rx, y1, cz + rz).setUv(1, 1);
-                b.addVertex(cx - rx, y1, cz - rz).setUv(-1, 1);
+                com.example.skyblocks.compat.V.of(b).addVertex(cx - rx, y0, cz - rz).setUv(-1, 0).endVertex();
+                com.example.skyblocks.compat.V.of(b).addVertex(cx + rx, y0, cz + rz).setUv(1, 0).endVertex();
+                com.example.skyblocks.compat.V.of(b).addVertex(cx + rx, y1, cz + rz).setUv(1, 1).endVertex();
+                com.example.skyblocks.compat.V.of(b).addVertex(cx - rx, y1, cz - rz).setUv(-1, 1).endVertex();
             }
-            MeshData mesh = b.build();
+            com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = b.build();
             if (mesh == null) {
                 return;
             }

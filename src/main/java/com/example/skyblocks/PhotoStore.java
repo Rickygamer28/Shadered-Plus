@@ -40,7 +40,8 @@ public class PhotoStore extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         tag.putInt("next", next);
         CompoundTag all = new CompoundTag();
         photos.forEach((id, data) -> all.putByteArray(Integer.toString(id), data));

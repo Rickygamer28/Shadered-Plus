@@ -1,15 +1,14 @@
 package com.example.skyblocks;
 
 import net.minecraft.world.InteractionResult;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * Sneak + right-click with a block: a weather globe's base made of it (any wood), a lava lamp pillar's foot and cap
  * (any block). (The game would place the block instead - sneaking with something in hand skips the block's own use - so it's caught here first.)
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE)
 public final class WeatherGlobeEvents {
     private WeatherGlobeEvents() {}
 
@@ -23,7 +22,7 @@ public final class WeatherGlobeEvents {
         boolean pillar = block instanceof LavaPillarBlock && LavaPillarBlock.baseBlock(event.getItemStack());
         if (block instanceof LavaPillarBlock && event.getItemStack().getItem() instanceof net.minecraft.world.item.DyeItem) {
             // (sneak + a dye: the pillar's liquid - sneaking with it in hand, the block's own use would be skipped)
-            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
+            event.setUseBlock(net.minecraftforge.common.util.TriState.TRUE);
             return;
         }
         if (!globe && !pillar) {

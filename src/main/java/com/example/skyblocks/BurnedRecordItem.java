@@ -19,13 +19,13 @@ public class BurnedRecordItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        ModComponents.Burned b = stack.get(ModComponents.RECORD.get());
+        ModComponents.Burned b = ModComponents.RECORD.get().get(stack);
         return b == null || b.title().isEmpty() ? super.getName(stack) : Component.literal(b.title());
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        ModComponents.Burned b = stack.get(ModComponents.RECORD.get());
+        ModComponents.Burned b = ModComponents.RECORD.get().get(stack);
         if (b == null) {
             tooltip.add(Component.translatable("tooltip.skyblocks.burned_record").withStyle(ChatFormatting.GRAY));
             return;

@@ -28,7 +28,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -132,8 +132,7 @@ public class ClawScreen extends Screen {
         return false;
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground121(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // (nothing over the world: you watch the machine itself)
     }
 
@@ -356,6 +355,7 @@ public class ClawScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         int cx = width / 2;
         // the time left (a bar that empties), the keys, how it went
         if (phase == Phase.AIM) {

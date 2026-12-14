@@ -1,18 +1,18 @@
 package com.example.skyblocks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** The power core's screen: its look chosen (value: which); a block near it set to off / take / give (value: where, and which). */
 public record PowerCorePayload(BlockPos pos, int action, int value) implements CustomPacketPayload {
     public static final int SKIN = 0, LINK = 1;
-    public static final Type<PowerCorePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "power_core_action"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PowerCorePayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+    public static final Type<PowerCorePayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "power_core_action"));
+    public static final StreamCodec<FriendlyByteBuf, PowerCorePayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
         buf.writeVarInt(p.action);
         buf.writeVarInt(p.value);

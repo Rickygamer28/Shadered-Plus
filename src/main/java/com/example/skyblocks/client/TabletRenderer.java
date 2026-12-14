@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
  * it plays (the video, or a song's cover and words), the same in your hand and in anyone else's.
  */
 public class TabletRenderer extends BlockEntityWithoutLevelRenderer {
-    private static final ResourceLocation BODY = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/item/tablet_body.png");
+    private static final ResourceLocation BODY = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/item/tablet_body.png");
     /** Its size (in the item's 0-1 box): a 16:10 slab, its screen inset from its edge. */
     private static final float X0 = 0.0F, X1 = 1.0F, Y0 = 0.19F, Y1 = 0.81F, Z0 = 0.47F, Z1 = 0.53F, R = 0.055F, INSET = 0.035F;
     private static final int CORNER = 5;
@@ -39,7 +39,7 @@ public class TabletRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         PoseStack.Pose p = pose.last();
         body(buffers.getBuffer(RenderType.entitySolid(BODY)), p, light, overlay);
-        TabletState s = stack.get(ModComponents.TABLET.get());
+        TabletState s = ModComponents.TABLET.get().get(stack);
         VideoPlayer player = s == null || s.source().isEmpty() ? null : TvPlayers.tablet(s.id());
         float sx0 = X0 + INSET, sx1 = X1 - INSET, sy0 = Y0 + INSET, sy1 = Y1 - INSET, z = Z1 + 0.0015F;
         Matrix4f m = p.pose();
@@ -64,10 +64,10 @@ public class TabletRenderer extends BlockEntityWithoutLevelRenderer {
             VertexConsumer v = buffers.getBuffer(RenderType.text(player.textureId()));
             int c = player.state() == VideoPlayer.State.PAUSED || player.state() == VideoPlayer.State.ENDED ? 0xFFB8B8B8 : 0xFFFFFFFF;
             float vz = z + 0.001F;
-            v.addVertex(m, cx - pw / 2, cy - ph / 2, vz).setColor(c).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, cx + pw / 2, cy - ph / 2, vz).setColor(c).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, cx + pw / 2, cy + ph / 2, vz).setColor(c).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, cx - pw / 2, cy + ph / 2, vz).setColor(c).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx - pw / 2, cy - ph / 2, vz).setColor(c).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx + pw / 2, cy - ph / 2, vz).setColor(c).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx + pw / 2, cy + ph / 2, vz).setColor(c).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx - pw / 2, cy + ph / 2, vz).setColor(c).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
         } else {
             String line = player.state() == VideoPlayer.State.ERROR ? "Can't play this" : "Loading" + ".".repeat((int) (System.currentTimeMillis() / 400 % 4));
             int col = player.state() == VideoPlayer.State.ERROR ? 0xFFFF8A7A : 0xFFB8C2D2;
@@ -86,10 +86,10 @@ public class TabletRenderer extends BlockEntityWithoutLevelRenderer {
         VertexConsumer bg = buffers.getBuffer(RenderType.textBackground());
         int hi = 0xFF000000 | MachineUi.shade(mu.colour, 0.55F) & 0xFFFFFF, lo = 0xFF000000 | MachineUi.shade(mu.colour, 0.28F) & 0xFFFFFF;
         float bz = z + 0.0005F;
-        bg.addVertex(m, sx0, sy0, bz).setColor(lo).setLight(LightTexture.FULL_BRIGHT);
-        bg.addVertex(m, sx1, sy0, bz).setColor(lo).setLight(LightTexture.FULL_BRIGHT);
-        bg.addVertex(m, sx1, sy1, bz).setColor(hi).setLight(LightTexture.FULL_BRIGHT);
-        bg.addVertex(m, sx0, sy1, bz).setColor(hi).setLight(LightTexture.FULL_BRIGHT);
+        com.example.skyblocks.compat.V.of(bg).addVertex(m, sx0, sy0, bz).setColor(lo).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(m, sx1, sy0, bz).setColor(lo).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(m, sx1, sy1, bz).setColor(hi).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(m, sx0, sy1, bz).setColor(hi).setLight(LightTexture.FULL_BRIGHT).endVertex();
         long dur = player.duration();
         float f = dur > 0 ? Math.min(1, player.position() / (float) dur) : 0;
         quad(bg, m, sx0 + aw * 0.04F, sy0 + ah * 0.05F, sx1 - aw * 0.04F, sy0 + ah * 0.065F, bz + 0.0005F, 0x40FFFFFF, LightTexture.FULL_BRIGHT);
@@ -99,10 +99,10 @@ public class TabletRenderer extends BlockEntityWithoutLevelRenderer {
         if (cover != null) {
             VertexConsumer v = buffers.getBuffer(RenderType.text(cover));
             float cz = z + 0.0015F;
-            v.addVertex(m, cx0, cy0, cz).setColor(0xFFFFFFFF).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, cx0 + cs, cy0, cz).setColor(0xFFFFFFFF).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, cx0 + cs, cy1, cz).setColor(0xFFFFFFFF).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, cx0, cy1, cz).setColor(0xFFFFFFFF).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx0, cy0, cz).setColor(0xFFFFFFFF).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx0 + cs, cy0, cz).setColor(0xFFFFFFFF).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx0 + cs, cy1, cz).setColor(0xFFFFFFFF).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx0, cy1, cz).setColor(0xFFFFFFFF).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
         }
         text(pose, buffers, mu.title, cx0, cy0 - ah * 0.12F, ah * 0.07F, cs * 1.5F, 0xFFFFFFFF, false);
         text(pose, buffers, mu.artist, cx0, cy0 - ah * 0.21F, ah * 0.055F, cs * 1.5F, 0xB4FFFFFF, false);
@@ -209,22 +209,22 @@ public class TabletRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     private static void vert(VertexConsumer v, PoseStack.Pose p, float x, float y, float z, float u, float vv, float nx, float ny, float nz, int light, int overlay) {
-        v.addVertex(p, x, y, z).setColor(0xFFFFFFFF).setUv(u, vv).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+        com.example.skyblocks.compat.V.of(v).addVertex(p, x, y, z).setColor(0xFFFFFFFF).setUv(u, vv).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz).endVertex();
     }
 
     private static void quad(VertexConsumer v, Matrix4f m, float x0, float y0, float x1, float y1, float z, int c, int light) {
-        v.addVertex(m, x0, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, x1, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, x1, y1, z).setColor(c).setLight(light);
-        v.addVertex(m, x0, y1, z).setColor(c).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, z).setColor(c).setLight(light).endVertex();
     }
 
     private static void sheen(VertexConsumer v, Matrix4f m, float x0, float y0, float x1, float y1, float z, int light) {
         float w = x1 - x0;
         int c = 0x14FFFFFF;
-        v.addVertex(m, x0 + w * 0.15F, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, x0 + w * 0.32F, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, x0 + w * 0.52F, y1, z).setColor(c).setLight(light);
-        v.addVertex(m, x0 + w * 0.35F, y1, z).setColor(c).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0 + w * 0.15F, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0 + w * 0.32F, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0 + w * 0.52F, y1, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0 + w * 0.35F, y1, z).setColor(c).setLight(light).endVertex();
     }
 }

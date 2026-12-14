@@ -3,7 +3,7 @@ package com.example.skyblocks.mixin;
 import com.example.skyblocks.ModComponents;
 import com.example.skyblocks.SkyGlow;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
+import com.example.skyblocks.compat.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
@@ -21,12 +21,12 @@ public abstract class SmithingTrimSkyMixin {
     private void skyblocks$skyTrim(SmithingRecipeInput input, HolderLookup.Provider registries, CallbackInfoReturnable<ItemStack> cir) {
         ItemStack out = cir.getReturnValue();
         String sky = SkyGlow.of(input.addition());
-        ArmorTrim trim = out.isEmpty() ? null : out.get(DataComponents.TRIM);
+        ArmorTrim trim = out.isEmpty() ? null : DataComponents.TRIM.get(out);
         if (sky == null || trim == null) {
             return;
         }
         if (trim.material().unwrapKey().map(k -> k.location().equals(SkyGlow.TRIM_MATERIAL)).orElse(false)) {
-            out.set(ModComponents.SKY_GLOW.get(), sky);
+            ModComponents.SKY_GLOW.get().set(out, sky);
         }
     }
 }

@@ -20,9 +20,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityMountEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.entity.EntityMountEvent;
 
 /**
  * An elevator's cabin (ElevatorBaseBlockEntity): a floor as wide as its shaft (1 .. 7 across) you can stand on, that rides
@@ -34,7 +33,7 @@ import net.neoforged.neoforge.event.entity.EntityMountEvent;
  * Its floor buttons are inside it (client/ElevatorButtons); sneak + right-click it: its look and speed
  * (client/ElevatorScreen). It draws nothing of its own: its base draws it.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE)
 public class ElevatorCabinEntity extends Entity {
     /** Its floor's thickness (the entity: a slab, its top where its riders stand). */
     public static final float PLATE = 0.25F;
@@ -74,7 +73,8 @@ public class ElevatorCabinEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
+        SynchedEntityData builder = this.entityData;
         builder.define(BASE, BlockPos.ZERO);
         builder.define(FROM, 0.0F);
         builder.define(TO, 0.0F);
@@ -274,7 +274,7 @@ public class ElevatorCabinEntity extends Entity {
         }
         try {
             if (aboveGround == null) {
-                aboveGround = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                aboveGround = net.minecraftforge.fml.util.ObfuscationReflectionHelper.findField(
                         net.minecraft.server.network.ServerGamePacketListenerImpl.class, "aboveGroundTickCount");
             }
             aboveGround.setInt(sp.connection, 0);

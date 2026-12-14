@@ -25,8 +25,8 @@ import net.minecraft.world.item.ItemStack;
  * record's cover on its stand behind.
  */
 public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEntity> {
-    private static final ResourceLocation PLATTER = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/turntable_platter.png");
-    private static final ResourceLocation METAL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/turntable_metal.png");
+    private static final ResourceLocation PLATTER = new ResourceLocation("skyblocks", "textures/entity/turntable_platter.png");
+    private static final ResourceLocation METAL = new ResourceLocation("skyblocks", "textures/entity/turntable_metal.png");
     private static final float PX = 1.0F / 16;
     /** The platter's middle and size, the arm's pivot and length (the model's, in pixels). */
     private static final float CX = 7, CZ = 7.6F, PR = 5.4F, RR = 5.15F, PIVX = 12.9F, PIVZ = 11.8F, ARM = 8.5F;

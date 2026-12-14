@@ -61,7 +61,7 @@ public final class SolarSystemEvents {
             SkyBlocksMod.LOGGER.info("Shadered+ render test: empty-hand click at nothing - the model pointed at: {}", pos);
         }
         if (pos != null) {
-            com.example.skyblocks.SkyBlocksMod.NETWORK.sendToServer(new SolarSystemClickPayload(pos));
+            com.example.skyblocks.compat.PacketDistributor.sendToServer(new SolarSystemClickPayload(pos));
         }
     }
 

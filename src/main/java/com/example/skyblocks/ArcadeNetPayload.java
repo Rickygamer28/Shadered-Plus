@@ -1,12 +1,12 @@
 package com.example.skyblocks;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * Between the two cabinets of a versus match, through the server: the buttons held at a frame, the fight's number at
@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * next tick, on the server or the client - so it gets across as fast as the connection lets it.
  */
 public record ArcadeNetPayload(int match, int kind, int frame, int x, int y, byte[] data) implements CustomPacketPayload {
-    public static final Type<ArcadeNetPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "arcade_net"));
+    public static final Type<ArcadeNetPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "arcade_net"));
 
     public static final StreamCodec<ByteBuf, ArcadeNetPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ArcadeNetPayload::match,

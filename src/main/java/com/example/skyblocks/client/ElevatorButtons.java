@@ -18,11 +18,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.InputEvent;
+import com.example.skyblocks.compat.PacketDistributor;
 import org.joml.Matrix4f;
 
 /**
@@ -31,7 +30,7 @@ import org.joml.Matrix4f;
  * Look at one and click (either button): the cabin goes there. The floor it's at is lit, the one it's going to blinks,
  * the one you're looking at shows it. Drawn with the cabin (ElevatorRenderer); clicks worked out here, by where you look.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ElevatorButtons {
     /** The panel's distance from the shaft's middle; its lowest buttons' middle over the cabin's floor. */
     private static final float LOW = 1.0F;
@@ -273,9 +272,9 @@ public final class ElevatorButtons {
                              int cr, int cg, int cb, int ca) {
         float x0 = px + (float) (r.x * (u - hw) + n.x * out), z0 = pz + (float) (r.z * (u - hw) + n.z * out);
         float x1 = px + (float) (r.x * (u + hw) + n.x * out), z1 = pz + (float) (r.z * (u + hw) + n.z * out);
-        vc.addVertex(m, x0, v0, z0).setColor(cr, cg, cb, ca);
-        vc.addVertex(m, x1, v0, z1).setColor(cr, cg, cb, ca);
-        vc.addVertex(m, x1, v1, z1).setColor(cr, cg, cb, ca);
-        vc.addVertex(m, x0, v1, z0).setColor(cr, cg, cb, ca);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, v0, z0).setColor(cr, cg, cb, ca).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, v0, z1).setColor(cr, cg, cb, ca).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, v1, z1).setColor(cr, cg, cb, ca).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, v1, z0).setColor(cr, cg, cb, ca).endVertex();
     }
 }

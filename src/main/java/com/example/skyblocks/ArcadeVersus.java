@@ -15,9 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * Versus at the arcade: two cabinets side by side (facing the same way), or back to back, are linked - when there's
@@ -167,7 +166,8 @@ public final class ArcadeVersus {
     }
 
     /** Every second: anyone gone quiet, gone, too far from their cabinet - up from it (and out of any match). */
-    public static void tick(ServerTickEvent.Post event) {
+    public static void tick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % 20 != 0 || SEATS.isEmpty() && MATCHES.isEmpty()) return;
         for (Map.Entry<UUID, Seat> e : SEATS.entrySet()) {
@@ -190,7 +190,7 @@ public final class ArcadeVersus {
     }
 
     /** The server stopping (a world closed): nobody's sitting anywhere. */
-    public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+    public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         SEATS.clear();
         MATCHES.clear();
         MATCH_OF.clear();

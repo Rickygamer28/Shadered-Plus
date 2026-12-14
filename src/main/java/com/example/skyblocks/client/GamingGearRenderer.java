@@ -174,7 +174,7 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
         QUAD_C[held] = c;
         if (++held < 4) return;
         held = 0;
-        for (int i = 0; i < 4; i++) v.addVertex(QUAD[i * 3], QUAD[i * 3 + 1], QUAD[i * 3 + 2]).setColor(QUAD_C[i]);
-        for (int i = 3; i >= 0; i--) v.addVertex(QUAD[i * 3], QUAD[i * 3 + 1], QUAD[i * 3 + 2]).setColor(QUAD_C[i]);
+        for (int i = 0; i < 4; i++) com.example.skyblocks.compat.V.of(v).addVertex(QUAD[i * 3], QUAD[i * 3 + 1], QUAD[i * 3 + 2]).setColor(QUAD_C[i]).endVertex();
+        for (int i = 3; i >= 0; i--) com.example.skyblocks.compat.V.of(v).addVertex(QUAD[i * 3], QUAD[i * 3 + 1], QUAD[i * 3 + 2]).setColor(QUAD_C[i]).endVertex();
     }
 }

@@ -100,7 +100,7 @@ public class TeleportPadBlockEntity extends BlockEntity {
             if (list.size() >= 64) break;
             list.add(new TeleportPadPayloads.Entry(e.getKey(), e.getValue().name()));
         }
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new TeleportPadPayloads.Menu(worldPosition, name, colour, priv, canEdit(p),
+        com.example.skyblocks.compat.PacketDistributor.sendToPlayer(p, new TeleportPadPayloads.Menu(worldPosition, name, colour, priv, canEdit(p),
                 target, list));
     }
 
@@ -243,7 +243,7 @@ public class TeleportPadBlockEntity extends BlockEntity {
 
     @Override
     protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+        super.saveAdditional(tag);
         tag.putString("name", name);
         if (owner != null) tag.putUUID("owner", owner);
         tag.putBoolean("private", priv);
@@ -252,7 +252,7 @@ public class TeleportPadBlockEntity extends BlockEntity {
 
     @Override
     protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+        super.load(tag);
         name = tag.getString("name");
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         priv = tag.getBoolean("private");
@@ -260,7 +260,8 @@ public class TeleportPadBlockEntity extends BlockEntity {
     }
 
     @Override
-    public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+    public net.minecraft.nbt.CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         tag.putString("name", name);
         tag.putBoolean("private", priv);

@@ -24,12 +24,10 @@ import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -39,7 +37,7 @@ import org.joml.Vector3f;
  * along it and a soft glow along its edges.
  * Once the arrow stops (or the glide ends), the trail draws in after it and is gone.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT)
 public final class GlowTrails {
     private static final int LENGTH = 26, GLIDE_LENGTH = 40;
     private static final Map<Integer, Trail> TRAILS = new HashMap<>();
@@ -66,7 +64,8 @@ public final class GlowTrails {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) {
@@ -130,7 +129,7 @@ public final class GlowTrails {
         if (level == null) {
             return;
         }
-        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float pt = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = new PoseStack();
         pose.translate(-cam.x, -cam.y, -cam.z);
@@ -282,10 +281,10 @@ public final class GlowTrails {
                 int a0 = (int) (120.0F * i / in.length), a1 = (int) (120.0F * (i + 1) / in.length);
                 for (int pass = 0; pass < 2; pass++) {
                     int a = pass == 0 ? i : i + 1, b = pass == 0 ? i + 1 : i;
-                    vc.addVertex(m, in[a][o], in[a][o + 1], in[a][o + 2]).setColor(235, 240, 255, a == i ? a0 : a1);
-                    vc.addVertex(m, in[b][o], in[b][o + 1], in[b][o + 2]).setColor(235, 240, 255, b == i ? a0 : a1);
-                    vc.addVertex(m, out[b][o], out[b][o + 1], out[b][o + 2]).setColor(200, 210, 255, 0);
-                    vc.addVertex(m, out[a][o], out[a][o + 1], out[a][o + 2]).setColor(200, 210, 255, 0);
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, in[a][o], in[a][o + 1], in[a][o + 2]).setColor(235, 240, 255, a == i ? a0 : a1).endVertex();
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, in[b][o], in[b][o + 1], in[b][o + 2]).setColor(235, 240, 255, b == i ? a0 : a1).endVertex();
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, out[b][o], out[b][o + 1], out[b][o + 2]).setColor(200, 210, 255, 0).endVertex();
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, out[a][o], out[a][o + 1], out[a][o + 2]).setColor(200, 210, 255, 0).endVertex();
                 }
             }
         }

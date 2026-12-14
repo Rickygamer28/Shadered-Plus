@@ -532,7 +532,7 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         source.endBatch(Types.POOL); // (right after the whirlpool, over it)
     }
 
-    static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "block/fm_glow_white");
+    static final ResourceLocation WHITE = new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "block/fm_glow_white");
 
     /**
      * The pool against the glass: its colour deepening and thickening towards the floor, its own picture faintly over

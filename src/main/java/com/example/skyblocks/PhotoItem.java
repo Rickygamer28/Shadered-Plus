@@ -26,7 +26,7 @@ public class PhotoItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
-        ModComponents.Photo photo = ctx.getItemInHand().get(ModComponents.PHOTO.get());
+        ModComponents.Photo photo = ModComponents.PHOTO.get().get(ctx.getItemInHand());
         Direction face = ctx.getClickedFace();
         if (photo == null || face == Direction.DOWN) {
             return InteractionResult.PASS;
@@ -60,7 +60,7 @@ public class PhotoItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        ModComponents.Photo photo = stack.get(ModComponents.PHOTO.get());
+        ModComponents.Photo photo = ModComponents.PHOTO.get().get(stack);
         if (photo != null) {
             tooltip.add(Component.translatable("tooltip.skyblocks.photo.by", photo.by(), photo.day()).withStyle(ChatFormatting.GRAY));
         }

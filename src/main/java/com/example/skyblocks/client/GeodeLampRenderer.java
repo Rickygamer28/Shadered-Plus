@@ -26,10 +26,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Vector3f;
 
 /**
@@ -42,15 +41,15 @@ import org.joml.Vector3f;
 public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
     static ShaderInstance crystalShader, spotShader;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerGeodeShaders(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "geode_crystal"), DefaultVertexFormat.POSITION_COLOR_NORMAL,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "geode_crystal"), DefaultVertexFormat.POSITION_COLOR_NORMAL,
                     s -> crystalShader = s);
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "geode_spot"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "geode_spot"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> spotShader = s);
         }
     }
@@ -153,7 +152,7 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
                 for (int c = 0; c < 4; c++) {
                     int argb = Float.floatToRawIntBits(f[12 + c]);
                     int alpha = (int) (((argb >>> 24) & 255) * flicker);
-                    vc.addVertex(p, f[c * 3], f[c * 3 + 1], f[c * 3 + 2]).setColor((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, alpha);
+                    com.example.skyblocks.compat.V.of(vc).addVertex(p, f[c * 3], f[c * 3 + 1], f[c * 3 + 2]).setColor((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, alpha).endVertex();
                 }
             }
             source.endBatch(Types.GLOW);
@@ -201,7 +200,7 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         boolean flip = cross.dot(n) < 0;
         Vector3f[] pts = flip ? new Vector3f[] {d, c, b, a} : new Vector3f[] {a, b, c, d};
         for (Vector3f q : pts) {
-            vc.addVertex(p, q.x, q.y, q.z).setColor((col >> 16) & 255, (col >> 8) & 255, col & 255, 255).setNormal(p, n.x, n.y, n.z);
+            com.example.skyblocks.compat.V.of(vc).addVertex(p, q.x, q.y, q.z).setColor((col >> 16) & 255, (col >> 8) & 255, col & 255, 255).setNormal(p, n.x, n.y, n.z).endVertex();
         }
     }
 
@@ -319,7 +318,7 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         for (float[] q : c) {
             float x = ox + (a.x * q[0] + b.x * q[1]) * s.size, y = oy + (a.y * q[0] + b.y * q[1]) * s.size, z = oz + (a.z * q[0] + b.z * q[1]) * s.size;
             // (the spot's corner, and its seed for the shader's own sparkle: u = corner + 4 * seed)
-            vc.addVertex(p, x, y, z).setUv(q[0] + 4 * s.seed, q[1]).setColor((s.colour >> 16) & 255, (s.colour >> 8) & 255, s.colour & 255, alpha);
+            com.example.skyblocks.compat.V.of(vc).addVertex(p, x, y, z).setUv(q[0] + 4 * s.seed, q[1]).setColor((s.colour >> 16) & 255, (s.colour >> 8) & 255, s.colour & 255, alpha).endVertex();
         }
     }
 

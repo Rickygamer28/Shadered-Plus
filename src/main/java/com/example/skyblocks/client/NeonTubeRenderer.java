@@ -115,7 +115,7 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
                 {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0}, {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1}};
         for (float[] q : f) {
             for (int i = 0; i < 12; i += 3) {
-                vc.addVertex(m, q[i], q[i + 1], q[i + 2]).setColor(cr, cg, cb, alpha);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, q[i], q[i + 1], q[i + 2]).setColor(cr, cg, cb, alpha).endVertex();
             }
         }
     }

@@ -18,10 +18,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -32,13 +31,13 @@ import org.joml.Matrix4f;
 public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "room_window"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "room_window"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
     }
@@ -109,6 +108,6 @@ public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlo
 
     private static void corner(VertexConsumer vc, Matrix4f m, float x0, float z0, float ax, float az, float nx, float nz, float u, float v, int seed,
                                int room, int b, int a) {
-        vc.addVertex(m, x0 + ax * u + nx * 0.0005F, v, z0 + az * u + nz * 0.0005F).setColor(seed, room, b, a).setUv(u, v);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0 + ax * u + nx * 0.0005F, v, z0 + az * u + nz * 0.0005F).setColor(seed, room, b, a).setUv(u, v).endVertex();
     }
 }

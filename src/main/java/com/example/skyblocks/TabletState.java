@@ -3,8 +3,8 @@ package com.example.skyblocks;
 import io.netty.buffer.ByteBuf;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
 import net.minecraft.util.RandomSource;
 
 /**

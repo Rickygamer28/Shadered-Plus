@@ -91,6 +91,7 @@ public class ArcadeControlsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(g);
         List<Integer> pressed = new ArrayList<>(), released = new ArrayList<>();
         pad.poll(pressed, released);
         for (int input : pressed) {

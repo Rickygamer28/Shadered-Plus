@@ -30,7 +30,7 @@ import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.AddReloadListenerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -348,13 +348,13 @@ public final class BonsaiTrees {
                     JsonArray trees = file.getValue().getAsJsonObject().getAsJsonArray("trees");
                     for (JsonElement t : trees) {
                         JsonObject o = t.getAsJsonObject();
-                        Optional<Item> sapling = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(o.get("sapling").getAsString()));
+                        Optional<Item> sapling = BuiltInRegistries.ITEM.getOptional(new ResourceLocation(o.get("sapling").getAsString()));
                         if (sapling.isEmpty()) {
                             continue; // (that mod isn't here)
                         }
                         ENTRIES.put(sapling.get(), new Entry(blockOf(o, "log"), blockOf(o, "leaves"), blockOf(o, "flowering"),
-                                o.has("particle") ? ResourceLocation.parse(o.get("particle").getAsString()) : null,
-                                o.has("fruit") ? BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(o.get("fruit").getAsString())).orElse(null) : null,
+                                o.has("particle") ? new ResourceLocation(o.get("particle").getAsString()) : null,
+                                o.has("fruit") ? BuiltInRegistries.ITEM.getOptional(new ResourceLocation(o.get("fruit").getAsString())).orElse(null) : null,
                                 o.has("fruit_chance") ? o.get("fruit_chance").getAsFloat() : 0.1F));
                     }
                 } catch (RuntimeException ex) {
@@ -365,7 +365,7 @@ public final class BonsaiTrees {
 
         @Nullable
         private static Block blockOf(JsonObject o, String key) {
-            return o.has(key) ? BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(o.get(key).getAsString())).orElse(null) : null;
+            return o.has(key) ? BuiltInRegistries.BLOCK.getOptional(new ResourceLocation(o.get(key).getAsString())).orElse(null) : null;
         }
     }
 }

@@ -122,7 +122,7 @@ public class SkyRiftRenderer implements BlockEntityRenderer<SkyHolderBlockEntity
     }
 
     private static void put(VertexConsumer c, Matrix4f m, float x, float y, float z, int r, int g, int b, int a) {
-        c.addVertex(m, x, y, z).setColor(r, g, b, a);
+        com.example.skyblocks.compat.V.of(c).addVertex(m, x, y, z).setColor(r, g, b, a).endVertex();
     }
 
     private static float[] at(Matrix4f m, float x, float y) {

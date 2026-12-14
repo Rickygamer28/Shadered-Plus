@@ -34,7 +34,6 @@ import org.jetbrains.annotations.Nullable;
  * and how it opens - burning, pixels, a scan, a hologram, a ripple (client/PhaseScreen) - for its whole wall.
  */
 public class PhaseBlock extends BaseEntityBlock {
-    public static final MapCodec<PhaseBlock> CODEC = simpleCodec(PhaseBlock::new);
     public static final BooleanProperty OPEN = BlockStateProperties.POWERED;
     /** (The most blocks one wall opens at once.) */
     private static final int MOST = 512;
@@ -44,10 +43,6 @@ public class PhaseBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(OPEN, false));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -107,8 +102,7 @@ public class PhaseBlock extends BaseEntityBlock {
     }
 
     /** Right-click: its look and how it opens (client/PhaseScreen). */
-    @Override
-    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+    protected net.minecraft.world.InteractionResult useWithoutItem121(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
                                                                    net.minecraft.world.phys.BlockHitResult hit) {
         if (level.isClientSide && level.getBlockEntity(pos) instanceof PhaseBlockEntity be) {
             com.example.skyblocks.client.PhaseScreen.open(pos, be);
@@ -137,7 +131,7 @@ public class PhaseBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.BlockGetter level121, BlockPos pos121, net.minecraft.world.level.pathfinder.PathComputationType type) {
         return state.getValue(OPEN);
     }
 
@@ -145,5 +139,13 @@ public class PhaseBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new PhaseBlockEntity(pos, state);
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? useWithoutItem121(state, level, pos, player, hit) : net.minecraft.world.InteractionResult.PASS;
     }
 }

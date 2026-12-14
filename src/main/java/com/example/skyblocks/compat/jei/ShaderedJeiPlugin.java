@@ -19,7 +19,7 @@ public class ShaderedJeiPlugin implements IModPlugin {
 
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "jei_plugin");
+        return new ResourceLocation(SkyBlocksMod.MOD_ID, "jei_plugin");
     }
 
     @Override

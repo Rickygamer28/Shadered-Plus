@@ -30,10 +30,10 @@ public class PlanetGlobeRenderer implements BlockEntityRenderer<PlanetGlobeBlock
         VertexConsumer vc = buffers.getBuffer(FxShaders.Types.PLANET);
         int seed = (int) (be.getBlockPos().asLong() * 31 & 255);
         int g = be.rings ? 255 : 0;
-        vc.addVertex(m, -s, -s, 0).setUv(-k, -k).setColor(be.look, g, seed, 255);
-        vc.addVertex(m, s, -s, 0).setUv(k, -k).setColor(be.look, g, seed, 255);
-        vc.addVertex(m, s, s, 0).setUv(k, k).setColor(be.look, g, seed, 255);
-        vc.addVertex(m, -s, s, 0).setUv(-k, k).setColor(be.look, g, seed, 255);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, -s, -s, 0).setUv(-k, -k).setColor(be.look, g, seed, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, s, -s, 0).setUv(k, -k).setColor(be.look, g, seed, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, s, s, 0).setUv(k, k).setColor(be.look, g, seed, 255).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, -s, s, 0).setUv(-k, k).setColor(be.look, g, seed, 255).endVertex();
         ps.popPose();
     }
 

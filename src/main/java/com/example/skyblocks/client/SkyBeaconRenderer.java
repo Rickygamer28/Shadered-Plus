@@ -109,10 +109,10 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
                 float a0 = i * Mth.TWO_PI / 12, a1 = (i + 1) * Mth.TWO_PI / 12;
                 for (int pass = 0; pass < 2; pass++) {
                     float p = pass == 0 ? a0 : a1, q = pass == 0 ? a1 : a0;
-                    glow.addVertex(m, 0.0F, 1.01F, 0.0F).setColor(255, 255, 255, 90);
-                    glow.addVertex(m, Mth.cos(p) * pulse, 1.01F, Mth.sin(p) * pulse).setColor(200, 190, 255, 0);
-                    glow.addVertex(m, Mth.cos(q) * pulse, 1.01F, Mth.sin(q) * pulse).setColor(200, 190, 255, 0);
-                    glow.addVertex(m, 0.0F, 1.01F, 0.0F).setColor(255, 255, 255, 90);
+                    com.example.skyblocks.compat.V.of(glow).addVertex(m, 0.0F, 1.01F, 0.0F).setColor(255, 255, 255, 90).endVertex();
+                    com.example.skyblocks.compat.V.of(glow).addVertex(m, Mth.cos(p) * pulse, 1.01F, Mth.sin(p) * pulse).setColor(200, 190, 255, 0).endVertex();
+                    com.example.skyblocks.compat.V.of(glow).addVertex(m, Mth.cos(q) * pulse, 1.01F, Mth.sin(q) * pulse).setColor(200, 190, 255, 0).endVertex();
+                    com.example.skyblocks.compat.V.of(glow).addVertex(m, 0.0F, 1.01F, 0.0F).setColor(255, 255, 255, 90).endVertex();
                 }
             }
         }
@@ -133,7 +133,7 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
     }
 
     private static void put(VertexConsumer c, Matrix4f m, float x, float y, float z, int a) {
-        c.addVertex(m, x, y, z).setColor(225, 220, 255, a);
+        com.example.skyblocks.compat.V.of(c).addVertex(m, x, y, z).setColor(225, 220, 255, a).endVertex();
     }
 
     private static float[] at(Matrix4f m, float x, float y, float z) {

@@ -108,8 +108,9 @@ public class OiiaCatEntity extends TamableAnimal {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    protected void defineSynchedData() {
+        SynchedEntityData builder = this.entityData;
+        super.defineSynchedData();
         builder.define(MOOD, AWAKE);
         builder.define(COLLAR, (byte) DyeColor.RED.getId());
     }

@@ -44,7 +44,8 @@ public class TeleportPads extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         ListTag list = new ListTag();
         for (Map.Entry<Long, Pad> e : pads.entrySet()) {
             CompoundTag c = new CompoundTag();

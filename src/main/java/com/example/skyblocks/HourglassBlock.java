@@ -33,7 +33,6 @@ import org.jetbrains.annotations.Nullable;
  * signal turns it over too. Its sand run out: a redstone pulse; a comparator reads how much has fallen.
  */
 public class HourglassBlock extends BaseEntityBlock {
-    public static final MapCodec<HourglassBlock> CODEC = simpleCodec(HourglassBlock::new);
     /** Powered from outside (a redstone signal: its rising edge turns it over). */
     public static final BooleanProperty TRIGGERED = BlockStateProperties.TRIGGERED;
     private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 16, 14);
@@ -48,10 +47,6 @@ public class HourglassBlock extends BaseEntityBlock {
         builder.add(TRIGGERED);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
@@ -63,8 +58,7 @@ public class HourglassBlock extends BaseEntityBlock {
         return SHAPE;
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem121(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
             com.example.skyblocks.client.HourglassScreen.open(pos);
         }
@@ -120,7 +114,15 @@ public class HourglassBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.hourglass").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? useWithoutItem121(state, level, pos, player, hit) : net.minecraft.world.InteractionResult.PASS;
     }
 }

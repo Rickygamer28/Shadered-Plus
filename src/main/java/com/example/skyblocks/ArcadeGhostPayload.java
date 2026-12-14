@@ -2,20 +2,20 @@ package com.example.skyblocks;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Player -> server: their ghost (how they fight with this fighter, as Tikkin learned it), for the cabinet to keep. */
 public record ArcadeGhostPayload(BlockPos pos, int fighter, String profile) implements CustomPacketPayload {
-    public static final Type<ArcadeGhostPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "arcade_ghost"));
+    public static final Type<ArcadeGhostPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "arcade_ghost"));
 
     public static final StreamCodec<ByteBuf, ArcadeGhostPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, ArcadeGhostPayload::pos,
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, ArcadeGhostPayload::pos,
             ByteBufCodecs.VAR_INT, ArcadeGhostPayload::fighter,
             ByteBufCodecs.stringUtf8(16000), ArcadeGhostPayload::profile,
             ArcadeGhostPayload::new);

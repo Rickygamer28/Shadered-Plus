@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * A phase wall's look and how it opens: type any block's name (or take the block in your hand; or its own panel), pick
@@ -82,6 +82,7 @@ public class PhaseScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
         g.drawCenteredString(font, title, width / 2, y, 0x7FF4FF);

@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 /** The Sky Brush: its picture (item/sky_brush), the bristles drawn with the sky it's dipped in. */
 public class SkyBrushItemRenderer extends BlockEntityWithoutLevelRenderer {
     public static final ModelResourceLocation BASE = ModelResourceLocation.standalone(
-            ResourceLocation.fromNamespaceAndPath("skyblocks", "item/sky_brush_base"));
+            new ResourceLocation("skyblocks", "item/sky_brush_base"));
     /** The bristles' pixels: {row, first column, last column}. */
     private static final int[][] BRISTLES = {{1, 12, 13}, {2, 11, 14}, {3, 10, 14}, {4, 10, 13}, {5, 10, 12}};
     private static final float FRONT = 8.5F / 16.0F + 0.001F, BACK = 7.5F / 16.0F - 0.001F;
@@ -65,7 +65,7 @@ public class SkyBrushItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     private static void vertex(VertexConsumer c, PoseStack.Pose pose, float x, float y, float z, float u, float v, float nz, int light) {
-        c.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(light).setNormal(pose, 0.0F, 0.0F, nz);
+        com.example.skyblocks.compat.V.of(c).addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light).setNormal(pose, 0.0F, 0.0F, nz).endVertex();
     }
 }

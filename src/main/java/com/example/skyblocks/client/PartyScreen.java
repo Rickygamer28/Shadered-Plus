@@ -11,7 +11,7 @@ import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * Pocket player parties: who near you is playing what - join one and your pocket player plays what theirs does, in
@@ -81,9 +81,8 @@ public class PartyScreen extends Screen {
         }
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
+    public void renderBackground121(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g);
         int x = left(), y = top();
         UUID host = Pockets.hostOf(me());
         int members = 0;
@@ -128,5 +127,12 @@ public class PartyScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /** 1.20.1: the background first, as 1.21's Screen.render does. */
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
+        super.render(g, mouseX, mouseY, partialTick);
     }
 }

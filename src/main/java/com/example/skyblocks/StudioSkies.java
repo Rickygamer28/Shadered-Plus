@@ -9,9 +9,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -22,11 +22,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.example.skyblocks.compat.PacketDistributor;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * The Sky Studio's skies: {@link #SLOTS} skies (SkyNames' studio_1 .. studio_8, real skies like any other: blocks,
@@ -35,7 +34,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  *
  * <p>The settings: StudioSpec (written by tools/studio_spec.py, with the shader's list).
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
 public final class StudioSkies extends SavedData {
     public static final int SLOTS = 8, SIZE = StudioSpec.SIZE;
 
@@ -76,7 +75,8 @@ public final class StudioSkies extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         ListTag list = new ListTag();
         for (int i = 0; i < SLOTS; i++) {
             CompoundTag c = new CompoundTag();
@@ -133,7 +133,7 @@ public final class StudioSkies extends SavedData {
 
     /** Every slot's name and settings (to a player). */
     public record Sync(List<String> names, List<float[]> params) implements CustomPacketPayload {
-        public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "studio_sync"));
+        public static final Type<Sync> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "studio_sync"));
         public static final StreamCodec<ByteBuf, Sync> STREAM_CODEC = StreamCodec.of(
                 (buf, s) -> {
                     ByteBufCodecs.VAR_INT.encode(buf, s.names.size());
@@ -171,10 +171,10 @@ public final class StudioSkies extends SavedData {
 
     /** A player saves a slot (name and settings) at a Sky Studio. */
     public record Save(BlockPos pos, int slot, String name, float[] params) implements CustomPacketPayload {
-        public static final Type<Save> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "studio_save"));
+        public static final Type<Save> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "studio_save"));
         public static final StreamCodec<ByteBuf, Save> STREAM_CODEC = StreamCodec.of(
                 (buf, s) -> {
-                    BlockPos.STREAM_CODEC.encode(buf, s.pos);
+                    com.example.skyblocks.compat.StreamCodecs.BLOCK_POS.encode(buf, s.pos);
                     ByteBufCodecs.VAR_INT.encode(buf, s.slot);
                     ByteBufCodecs.stringUtf8(64).encode(buf, s.name);
                     for (int k = 0; k < SIZE; k++) {
@@ -182,7 +182,7 @@ public final class StudioSkies extends SavedData {
                     }
                 },
                 buf -> {
-                    BlockPos pos = BlockPos.STREAM_CODEC.decode(buf);
+                    BlockPos pos = com.example.skyblocks.compat.StreamCodecs.BLOCK_POS.decode(buf);
                     int slot = ByteBufCodecs.VAR_INT.decode(buf);
                     String name = ByteBufCodecs.stringUtf8(64).decode(buf);
                     float[] p = new float[SIZE];
@@ -218,9 +218,9 @@ public final class StudioSkies extends SavedData {
 
     /** A player takes sky blocks of a slot's sky at a Sky Studio: one for each glass block, up to 16 at a time. */
     public record Take(BlockPos pos, int slot) implements CustomPacketPayload {
-        public static final Type<Take> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "studio_take"));
+        public static final Type<Take> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "studio_take"));
         public static final StreamCodec<ByteBuf, Take> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Take::pos, ByteBufCodecs.VAR_INT, Take::slot, Take::new);
+                com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, Take::pos, ByteBufCodecs.VAR_INT, Take::slot, Take::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

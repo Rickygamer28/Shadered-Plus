@@ -49,7 +49,7 @@ public class WhirlpoolScreen extends Screen {
     }
 
     private void send(int action, String text) {
-        com.example.skyblocks.SkyBlocksMod.NETWORK.sendToServer(new WhirlpoolPayload(pos, action, text));
+        com.example.skyblocks.compat.PacketDistributor.sendToServer(new WhirlpoolPayload(pos, action, text));
     }
 
     @Override
@@ -92,6 +92,7 @@ public class WhirlpoolScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         renderBackground(g); // (1.20.1: a screen draws its own background first)
         g.fill(left - 1, top - 1, left + W + 1, top + H + 1, 0xFF2F8FE0);
         g.fill(left, top, left + W, top + H, 0xF00D1621);
@@ -182,9 +183,8 @@ public class WhirlpoolScreen extends Screen {
         g.blit(x, y, 0, 16, 16, sprite, ((tint >> 16) & 0xFF) / 255.0F, ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, 1.0F);
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground121(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g);
         MachineUi.panel(g, left, top, W, H, ACCENT);
         MachineUi.divider(g, left + 8, top + 160, W - 16);
         // (the tag field's bed)

@@ -11,7 +11,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * A sonar's list of what it lights up: type a block or mob - a name, a #tag, or for mobs a kind like "monster" - and
@@ -108,6 +108,7 @@ public class SonarScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
         g.drawCenteredString(font, title, width / 2, y + 4, 0x7FF4FF);

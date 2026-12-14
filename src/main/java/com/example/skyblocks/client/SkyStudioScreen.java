@@ -7,7 +7,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayDeque;
@@ -26,7 +25,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 import org.joml.Matrix4f;
 
 /**
@@ -453,9 +452,8 @@ public class SkyStudioScreen extends Screen {
 
     // ---- drawing ----
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground121(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g);
         g.fill(x0 - 2, y0 - 2, x0 + w + 2, y0 + h + 2, EDGE);
         g.fill(x0, y0, x0 + w, y0 + h, BG);
         g.fill(x0 + 6, layerTop, x0 + 6 + lwid, layerBottom, PANEL);
@@ -477,12 +475,12 @@ public class SkyStudioScreen extends Screen {
         shader.safeGetUniform("View").set(viewYaw, viewPitch);
         RenderSystem.setShader(() -> shader);
         Matrix4f m = g.pose().last().pose();
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        b.addVertex(m, px0, py0, 0).setUv(0, 0);
-        b.addVertex(m, px0, py1, 0).setUv(0, 1);
-        b.addVertex(m, px1, py1, 0).setUv(1, 1);
-        b.addVertex(m, px1, py0, 0).setUv(1, 0);
-        MeshData mesh = b.build();
+        BufferBuilder b = com.example.skyblocks.compat.Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        com.example.skyblocks.compat.V.of(b).addVertex(m, px0, py0, 0).setUv(0, 0).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(m, px0, py1, 0).setUv(0, 1).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(m, px1, py1, 0).setUv(1, 1).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(m, px1, py0, 0).setUv(1, 0).endVertex();
+        com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = b.build();
         if (mesh != null) {
             BufferUploader.drawWithShader(mesh);
         }
@@ -490,6 +488,7 @@ public class SkyStudioScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         g.drawString(font, title, x0 + 8, y0 + 9, ACCENT, false);
         int fx = x0 + w - rw - 6;
@@ -605,7 +604,7 @@ public class SkyStudioScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+    public boolean mouseScrolled(double mx, double my, double sy) {
         if (mx < x0 + 8 + lwid) {
             layerScroll = Mth.clamp(layerScroll - (int) (sy * 20), 0, maxLayerScroll());
             rebuildWidgets();
@@ -616,7 +615,7 @@ public class SkyStudioScreen extends Screen {
             rebuildWidgets();
             return true;
         }
-        return super.mouseScrolled(mx, my, sx, sy);
+        return super.mouseScrolled(mx, my, sy);
     }
 
     @Override

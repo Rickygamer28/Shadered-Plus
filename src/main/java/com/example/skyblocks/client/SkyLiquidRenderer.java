@@ -475,14 +475,14 @@ public final class SkyLiquidRenderer {
     }
 
     @SubscribeEvent
-    public static void onChunkUnload(net.neoforged.neoforge.event.level.ChunkEvent.Unload event) {
+    public static void onChunkUnload(net.minecraftforge.event.level.ChunkEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             com.example.skyblocks.SkyPaintStore.forget(event.getChunk().getPos().toLong());
         }
     }
 
     @SubscribeEvent
-    public static void onLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+    public static void onLevelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             com.example.skyblocks.SkyPaintStore.clear();
         }

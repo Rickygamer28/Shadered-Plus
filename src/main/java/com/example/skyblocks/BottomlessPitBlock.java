@@ -20,16 +20,11 @@ import org.jetbrains.annotations.Nullable;
  * one wider hole.
  */
 public class BottomlessPitBlock extends BaseEntityBlock {
-    public static final MapCodec<BottomlessPitBlock> CODEC = simpleCodec(BottomlessPitBlock::new);
 
     public BottomlessPitBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
@@ -43,7 +38,7 @@ public class BottomlessPitBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.bottomless_pit").withStyle(ChatFormatting.GRAY));
     }
 }

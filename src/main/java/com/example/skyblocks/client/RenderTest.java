@@ -13,16 +13,14 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
  * Only for the CI run (SKYBLOCKS_RENDER_TEST set): makes a flat world, builds the scene below (commands run as the
  * server), takes a screenshot from each spot and closes the game - so every build shows how the blocks really draw.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class RenderTest {
     /** (This spot: the power core's screen opened, once the player's been moved there.) */
     private static boolean coreUi;
@@ -758,7 +756,8 @@ public final class RenderTest {
      * written to the log - a picture that flickers shows up as one frame unlike the ones either side of it.
      */
     @SubscribeEvent
-    public static void onRenderTestFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+    public static void onRenderTestFrame(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (!ON || !burstOn) {
             if (!burstOn) {
                 burstFrame = 0;
@@ -867,7 +866,8 @@ public final class RenderTest {
     }
 
     @SubscribeEvent
-    public static void onRenderTestTick(ClientTickEvent.Post event) {
+    public static void onRenderTestTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (!ON) {
             return;
         }
@@ -1336,7 +1336,7 @@ public final class RenderTest {
                                     server.execute(() -> {
                                         var sp = server.getPlayerList().getPlayers().get(0);
                                         net.minecraft.world.item.ItemStack pp = new net.minecraft.world.item.ItemStack(com.example.skyblocks.ModItems.POCKET_PLAYER.get());
-                                        pp.set(com.example.skyblocks.ModComponents.TABLET.get(), new com.example.skyblocks.TabletState(new java.util.UUID(7, 8),
+                                        com.example.skyblocks.ModComponents.TABLET.get().set(pp, new com.example.skyblocks.TabletState(new java.util.UUID(7, 8),
                                                 "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4", "", 0, false, 0, 70, true, 0, false, 0, 0));
                                         sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pp);
                                     });
@@ -1359,7 +1359,7 @@ public final class RenderTest {
                             server.execute(() -> {
                                 var sp = server.getPlayerList().getPlayers().get(0);
                                 net.minecraft.world.item.ItemStack tab = new net.minecraft.world.item.ItemStack(com.example.skyblocks.ModItems.TABLET.get());
-                                tab.set(com.example.skyblocks.ModComponents.TABLET.get(), new com.example.skyblocks.TabletState(new java.util.UUID(5, 6),
+                                com.example.skyblocks.ModComponents.TABLET.get().set(tab, new com.example.skyblocks.TabletState(new java.util.UUID(5, 6),
                                         "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4", "", 0, false, 0, 70, true, 0, false, 0, 0));
                                 sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tab);
                             });

@@ -102,7 +102,7 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
     }
 
     private void send(int action, ItemStack item, int button, String text) {
-        com.example.skyblocks.SkyBlocksMod.NETWORK.sendToServer(new SingularityPayloads.Action(menu.containerId, action, item.copyWithCount(Math.max(1, item.getCount())), button, text));
+        com.example.skyblocks.compat.PacketDistributor.sendToServer(new SingularityPayloads.Action(menu.containerId, action, item.copyWithCount(Math.max(1, item.getCount())), button, text));
     }
 
     /** The marked kinds, in a steady order (by name). */
@@ -334,6 +334,7 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(g);
         renderBackground(g); // (1.20.1: a screen draws its own background first)
         super.render(g, mouseX, mouseY, partialTick);
         if (filterView) {

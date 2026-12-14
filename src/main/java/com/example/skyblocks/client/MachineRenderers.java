@@ -27,7 +27,7 @@ public final class MachineRenderers {
     private MachineRenderers() {}
 
     /** A soft round glow (its picture: bright in the middle, fading to its edge), added on. */
-    static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/misc/glow_dot.png");
+    static final ResourceLocation GLOW = new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/misc/glow_dot.png");
 
     static VertexConsumer glows(MultiBufferSource buffers) {
         return buffers.getBuffer(RenderType.eyes(GLOW));
@@ -44,8 +44,8 @@ public final class MachineRenderers {
     }
 
     private static void corner(VertexConsumer v, Matrix4f m, float x, float y, float z, float u, float w, float r, float g, float b) {
-        v.addVertex(m, x, y, z).setColor(Math.min(1, r), Math.min(1, g), Math.min(1, b), 1.0F).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(0xF000F0).setNormal(0, 1, 0);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x, y, z).setColor(Math.min(1, r), Math.min(1, g), Math.min(1, b), 1.0F).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(0xF000F0).setNormal(0, 1, 0).endVertex();
     }
 
     /** A flat quad of solid glow (the glow dot's bright middle), seen from both sides: p holds its 4 corners' x, y, z. */
@@ -288,7 +288,7 @@ public final class MachineRenderers {
             }
         }
 
-        private static final ResourceLocation METAL = ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID,
+        private static final ResourceLocation METAL = new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID,
                 "textures/block/accelerator_frame_edge.png");
         private static final float BEAM_Y = 0.55F, TUBE = 0.34F;
 
@@ -346,8 +346,8 @@ public final class MachineRenderers {
                         {0.5F + Mth.cos(a1) * (r + w), y, 0.5F + Mth.sin(a1) * (r + w)}, {0.5F + Mth.cos(a0) * (r + w), y, 0.5F + Mth.sin(a0) * (r + w)}};
                 float[][] uv = {{0.5F, 0.0F}, {0.5F, 0.0F}, {0.5F, 1.0F}, {0.5F, 1.0F}};
                 for (int k = 0; k < 4; k++) {
-                    g.addVertex(m, q[k][0], q[k][1], q[k][2]).setColor(0.25F * bright, 0.85F * bright, 0.95F * bright, 1.0F).setUv(uv[k][0], uv[k][1])
-                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
+                    com.example.skyblocks.compat.V.of(g).addVertex(m, q[k][0], q[k][1], q[k][2]).setColor(0.25F * bright, 0.85F * bright, 0.95F * bright, 1.0F).setUv(uv[k][0], uv[k][1])
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0).endVertex();
                 }
             }
         }
@@ -366,8 +366,8 @@ public final class MachineRenderers {
             float[] us = {0, u1, u1, 0}, vs = {v0, v0, v1, v1};
             int[] ls = {l0, l1, l1, l0};
             for (int k = 0; k < 4; k++) {
-                v.addVertex(p, pts[k][0], pts[k][1], pts[k][2]).setColor(argb).setUv(us[k], vs[k]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(ls[k])
-                        .setNormal(p, nrm[k][0], nrm[k][1], nrm[k][2]);
+                com.example.skyblocks.compat.V.of(v).addVertex(p, pts[k][0], pts[k][1], pts[k][2]).setColor(argb).setUv(us[k], vs[k]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(ls[k])
+                        .setNormal(p, nrm[k][0], nrm[k][1], nrm[k][2]).endVertex();
             }
         }
 
@@ -407,7 +407,7 @@ public final class MachineRenderers {
     public static class Weather implements BlockEntityRenderer<WeatherMachineBlockEntity> {
         /** (The render test: a weather to show over its dish, -1 normally.) */
         public static int testCloud = -1;
-        private static final ResourceLocation PUFF = ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/misc/cloud_puff.png");
+        private static final ResourceLocation PUFF = new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/misc/cloud_puff.png");
         /**
          * A little weather of its own over its dish: a cloud gathering while it turns the weather (as far as it's got), and
          * held there in rain (raining on the dish) or thunder (darker, small bolts down to the dish now and then).
@@ -463,14 +463,14 @@ public final class MachineRenderers {
                     float qx = Mth.lerp(f, bx, ex) + (br.nextFloat() - 0.5F) * j, qy = Mth.lerp(f, by, ey), qz = Mth.lerp(f, bz, ez) + (br.nextFloat() - 0.5F) * j;
                     for (int s = 0; s < 2; s++) { // (two strips, crossed: seen from any side)
                         float ox = s == 0 ? 0.03F : 0, oz = s == 0 ? 0 : 0.03F;
-                        l.addVertex(m, px - ox, py, pz - oz).setColor(0.85F, 0.9F, 1.0F, 0.9F);
-                        l.addVertex(m, px + ox, py, pz + oz).setColor(0.85F, 0.9F, 1.0F, 0.9F);
-                        l.addVertex(m, qx + ox, qy, qz + oz).setColor(0.85F, 0.9F, 1.0F, 0.9F);
-                        l.addVertex(m, qx - ox, qy, qz - oz).setColor(0.85F, 0.9F, 1.0F, 0.9F);
-                        l.addVertex(m, qx - ox, qy, qz - oz).setColor(0.85F, 0.9F, 1.0F, 0.9F);
-                        l.addVertex(m, qx + ox, qy, qz + oz).setColor(0.85F, 0.9F, 1.0F, 0.9F);
-                        l.addVertex(m, px + ox, py, pz + oz).setColor(0.85F, 0.9F, 1.0F, 0.9F);
-                        l.addVertex(m, px - ox, py, pz - oz).setColor(0.85F, 0.9F, 1.0F, 0.9F);
+                        com.example.skyblocks.compat.V.of(l).addVertex(m, px - ox, py, pz - oz).setColor(0.85F, 0.9F, 1.0F, 0.9F).endVertex();
+                        com.example.skyblocks.compat.V.of(l).addVertex(m, px + ox, py, pz + oz).setColor(0.85F, 0.9F, 1.0F, 0.9F).endVertex();
+                        com.example.skyblocks.compat.V.of(l).addVertex(m, qx + ox, qy, qz + oz).setColor(0.85F, 0.9F, 1.0F, 0.9F).endVertex();
+                        com.example.skyblocks.compat.V.of(l).addVertex(m, qx - ox, qy, qz - oz).setColor(0.85F, 0.9F, 1.0F, 0.9F).endVertex();
+                        com.example.skyblocks.compat.V.of(l).addVertex(m, qx - ox, qy, qz - oz).setColor(0.85F, 0.9F, 1.0F, 0.9F).endVertex();
+                        com.example.skyblocks.compat.V.of(l).addVertex(m, qx + ox, qy, qz + oz).setColor(0.85F, 0.9F, 1.0F, 0.9F).endVertex();
+                        com.example.skyblocks.compat.V.of(l).addVertex(m, px + ox, py, pz + oz).setColor(0.85F, 0.9F, 1.0F, 0.9F).endVertex();
+                        com.example.skyblocks.compat.V.of(l).addVertex(m, px - ox, py, pz - oz).setColor(0.85F, 0.9F, 1.0F, 0.9F).endVertex();
                     }
                     px = qx;
                     py = qy;
@@ -501,10 +501,10 @@ public final class MachineRenderers {
 
         private static void puffVertex(VertexConsumer v, PoseStack.Pose p, float x, float y, float z, float u, float w, float r, float g, float b, float a,
                                        int light) {
-            v.addVertex(p, x, y, z).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0.0F, 1.0F, 0.0F);
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x, y, z).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0.0F, 1.0F, 0.0F).endVertex();
         }
 
-        private static final ResourceLocation METAL = ResourceLocation.withDefaultNamespace("textures/block/iron_block.png");
+        private static final ResourceLocation METAL = new ResourceLocation("textures/block/iron_block.png");
         private static final float[][] COLOURS = {{0.6F, 0.65F, 0.75F}, {1.0F, 0.88F, 0.45F}, {0.45F, 0.72F, 1.0F}, {0.78F, 0.55F, 1.0F}};
 
         public Weather(BlockEntityRendererProvider.Context context) {}
@@ -572,14 +572,14 @@ public final class MachineRenderers {
                     float dx = q == 0 ? 1 : 0, dz = q == 0 ? 0 : 1;
                     float w0 = 0.06F, w1 = 0.35F;
                     float a = 0.25F + 0.55F * charge;
-                    v.addVertex(m, 0.5F - dx * w0, ey, 0.5F - dz * w0).setColor(c[0], c[1], c[2], a);
-                    v.addVertex(m, 0.5F + dx * w0, ey, 0.5F + dz * w0).setColor(c[0], c[1], c[2], a);
-                    v.addVertex(m, 0.5F + dx * w1, ey + h, 0.5F + dz * w1).setColor(c[0], c[1], c[2], 0.0F);
-                    v.addVertex(m, 0.5F - dx * w1, ey + h, 0.5F - dz * w1).setColor(c[0], c[1], c[2], 0.0F);
-                    v.addVertex(m, 0.5F - dx * w1, ey + h, 0.5F - dz * w1).setColor(c[0], c[1], c[2], 0.0F);
-                    v.addVertex(m, 0.5F + dx * w1, ey + h, 0.5F + dz * w1).setColor(c[0], c[1], c[2], 0.0F);
-                    v.addVertex(m, 0.5F + dx * w0, ey, 0.5F + dz * w0).setColor(c[0], c[1], c[2], a);
-                    v.addVertex(m, 0.5F - dx * w0, ey, 0.5F - dz * w0).setColor(c[0], c[1], c[2], a);
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F - dx * w0, ey, 0.5F - dz * w0).setColor(c[0], c[1], c[2], a).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F + dx * w0, ey, 0.5F + dz * w0).setColor(c[0], c[1], c[2], a).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F + dx * w1, ey + h, 0.5F + dz * w1).setColor(c[0], c[1], c[2], 0.0F).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F - dx * w1, ey + h, 0.5F - dz * w1).setColor(c[0], c[1], c[2], 0.0F).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F - dx * w1, ey + h, 0.5F - dz * w1).setColor(c[0], c[1], c[2], 0.0F).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F + dx * w1, ey + h, 0.5F + dz * w1).setColor(c[0], c[1], c[2], 0.0F).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F + dx * w0, ey, 0.5F + dz * w0).setColor(c[0], c[1], c[2], a).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, 0.5F - dx * w0, ey, 0.5F - dz * w0).setColor(c[0], c[1], c[2], a).endVertex();
                 }
             }
             // clouds gathering round over it, swirling, while it works
@@ -601,8 +601,8 @@ public final class MachineRenderers {
                     {Mth.cos(a1) * r1, h1, Mth.sin(a1) * r1}, {Mth.cos(a0) * r1, h1, Mth.sin(a0) * r1}};
             float[][] uv = {{0.0F, 0.0F}, {0.25F, 0.0F}, {0.25F, 0.25F}, {0.0F, 0.25F}};
             for (int k = 0; k < 4; k++) {
-                v.addVertex(p, q[k][0], q[k][1], q[k][2]).setColor(argb).setUv(uv[k][0], uv[k][1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
-                        .setNormal(p, 0, 1, 0);
+                com.example.skyblocks.compat.V.of(v).addVertex(p, q[k][0], q[k][1], q[k][2]).setColor(argb).setUv(uv[k][0], uv[k][1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                        .setNormal(p, 0, 1, 0).endVertex();
             }
         }
 
@@ -634,8 +634,8 @@ public final class MachineRenderers {
             float[][] uv = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
             for (float[][] f : faces) {
                 for (int i = 0; i < 4; i++) {
-                    v.addVertex(p, f[i][0], f[i][1], f[i][2]).setColor(0xFFB8BCC8).setUv(uv[i][0] * 0.3F, uv[i][1] * 0.3F).setOverlay(OverlayTexture.NO_OVERLAY)
-                            .setLight(light).setNormal(p, f[4][0], f[4][1], f[4][2]);
+                    com.example.skyblocks.compat.V.of(v).addVertex(p, f[i][0], f[i][1], f[i][2]).setColor(0xFFB8BCC8).setUv(uv[i][0] * 0.3F, uv[i][1] * 0.3F).setOverlay(OverlayTexture.NO_OVERLAY)
+                            .setLight(light).setNormal(p, f[4][0], f[4][1], f[4][2]).endVertex();
                 }
             }
         }

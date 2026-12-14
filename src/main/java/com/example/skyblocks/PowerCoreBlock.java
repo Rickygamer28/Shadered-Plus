@@ -4,7 +4,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
+import com.example.skyblocks.compat.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -39,7 +39,6 @@ import org.jetbrains.annotations.Nullable;
  * A comparator reads how full it is. Broken, its energy goes with the item.
  */
 public class PowerCoreBlock extends BaseEntityBlock {
-    public static final MapCodec<PowerCoreBlock> CODEC = simpleCodec(PowerCoreBlock::new);
     /** In its core chamber: no frame of its own (the chamber its frame). */
     public static final BooleanProperty IN_CHAMBER = BooleanProperty.create("in_chamber");
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 2, 16), Block.box(0, 14, 0, 16, 16, 16),
@@ -57,10 +56,6 @@ public class PowerCoreBlock extends BaseEntityBlock {
         builder.add(IN_CHAMBER);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
@@ -72,8 +67,7 @@ public class PowerCoreBlock extends BaseEntityBlock {
         return state.getValue(IN_CHAMBER) ? CORE : SHAPE;
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem121(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         return use(level, pos, player);
     }
 
@@ -141,9 +135,9 @@ public class PowerCoreBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.power_core").withStyle(ChatFormatting.GRAY));
-        net.minecraft.world.item.component.CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        com.example.skyblocks.compat.CustomData data = DataComponents.BLOCK_ENTITY_DATA.get(stack);
         if (data != null) {
             CompoundTag tag = data.copyTag();
             long energy = tag.getLong("energy");
@@ -151,5 +145,13 @@ public class PowerCoreBlock extends BaseEntityBlock {
             tooltip.add(Component.translatable("tooltip.skyblocks.power_core.holds", PowerCoreBlockEntity.fe(energy),
                     Component.translatable("power_core.skyblocks.skin." + PowerCoreBlockEntity.SKINS[skin])).withStyle(ChatFormatting.YELLOW));
         }
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? useWithoutItem121(state, level, pos, player, hit) : net.minecraft.world.InteractionResult.PASS;
     }
 }

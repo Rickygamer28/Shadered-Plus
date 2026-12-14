@@ -8,7 +8,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * The time crystal's screen: whether it's running, its speed (x4 .. x256) and radius (4, 8, 12 blocks), on / off and its
@@ -82,15 +82,15 @@ public class TimeCrystalScreen extends Screen {
         return false;
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground121(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g);
         g.fill(left - 1, top - 1, left + W + 1, top + H + 1, ACCENT);
         g.fill(left, top, left + W, top + H, 0xF0100C18);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         TimeCrystalBlockEntity be = be();
         if (be == null) {

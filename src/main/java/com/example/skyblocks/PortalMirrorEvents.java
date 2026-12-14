@@ -13,7 +13,7 @@ public final class PortalMirrorEvents {
 
     private static void send(net.minecraft.world.entity.player.Player player) {
         if (player instanceof ServerPlayer sp) {
-            SkyBlocksMod.NETWORK.send(PacketDistributor.PLAYER.with(() -> sp), PortalMirrors.Registry.of(sp.serverLevel()).payload());
+            com.example.skyblocks.compat.PacketDistributor.sendToPlayer(sp, PortalMirrors.Registry.of(sp.serverLevel()).payload());
         }
     }
 

@@ -34,7 +34,7 @@ public final class BlockSkin {
         for (Direction dir : Direction.values()) {
             java.util.List<BakedQuad> quads;
             try {
-                quads = model.getQuads(skin, dir, random, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
+                quads = model.getQuads(skin, dir, random, net.minecraftforge.client.model.data.ModelData.EMPTY, null);
             } catch (RuntimeException ex) {
                 quads = java.util.List.of();
             }
@@ -64,8 +64,8 @@ public final class BlockSkin {
             int r = (int) (((tint >> 16) & 255) * shade), g = (int) (((tint >> 8) & 255) * shade), bl = (int) ((tint & 255) * shade);
             int colour = 0xFF000000 | (r << 16) | (g << 8) | bl;
             for (float[] p : v) {
-                vc.addVertex(last, p[0], p[1], p[2]).setColor(colour).setUv(sprite.getU(p[3] / 16.0F), sprite.getV(p[4] / 16.0F))
-                        .setOverlay(overlay).setLight(light).setNormal(last, dir.getStepX(), dir.getStepY(), dir.getStepZ());
+                com.example.skyblocks.compat.V.of(vc).addVertex(last, p[0], p[1], p[2]).setColor(colour).setUv(sprite.getU(p[3] / 16.0F), sprite.getV(p[4] / 16.0F))
+                        .setOverlay(overlay).setLight(light).setNormal(last, dir.getStepX(), dir.getStepY(), dir.getStepZ()).endVertex();
             }
         }
     }

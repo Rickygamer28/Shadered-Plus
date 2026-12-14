@@ -204,7 +204,7 @@ final class CurvedBuffers implements MultiBufferSource {
         private void put(VertexConsumer out, V v, int column) {
             float x = 1 - (1 - v.x - starts[column]) / widths[column]; // (into its piece: x from 1 to 0 across it)
             columns[column].transform(p.set(x, v.y, v.z, 1.0F));
-            out.addVertex(p.x, p.y, p.z);
+            com.example.skyblocks.compat.V.of(out).addVertex(p.x, p.y, p.z).endVertex();
             if (v.hasColour) out.setColor(v.colour);
             if (v.hasUv) out.setUv(v.u, v.v);
             if (v.hasOverlay) out.setUv1(v.overlay & 0xFFFF, v.overlay >>> 16);

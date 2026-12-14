@@ -13,9 +13,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.example.skyblocks.compat.Capabilities;
+import net.minecraftforge.energy.EnergyStorage;
+import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -53,7 +53,7 @@ public class SpinPadBlockEntity extends BlockEntity {
     /** (The client: when it last let off a music note - a record.) */
     public long clientNoteAt;
     /** Its cats (OIIA cat blocks, as items): one alone, side cubed as a big pad's master. */
-    public final net.neoforged.neoforge.items.ItemStackHandler cats = new net.neoforged.neoforge.items.ItemStackHandler(1) {
+    public final net.minecraftforge.items.ItemStackHandler cats = new net.minecraftforge.items.ItemStackHandler(1) {
         @Override
         public int getSlotLimit(int slot) {
             return maxCats();
@@ -360,7 +360,7 @@ public class SpinPadBlockEntity extends BlockEntity {
                     if (n > 1 && q.getY() == pos.getY() && q.getX() >= pos.getX() && q.getX() < pos.getX() + n && q.getZ() >= pos.getZ() && q.getZ() < pos.getZ() + n) {
                         continue; // (its own pads)
                     }
-                    IEnergyStorage next = level.getCapability(Capabilities.EnergyStorage.BLOCK, q, d.getOpposite());
+                    IEnergyStorage next = com.example.skyblocks.compat.Caps.get(level, Capabilities.EnergyStorage.BLOCK, q, d.getOpposite());
                     if (next != null && next.canReceive()) {
                         int given = next.receiveEnergy(Math.min(PUSH * n * n * n, be.energy.getEnergyStored()), false);
                         be.energy.extractEnergy(given, false);
@@ -416,8 +416,9 @@ public class SpinPadBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         tag.putFloat("speed", speed);
         tag.putInt("energy", energy.getEnergyStored());
         tag.putString("sky", sky);
@@ -435,8 +436,9 @@ public class SpinPadBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         speed = tag.getFloat("speed");
         energy.set(tag.getInt("energy"));
         if (tag.contains("sky")) {
@@ -461,7 +463,8 @@ public class SpinPadBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag, registries);
         return tag;

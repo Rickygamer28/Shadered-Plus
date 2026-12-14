@@ -6,18 +6,16 @@ import com.example.skyblocks.SkyBlocksMod;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * Taking a photo: the HUD and hand hidden for a couple of frames, the finished frame read back, cut to 4:3, shrunk to
  * PhotoStore's size and sent to the server (which prints it). Then a little white flash.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CameraClient {
     private CameraClient() {}
 
@@ -39,7 +37,8 @@ public final class CameraClient {
     }
 
     @SubscribeEvent
-    public static void onFrame(RenderFrameEvent.Post event) {
+    public static void onFrame(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (frames <= 0 || --frames > 0) {
             return;
         }

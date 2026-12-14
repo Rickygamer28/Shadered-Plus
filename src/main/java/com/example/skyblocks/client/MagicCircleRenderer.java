@@ -15,10 +15,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -32,13 +31,13 @@ public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEn
     private static final int[] COLOUR = {0xFFFFFF, 0xC0F2FF, 0xFF7799, 0xFFCC4D, 0x77FF88, 0x99FF4D, 0x8C99FF};
     private static final int AROUND = 48;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "magic_circle"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "magic_circle"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
     }
@@ -83,19 +82,19 @@ public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEn
             // the circle on the ground (mode 0 in its alpha's low bits: rune in the rest)
             float y = 0.04F;
             int a = rune * 2;
-            vc.addVertex(m, 0.5F - reach, y, 0.5F - reach).setColor(r, g, b, a).setUv(-1, -1);
-            vc.addVertex(m, 0.5F - reach, y, 0.5F + reach).setColor(r, g, b, a).setUv(-1, 1);
-            vc.addVertex(m, 0.5F + reach, y, 0.5F + reach).setColor(r, g, b, a).setUv(1, 1);
-            vc.addVertex(m, 0.5F + reach, y, 0.5F - reach).setColor(r, g, b, a).setUv(1, -1);
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F - reach, y, 0.5F - reach).setColor(r, g, b, a).setUv(-1, -1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F - reach, y, 0.5F + reach).setColor(r, g, b, a).setUv(-1, 1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + reach, y, 0.5F + reach).setColor(r, g, b, a).setUv(1, 1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + reach, y, 0.5F - reach).setColor(r, g, b, a).setUv(1, -1).endVertex();
             // the wall of light round it, motes rising (mode 1)
             float h = 2.2F;
             for (int i = 0; i < AROUND; i++) {
                 float a0 = i * Mth.TWO_PI / AROUND, a1 = (i + 1) * Mth.TWO_PI / AROUND;
                 float u0 = i / (float) AROUND, u1 = (i + 1) / (float) AROUND;
-                vc.addVertex(m, 0.5F + Mth.cos(a0) * reach, y, 0.5F + Mth.sin(a0) * reach).setColor(r, g, b, a + 1).setUv(u0 * reach * 6.0F, 0);
-                vc.addVertex(m, 0.5F + Mth.cos(a1) * reach, y, 0.5F + Mth.sin(a1) * reach).setColor(r, g, b, a + 1).setUv(u1 * reach * 6.0F, 0);
-                vc.addVertex(m, 0.5F + Mth.cos(a1) * reach, y + h, 0.5F + Mth.sin(a1) * reach).setColor(r, g, b, a + 1).setUv(u1 * reach * 6.0F, 1);
-                vc.addVertex(m, 0.5F + Mth.cos(a0) * reach, y + h, 0.5F + Mth.sin(a0) * reach).setColor(r, g, b, a + 1).setUv(u0 * reach * 6.0F, 1);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + Mth.cos(a0) * reach, y, 0.5F + Mth.sin(a0) * reach).setColor(r, g, b, a + 1).setUv(u0 * reach * 6.0F, 0).endVertex();
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + Mth.cos(a1) * reach, y, 0.5F + Mth.sin(a1) * reach).setColor(r, g, b, a + 1).setUv(u1 * reach * 6.0F, 0).endVertex();
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + Mth.cos(a1) * reach, y + h, 0.5F + Mth.sin(a1) * reach).setColor(r, g, b, a + 1).setUv(u1 * reach * 6.0F, 1).endVertex();
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + Mth.cos(a0) * reach, y + h, 0.5F + Mth.sin(a0) * reach).setColor(r, g, b, a + 1).setUv(u0 * reach * 6.0F, 1).endVertex();
             }
         });
         if (!LatePass.later(src -> draw.run())) {

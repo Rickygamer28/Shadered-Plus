@@ -3,9 +3,9 @@ package com.example.skyblocks;
 import com.noodlegamer76.shadered.client.util.SkyblockType;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -17,12 +17,11 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.example.skyblocks.compat.PacketDistributor;
+import com.example.skyblocks.compat.IPayloadContext;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -31,16 +30,16 @@ import org.jetbrains.annotations.Nullable;
  * (client/GlowTrails). An amethyst shard becomes a Sky Crystal, the sky armour trim's material - trimmed with it,
  * the armour's trim shows its sky (client/ArmorPaintRender, mixin/SmithingTrimSkyMixin).
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
 public final class SkyGlow {
     private static final String TAG = "skyblocks_glow";
-    public static final ResourceLocation TRIM_MATERIAL = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "sky");
+    public static final ResourceLocation TRIM_MATERIAL = new ResourceLocation(SkyBlocksMod.MOD_ID, "sky");
 
     private SkyGlow() {}
 
     @Nullable
     public static String of(ItemStack stack) {
-        return stack.isEmpty() ? null : stack.get(ModComponents.SKY_GLOW.get());
+        return stack.isEmpty() ? null : ModComponents.SKY_GLOW.get().get(stack);
     }
 
     @Nullable
@@ -90,7 +89,7 @@ public final class SkyGlow {
 
     /** An arrow or trident (by its id) trailing a sky. */
     public record Trail(int id, String sky) implements CustomPacketPayload {
-        public static final Type<Trail> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "glow_trail"));
+        public static final Type<Trail> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "glow_trail"));
         public static final StreamCodec<ByteBuf, Trail> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Trail::id, ByteBufCodecs.STRING_UTF8, Trail::sky, Trail::new);
 
         @Override
@@ -125,7 +124,7 @@ public final class SkyGlow {
                 if (stack.isEmpty()) {
                     continue;
                 }
-                if (takes(stack) && (first.isEmpty() || ItemStack.isSameItemSameComponents(first, stack))) {
+                if (takes(stack) && (first.isEmpty() || ItemStack.isSameItemSameTags(first, stack))) {
                     first = stack;
                     count++;
                 } else if (sky == null && (sky = skyIn(stack)) != null) {
@@ -138,7 +137,7 @@ public final class SkyGlow {
                 return ItemStack.EMPTY;
             }
             ItemStack out = first.is(Items.AMETHYST_SHARD) ? new ItemStack(ModItems.SKY_CRYSTAL.get()) : first.copyWithCount(count);
-            out.set(ModComponents.SKY_GLOW.get(), sky.name());
+            ModComponents.SKY_GLOW.get().set(out, sky.name());
             return out;
         }
 

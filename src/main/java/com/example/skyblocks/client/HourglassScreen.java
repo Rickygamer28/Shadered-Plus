@@ -8,7 +8,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /** An hourglass's screen: how long it runs, how much is left, looping on / off, and turning it over. */
 public class HourglassScreen extends Screen {
@@ -68,15 +68,15 @@ public class HourglassScreen extends Screen {
         return false;
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground121(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g);
         g.fill(left - 1, top - 1, left + W + 1, top + H + 1, GOLD);
         g.fill(left, top, left + W, top + H, 0xF0141008);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         HourglassBlockEntity be = be();
         if (be == null) {

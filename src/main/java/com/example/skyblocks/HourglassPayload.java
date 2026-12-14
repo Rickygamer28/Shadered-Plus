@@ -1,18 +1,18 @@
 package com.example.skyblocks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** An hourglass's screen: how long it runs (value: which), looping on / off, or turned over. */
 public record HourglassPayload(BlockPos pos, int action, int value) implements CustomPacketPayload {
     public static final int DURATION = 0, LOOP = 1, TURN = 2;
-    public static final Type<HourglassPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "hourglass_action"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, HourglassPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+    public static final Type<HourglassPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "hourglass_action"));
+    public static final StreamCodec<FriendlyByteBuf, HourglassPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
         buf.writeVarInt(p.action);
         buf.writeVarInt(p.value);

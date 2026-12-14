@@ -97,7 +97,7 @@ public class SkyTrailRenderer extends EntityRenderer<SkyTrailEntity> {
     }
 
     private static void glow(VertexConsumer g, Matrix4f m, float x, float y, float z, float a) {
-        g.addVertex(m, x, y, z).setColor(0.78F, 0.86F, 1.0F, a);
+        com.example.skyblocks.compat.V.of(g).addVertex(m, x, y, z).setColor(0.78F, 0.86F, 1.0F, a).endVertex();
     }
 
     @Override

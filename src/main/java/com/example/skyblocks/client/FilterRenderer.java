@@ -23,10 +23,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
@@ -40,16 +39,16 @@ import org.lwjgl.opengl.GL30;
  */
 public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
     static ShaderInstance shader;
-    static final ResourceLocation LED = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/effect/filter_led.png");
+    static final ResourceLocation LED = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/effect/filter_led.png");
     private static TextureTarget copy;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "filter_glass"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "filter_glass"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
     }
@@ -87,13 +86,13 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
     private static boolean queued;
 
     /** A new frame: anything a frame left behind (it was never drawn) let go. */
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class Frames {
         private Frames() {}
 
         @SubscribeEvent
-        public static void onStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
-            if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
+        public static void onStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+            if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
                 FACES.clear();
                 queued = false;
             }
@@ -205,7 +204,7 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
                 float[] c = f.corners(), uv = f.uvs();
                 int a = f.colour() >>> 24, r = (f.colour() >> 16) & 255, g = (f.colour() >> 8) & 255, b = f.colour() & 255;
                 for (int k = 0; k < 4; k++) {
-                    vc.addVertex(identity, c[k * 3], c[k * 3 + 1], c[k * 3 + 2]).setUv(uv[k * 2], uv[k * 2 + 1]).setColor(r, g, b, a);
+                    com.example.skyblocks.compat.V.of(vc).addVertex(identity, c[k * 3], c[k * 3 + 1], c[k * 3 + 2]).setUv(uv[k * 2], uv[k * 2 + 1]).setColor(r, g, b, a).endVertex();
                 }
             }
             source.endBatch(Types.FILTER); // (its copy made as it's drawn: the texturing state)

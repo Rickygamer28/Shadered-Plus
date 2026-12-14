@@ -38,7 +38,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -118,7 +118,7 @@ public class ShaderPaintScreen extends Screen {
     private HumanoidModel<LivingEntity> armourModel, bodyModel;
     private ResourceLocation skin;
     private DynamicTexture editTexture;
-    private static final ResourceLocation EDIT_TEXTURE = ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "armor_edit");
+    private static final ResourceLocation EDIT_TEXTURE = new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "armor_edit");
     private float yaw = -28.0F, pitch = 10.0F;
     /** The armour's faces where they were last drawn on screen (ArmorPaintRender.faces). */
     private List<float[]> shown = List.of();
@@ -230,7 +230,7 @@ public class ShaderPaintScreen extends Screen {
             problem = Component.translatable("message.skyblocks.infusion_altar.empty");
         } else {
             ItemStack plain = item.copy();
-            plain.remove(ModComponents.ITEM_TEXTURE.get());
+            ModComponents.ITEM_TEXTURE.get().remove(plain);
             BakedModel model = mc.getItemRenderer().getModel(plain, mc.level, mc.player, 0);
             sprite = ShaderPaintRender.sprite(model);
             if (sprite == null || model.isCustomRenderer()) {
@@ -251,7 +251,7 @@ public class ShaderPaintScreen extends Screen {
                 }
             }
             colours = original.clone();
-            ModComponents.ItemTexture tex = item.get(ModComponents.ITEM_TEXTURE.get());
+            ModComponents.ItemTexture tex = ModComponents.ITEM_TEXTURE.get().get(item);
             if (tex != null && tex.w() == w && tex.h() == h) {
                 for (int y = 0; y < h; y++) {
                     for (int x = 0; x < w; x++) {
@@ -260,7 +260,7 @@ public class ShaderPaintScreen extends Screen {
                 }
             }
             skies = new int[w * h];
-            ModComponents.ShaderPaint had = item.get(ModComponents.SHADER_PAINT.get());
+            ModComponents.ShaderPaint had = ModComponents.SHADER_PAINT.get().get(item);
             if (had != null && had.w() == w && had.h() == h) {
                 skies = had.styles();
             }
@@ -547,7 +547,7 @@ public class ShaderPaintScreen extends Screen {
             }
             c.colours = c.original.clone();
             c.skies = new int[c.w * c.h];
-            ModComponents.ArmorPaint had = item.get(ModComponents.ARMOR_PAINT.get());
+            ModComponents.ArmorPaint had = ModComponents.ARMOR_PAINT.get().get(item);
             if (had != null && had.w() == sheetW && had.h() == sheetH) {
                 for (int y = 0; y < c.h; y++) {
                     for (int x = 0; x < c.w; x++) {
@@ -742,7 +742,7 @@ public class ShaderPaintScreen extends Screen {
                 int c = tool == Tool.ERASER ? 0x90FF6060 : 0x90FFFFFF;
                 float[][] q = {{s0, t0}, {s0, t1}, {s1, t1}, {s1, t0}};
                 for (float[] st : q) {
-                    vc.addVertex(m, f[0] + st[0] * (f[3] - f[0]) + st[1] * (f[6] - f[0]), f[1] + st[0] * (f[4] - f[1]) + st[1] * (f[7] - f[1]), 290.0F).setColor(c);
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, f[0] + st[0] * (f[3] - f[0]) + st[1] * (f[6] - f[0]), f[1] + st[0] * (f[4] - f[1]) + st[1] * (f[7] - f[1]), 290.0F).setColor(c).endVertex();
                 }
                 g.flush();
             }
@@ -1239,7 +1239,7 @@ public class ShaderPaintScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+    public boolean mouseScrolled(double mx, double my, double sy) {
         if (mx >= px0) {
             int rows = (skyCount() + cols - 1) / cols;
             scroll = Math.max(0, Math.min(rows - rowsShown, scroll + (sy > 0 ? -1 : 1)));
@@ -1419,14 +1419,14 @@ public class ShaderPaintScreen extends Screen {
         var m = g.pose().last().pose();
         var vc = g.bufferSource().getBuffer(RenderType.gui());
         int pure = 0xFF000000 | Mth.hsvToRgb(hue, 1.0F, 1.0F);
-        vc.addVertex(m, pickX, pickY, 0).setColor(0xFFFFFFFF);
-        vc.addVertex(m, pickX, pickY + PICK, 0).setColor(0xFFFFFFFF);
-        vc.addVertex(m, pickX + PICK, pickY + PICK, 0).setColor(pure);
-        vc.addVertex(m, pickX + PICK, pickY, 0).setColor(pure);
-        vc.addVertex(m, pickX, pickY, 0.1F).setColor(0x00000000);
-        vc.addVertex(m, pickX, pickY + PICK, 0.1F).setColor(0xFF000000);
-        vc.addVertex(m, pickX + PICK, pickY + PICK, 0.1F).setColor(0xFF000000);
-        vc.addVertex(m, pickX + PICK, pickY, 0.1F).setColor(0x00000000);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, pickX, pickY, 0).setColor(0xFFFFFFFF).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, pickX, pickY + PICK, 0).setColor(0xFFFFFFFF).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, pickX + PICK, pickY + PICK, 0).setColor(pure).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, pickX + PICK, pickY, 0).setColor(pure).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, pickX, pickY, 0.1F).setColor(0x00000000).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, pickX, pickY + PICK, 0.1F).setColor(0xFF000000).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, pickX + PICK, pickY + PICK, 0.1F).setColor(0xFF000000).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, pickX + PICK, pickY, 0.1F).setColor(0x00000000).endVertex();
         g.flush();
         // the hue bar
         for (int i = 0; i < 6; i++) {
@@ -1477,6 +1477,7 @@ public class ShaderPaintScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         g.drawCenteredString(font, title, width / 2, 8, 0xFFE8D8FF);
         if (problem != null) {
@@ -1686,14 +1687,14 @@ public class ShaderPaintScreen extends Screen {
             any |= b != 0;
         }
         if (any) {
-            preview.set(ModComponents.SHADER_PAINT.get(), ModComponents.ShaderPaint.of(ic.w, ic.h, ic.skies));
+            ModComponents.SHADER_PAINT.get().set(preview, ModComponents.ShaderPaint.of(ic.w, ic.h, ic.skies));
         } else {
-            preview.remove(ModComponents.SHADER_PAINT.get());
+            ModComponents.SHADER_PAINT.get().remove(preview);
         }
         if (redrawn(ic.colours, ic.original)) {
-            preview.set(ModComponents.ITEM_TEXTURE.get(), ModComponents.ItemTexture.of(ic.w, ic.h, ic.colours));
+            ModComponents.ITEM_TEXTURE.get().set(preview, ModComponents.ItemTexture.of(ic.w, ic.h, ic.colours));
         } else {
-            preview.remove(ModComponents.ITEM_TEXTURE.get());
+            ModComponents.ITEM_TEXTURE.get().remove(preview);
         }
         float turn = (mc.level == null ? 0 : mc.level.getGameTime() + partialTick) * 2.5F;
         PoseStack pose = g.pose();
@@ -1709,9 +1710,8 @@ public class ShaderPaintScreen extends Screen {
         pose.popPose();
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground121(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g);
         g.fill(0, 0, width, height, 0x60100818);
     }
 }

@@ -79,7 +79,7 @@ public class AuroraCurtainRenderer implements BlockEntityRenderer<SimpleRendered
         int r = Math.round(Mth.lerp(k, top >> 16 & 255, bottom >> 16 & 255)), g = Math.round(Mth.lerp(k, top >> 8 & 255, bottom >> 8 & 255)),
                 b = Math.round(Mth.lerp(k, top & 255, bottom & 255));
         float x = alongX ? s : 0.5F + off, z = alongX ? 0.5F + off : s;
-        vc.addVertex(m, x, y, z).setUv(along, down).setColor(r, g, b, a);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x, y, z).setUv(along, down).setColor(r, g, b, a).endVertex();
     }
 
     @Override

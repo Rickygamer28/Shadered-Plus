@@ -22,20 +22,20 @@ import org.joml.Matrix4f;
  * cat, comet streaks of colour whipping round with it and rings of light rising off the plate.
  */
 public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> {
-    private static final ResourceLocation PLATE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/block/spin_pad_plate.png");
+    private static final ResourceLocation PLATE = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/block/spin_pad_plate.png");
     /** The ring round the cat's mesh: steps round it. */
     private static final int AROUND = 48;
 
     static net.minecraft.client.renderer.ShaderInstance shader;
 
-    @net.neoforged.fml.common.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD,
-            value = net.neoforged.api.distmarker.Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD,
+            value = net.minecraftforge.api.distmarker.Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
-        @net.neoforged.bus.api.SubscribeEvent
-        public static void register(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "spin_aura"),
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void register(net.minecraftforge.client.event.RegisterShadersEvent event) {
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "spin_aura"),
                     com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, sh -> shader = sh);
         }
     }
@@ -78,7 +78,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
     }
 
     private static void ring(VertexConsumer vc, Matrix4f m, float a, float r, float y, float u, float v, int speed, int turn, int alpha) {
-        vc.addVertex(m, 0.5F + Mth.cos(a) * r, y, 0.5F + Mth.sin(a) * r).setUv(u, v).setColor(speed, turn, 255, alpha);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + Mth.cos(a) * r, y, 0.5F + Mth.sin(a) * r).setUv(u, v).setColor(speed, turn, 255, alpha).endVertex();
     }
 
     public SpinPadRenderer(BlockEntityRendererProvider.Context context) {}
@@ -127,10 +127,10 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
         int alpha = Math.round(Mth.clamp(s * 2.5F, 0.0F, 1.0F) * 255);
         VertexConsumer vc = buffers.getBuffer(aura);
         float disc = 0.5F + 2.2F * s, y = 0.02F / n; // (on the ground round the pad)
-        vc.addVertex(m, 0.5F - disc, y, 0.5F - disc).setUv(0, 0).setColor(sp, gTurn, 0, alpha);
-        vc.addVertex(m, 0.5F - disc, y, 0.5F + disc).setUv(0, 1).setColor(sp, gTurn, 0, alpha);
-        vc.addVertex(m, 0.5F + disc, y, 0.5F + disc).setUv(1, 1).setColor(sp, gTurn, 0, alpha);
-        vc.addVertex(m, 0.5F + disc, y, 0.5F - disc).setUv(1, 0).setColor(sp, gTurn, 0, alpha);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F - disc, y, 0.5F - disc).setUv(0, 0).setColor(sp, gTurn, 0, alpha).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F - disc, y, 0.5F + disc).setUv(0, 1).setColor(sp, gTurn, 0, alpha).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + disc, y, 0.5F + disc).setUv(1, 1).setColor(sp, gTurn, 0, alpha).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + disc, y, 0.5F - disc).setUv(1, 0).setColor(sp, gTurn, 0, alpha).endVertex();
         float radius = 0.55F + 0.2F * s, bottom = 0.3F, top = bottom + 0.9F + 0.6F * s;
         for (int i = 0; i < AROUND; i++) {
             float a0 = i * Mth.TWO_PI / AROUND, a1 = (i + 1) * Mth.TWO_PI / AROUND;
@@ -164,8 +164,8 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
 
     // ---- its looks (disco, vinyl) and its gauge ----
 
-    private static final ResourceLocation VINYL = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/block/spin_pad_vinyl.png");
-    private static final ResourceLocation METAL = ResourceLocation.withDefaultNamespace("textures/block/iron_block.png");
+    private static final ResourceLocation VINYL = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/block/spin_pad_vinyl.png");
+    private static final ResourceLocation METAL = new ResourceLocation("textures/block/iron_block.png");
     private static final float PLATE_Y = 4.02F / 16.0F;
 
     private static void extras(SpinPadBlockEntity be, PoseStack pose, MultiBufferSource buffers, int light, int n, float c, float turn) {
@@ -192,7 +192,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
         float[] alpha = {a0, a0, a1, a1};
         int[] order = {0, 1, 2, 3, 3, 2, 1, 0};
         for (int i : order) {
-            v.addVertex(m, p[i][0], p[i][1], p[i][2]).setColor(r, g, b, alpha[i]);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, p[i][0], p[i][1], p[i][2]).setColor(r, g, b, alpha[i]).endVertex();
         }
     }
 
@@ -296,8 +296,8 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
         float[][] uv = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
         for (float[][] f : faces) {
             for (int i = 0; i < 4; i++) {
-                v.addVertex(p, f[i][0], f[i][1], f[i][2]).setColor(argb).setUv(uv[i][0], uv[i][1]).setOverlay(OverlayTexture.NO_OVERLAY)
-                        .setLight(light).setNormal(p, f[4][0], f[4][1], f[4][2]);
+                com.example.skyblocks.compat.V.of(v).addVertex(p, f[i][0], f[i][1], f[i][2]).setColor(argb).setUv(uv[i][0], uv[i][1]).setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(light).setNormal(p, f[4][0], f[4][1], f[4][2]).endVertex();
             }
         }
     }
@@ -351,10 +351,10 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
     private static void panel(MultiBufferSource buffers, Matrix4f m, float x0, float y0, float x1, float y1, int argb, int light) {
         // (its buffer got each time: drawing writing in between ends it)
         VertexConsumer v = buffers.getBuffer(RenderType.textBackground());
-        v.addVertex(m, x0, y0, 0).setColor(argb).setLight(light);
-        v.addVertex(m, x0, y1, 0).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y1, 0).setColor(argb).setLight(light);
-        v.addVertex(m, x1, y0, 0).setColor(argb).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, 0).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, 0).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, 0).setColor(argb).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, 0).setColor(argb).setLight(light).endVertex();
     }
 
     /** The cat in its screen, as a loaf on the plate (size k: k blocks across), turned with it (Shadered's model renderer). */
@@ -388,7 +388,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
     }
 
     private static void plateVertex(VertexConsumer vc, PoseStack pose, float x, float z, float u, float v, int light) {
-        vc.addVertex(pose.last(), x, 0, z).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose.last(), 0, 1, 0);
+        com.example.skyblocks.compat.V.of(vc).addVertex(pose.last(), x, 0, z).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose.last(), 0, 1, 0).endVertex();
     }
 
     @Override

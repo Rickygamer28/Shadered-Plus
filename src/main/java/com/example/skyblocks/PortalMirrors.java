@@ -210,7 +210,7 @@ public final class PortalMirrors {
 
         /** The portals of this world to everyone in it. */
         public void sendTo(ServerLevel level) {
-            SkyBlocksMod.NETWORK.send(PacketDistributor.DIMENSION.with(level::dimension), payload());
+            com.example.skyblocks.compat.PacketDistributor.sendToPlayersInDimension((net.minecraft.server.level.ServerLevel) level, payload());
         }
 
         public PortalListPayload payload() {

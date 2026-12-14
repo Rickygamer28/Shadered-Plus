@@ -30,10 +30,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -53,15 +52,15 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
     /** How far its light reaches (blocks); one turn takes this long (ticks). */
     private static final int REACH = 14, TURN_TICKS = 2400;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerPrismShaders(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "prism_crystal"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "prism_crystal"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> crystalShader = s);
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "prism_light"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "prism_light"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> lightShader = s);
         }
     }
@@ -195,7 +194,7 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             if (!verts.isEmpty() && lightShader != null) {
                 ElevatorRenderer.drawNow(Types.LIGHT, vc -> {
                     for (float[] p : verts) {
-                        vc.addVertex(m, p[0], p[1], p[2]).setUv(p[3], p[4]).setColor((int) p[5], (int) p[6], (int) p[7], (int) p[8]);
+                        com.example.skyblocks.compat.V.of(vc).addVertex(m, p[0], p[1], p[2]).setUv(p[3], p[4]).setColor((int) p[5], (int) p[6], (int) p[7], (int) p[8]).endVertex();
                     }
                 });
             }
@@ -220,7 +219,7 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             }
             for (int c : faces[f]) {
                 float x = ((c & 1) * 2 - 1) * HX, y = (((c >> 1) & 1) * 2 - 1) * HY, z = (((c >> 2) & 1) * 2 - 1) * HX;
-                vc.addVertex(m, 0.5F + x, CY + bob + y, 0.5F + z).setColor(r, g, b, a).setUv(c + frac, turn);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, 0.5F + x, CY + bob + y, 0.5F + z).setColor(r, g, b, a).setUv(c + frac, turn).endVertex();
             }
         }
     }

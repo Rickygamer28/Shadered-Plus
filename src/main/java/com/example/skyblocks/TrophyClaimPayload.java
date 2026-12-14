@@ -3,22 +3,22 @@ package com.example.skyblocks;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Arcade cabinet -> server: the holder of a game's best score claims its trophy (once for each best score). */
 public record TrophyClaimPayload(BlockPos pos, int game) implements CustomPacketPayload {
-    public static final Type<TrophyClaimPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "trophy_claim"));
+    public static final Type<TrophyClaimPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "trophy_claim"));
     public static final StreamCodec<ByteBuf, TrophyClaimPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, TrophyClaimPayload::pos, ByteBufCodecs.VAR_INT, TrophyClaimPayload::game, TrophyClaimPayload::new);
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, TrophyClaimPayload::pos, ByteBufCodecs.VAR_INT, TrophyClaimPayload::game, TrophyClaimPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -38,7 +38,7 @@ public record TrophyClaimPayload(BlockPos pos, int game) implements CustomPacket
                 return;
             }
             ItemStack trophy = new ItemStack(ModItems.TROPHY.get());
-            trophy.set(ModComponents.TROPHY.get(), new ModComponents.Trophy(name, ArcadeBlockEntity.TITLES[p.game()], be.best(p.game())));
+            ModComponents.TROPHY.get().set(trophy, new ModComponents.Trophy(name, ArcadeBlockEntity.TITLES[p.game()], be.best(p.game())));
             if (!player.getInventory().add(trophy)) {
                 player.drop(trophy, false);
             }

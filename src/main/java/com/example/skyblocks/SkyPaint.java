@@ -10,19 +10,18 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.ChunkWatchEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ChunkWatchEvent;
+import com.example.skyblocks.compat.PacketDistributor;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * Sky paint on the faces of blocks in the world (SkyBrushItem): per block, which sky each of its six faces shows (one
@@ -30,7 +29,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * later don't shift it), sent to players with each chunk they see and as it changes (SkyPaintStore holds the client's
  * copy; client/SkyLiquidRenderer draws it).
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
 public final class SkyPaint extends SavedData {
     /** Per chunk: block (BlockPos.asLong) -> its faces. */
     private final Map<Long, Map<Long, Long>> chunks = new HashMap<>();
@@ -116,7 +115,8 @@ public final class SkyPaint extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         // (by name: a face's byte is a number in this list + 1)
         ListTag names = new ListTag();
         for (SkyblockType sky : SkyblockType.values()) {
@@ -167,7 +167,7 @@ public final class SkyPaint extends SavedData {
 
     /** One block's paint (0: none). */
     public record Set(long pos, long faces) implements CustomPacketPayload {
-        public static final Type<Set> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "sky_paint_set"));
+        public static final Type<Set> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "sky_paint_set"));
         public static final StreamCodec<ByteBuf, Set> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Set::pos, ByteBufCodecs.VAR_LONG, Set::faces, Set::new);
 
@@ -183,7 +183,7 @@ public final class SkyPaint extends SavedData {
 
     /** A chunk's paint, as it's sent to a player. */
     public record Chunk(long chunk, long[] pos, long[] faces) implements CustomPacketPayload {
-        public static final Type<Chunk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "sky_paint_chunk"));
+        public static final Type<Chunk> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "sky_paint_chunk"));
         public static final StreamCodec<ByteBuf, Chunk> STREAM_CODEC = StreamCodec.of(
                 (buf, p) -> {
                     buf.writeLong(p.chunk);

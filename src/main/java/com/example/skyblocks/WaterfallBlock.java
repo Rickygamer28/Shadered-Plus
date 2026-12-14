@@ -28,7 +28,6 @@ import org.jetbrains.annotations.Nullable;
  * foaming and misting where it lands (client/WaterfallRenderer). Only a picture of water - nothing gets wet.
  */
 public class WaterfallBlock extends BaseEntityBlock {
-    public static final MapCodec<WaterfallBlock> CODEC = simpleCodec(WaterfallBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = java.util.Map.of(
             Direction.NORTH, Block.box(2, 9, 11, 14, 14, 16), Direction.SOUTH, Block.box(2, 9, 0, 14, 14, 5),
@@ -39,10 +38,6 @@ public class WaterfallBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -72,7 +67,7 @@ public class WaterfallBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.waterfall").withStyle(ChatFormatting.GRAY));
     }
 }

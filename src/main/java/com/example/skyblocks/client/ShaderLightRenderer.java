@@ -22,11 +22,10 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -43,13 +42,13 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
     static ShaderInstance shader;
     private static TextureTarget copy;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "shader_light"), DefaultVertexFormat.POSITION,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "shader_light"), DefaultVertexFormat.POSITION,
                     s -> shader = s);
         }
     }
@@ -64,7 +63,7 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
     private static final List<Light> LIGHTS = new ArrayList<>();
     private static boolean queued;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class Frames {
         private Frames() {}
 
@@ -138,12 +137,12 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
         RenderSystem.depthMask(false);
         RenderSystem.disableBlend();
         RenderSystem.disableCull();
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        b.addVertex(-1, -1, 0);
-        b.addVertex(1, -1, 0);
-        b.addVertex(1, 1, 0);
-        b.addVertex(-1, 1, 0);
-        BufferUploader.drawWithShader(b.buildOrThrow());
+        BufferBuilder b = com.example.skyblocks.compat.Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        com.example.skyblocks.compat.V.of(b).addVertex(-1, -1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(1, -1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(1, 1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(-1, 1, 0).endVertex();
+        BufferUploader.drawWithShader(b.end());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();

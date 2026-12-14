@@ -1,18 +1,18 @@
 package com.example.skyblocks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** The time crystal's screen: its speed or radius chosen (value: which), on / off, its dome shown or not. */
 public record TimeCrystalPayload(BlockPos pos, int action, int value) implements CustomPacketPayload {
     public static final int SPEED = 0, RADIUS = 1, ON = 2, DOME = 3;
-    public static final Type<TimeCrystalPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "time_crystal_action"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, TimeCrystalPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+    public static final Type<TimeCrystalPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "time_crystal_action"));
+    public static final StreamCodec<FriendlyByteBuf, TimeCrystalPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
         buf.writeVarInt(p.action);
         buf.writeVarInt(p.value);

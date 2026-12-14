@@ -93,17 +93,18 @@ public class BonsaiBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         if (!sapling.isEmpty()) {
-            tag.put("sapling", sapling.save(registries));
+            tag.put("sapling", sapling.save(new net.minecraft.nbt.CompoundTag()));
         }
         if (log != null) tag.put("log", NbtUtils.writeBlockState(log));
         if (leaves != null) tag.put("leaves", NbtUtils.writeBlockState(leaves));
         if (flowering != null) tag.put("flowering", NbtUtils.writeBlockState(flowering));
         if (particle != null) tag.putString("particle", particle.toString());
         if (!fruit.isEmpty()) {
-            tag.put("fruit", fruit.save(registries));
+            tag.put("fruit", fruit.save(new net.minecraft.nbt.CompoundTag()));
             tag.putFloat("fruitChance", fruitChance);
         }
         if (natural != null) { // (its blocks: a palette, and each one's place (x, y, z packed) and palette number)
@@ -129,15 +130,16 @@ public class BonsaiBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        sapling = tag.contains("sapling") ? ItemStack.parseOptional(registries, tag.getCompound("sapling")) : ItemStack.EMPTY;
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
+        sapling = tag.contains("sapling") ? ItemStack.of(tag.getCompound("sapling")) : ItemStack.EMPTY;
         var blocks = BuiltInRegistries.BLOCK.asLookup();
         log = tag.contains("log") ? NbtUtils.readBlockState(blocks, tag.getCompound("log")) : null;
         leaves = tag.contains("leaves") ? NbtUtils.readBlockState(blocks, tag.getCompound("leaves")) : null;
         flowering = tag.contains("flowering") ? NbtUtils.readBlockState(blocks, tag.getCompound("flowering")) : null;
         particle = tag.contains("particle") ? ResourceLocation.tryParse(tag.getString("particle")) : null;
-        fruit = tag.contains("fruit") ? ItemStack.parseOptional(registries, tag.getCompound("fruit")) : ItemStack.EMPTY;
+        fruit = tag.contains("fruit") ? ItemStack.of(tag.getCompound("fruit")) : ItemStack.EMPTY;
         fruitChance = tag.getFloat("fruitChance");
         if (tag.contains("treeAt")) {
             net.minecraft.nbt.ListTag pal = tag.getList("treePalette", net.minecraft.nbt.Tag.TAG_COMPOUND);
@@ -160,7 +162,8 @@ public class BonsaiBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag, registries);
         return tag;

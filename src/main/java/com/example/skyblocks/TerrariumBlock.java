@@ -32,7 +32,6 @@ import org.jetbrains.annotations.Nullable;
  * Right-click: the other scene. Tanks side by side join into one bigger tank.
  */
 public class TerrariumBlock extends BaseEntityBlock {
-    public static final MapCodec<TerrariumBlock> CODEC = simpleCodec(TerrariumBlock::new);
     public static final IntegerProperty SCENE = IntegerProperty.create("scene", 0, 1);
     /** Joined to the tank on that side: one bigger tank (no glass between, the geckos free to wander across). */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty NORTH = net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH,
@@ -47,10 +46,6 @@ public class TerrariumBlock extends BaseEntityBlock {
                 .setValue(EAST, false).setValue(WEST, false));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -101,8 +96,7 @@ public class TerrariumBlock extends BaseEntityBlock {
         return SHAPE;
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem121(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
             int scene = 1 - state.getValue(SCENE);
             java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
@@ -132,7 +126,15 @@ public class TerrariumBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.terrarium").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? useWithoutItem121(state, level, pos, player, hit) : net.minecraft.world.InteractionResult.PASS;
     }
 }

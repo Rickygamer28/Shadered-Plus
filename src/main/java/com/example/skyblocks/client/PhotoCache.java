@@ -11,15 +11,14 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import com.example.skyblocks.compat.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /** Photos' pictures on this client: asked of the server the first time one's seen, then kept as textures. */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class PhotoCache {
     private PhotoCache() {}
 
@@ -48,7 +47,7 @@ public final class PhotoCache {
                 img.setPixelRGBA(x, y, 0xFF000000 | (c & 255) << 16 | (c >> 8 & 255) << 8 | (c >> 16 & 255)); // (ABGR)
             }
         }
-        ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "photo/" + id);
+        ResourceLocation loc = new ResourceLocation(SkyBlocksMod.MOD_ID, "photo/" + id);
         Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
         LOADED.put(id, loc);
     }

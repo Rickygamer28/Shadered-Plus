@@ -56,10 +56,10 @@ final class SkyCraftingExamples {
             ItemStack brush = new ItemStack(ModItems.SKY_BRUSH.get());
             out.add(shapeless("brush/" + id, SkyBrushItem.with(brush, type), Ingredient.of(brush), s));
             ItemStack crystal = new ItemStack(ModItems.SKY_CRYSTAL.get());
-            crystal.set(com.example.skyblocks.ModComponents.SKY_GLOW.get(), type.name());
+            com.example.skyblocks.ModComponents.SKY_GLOW.get().set(crystal, type.name());
             out.add(shapeless("glow_crystal/" + id, crystal, Ingredient.of(Items.AMETHYST_SHARD), s));
             ItemStack elytra = new ItemStack(Items.ELYTRA);
-            elytra.set(com.example.skyblocks.ModComponents.SKY_GLOW.get(), type.name());
+            com.example.skyblocks.ModComponents.SKY_GLOW.get().set(elytra, type.name());
             out.add(shapeless("glow_elytra/" + id, elytra, Ingredient.of(Items.ELYTRA), s));
         }
         return out;
@@ -72,7 +72,7 @@ final class SkyCraftingExamples {
     private static RecipeHolder<CraftingRecipe> shapeless(String id, ItemStack result, Ingredient... in) {
         NonNullList<Ingredient> list = NonNullList.create();
         list.addAll(List.of(in));
-        return new RecipeHolder<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "jei/" + id),
+        return new RecipeHolder<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "jei/" + id),
                 new ShapelessRecipe("", CraftingBookCategory.MISC, result, list));
     }
 
@@ -85,7 +85,7 @@ final class SkyCraftingExamples {
                 }
             }
         }
-        return new RecipeHolder<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "jei/" + id),
+        return new RecipeHolder<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "jei/" + id),
                 new ShapedRecipe("", CraftingBookCategory.MISC, ShapedRecipePattern.of(used, rows), result));
     }
 }

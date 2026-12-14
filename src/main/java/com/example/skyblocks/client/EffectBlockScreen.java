@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * The effect block's menu: the effect; a button for each of its colours (1-8, - and + for how many), the chosen one set
@@ -271,12 +271,12 @@ public class EffectBlockScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         if (page == 1) {
             gridScroll = Math.max(0, Math.min(Math.max(0, gridRows() - GRID_ROWS), gridScroll - dy));
             return true;
         }
-        return super.mouseScrolled(mx, my, dx, dy);
+        return super.mouseScrolled(mx, my, dy);
     }
 
     private void renderBlockPage(GuiGraphics g, int mx, int my) {
@@ -462,13 +462,13 @@ public class EffectBlockScreen extends Screen {
         PacketDistributor.sendToServer(EffectBlockPayload.of(pos, current()));
     }
 
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground121(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(left(), top(), left() + PANEL_W, top() + PANEL_H, 0xC0101018);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         int l = left(), t = top();
         if (page == 1) {

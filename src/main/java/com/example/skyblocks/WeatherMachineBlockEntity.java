@@ -19,11 +19,10 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * The weather machine: its base with weather masts stacked on it (2-3 small, 4-5 medium, 6 or more large), a dish on
@@ -303,7 +302,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     }
 
     /** Lightning striking near a formed weather machine (open sky over its dish) goes to its dish instead, harmless. */
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
     public static final class Events {
         private Events() {}
 

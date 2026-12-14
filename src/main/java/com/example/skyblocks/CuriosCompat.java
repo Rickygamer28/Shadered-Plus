@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * Curios, if it's there (not needed): the stacks in someone's curio slots - so a pocket player worn in its own slot

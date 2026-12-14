@@ -300,7 +300,7 @@ public class SingularityMenu extends AbstractContainerMenu {
             int total = list.size();
             for (int start = 0; start == 0 || start < total; start += PAGE) {
                 int end = Math.min(total, start + PAGE);
-                SkyBlocksMod.NETWORK.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> sp), new SingularityPayloads.Contents(containerId, start, total,
+                com.example.skyblocks.compat.PacketDistributor.sendToPlayer(sp, new SingularityPayloads.Contents(containerId, start, total,
                         new ArrayList<>(list.subList(start, end)), new ArrayList<>(amounts.subList(start, end)),
                         start == 0 ? gone : List.of(), start == 0 ? tagNames : List.of(), be.vacuum()));
             }

@@ -8,10 +8,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.example.skyblocks.compat.DeferredHolder;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
 
 /**
  * A machine's screen (client/MachineScreen): its slots, laid out for its kind - the particle accelerator's item to smash
@@ -20,7 +20,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  */
 public class MachineMenu extends AbstractContainerMenu {
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> TYPE = SingularityMenu.MENUS.register("machine",
-            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create((id, inv, buf) -> new MachineMenu(id, inv, buf.readBlockPos())));
+            () -> net.minecraftforge.common.extensions.IForgeMenuType.create((id, inv, buf) -> new MachineMenu(id, inv, buf.readBlockPos())));
     public static final int INVENTORY_Y = 134;
     /** Where each kind's slots are: (x, y) for each, in order. */
     public static final int[][] ACCELERATOR = slots(new int[] {35, 40}, 98, 34);

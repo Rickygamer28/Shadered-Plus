@@ -20,7 +20,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * tunnel (nothing to bump into). Drawn by the emitter (client/LightBridgeRenderer), not by itself.
  */
 public class LightBridgeBlock extends Block {
-    public static final MapCodec<LightBridgeBlock> CODEC = simpleCodec(LightBridgeBlock::new);
 
     public enum Kind implements StringRepresentable {
         FLOOR, RAMP, WALL_X, WALL_Z, WALL, TUNNEL;
@@ -47,10 +46,6 @@ public class LightBridgeBlock extends Block {
         registerDefaultState(stateDefinition.any().setValue(KIND, Kind.FLOOR).setValue(OFFSET, 0));
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

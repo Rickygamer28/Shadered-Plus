@@ -1500,7 +1500,7 @@ public final class AquariumRenderer {
             int r = flags & 0xFF, g = (flags >> 8) & 0xFF, bl = (flags >> 16) & 0xFF, a = (flags >>> 24) & 0xFF;
             for (int c = 0; c < 4; c++) {
                 int o = c * 5;
-                b.addVertex((float) (d[o] - cam.x), (float) (d[o + 1] - cam.y), (float) (d[o + 2] - cam.z)).setUv(d[o + 3], d[o + 4]).setColor(r, g, bl, a);
+                com.example.skyblocks.compat.V.of(b).addVertex((float) (d[o] - cam.x), (float) (d[o + 1] - cam.y), (float) (d[o + 2] - cam.z)).setUv(d[o + 3], d[o + 4]).setColor(r, g, bl, a).endVertex();
             }
         }
         return b.end();

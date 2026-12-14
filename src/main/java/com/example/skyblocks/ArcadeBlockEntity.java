@@ -89,8 +89,9 @@ public class ArcadeBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         for (int i = 0; i < GAMES.length; i++) {
             tag.putInt(GAMES[i], best[i]);
             tag.putString(GAMES[i] + "_by", bestBy[i]);
@@ -109,8 +110,9 @@ public class ArcadeBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         for (int i = 0; i < GAMES.length; i++) {
             best[i] = tag.getInt(GAMES[i]);
             bestBy[i] = tag.getString(GAMES[i] + "_by");
@@ -125,7 +127,8 @@ public class ArcadeBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag, registries);
         return tag;

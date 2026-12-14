@@ -159,7 +159,7 @@ public class NeonSignScreen extends Screen {
     }
 
     private void send() {
-        com.example.skyblocks.SkyBlocksMod.NETWORK.sendToServer(NeonSignPayload.of(pos, text, colour, mode | (outline ? NeonSignBlockEntity.OUTLINE_BIT : 0), lettering, size, background, colour2));
+        com.example.skyblocks.compat.PacketDistributor.sendToServer(NeonSignPayload.of(pos, text, colour, mode | (outline ? NeonSignBlockEntity.OUTLINE_BIT : 0), lettering, size, background, colour2));
     }
 
     @Override
@@ -169,6 +169,7 @@ public class NeonSignScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics);
         renderBackground(graphics); // (1.20.1: not done by Screen.render)
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, left() + PANEL_W / 2, top() + 9, 0xFFFFFF);

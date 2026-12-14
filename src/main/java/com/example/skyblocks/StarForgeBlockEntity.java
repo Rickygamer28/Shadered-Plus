@@ -19,9 +19,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.example.skyblocks.compat.Capabilities;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * The star forge: forge frames along the edges of a cube (5 or 7 across, its sides open or glass) round its core - a
@@ -296,7 +296,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
                     } else if (rims == 1) {
                         if (s.getBlock() instanceof MachineFrameBlock && isFrame(p)) {
                             found.add(p);
-                        } else if (!s.isAir() && !s.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS) && !s.is(ModBlocks.TANK_GLASS.get())) {
+                        } else if (!s.isAir() && !s.is(net.minecraftforge.common.Tags.Blocks.GLASS) && !s.is(ModBlocks.TANK_GLASS.get())) {
                             return null;
                         }
                     } else if (!s.isAir()) {
@@ -378,7 +378,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
     }
 
     private boolean room(List<ItemStack> out) {
-        net.neoforged.neoforge.items.ItemStackHandler copy = new net.neoforged.neoforge.items.ItemStackHandler(SLOTS);
+        net.minecraftforge.items.ItemStackHandler copy = new net.minecraftforge.items.ItemStackHandler(SLOTS);
         for (int i = 0; i < SLOTS; i++) {
             copy.setStackInSlot(i, items.getStackInSlot(OUT + i).copy());
         }
@@ -511,7 +511,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
             return;
         }
         BlockPos from = f.get(level.random.nextInt(f.size()));
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(level, new net.minecraft.world.level.ChunkPos(worldPosition),
+        com.example.skyblocks.compat.PacketDistributor.sendToPlayersTrackingChunk(level, new net.minecraft.world.level.ChunkPos(worldPosition),
                 new SingularityPayloads.Stream(from, worldPosition, item.copyWithCount(1), out));
     }
 
@@ -584,7 +584,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
             if (!(block instanceof SingularityBlock) && !(block instanceof ContainmentFrameBlock) && !(block instanceof SpecialFrameBlock)) {
                 continue;
             }
-            IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, q, sides.get(i));
+            IItemHandler h = com.example.skyblocks.compat.Caps.get(level, Capabilities.ItemHandler.BLOCK, q, sides.get(i));
             if (h == null) {
                 continue;
             }
@@ -647,7 +647,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
         ListTag l = new ListTag();
         for (ItemStack s : stacks) {
             if (!s.isEmpty()) {
-                l.add(s.save(registries));
+                l.add(s.save(new net.minecraft.nbt.CompoundTag()));
             }
         }
         return l;
@@ -668,10 +668,10 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
         working.clear();
         making.clear();
         for (Tag t : tag.getList("working", Tag.TAG_COMPOUND)) {
-            working.add(ItemStack.parseOptional(registries, (CompoundTag) t));
+            working.add(ItemStack.of((CompoundTag) t));
         }
         for (Tag t : tag.getList("making", Tag.TAG_COMPOUND)) {
-            making.add(ItemStack.parseOptional(registries, (CompoundTag) t));
+            making.add(ItemStack.of((CompoundTag) t));
         }
     }
 }

@@ -77,8 +77,9 @@ public class SpotlightBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         tag.putInt("colour", colour);
         tag.putBoolean("off", !on);
         if (aimed) {
@@ -88,8 +89,9 @@ public class SpotlightBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         colour = tag.contains("colour") ? tag.getInt("colour") : getBlockState().getBlock() instanceof BeamLightBlock ? 0xFFFFFF : 0xFFF4D8;
         on = !tag.getBoolean("off");
         aimed = tag.contains("aim_yaw");
@@ -98,7 +100,8 @@ public class SpotlightBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag, registries);
         return tag;

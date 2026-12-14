@@ -55,7 +55,7 @@ public class LettersScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         scroll = Mth.clamp(scroll - (float) dy * 24, 0, maxScroll());
         return true;
     }
@@ -86,9 +86,8 @@ public class LettersScreen extends Screen {
         return listTop() + (i / COLS) * (CARD_H + GAP) - Math.round(shown);
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
+    public void renderBackground121(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g);
         MachineUi.panel(g, left(), top(), W, h(), ACCENT);
         MachineUi.header(g, font, title, Component.literal(s.letters.label), left(), top(), W, ACCENT);
         g.drawString(font, "Scroll for more - click one to choose it", left() + 10, top() + h() - 18, MachineUi.FAINT, false);
@@ -96,6 +95,7 @@ public class LettersScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        this.renderBackground121(g, mx, my, pt);
         super.render(g, mx, my, pt);
         shown += (scroll - shown) * Math.min(1, pt * 0.5F + 0.3F);
         long now = System.currentTimeMillis();

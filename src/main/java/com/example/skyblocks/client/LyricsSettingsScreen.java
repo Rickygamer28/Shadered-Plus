@@ -152,9 +152,8 @@ public class LyricsSettingsScreen extends Screen {
         }
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
+    public void renderBackground121(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g);
         int x = left(), y = top();
         MachineUi.panel(g, x, y, W, H, ACCENT);
         MachineUi.header(g, font, title, Component.literal(s.style.label), x, y, W, ACCENT);
@@ -174,6 +173,7 @@ public class LyricsSettingsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        this.renderBackground121(g, mx, my, pt);
         super.render(g, mx, my, pt);
         swatch(g, colourButton, s.colours == LyricsSettings.Colours.CUSTOM ? s.pickedColour : LyricsDraw.colour(s, 0xB98CFF, 0, System.currentTimeMillis()));
         swatch(g, secondButton, s.secondColour);

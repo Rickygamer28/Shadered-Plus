@@ -41,12 +41,10 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -57,7 +55,7 @@ import org.lwjgl.opengl.GL30;
  * sonar's set to find lighting up as the ring passes it, seen through walls - blocks outlined, mobs glowing (as the
  * Glowing effect: mixin/SonarGlowMixin), each in its colour - for a while, then fading.
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class SonarPulse {
     /** How far it reaches, how fast the ring goes (blocks a second), how long what it finds stays lit after (seconds). */
     private static final float REACH = 40.0F, SPEED = 18.0F, STAYS = 8.0F;
@@ -65,15 +63,15 @@ public final class SonarPulse {
 
     static ShaderInstance waveShader, lineShader;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerSonarShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "sonar_wave"), DefaultVertexFormat.POSITION,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "sonar_wave"), DefaultVertexFormat.POSITION,
                     s -> waveShader = s);
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "sonar_line"), DefaultVertexFormat.POSITION_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "sonar_line"), DefaultVertexFormat.POSITION_COLOR,
                     s -> lineShader = s);
         }
     }
@@ -271,7 +269,8 @@ public final class SonarPulse {
     }
 
     @SubscribeEvent
-    public static void onTick(ClientTickEvent.Post event) {
+    public static void onTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         ClientLevel level = Minecraft.getInstance().level;
         if (origin == null || level == null || level != pulseLevel) {
             if (level != pulseLevel) {
@@ -308,7 +307,7 @@ public final class SonarPulse {
         if (origin == null || pulseLevel == null) {
             return;
         }
-        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float pt = event.getPartialTick();
         float age = (pulseLevel.getGameTime() - startedAt + pt) / 20.0F;
         Vec3 cam = event.getCamera().getPosition();
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
@@ -382,7 +381,7 @@ public final class SonarPulse {
             };
             for (float[] p : c) {
                 // (alpha 0: a face - the shader fills it faintly and makes it shine; the edges' alpha 1)
-                vc.addVertex(x + p[0], y + p[1], z + p[2]).setColor(r, g, b, 0);
+                com.example.skyblocks.compat.V.of(vc).addVertex(x + p[0], y + p[1], z + p[2]).setColor(r, g, b, 0).endVertex();
             }
         }
     }
@@ -404,10 +403,10 @@ public final class SonarPulse {
                 continue;
             }
             side = side.normalize().scale(0.012 + mid.length() * 0.0016);
-            vc.addVertex((float) (a[0] - side.x), (float) (a[1] - side.y), (float) (a[2] - side.z)).setColor(r, g, b, 1);
-            vc.addVertex((float) (a[0] + side.x), (float) (a[1] + side.y), (float) (a[2] + side.z)).setColor(r, g, b, 1);
-            vc.addVertex((float) (o[0] + side.x), (float) (o[1] + side.y), (float) (o[2] + side.z)).setColor(r, g, b, 1);
-            vc.addVertex((float) (o[0] - side.x), (float) (o[1] - side.y), (float) (o[2] - side.z)).setColor(r, g, b, 1);
+            com.example.skyblocks.compat.V.of(vc).addVertex((float) (a[0] - side.x), (float) (a[1] - side.y), (float) (a[2] - side.z)).setColor(r, g, b, 1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex((float) (a[0] + side.x), (float) (a[1] + side.y), (float) (a[2] + side.z)).setColor(r, g, b, 1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex((float) (o[0] + side.x), (float) (o[1] + side.y), (float) (o[2] + side.z)).setColor(r, g, b, 1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex((float) (o[0] - side.x), (float) (o[1] - side.y), (float) (o[2] - side.z)).setColor(r, g, b, 1).endVertex();
         }
     }
 
@@ -432,12 +431,12 @@ public final class SonarPulse {
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        b.addVertex(-1, -1, 0);
-        b.addVertex(1, -1, 0);
-        b.addVertex(1, 1, 0);
-        b.addVertex(-1, 1, 0);
-        BufferUploader.drawWithShader(b.buildOrThrow());
+        BufferBuilder b = com.example.skyblocks.compat.Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        com.example.skyblocks.compat.V.of(b).addVertex(-1, -1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(1, -1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(1, 1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(b).addVertex(-1, 1, 0).endVertex();
+        BufferUploader.drawWithShader(b.end());
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         RenderSystem.defaultBlendFunc();

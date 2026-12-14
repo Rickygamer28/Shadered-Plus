@@ -35,7 +35,6 @@ import org.jetbrains.annotations.Nullable;
  * (client/SkyClockRenderer). FACING: the way it faces out from the wall.
  */
 public class SkyClockBlock extends BaseEntityBlock {
-    public static final MapCodec<SkyClockBlock> CODEC = simpleCodec(SkyClockBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape SOUTH = Block.box(1, 1, 0, 15, 15, 2), NORTH = Block.box(1, 1, 14, 15, 15, 16),
             EAST = Block.box(0, 1, 1, 2, 15, 15), WEST = Block.box(14, 1, 1, 16, 15, 15);
@@ -45,10 +44,6 @@ public class SkyClockBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -101,7 +96,7 @@ public class SkyClockBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.sky_clock").withStyle(ChatFormatting.GRAY));
     }
 }

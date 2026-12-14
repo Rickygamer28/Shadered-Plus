@@ -13,7 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import com.example.skyblocks.compat.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.DyeColor;
@@ -40,7 +40,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Right-click with a dye to recolour it (it keeps its colour when broken).
  */
 public class CatBowlBlock extends Block {
-    public static final MapCodec<CatBowlBlock> CODEC = simpleCodec(CatBowlBlock::new);
     public static final IntegerProperty FOOD = IntegerProperty.create("food", 0, 4);
     public static final EnumProperty<DyeColor> COLOR = CatBedBlock.COLOR;
     private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 3, 12);
@@ -50,10 +49,6 @@ public class CatBowlBlock extends Block {
         registerDefaultState(stateDefinition.any().setValue(FOOD, 0).setValue(COLOR, DyeColor.LIGHT_BLUE));
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -81,8 +76,7 @@ public class CatBowlBlock extends Block {
         return stack.is(ItemTags.CAT_FOOD) || stack.is(Items.COOKED_COD) || stack.is(Items.COOKED_SALMON) || stack.is(Items.TROPICAL_FISH);
     }
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+    protected ItemInteractionResult useItemOn121(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hit) {
         if (stack.getItem() instanceof DyeItem dye && state.getValue(COLOR) != dye.getDyeColor()) {
             if (!level.isClientSide) {
@@ -103,7 +97,7 @@ public class CatBowlBlock extends Block {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        return super.useItemOn121(stack, state, level, pos, player, hand, hit);
     }
 
     /** A cat's eaten a serving: one less in the bowl. */
@@ -121,8 +115,20 @@ public class CatBowlBlock extends Block {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.cat_bowl").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.skyblocks.dye").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        com.example.skyblocks.compat.ItemInteractionResult r = useItemOn121(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        if (r != com.example.skyblocks.compat.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            return r.result();
+        }
+        return net.minecraft.world.InteractionResult.PASS;
     }
 }

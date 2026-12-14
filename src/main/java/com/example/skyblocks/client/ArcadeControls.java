@@ -83,7 +83,7 @@ public final class ArcadeControls {
     private static boolean loaded;
 
     private static Path file() {
-        return net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("skyblocks-arcade-controls.json");
+        return net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("skyblocks-arcade-controls.json");
     }
 
     private static void ensure() {

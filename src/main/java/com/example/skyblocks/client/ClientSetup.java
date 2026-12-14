@@ -10,28 +10,28 @@ import com.example.skyblocks.client.island.IslandScannerRenderer;
 import com.example.skyblocks.client.island.SkyIslandRenderer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
 
     /** Add our skies' skybox passes to Shadered's renderer (Shadered adds its own in its client setup). */
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(ClientSetup::registerScreens);
+        registerClientExtensions();
         event.enqueueWork(ShaderedSkies::register);
         event.enqueueWork(SkyUsage::report);
         // (a moon jar with the moon in it: its own model, the moon glowing inside)
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.example.skyblocks.ModItems.MOON_JAR.get(),
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "moon"),
+                new net.minecraft.resources.ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "moon"),
                 (stack, level, entity, seed) -> com.example.skyblocks.MoonJarBlock.full(stack) ? 1.0F : 0.0F));
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.example.skyblocks.ModItems.SUN_JAR.get(),
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "sun"),
+                new net.minecraft.resources.ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "sun"),
                 (stack, level, entity, seed) -> com.example.skyblocks.SunJarBlock.full(stack) ? 1.0F : 0.0F));
         // The Island Painting's window needs a stencil buffer (client/island/IslandWindow).
         event.enqueueWork(() -> net.minecraft.client.Minecraft.getInstance().getMainRenderTarget().enableStencil());
@@ -47,15 +47,18 @@ public final class ClientSetup {
         });
     }
 
-    @SubscribeEvent
-    public static void registerScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
-        event.register(com.example.skyblocks.SingularityMenu.TYPE.get(), SingularityScreen::new);
-        event.register(com.example.skyblocks.SpinPadMenu.TYPE.get(), SpinPadScreen::new);
-        event.register(com.example.skyblocks.MachineMenu.TYPE.get(), MachineScreen::new);
+    /** (1.20.1: screens are registered in client setup, not in an event of their own) */
+    private static void registerScreens() {
+        net.minecraft.client.gui.screens.MenuScreens.register(com.example.skyblocks.SingularityMenu.TYPE.get(), SingularityScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(com.example.skyblocks.SpinPadMenu.TYPE.get(), SpinPadScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(com.example.skyblocks.MachineMenu.TYPE.get(), MachineScreen::new);
     }
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        // Shadered's sky blocks: ours replaces Shadered's (we load after Shadered) so our skies are drawn too
+        event.registerBlockEntityRenderer(com.noodlegamer76.shadered.entity.block.InitBlockEntities.SKYBLOCK.get(),
+                OurSkyblockRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.OIIA_CAT.get(), OiiaCatRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PARTICLE_ACCELERATOR.get(), MachineRenderers.Accelerator::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WEATHER_MACHINE.get(), MachineRenderers.Weather::new);
@@ -150,9 +153,8 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.ISLAND_SCANNER.get(), IslandScannerRenderer::new);
     }
 
-    @SubscribeEvent
-    public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(new IClientItemExtensions() {
+    private static void registerClientExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private DiscoBallItemRenderer renderer;
 
             @Override
@@ -163,7 +165,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.DISCO_BALL.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private PhotoItemRenderer renderer;
 
             @Override
@@ -174,7 +176,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.PHOTO.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private TabletRenderer renderer;
 
             @Override
@@ -185,7 +187,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.TABLET.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private RecordItemRenderer renderer;
 
             @Override
@@ -196,7 +198,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.BURNED_RECORD.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private PocketPlayerRenderer renderer;
 
             @Override
@@ -207,12 +209,12 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.POCKET_PLAYER.get());
-        net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions liquidLook =
-                new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+        net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions liquidLook =
+                new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
             private final net.minecraft.resources.ResourceLocation still =
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/sky_liquid_still");
+                    new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/sky_liquid_still");
             private final net.minecraft.resources.ResourceLocation flowing =
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/sky_liquid_flow");
+                    new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/sky_liquid_flow");
 
             @Override
             public net.minecraft.resources.ResourceLocation getStillTexture() {
@@ -240,7 +242,7 @@ public final class ClientSetup {
                 com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(24.0F);
             }
         };
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private SkyBrushItemRenderer renderer;
 
             @Override
@@ -265,13 +267,13 @@ public final class ClientSetup {
         };
         for (com.example.skyblocks.ModSkyShapes.Shapes shapes : com.example.skyblocks.ModSkyShapes.ALL) {
             for (var item : shapes.items.values()) {
-                event.registerItem(shapeLook, item.get());
+                com.example.skyblocks.compat.ClientExtensions.registerItem(shapeLook, item.get());
             }
         }
         for (com.example.skyblocks.ModFluids.SkyLiquid liquid : com.example.skyblocks.ModFluids.ALL) {
-            event.registerFluidType(liquidLook, liquid.type.get());
+            com.example.skyblocks.compat.ClientExtensions.registerFluidType(liquidLook, liquid.type.get());
             final com.noodlegamer76.shadered.client.util.SkyblockType sky = liquid.sky;
-            event.registerItem(new IClientItemExtensions() {
+            com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
                 private SkyLiquidBucketRenderer renderer;
 
                 @Override
@@ -283,7 +285,7 @@ public final class ClientSetup {
                 }
             }, liquid.bucket.get());
         }
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private OiiaCatItemRenderer renderer;
 
             @Override
@@ -294,7 +296,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.OIIA_CAT.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private com.example.skyblocks.client.island.SkyIslandItemRenderer renderer;
 
             @Override
@@ -305,7 +307,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.SKY_ISLAND.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private FireTornadoItemRenderer renderer;
 
             @Override
@@ -316,7 +318,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.FIRE_TORNADO.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private JellyTankItemRenderer renderer;
 
             @Override
@@ -327,7 +329,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.JELLYFISH_TANK.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private SingularityItemRenderer renderer;
 
             @Override
@@ -338,7 +340,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.SINGULARITY.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private KaleidoscopeItemRenderer renderer;
 
             @Override
@@ -349,7 +351,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.KALEIDOSCOPE.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private WeatherGlobeItemRenderer renderer;
 
             @Override
@@ -360,7 +362,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.WEATHER_GLOBE.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private LavaPillarItemRenderer renderer;
 
             @Override
@@ -371,7 +373,7 @@ public final class ClientSetup {
                 return renderer;
             }
         }, ModItems.LAVA_PILLAR.get());
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private EffectBlockItemRenderer renderer;
 
             @Override
@@ -383,7 +385,7 @@ public final class ClientSetup {
             }
         }, ModItems.EFFECT_BLOCK.get(), ModItems.EFFECT_GLASS.get());
         for (boolean bigHole : new boolean[] {false, true}) {
-            event.registerItem(new IClientItemExtensions() {
+            com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
                 private BlackHoleItemRenderer renderer;
 
                 @Override
@@ -396,7 +398,7 @@ public final class ClientSetup {
             }, bigHole ? ModItems.BIG_BLACK_HOLE.get() : ModItems.BLACK_HOLE.get());
         }
         for (boolean holo : new boolean[] {false, true}) {
-            event.registerItem(new IClientItemExtensions() {
+            com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
                 private SolarSystemItemRenderer renderer;
 
                 @Override
@@ -410,7 +412,7 @@ public final class ClientSetup {
         }
         for (int shape = 0; shape < 3; shape++) {
             final int kind = shape;
-            event.registerItem(new IClientItemExtensions() {
+            com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
                 private SmallTankItemRenderer renderer;
 
                 @Override
@@ -422,7 +424,7 @@ public final class ClientSetup {
                 }
             }, kind == 0 ? ModItems.FISHBOWL.get() : kind == 1 ? ModItems.TALL_TANK.get() : ModItems.SLIM_TANK.get());
         }
-        event.registerItem(new IClientItemExtensions() {
+        com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
             private PlasmaBallItemRenderer renderer;
 
             @Override
@@ -434,7 +436,7 @@ public final class ClientSetup {
             }
         }, ModItems.PLASMA_BALL.get());
         for (boolean big : new boolean[] {false, true}) {
-            event.registerItem(new IClientItemExtensions() {
+            com.example.skyblocks.compat.ClientExtensions.registerItem(new IClientItemExtensions() {
                 private LavaLampItemRenderer renderer;
 
                 @Override
@@ -451,29 +453,29 @@ public final class ClientSetup {
     /** The shared models of the Sky Liquids (any sky without its own model files falls back to these). */
     private static final net.minecraft.client.resources.model.ModelResourceLocation BUCKET_MODEL =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "item/sky_liquid_bucket"));
+                    new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "item/sky_liquid_bucket"));
     private static final net.minecraft.client.resources.model.ModelResourceLocation LIQUID_MODEL =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/sky_liquid"));
+                    new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/sky_liquid"));
 
     /** The shared models of the Sky Shapes (ModSkyShapes): a sky added later, without model files, falls back to these. */
     private static final net.minecraft.client.resources.model.ModelResourceLocation SHAPE_ITEM_MODEL =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "item/sky_shape"));
+                    new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "item/sky_shape"));
     private static final net.minecraft.client.resources.model.ModelResourceLocation SHAPE_MODEL =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/sky_shape"));
+                    new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/sky_shape"));
 
     private static final net.minecraft.client.resources.model.ModelResourceLocation CAUSTICS_OVERLAY =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/water_caustics_overlay"));
+                    new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/water_caustics_overlay"));
 
     private static final net.minecraft.client.resources.model.ModelResourceLocation RAIN_OVERLAY =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/rain_glass_overlay"));
+                    new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/rain_glass_overlay"));
 
     @SubscribeEvent
-    public static void registerModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+    public static void registerModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(BUCKET_MODEL);
         event.register(LIQUID_MODEL);
         event.register(SHAPE_ITEM_MODEL);
@@ -498,7 +500,7 @@ public final class ClientSetup {
 
     /** The brick hearth's model shows the stone and wood chosen for it (client/HearthModel). */
     @SubscribeEvent
-    public static void hearthModel(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+    public static void hearthModel(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
         var models = event.getModels();
         for (net.minecraft.world.level.block.state.BlockState state : com.example.skyblocks.ModBlocks.BRICK_HEARTH.get().getStateDefinition().getPossibleStates()) {
             var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
@@ -511,7 +513,7 @@ public final class ClientSetup {
 
     /** The vanilla koi pond's model shows the rim and floor chosen for it (client/PondModel). */
     @SubscribeEvent
-    public static void pondModel(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+    public static void pondModel(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
         var models = event.getModels();
         for (net.minecraft.world.level.block.state.BlockState state : com.example.skyblocks.ModBlocks.VANILLA_KOI_POND.get().getStateDefinition().getPossibleStates()) {
             var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
@@ -524,7 +526,7 @@ public final class ClientSetup {
 
     /** The cat flap's model is built of the block it was given (client/CatFlapModel). */
     @SubscribeEvent
-    public static void catFlapModel(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+    public static void catFlapModel(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
         var models = event.getModels();
         for (net.minecraft.world.level.block.state.BlockState state : com.example.skyblocks.ModBlocks.CAT_FLAP.get().getStateDefinition().getPossibleStates()) {
             var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
@@ -537,7 +539,7 @@ public final class ClientSetup {
 
     /** A star forge's frames: their veins, vents and chimney tops in its star's colour (a dull ember when it's out). */
     @SubscribeEvent
-    public static void forgeFrameColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void forgeFrameColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         int[] glow = {0x5A3A2A, 0xFF5A36, 0xFFB43A, 0x5AA8FF, 0xEEF4FF};
         event.register((state, level, pos, tint) -> state.hasProperty(com.example.skyblocks.MachineFrameBlock.GLOW)
                 ? glow[state.getValue(com.example.skyblocks.MachineFrameBlock.GLOW)] : -1, com.example.skyblocks.ModBlocks.FORGE_FRAME.get());
@@ -545,7 +547,7 @@ public final class ClientSetup {
 
     /** The cat flap's faces in its block's own tint (grass, leaves...). */
     @SubscribeEvent
-    public static void catFlapColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void catFlapColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> {
             if (tint < CatFlapModel.TINT || level == null || pos == null || !(level.getBlockEntity(pos) instanceof com.example.skyblocks.CatFlapBlockEntity flap)
                     || flap.material() == null) {
@@ -557,7 +559,7 @@ public final class ClientSetup {
 
     /** The water caustics block's model also draws the block put under its water (client/WaterCausticsModel). */
     @SubscribeEvent
-    public static void causticsModel(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+    public static void causticsModel(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
         var models = event.getModels();
         net.minecraft.client.resources.model.BakedModel overlay = models.get(CAUSTICS_OVERLAY);
         if (overlay == null) {
@@ -583,14 +585,14 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+    public static void particles(net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(com.example.skyblocks.ModParticles.FOG.get(), FogParticle.Provider::new);
         event.registerSpriteSet(com.example.skyblocks.ModParticles.STEAM.get(), SteamParticle.Provider::new);
     }
 
     /** An arcade cabinet's paint: its dye's colour (a little lighter), over its grey sides and trim. */
     @SubscribeEvent
-    public static void arcadeColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void arcadeColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> {
             int c = state.getValue(com.example.skyblocks.ArcadeBlock.COLOR);
             if (tint != 0 || c == 0) return -1;
@@ -602,7 +604,7 @@ public final class ClientSetup {
 
     /** The vanilla koi pond's rim and floor: the colour of the blocks chosen for them (grass, leaves... as the biome has them). */
     @SubscribeEvent
-    public static void pondColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void pondColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> {
             if (tint < PondModel.RIM_TINT || level == null || pos == null
                     || !(level.getBlockEntity(pos) instanceof com.example.skyblocks.KoiPondBlockEntity pond)) {
@@ -615,15 +617,15 @@ public final class ClientSetup {
 
     /** The cat bed and bowl in their dye colour (tint 0), the cushion / inside a paler shade of it (tint 1). */
     @SubscribeEvent
-    public static void catColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void catColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> catTint(state.getValue(com.example.skyblocks.CatBedBlock.COLOR), tint),
                 com.example.skyblocks.ModBlocks.CAT_BED.get(), com.example.skyblocks.ModBlocks.CAT_BOWL.get());
     }
 
     @SubscribeEvent
-    public static void catItemColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+    public static void catItemColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, tint) -> {
-            var props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+            var props = com.example.skyblocks.compat.DataComponents.BLOCK_STATE.get(stack);
             net.minecraft.world.item.DyeColor dye = props == null ? null : props.get(com.example.skyblocks.CatBedBlock.COLOR);
             if (dye == null) {
                 dye = stack.is(com.example.skyblocks.ModItems.CAT_BOWL.get()) ? net.minecraft.world.item.DyeColor.LIGHT_BLUE : net.minecraft.world.item.DyeColor.RED;
@@ -642,7 +644,7 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void neonItemColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+    public static void neonItemColour(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, tint) -> 0xFF000000 | neon(net.minecraft.world.item.DyeColor.PINK), com.example.skyblocks.ModItems.NEON_TUBE.get());
     }
 
@@ -659,7 +661,7 @@ public final class ClientSetup {
 
     /** Light bridge emitters: their lens and strips in the bridge's colour (rainbow: a hue for where it is). */
     @SubscribeEvent
-    public static void lightBridgeColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void lightBridgeColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> {
             int c = state.getValue(com.example.skyblocks.LightBridgeEmitterBlock.COLOR);
             if (c < 16) {
@@ -679,39 +681,39 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void lightBridgeItemColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+    public static void lightBridgeItemColour(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, tint) -> 0xFFA8ECFF, com.example.skyblocks.ModItems.LIGHT_BRIDGE_EMITTER.get(), com.example.skyblocks.ModItems.TELEPORT_PAD.get());
     }
 
     /** Portal mirrors: their colour. */
     @SubscribeEvent
-    public static void portalColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void portalColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> state.getValue(com.example.skyblocks.PortalMirrorBlock.COLOR).getTextureDiffuseColor(),
                 com.example.skyblocks.ModBlocks.PORTAL_MIRROR.get());
     }
 
     @SubscribeEvent
-    public static void portalItemColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+    public static void portalItemColour(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, tint) -> tint == 0 ? net.minecraft.world.item.DyeColor.PURPLE.getTextureDiffuseColor() : 0xFFFFFFFF,
                 com.example.skyblocks.ModItems.PORTAL_MIRROR.get());
     }
 
     /** The vanilla aquariums' water: the biome's water colour, as any water. */
     @SubscribeEvent
-    public static void aquariumWater(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void aquariumWater(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> level != null && pos != null ? net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos) : 0x3F76E4,
                 com.example.skyblocks.ModBlocks.VANILLA_AQUARIUM.get(), com.example.skyblocks.ModBlocks.VANILLA_OCEAN_AQUARIUM.get());
     }
 
     @SubscribeEvent
-    public static void aquariumWaterItem(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+    public static void aquariumWaterItem(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, tint) -> tint == 0 ? 0xFF3F76E4 : 0xFFFFFFFF,
                 com.example.skyblocks.ModItems.VANILLA_AQUARIUM.get(), com.example.skyblocks.ModItems.VANILLA_OCEAN_AQUARIUM.get());
     }
 
     /** Tinted blocks under the water (grass, leaves...) keep their colour. */
     @SubscribeEvent
-    public static void causticsColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+    public static void causticsColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> level != null && pos != null
                 && level.getBlockEntity(pos) instanceof com.example.skyblocks.HologramBlockEntity holo ? holo.colour() : 0x45E0FF,
                 com.example.skyblocks.ModBlocks.HOLOGRAM_PROJECTOR.get());
@@ -729,7 +731,7 @@ public final class ClientSetup {
 
     /** A sky added by another mod has no model files of ours: give its bucket and liquid the shared models. */
     @SubscribeEvent
-    public static void fallbackModels(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+    public static void fallbackModels(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
         var models = event.getModels();
         net.minecraft.client.resources.model.BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_VARIANT);
         net.minecraft.client.resources.model.BakedModel bucket = models.get(BUCKET_MODEL);

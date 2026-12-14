@@ -14,12 +14,12 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.component.DataComponents;
+import com.example.skyblocks.compat.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.DyedItemColor;
+import com.example.skyblocks.compat.DataComponents.DyedItemColor;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -30,7 +30,7 @@ import org.joml.Vector3f;
  * light while it plays - and on its back a speaker grille and its name.
  */
 public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
-    private static final ResourceLocation BODY = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/item/pocket_player_body.png");
+    private static final ResourceLocation BODY = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/item/pocket_player_body.png");
     public static final int DEFAULT = 0x3E7C8C;
     private static final float X0 = 0.31F, X1 = 0.69F, Y0 = 0.12F, Y1 = 0.88F, Z0 = 0.465F, Z1 = 0.535F, R = 0.06F, CH = 0.008F;
     private static final int CORNER = 6, FULL = LightTexture.FULL_BRIGHT;
@@ -43,7 +43,7 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     public static int colour(ItemStack stack) {
-        DyedItemColor d = stack.get(DataComponents.DYED_COLOR);
+        DyedItemColor d = DataComponents.DYED_COLOR.get(stack);
         return d == null ? DEFAULT : d.rgb();
     }
 
@@ -53,7 +53,7 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
         int tint = 0xFF000000 | colour(stack), edge = 0xFF000000 | MachineUi.mix(tint, 0xFFFFFFFF, 0.5F) & 0xFFFFFF;
         VertexConsumer body = buffers.getBuffer(RenderType.entitySolid(BODY));
         body(body, p, tint, edge, light, overlay);
-        TabletState s = stack.get(ModComponents.TABLET.get());
+        TabletState s = ModComponents.TABLET.get().get(stack);
         VideoPlayer player = s == null || s.source().isEmpty() ? null : TvPlayers.tablet(s.id());
         boolean playing = player != null && player.state() == VideoPlayer.State.PLAYING;
         float vol = s == null ? 0.7F : s.volume() / 100.0F;
@@ -183,10 +183,10 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
             return;
         }
         int hi = 0xFF000000 | MachineUi.shade(mu.colour, 0.7F) & 0xFFFFFF, lo = 0xFF000000 | MachineUi.shade(mu.colour, 0.22F) & 0xFFFFFF;
-        flat.addVertex(m, SX0, SY0, z).setColor(lo).setLight(FULL);
-        flat.addVertex(m, SX1, SY0, z).setColor(lo).setLight(FULL);
-        flat.addVertex(m, SX1, SY1, z).setColor(hi).setLight(FULL);
-        flat.addVertex(m, SX0, SY1, z).setColor(hi).setLight(FULL);
+        com.example.skyblocks.compat.V.of(flat).addVertex(m, SX0, SY0, z).setColor(lo).setLight(FULL).endVertex();
+        com.example.skyblocks.compat.V.of(flat).addVertex(m, SX1, SY0, z).setColor(lo).setLight(FULL).endVertex();
+        com.example.skyblocks.compat.V.of(flat).addVertex(m, SX1, SY1, z).setColor(hi).setLight(FULL).endVertex();
+        com.example.skyblocks.compat.V.of(flat).addVertex(m, SX0, SY1, z).setColor(hi).setLight(FULL).endVertex();
         // its cover
         float cs = 0.17F, cx0 = 0.5F - cs / 2, cy1 = SY1 - 0.022F, cy0 = cy1 - cs;
         ResourceLocation cover = player.cover();
@@ -194,10 +194,10 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
             VertexConsumer c = buffers.getBuffer(RenderType.text(cover));
             int col = paused ? 0xFF9A9A9A : 0xFFFFFFFF;
             float cz = z + 0.0006F;
-            c.addVertex(m, cx0, cy0, cz).setColor(col).setUv(0, 1).setLight(FULL);
-            c.addVertex(m, cx0 + cs, cy0, cz).setColor(col).setUv(1, 1).setLight(FULL);
-            c.addVertex(m, cx0 + cs, cy1, cz).setColor(col).setUv(1, 0).setLight(FULL);
-            c.addVertex(m, cx0, cy1, cz).setColor(col).setUv(0, 0).setLight(FULL);
+            com.example.skyblocks.compat.V.of(c).addVertex(m, cx0, cy0, cz).setColor(col).setUv(0, 1).setLight(FULL).endVertex();
+            com.example.skyblocks.compat.V.of(c).addVertex(m, cx0 + cs, cy0, cz).setColor(col).setUv(1, 1).setLight(FULL).endVertex();
+            com.example.skyblocks.compat.V.of(c).addVertex(m, cx0 + cs, cy1, cz).setColor(col).setUv(1, 0).setLight(FULL).endVertex();
+            com.example.skyblocks.compat.V.of(c).addVertex(m, cx0, cy1, cz).setColor(col).setUv(0, 0).setLight(FULL).endVertex();
         } else {
             quad(buffers.getBuffer(RenderType.textBackground()), m, cx0, cy0, cx0 + cs, cy1, z + 0.0004F, 0x30FFFFFF, FULL);
         }
@@ -288,17 +288,17 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
         Vector3f n = new Vector3f(cx - ax, cy - ay, cz - az).cross(dx - bx, dy - by, dz - bz);
         if (n.lengthSquared() < 1e-12F) n.set(0, 0, 1);
         n.normalize();
-        v.addVertex(p, ax, ay, az).setColor(col).setUv(ua, va).setOverlay(overlay).setLight(light).setNormal(p, n.x, n.y, n.z);
-        v.addVertex(p, bx, by, bz).setColor(col).setUv(ub, vb).setOverlay(overlay).setLight(light).setNormal(p, n.x, n.y, n.z);
-        v.addVertex(p, cx, cy, cz).setColor(col).setUv(uc, vc).setOverlay(overlay).setLight(light).setNormal(p, n.x, n.y, n.z);
-        v.addVertex(p, dx, dy, dz).setColor(col).setUv(ud, vd).setOverlay(overlay).setLight(light).setNormal(p, n.x, n.y, n.z);
+        com.example.skyblocks.compat.V.of(v).addVertex(p, ax, ay, az).setColor(col).setUv(ua, va).setOverlay(overlay).setLight(light).setNormal(p, n.x, n.y, n.z).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(p, bx, by, bz).setColor(col).setUv(ub, vb).setOverlay(overlay).setLight(light).setNormal(p, n.x, n.y, n.z).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(p, cx, cy, cz).setColor(col).setUv(uc, vc).setOverlay(overlay).setLight(light).setNormal(p, n.x, n.y, n.z).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(p, dx, dy, dz).setColor(col).setUv(ud, vd).setOverlay(overlay).setLight(light).setNormal(p, n.x, n.y, n.z).endVertex();
     }
 
     private static void quad(VertexConsumer v, Matrix4f m, float x0, float y0, float x1, float y1, float z, int c, int light) {
-        v.addVertex(m, x0, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, x1, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, x1, y1, z).setColor(c).setLight(light);
-        v.addVertex(m, x0, y1, z).setColor(c).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, z).setColor(c).setLight(light).endVertex();
     }
 
     private static void tri(VertexConsumer v, Matrix4f m, float ax, float ay, float bx, float by, float cx, float cy, float z, int c, int light) {
@@ -310,19 +310,19 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
             cx = tx;
             cy = ty;
         }
-        v.addVertex(m, ax, ay, z).setColor(c).setLight(light);
-        v.addVertex(m, bx, by, z).setColor(c).setLight(light);
-        v.addVertex(m, cx, cy, z).setColor(c).setLight(light);
-        v.addVertex(m, cx, cy, z).setColor(c).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, ax, ay, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, bx, by, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, cx, cy, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, cx, cy, z).setColor(c).setLight(light).endVertex();
     }
 
     private static void disc(VertexConsumer v, Matrix4f m, float x, float y, float r, float z, int c, int light) {
         for (int i = 0; i < 12; i++) {
             float a0 = i * Mth.TWO_PI / 12, a1 = (i + 1) * Mth.TWO_PI / 12;
-            v.addVertex(m, x, y, z).setColor(c).setLight(light);
-            v.addVertex(m, x + Mth.cos(a0) * r, y + Mth.sin(a0) * r, z).setColor(c).setLight(light);
-            v.addVertex(m, x + Mth.cos(a1) * r, y + Mth.sin(a1) * r, z).setColor(c).setLight(light);
-            v.addVertex(m, x + Mth.cos(a1) * r, y + Mth.sin(a1) * r, z).setColor(c).setLight(light);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x, y, z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x + Mth.cos(a0) * r, y + Mth.sin(a0) * r, z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x + Mth.cos(a1) * r, y + Mth.sin(a1) * r, z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x + Mth.cos(a1) * r, y + Mth.sin(a1) * r, z).setColor(c).setLight(light).endVertex();
         }
     }
 
@@ -330,10 +330,10 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
     private static void backDisc(VertexConsumer v, Matrix4f m, float x, float y, float r, float z, int c, int light) {
         for (int i = 0; i < 8; i++) {
             float a0 = i * Mth.TWO_PI / 8, a1 = (i + 1) * Mth.TWO_PI / 8;
-            v.addVertex(m, x, y, z).setColor(c).setLight(light);
-            v.addVertex(m, x + Mth.cos(a1) * r, y + Mth.sin(a1) * r, z).setColor(c).setLight(light);
-            v.addVertex(m, x + Mth.cos(a0) * r, y + Mth.sin(a0) * r, z).setColor(c).setLight(light);
-            v.addVertex(m, x + Mth.cos(a0) * r, y + Mth.sin(a0) * r, z).setColor(c).setLight(light);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x, y, z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x + Mth.cos(a1) * r, y + Mth.sin(a1) * r, z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x + Mth.cos(a0) * r, y + Mth.sin(a0) * r, z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x + Mth.cos(a0) * r, y + Mth.sin(a0) * r, z).setColor(c).setLight(light).endVertex();
         }
     }
 
@@ -343,10 +343,10 @@ public class PocketPlayerRenderer extends BlockEntityWithoutLevelRenderer {
         float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
         for (int i = 0; i < o.length; i++) {
             float[] a = o[i], b = o[(i + 1) % o.length];
-            v.addVertex(m, cx, cy, z).setColor(c).setLight(light);
-            v.addVertex(m, a[0], a[1], z).setColor(c).setLight(light);
-            v.addVertex(m, b[0], b[1], z).setColor(c).setLight(light);
-            v.addVertex(m, b[0], b[1], z).setColor(c).setLight(light);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, cx, cy, z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, a[0], a[1], z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, b[0], b[1], z).setColor(c).setLight(light).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, b[0], b[1], z).setColor(c).setLight(light).endVertex();
         }
     }
 }

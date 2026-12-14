@@ -12,7 +12,7 @@ public final class StudioSkiesClient {
         Minecraft mc = Minecraft.getInstance();
         float day = 0.0F, rain = 0.0F, thunder = 0.0F;
         if (mc.level != null) {
-            float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
+            float pt = mc.getFrameTime();
             day = mc.level.getTimeOfDay(pt);
             rain = mc.level.getRainLevel(pt);
             thunder = mc.level.getThunderLevel(pt);

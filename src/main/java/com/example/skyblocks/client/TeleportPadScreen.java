@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * A teleport pad's menu: its name, its network (colour) and whether only you may use it; every pad on the network you
@@ -119,7 +119,7 @@ public class TeleportPadScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+    public boolean mouseScrolled(double mx, double my, double sy) {
         int max = Math.max(0, menu.pads().size() + 1 - ROWS);
         int s = Mth.clamp(scroll - (int) Math.signum(sy), 0, max);
         if (s != scroll) {
@@ -140,6 +140,7 @@ public class TeleportPadScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         int x = width / 2 - W / 2, y = height / 2 - 112;
         g.drawCenteredString(font, title, width / 2, y, 0xFFFFFFFF);

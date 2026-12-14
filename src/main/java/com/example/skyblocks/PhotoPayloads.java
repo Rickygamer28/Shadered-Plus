@@ -6,9 +6,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -16,8 +16,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.PacketDistributor;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Photos over the network: a picture just taken (to the server), asking for one, and one sent (to a client). */
 public final class PhotoPayloads {
@@ -42,7 +42,7 @@ public final class PhotoPayloads {
 
     /** Player -> server: piece {@code index} of {@code total} of the picture their camera just took (take: which photo). */
     public record Take(int take, int index, int total, byte[] data) implements CustomPacketPayload {
-        public static final Type<Take> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "photo_take"));
+        public static final Type<Take> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "photo_take"));
         public static final StreamCodec<ByteBuf, Take> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Take::take,
                 ByteBufCodecs.VAR_INT, Take::index, ByteBufCodecs.VAR_INT, Take::total, ByteBufCodecs.byteArray(PhotoStore.PIECE), Take::data, Take::new);
 
@@ -107,7 +107,7 @@ public final class PhotoPayloads {
         LAST.put(p.getUUID(), now);
         int id = PhotoStore.get(p.server).add(data);
         ItemStack photo = new ItemStack(ModItems.PHOTO.get());
-        photo.set(ModComponents.PHOTO.get(), new ModComponents.Photo(id, p.getGameProfile().getName(), p.serverLevel().getDayTime() / 24000L + 1));
+        ModComponents.PHOTO.get().set(photo, new ModComponents.Photo(id, p.getGameProfile().getName(), p.serverLevel().getDayTime() / 24000L + 1));
         if (!p.getInventory().add(photo)) {
             p.drop(photo, false);
         }
@@ -116,7 +116,7 @@ public final class PhotoPayloads {
 
     /** Client -> server: send me photo number id. */
     public record Want(int id) implements CustomPacketPayload {
-        public static final Type<Want> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "photo_want"));
+        public static final Type<Want> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "photo_want"));
         public static final StreamCodec<ByteBuf, Want> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(Want::new, Want::id);
 
         @Override
@@ -136,7 +136,7 @@ public final class PhotoPayloads {
 
     /** Server -> client: photo number id (empty: there's none). */
     public record Picture(int id, byte[] data) implements CustomPacketPayload {
-        public static final Type<Picture> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "photo_picture"));
+        public static final Type<Picture> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "photo_picture"));
         public static final StreamCodec<ByteBuf, Picture> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Picture::id,
                 ByteBufCodecs.byteArray(PhotoStore.MAX_BYTES), Picture::data, Picture::new);
 

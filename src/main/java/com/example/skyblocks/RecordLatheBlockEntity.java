@@ -74,7 +74,7 @@ public class RecordLatheBlockEntity extends BlockEntity {
         }
         if (t >= CUT) {
             ItemStack out = new ItemStack(ModItems.BURNED_RECORD.get());
-            out.set(ModComponents.RECORD.get(), be.cutting);
+            ModComponents.RECORD.get().set(out, be.cutting);
             be.record = out;
             be.cutting = null;
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);
@@ -88,9 +88,10 @@ public class RecordLatheBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!record.isEmpty()) tag.put("record", record.save(registries));
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
+        if (!record.isEmpty()) tag.put("record", record.save(new net.minecraft.nbt.CompoundTag()));
         if (cutting != null) {
             ModComponents.Burned.CODEC.encodeStart(NbtOps.INSTANCE, cutting).result().ifPresent(t -> tag.put("cutting", t));
             tag.putLong("cutStart", cutStart);
@@ -98,15 +99,17 @@ public class RecordLatheBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        record = tag.contains("record") ? ItemStack.parse(registries, tag.getCompound("record")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
+        record = tag.contains("record") ? ItemStack.of(tag.getCompound("record")) : ItemStack.EMPTY;
         cutting = tag.contains("cutting") ? ModComponents.Burned.CODEC.parse(NbtOps.INSTANCE, tag.get("cutting")).result().orElse(null) : null;
         cutStart = tag.getLong("cutStart");
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         saveAdditional(tag, registries);
         return tag;

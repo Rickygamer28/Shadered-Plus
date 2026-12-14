@@ -181,7 +181,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         };
         net.minecraft.client.renderer.texture.TextureAtlasSprite sp = net.minecraft.client.Minecraft.getInstance()
                 .getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
-                .apply(ResourceLocation.fromNamespaceAndPath("skyblocks", tex));
+                .apply(new ResourceLocation("skyblocks", tex));
         VertexConsumer v = buffers.getBuffer(RenderType.entityCutoutNoCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
         float back = 15.2F / 16; // (the panel's back, at its edges)
         for (int i = 0; i < bends.size(); i++) {
@@ -257,8 +257,8 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
     }
 
     private static void vert(VertexConsumer v, Matrix4f m, float x, float y, float z, float u, float vv, Vector3f n, int light) {
-        v.addVertex(m, x, y, z).setColor(0xFFFFFFFF).setUv(u, vv).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                .setLight(light).setNormal(n.x, n.y, n.z);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x, y, z).setColor(0xFFFFFFFF).setUv(u, vv).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setLight(light).setNormal(n.x, n.y, n.z).endVertex();
     }
 
     /**
@@ -266,7 +266,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
      * band of what it plays (low at the left), softly breathing when nothing does.
      */
     private static void rgbEdge(MultiBufferSource buffers, Matrix4f m, TelevisionBlockEntity be, @org.jetbrains.annotations.Nullable VideoPlayer player, float w) {
-        float t = (be.getLevel() == null ? 0 : be.getLevel().getGameTime() % 72000) / 20.0F + net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false) / 20.0F;
+        float t = (be.getLevel() == null ? 0 : be.getLevel().getGameTime() % 72000) / 20.0F + net.minecraft.client.Minecraft.getInstance().getFrameTime() / 20.0F;
         float[] bands = player != null && player.state() == VideoPlayer.State.PLAYING ? player.bands() : null;
         VertexConsumer v = buffers.getBuffer(RenderType.lightning());
         int parts = Math.max(8, Math.round(w * 8));
@@ -281,15 +281,15 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             for (int side = 0; side < 2; side++) {
                 float za = side == 0 ? z : z;
                 if (side == 0) {
-                    v.addVertex(m, xa, y0, za).setColor(c);
-                    v.addVertex(m, xb, y0, za).setColor(c);
-                    v.addVertex(m, xb, y1, za).setColor(c);
-                    v.addVertex(m, xa, y1, za).setColor(c);
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, xa, y0, za).setColor(c).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, xb, y0, za).setColor(c).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, xb, y1, za).setColor(c).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, xa, y1, za).setColor(c).endVertex();
                 } else {
-                    v.addVertex(m, xa, y1, za).setColor(c);
-                    v.addVertex(m, xb, y1, za).setColor(c);
-                    v.addVertex(m, xb, y0, za).setColor(c);
-                    v.addVertex(m, xa, y0, za).setColor(c);
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, xa, y1, za).setColor(c).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, xb, y1, za).setColor(c).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, xb, y0, za).setColor(c).endVertex();
+                    com.example.skyblocks.compat.V.of(v).addVertex(m, xa, y0, za).setColor(c).endVertex();
                 }
             }
         }
@@ -305,10 +305,10 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         float cx = (left + right) / 2, y0 = bottom + strip + (room - ph) / 2;
         VertexConsumer v = buffers.getBuffer(RenderType.text(g.loc));
         float z = FRONT - 0.004F, x0 = cx + pw / 2, x1 = cx - pw / 2;
-        v.addVertex(m, x0, y0, z).setColor(-1).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
-        v.addVertex(m, x1, y0, z).setColor(-1).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
-        v.addVertex(m, x1, y0 + ph, z).setColor(-1).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
-        v.addVertex(m, x0, y0 + ph, z).setColor(-1).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(-1).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(-1).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0 + ph, z).setColor(-1).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0 + ph, z).setColor(-1).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
         String line = g.name + "   SCORE " + g.score + (g.who.isEmpty() ? "" : "   " + g.who);
         textAt(poseStack, buffers, line, cx, bottom + strip * 0.22F, strip * 0.55F, aw * 0.95F, 0xFFE9F27A, true);
     }
@@ -335,10 +335,10 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         float t = (now % 600000L) / 1000.0F;
         // its wallpaper: dusk to night, two slow bands of light drifting across it
         VertexConsumer bg = buffers.getBuffer(RenderType.textBackground());
-        bg.addVertex(m, left, bottom, z).setColor(0xFF0A1630).setLight(full);
-        bg.addVertex(m, right, bottom, z).setColor(0xFF101C44).setLight(full);
-        bg.addVertex(m, right, top, z).setColor(0xFF3A1460).setLight(full);
-        bg.addVertex(m, left, top, z).setColor(0xFF24104A).setLight(full);
+        com.example.skyblocks.compat.V.of(bg).addVertex(m, left, bottom, z).setColor(0xFF0A1630).setLight(full).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(m, right, bottom, z).setColor(0xFF101C44).setLight(full).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(m, right, top, z).setColor(0xFF3A1460).setLight(full).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(m, left, top, z).setColor(0xFF24104A).setLight(full).endVertex();
         for (int b = 0; b < 2; b++) {
             float phase = (t * (0.035F + b * 0.02F) + b * 0.4F) % 1.4F - 0.2F;
             float hue = (t * 0.01F + b * 0.35F) % 1.0F;
@@ -352,10 +352,10 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             for (int k = 0; k < 2; k++) {
                 float xl = clampX(halves[k][0], left, right), xr = clampX(halves[k][1], left, right);
                 float xr2 = clampX(halves[k][1] - slant, left, right), xl2 = clampX(halves[k][0] - slant, left, right);
-                bg.addVertex(m, xl, ya, zz).setColor(lit(wallAt(left, aw, bottom, ah, xl, ya), rgb, glow[k][0])).setLight(full);
-                bg.addVertex(m, xr, ya, zz).setColor(lit(wallAt(left, aw, bottom, ah, xr, ya), rgb, glow[k][1])).setLight(full);
-                bg.addVertex(m, xr2, yb, zz).setColor(lit(wallAt(left, aw, bottom, ah, xr2, yb), rgb, glow[k][1])).setLight(full);
-                bg.addVertex(m, xl2, yb, zz).setColor(lit(wallAt(left, aw, bottom, ah, xl2, yb), rgb, glow[k][0])).setLight(full);
+                com.example.skyblocks.compat.V.of(bg).addVertex(m, xl, ya, zz).setColor(lit(wallAt(left, aw, bottom, ah, xl, ya), rgb, glow[k][0])).setLight(full).endVertex();
+                com.example.skyblocks.compat.V.of(bg).addVertex(m, xr, ya, zz).setColor(lit(wallAt(left, aw, bottom, ah, xr, ya), rgb, glow[k][1])).setLight(full).endVertex();
+                com.example.skyblocks.compat.V.of(bg).addVertex(m, xr2, yb, zz).setColor(lit(wallAt(left, aw, bottom, ah, xr2, yb), rgb, glow[k][1])).setLight(full).endVertex();
+                com.example.skyblocks.compat.V.of(bg).addVertex(m, xl2, yb, zz).setColor(lit(wallAt(left, aw, bottom, ah, xl2, yb), rgb, glow[k][0])).setLight(full).endVertex();
             }
         }
         // its top bar: the world's day and time at the left, the real time at the right
@@ -401,10 +401,10 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             case 0 -> { // (a play mark in a rounded box)
                 rect(v, m, cx + s * 0.6F, cy - s * 0.42F, cx - s * 0.6F, cy + s * 0.42F, z, c, full);
                 int w = 0xFFFFFFFF;
-                v.addVertex(m, cx + s * 0.18F, cy - s * 0.22F, z - 0.0005F).setColor(w).setLight(full);
-                v.addVertex(m, cx - s * 0.26F, cy, z - 0.0005F).setColor(w).setLight(full);
-                v.addVertex(m, cx - s * 0.26F, cy, z - 0.0005F).setColor(w).setLight(full);
-                v.addVertex(m, cx + s * 0.18F, cy + s * 0.22F, z - 0.0005F).setColor(w).setLight(full);
+                com.example.skyblocks.compat.V.of(v).addVertex(m, cx + s * 0.18F, cy - s * 0.22F, z - 0.0005F).setColor(w).setLight(full).endVertex();
+                com.example.skyblocks.compat.V.of(v).addVertex(m, cx - s * 0.26F, cy, z - 0.0005F).setColor(w).setLight(full).endVertex();
+                com.example.skyblocks.compat.V.of(v).addVertex(m, cx - s * 0.26F, cy, z - 0.0005F).setColor(w).setLight(full).endVertex();
+                com.example.skyblocks.compat.V.of(v).addVertex(m, cx + s * 0.18F, cy + s * 0.22F, z - 0.0005F).setColor(w).setLight(full).endVertex();
             }
             case 1 -> { // (a note: two heads, their stems, the beam)
                 rect(v, m, cx + s * 0.42F, cy - s * 0.5F, cx + s * 0.08F, cy - s * 0.24F, z, c, full);
@@ -513,10 +513,10 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             VertexConsumer v = buffers.getBuffer(RenderType.text(player.textureId()));
             float x0 = cx + pw / 2, x1 = cx - pw / 2, y0 = cy - ph / 2, y1 = cy + ph / 2, z = FRONT - 0.004F;
             int c = player.state() == VideoPlayer.State.PAUSED || player.state() == VideoPlayer.State.ENDED ? 0xFFB8B8B8 : 0xFFFFFFFF;
-            v.addVertex(m, x0, y0, z).setColor(c).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, x1, y0, z).setColor(c).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, x1, y1, z).setColor(c).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(m, x0, y1, z).setColor(c).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(c).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(c).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, z).setColor(c).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, z).setColor(c).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
             if (player.state() == VideoPlayer.State.PAUSED) {
                 pauseMark(buffers.getBuffer(RenderType.textBackground()), m, cx, cy, Math.min(pw, ph) * 0.12F, FRONT - 0.006F);
             }
@@ -555,10 +555,10 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         VertexConsumer bg = buffers.getBuffer(RenderType.textBackground());
         int hi = 0xFF000000 | MachineUi.shade(base, 0.55F) & 0xFFFFFF, lo = 0xFF000000 | MachineUi.shade(base, 0.28F) & 0xFFFFFF;
         float z = FRONT - 0.003F;
-        bg.addVertex(mat, left, bottom, z).setColor(lo).setLight(LightTexture.FULL_BRIGHT);
-        bg.addVertex(mat, right, bottom, z).setColor(lo).setLight(LightTexture.FULL_BRIGHT);
-        bg.addVertex(mat, right, top, z).setColor(hi).setLight(LightTexture.FULL_BRIGHT);
-        bg.addVertex(mat, left, top, z).setColor(hi).setLight(LightTexture.FULL_BRIGHT);
+        com.example.skyblocks.compat.V.of(bg).addVertex(mat, left, bottom, z).setColor(lo).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(mat, right, bottom, z).setColor(lo).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(mat, right, top, z).setColor(hi).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        com.example.skyblocks.compat.V.of(bg).addVertex(mat, left, top, z).setColor(hi).setLight(LightTexture.FULL_BRIGHT).endVertex();
         // its progress, along the bottom
         long dur = player.duration();
         float f = dur > 0 ? Math.min(1.0F, player.position() / (float) dur) : 0;
@@ -574,10 +574,10 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         if (cover != null) {
             VertexConsumer v = buffers.getBuffer(RenderType.text(cover));
             float cz = FRONT - 0.0045F;
-            v.addVertex(mat, cx0, cyBottom, cz).setColor(0xFFFFFFFF).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(mat, cx1, cyBottom, cz).setColor(0xFFFFFFFF).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(mat, cx1, cyTop, cz).setColor(0xFFFFFFFF).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
-            v.addVertex(mat, cx0, cyTop, cz).setColor(0xFFFFFFFF).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
+            com.example.skyblocks.compat.V.of(v).addVertex(mat, cx0, cyBottom, cz).setColor(0xFFFFFFFF).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(mat, cx1, cyBottom, cz).setColor(0xFFFFFFFF).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(mat, cx1, cyTop, cz).setColor(0xFFFFFFFF).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(mat, cx0, cyTop, cz).setColor(0xFFFFFFFF).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT).endVertex();
         } else {
             VertexConsumer v = buffers.getBuffer(RenderType.textBackground());
             rect(v, mat, cx0, cyBottom, cx1, cyTop, FRONT - 0.0045F, 0xFF000000 | MachineUi.shade(base, 0.8F) & 0xFFFFFF, LightTexture.FULL_BRIGHT);
@@ -638,19 +638,19 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
     }
 
     private static void rect(VertexConsumer v, Matrix4f m, float x0, float y0, float x1, float y1, float z, int c, int light) {
-        v.addVertex(m, x0, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, x1, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, x1, y1, z).setColor(c).setLight(light);
-        v.addVertex(m, x0, y1, z).setColor(c).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x1, y1, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, x0, y1, z).setColor(c).setLight(light).endVertex();
     }
 
     private static void sheen(VertexConsumer v, Matrix4f m, float xa, float xb, float y0, float y1, float z, int light) {
         float slant = (y1 - y0) * 0.35F, wdt = (xa - xb);
         int c = 0x10FFFFFF;
-        v.addVertex(m, xa, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, xa - wdt * 0.35F, y0, z).setColor(c).setLight(light);
-        v.addVertex(m, xb - slant * 0.2F, y1, z).setColor(c).setLight(light);
-        v.addVertex(m, xb + wdt * 0.25F, y1, z).setColor(c).setLight(light);
+        com.example.skyblocks.compat.V.of(v).addVertex(m, xa, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, xa - wdt * 0.35F, y0, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, xb - slant * 0.2F, y1, z).setColor(c).setLight(light).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(m, xb + wdt * 0.25F, y1, z).setColor(c).setLight(light).endVertex();
     }
 
     /** Two bars in the middle: paused. */

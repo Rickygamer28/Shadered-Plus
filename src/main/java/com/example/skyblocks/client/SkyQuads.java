@@ -47,8 +47,8 @@ public final class SkyQuads {
 
     private static void emit(VertexConsumer c, float[] d, int count) {
         for (int i = 0; i < count; i += 5) {
-            c.addVertex(d[i], d[i + 1], d[i + 2]).setColor(255, 255, 255, 255).setUv(d[i + 3], d[i + 4]).setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(LightTexture.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F);
+            com.example.skyblocks.compat.V.of(c).addVertex(d[i], d[i + 1], d[i + 2]).setColor(255, 255, 255, 255).setUv(d[i + 3], d[i + 4]).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(LightTexture.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F).endVertex();
         }
     }
 

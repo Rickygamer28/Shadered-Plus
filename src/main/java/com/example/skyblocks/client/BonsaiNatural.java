@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 
 /**
@@ -128,9 +128,9 @@ final class BonsaiNatural {
             int[] d = e.getValue();
             for (int i = 0; i < d.length; i += Collector.INTS) {
                 int normal = d[i + 7];
-                vc.addVertex(m, Float.intBitsToFloat(d[i]), Float.intBitsToFloat(d[i + 1]), Float.intBitsToFloat(d[i + 2])).setColor(d[i + 3])
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, Float.intBitsToFloat(d[i]), Float.intBitsToFloat(d[i + 1]), Float.intBitsToFloat(d[i + 2])).setColor(d[i + 3])
                         .setUv(Float.intBitsToFloat(d[i + 4]), Float.intBitsToFloat(d[i + 5])).setLight(light)
-                        .setNormal(pose, (byte) normal / 127.0F, (byte) (normal >> 8) / 127.0F, (byte) (normal >> 16) / 127.0F);
+                        .setNormal(pose, (byte) normal / 127.0F, (byte) (normal >> 8) / 127.0F, (byte) (normal >> 16) / 127.0F).endVertex();
             }
         }
     }

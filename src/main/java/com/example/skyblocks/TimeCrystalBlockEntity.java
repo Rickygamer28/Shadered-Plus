@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.example.skyblocks.compat.Capabilities;
+import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -40,7 +40,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     /** Most extra block-entity ticks in one tick (a busy base: the server keeps up). */
     private static final int MOST_TICKS = 4096;
     public static final TagKey<Block> IMMUNE = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "time_crystal_immune"));
+            new ResourceLocation(SkyBlocksMod.MOD_ID, "time_crystal_immune"));
 
     private int speed = 1, radius = 1;
     private boolean on = true, dome = true;
@@ -215,7 +215,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
             return false;
         }
         // (anything that gives energy out - a generator: sped up, it'd make energy out of nothing)
-        IEnergyStorage e = level.getCapability(Capabilities.EnergyStorage.BLOCK, be.getBlockPos(), null);
+        IEnergyStorage e = com.example.skyblocks.compat.Caps.get(level, Capabilities.EnergyStorage.BLOCK, be.getBlockPos(), null);
         if (e != null && e.canExtract()) {
             return false;
         }
@@ -248,8 +248,9 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     // ---- saving, and what the client sees ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.saveAdditional(tag);
         save(tag);
     }
 
@@ -261,8 +262,9 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
+        super.load(tag);
         speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), SPEEDS.length) : 1;
         radius = tag.contains("radius") ? Math.floorMod(tag.getInt("radius"), RADII.length) : 1;
         on = !tag.getBoolean("off");
@@ -272,7 +274,8 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
         save(tag);
         tag.putBoolean("running", running);

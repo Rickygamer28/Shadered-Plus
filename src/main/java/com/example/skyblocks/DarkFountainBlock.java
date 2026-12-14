@@ -22,16 +22,11 @@ import org.jetbrains.annotations.Nullable;
  * Nothing to stand on or bump into: only the darkness pouring up (client/DarkFountainRenderer).
  */
 public class DarkFountainBlock extends BaseEntityBlock {
-    public static final MapCodec<DarkFountainBlock> CODEC = simpleCodec(DarkFountainBlock::new);
 
     public DarkFountainBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {

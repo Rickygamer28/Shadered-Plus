@@ -29,8 +29,8 @@ import org.joml.Matrix4f;
  * skinned here instead.)
  */
 final class OiiaCatMesh {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "models/complex/oiia_cat_rigged.glb");
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "oiia_cat_rigged");
+    private static final ResourceLocation MODEL = new ResourceLocation(SkyBlocksMod.MOD_ID, "models/complex/oiia_cat_rigged.glb");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(SkyBlocksMod.MOD_ID, "oiia_cat_rigged");
 
     private final float[] pos, nor, uv, weights;
     private final int[] joints, indices;
@@ -226,7 +226,7 @@ final class OiiaCatMesh {
 
     /** (already in the pose's space: skinned with it) */
     private void vertex(VertexConsumer vc, int v, int light, int overlay) {
-        vc.addVertex(skinned[v * 3], skinned[v * 3 + 1], skinned[v * 3 + 2]).setColor(-1).setUv(uv[v * 2], uv[v * 2 + 1]).setOverlay(overlay)
-                .setLight(light).setNormal(skinnedNor[v * 3], skinnedNor[v * 3 + 1], skinnedNor[v * 3 + 2]);
+        com.example.skyblocks.compat.V.of(vc).addVertex(skinned[v * 3], skinned[v * 3 + 1], skinned[v * 3 + 2]).setColor(-1).setUv(uv[v * 2], uv[v * 2 + 1]).setOverlay(overlay)
+                .setLight(light).setNormal(skinnedNor[v * 3], skinnedNor[v * 3 + 1], skinnedNor[v * 3 + 2]).endVertex();
     }
 }

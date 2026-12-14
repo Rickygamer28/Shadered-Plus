@@ -18,10 +18,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -31,13 +30,13 @@ import org.joml.Matrix4f;
 public class SkyClockRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "sky_clock"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "sky_clock"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
     }
@@ -84,10 +83,10 @@ public class SkyClockRenderer implements BlockEntityRenderer<SimpleRenderedBlock
         float x0 = 2.0F / 16, x1 = 14.0F / 16, y0 = 2.0F / 16, y1 = 14.0F / 16, z = 1.55F / 16;
         int r = Mth.clamp((int) (sun * 255), 0, 255), g = Mth.clamp((int) (moon * 255), 0, 255);
         int b = Mth.clamp((int) (rain * 255), 0, 255), a = Mth.clamp((int) (thunder * 255), 0, 255);
-        vc.addVertex(m, x0, y1, z).setUv(0, 0).setColor(r, g, b, a);
-        vc.addVertex(m, x0, y0, z).setUv(0, 1).setColor(r, g, b, a);
-        vc.addVertex(m, x1, y0, z).setUv(1, 1).setColor(r, g, b, a);
-        vc.addVertex(m, x1, y1, z).setUv(1, 0).setColor(r, g, b, a);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, y1, z).setUv(0, 0).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, y0, z).setUv(0, 1).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, y0, z).setUv(1, 1).setColor(r, g, b, a).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, y1, z).setUv(1, 0).setColor(r, g, b, a).endVertex();
         poseStack.popPose();
     }
 }

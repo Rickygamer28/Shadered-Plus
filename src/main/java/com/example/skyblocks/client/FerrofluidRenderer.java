@@ -16,10 +16,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -31,13 +30,13 @@ import org.joml.Matrix4f;
 public class FerrofluidRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "ferrofluid"), DefaultVertexFormat.POSITION_COLOR_NORMAL,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "ferrofluid"), DefaultVertexFormat.POSITION_COLOR_NORMAL,
                     s -> shader = s);
         }
     }
@@ -150,8 +149,8 @@ public class FerrofluidRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         // (its normal from the slope round it)
         float dx = (height(h, ix + 1, iz) - height(h, ix - 1, iz)) / (2 * step), dz = (height(h, ix, iz + 1) - height(h, ix, iz - 1)) / (2 * step);
         float len = (float) Math.sqrt(dx * dx + 1 + dz * dz);
-        vc.addVertex(m, (X0 + ix * step) / 16.0F, y / 16.0F, (X0 + iz * step) / 16.0F).setColor(bright, bright, bright, 255)
-                .setNormal(-dx / len, 1 / len, -dz / len);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, (X0 + ix * step) / 16.0F, y / 16.0F, (X0 + iz * step) / 16.0F).setColor(bright, bright, bright, 255)
+                .setNormal(-dx / len, 1 / len, -dz / len).endVertex();
     }
 
     private static float height(float[] h, int ix, int iz) {

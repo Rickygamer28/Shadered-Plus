@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * The power core's screen: how much it holds (a bar in its look's colour), energy in and out each tick and how long
@@ -124,14 +124,14 @@ public class PowerCoreScreen extends Screen {
                 : Component.translatable("screen.skyblocks.power_core.links_none"));
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground121(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g);
         MachineUi.panel(g, left, top, W, H, accent());
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         PowerCoreBlockEntity be = be();
         if (be == null) {
@@ -287,12 +287,12 @@ public class PowerCoreScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         if (linksView) {
             scroll -= (int) Math.signum(dy);
             return true;
         }
-        return super.mouseScrolled(mx, my, dx, dy);
+        return super.mouseScrolled(mx, my, dy);
     }
 
     /** A number of ticks as a time: "45s", "12m 5s", "3h 20m", "2d 4h", "over a year". */

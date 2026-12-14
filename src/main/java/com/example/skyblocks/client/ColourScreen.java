@@ -128,9 +128,8 @@ public class ColourScreen extends Screen {
         return net.minecraft.client.Minecraft.getInstance();
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
+    public void renderBackground121(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g);
         int x = left(), y = top();
         MachineUi.panel(g, x, y, W, H, ACCENT);
         MachineUi.header(g, font, title, Component.literal(String.format("#%06X", rgb)), x, y, W, 0xFF000000 | rgb);
@@ -142,6 +141,7 @@ public class ColourScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        this.renderBackground121(g, mx, my, pt);
         super.render(g, mx, my, pt);
         // (each swatch in its colour; the one picked outlined)
         for (int i = 0; i < SWATCHES.length; i++) {

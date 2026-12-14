@@ -3,16 +3,16 @@ package com.example.skyblocks;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import com.example.skyblocks.compat.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Joining someone's pocket player party (host: them), or leaving one's party (host: none). */
 public record PartyPayload(UUID host) implements CustomPacketPayload {
-    public static final Type<PartyPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "party"));
-    public static final StreamCodec<FriendlyByteBuf, PartyPayload> STREAM_CODEC = StreamCodec.composite(UUIDUtil.STREAM_CODEC, PartyPayload::host, PartyPayload::new);
+    public static final Type<PartyPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "party"));
+    public static final StreamCodec<FriendlyByteBuf, PartyPayload> STREAM_CODEC = StreamCodec.composite(com.example.skyblocks.compat.StreamCodecs.UUID_CODEC, PartyPayload::host, PartyPayload::new);
 
     public static void handle(PartyPayload p, IPayloadContext context) {
         context.enqueueWork(() -> {

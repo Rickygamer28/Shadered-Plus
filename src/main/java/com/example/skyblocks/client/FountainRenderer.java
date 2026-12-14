@@ -25,7 +25,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -39,9 +39,9 @@ import org.joml.Vector3f;
  */
 public class FountainRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
     public static final ModelResourceLocation WATER_STATUE = ModelResourceLocation.standalone(
-            ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/water_fountain_statue"));
+            new ResourceLocation(SkyBlocksMod.MOD_ID, "block/water_fountain_statue"));
     public static final ModelResourceLocation SKY_STATUE = ModelResourceLocation.standalone(
-            ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/sky_fountain_statue"));
+            new ResourceLocation(SkyBlocksMod.MOD_ID, "block/sky_fountain_statue"));
     static final int STEPS = 12;
     static final float POOL = 6.0F / 16.0F, BASE = 2.0F / 16.0F;
     /** (each block's basin, looked at again twice a second: time, x0, z0, x1, z1) */
@@ -155,7 +155,7 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
         if (s != null) {
             float h = s.bowlIn;
             for (float[] k : new float[][] {{-h, -h}, {h, -h}, {h, h}, {-h, h}}) {
-                vc.addVertex(m, cx + k[0], s.bowlWater, cz + k[1]).setUv(pos.getX() + cx + k[0], pos.getZ() + cz + k[1]).setColor(0, 60, dl, 255);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, cx + k[0], s.bowlWater, cz + k[1]).setUv(pos.getX() + cx + k[0], pos.getZ() + cz + k[1]).setColor(0, 60, dl, 255).endVertex();
             }
             ribbonWater(vc, m, s.jet, cam, dl);
             for (float[][] arc : s.arcs) {
@@ -167,7 +167,7 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
                     float next = along + Math.abs(sheet[i][0][1] - sheet[i + 1][0][1]) + 0.02F;
                     for (int k = 0; k < 4; k++) {
                         float[] p = k == 0 ? sheet[i][0] : k == 1 ? sheet[i][1] : k == 2 ? sheet[i + 1][1] : sheet[i + 1][0];
-                        vc.addVertex(m, p[0], p[1], p[2]).setUv(k < 2 ? along : next, k == 0 || k == 3 ? -0.3F : 0.3F).setColor(255, 0, dl, 230);
+                        com.example.skyblocks.compat.V.of(vc).addVertex(m, p[0], p[1], p[2]).setUv(k < 2 ? along : next, k == 0 || k == 3 ? -0.3F : 0.3F).setColor(255, 0, dl, 230).endVertex();
                     }
                     along = next;
                 }
@@ -235,7 +235,7 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
         float r = (float) Math.hypot(x - cx, z - cz);
         float foam = Math.max(Mth.clamp(1.0F - Math.abs(r - land) * 7.0F, 0.0F, 1.0F),
                 Mth.clamp(1.0F - Math.abs(r - bowlOut * 1.15F) * 8.0F, 0.0F, 1.0F) * 0.8F);
-        vc.addVertex(m, x, POOL, z).setUv(pos.getX() + x, pos.getZ() + z).setColor(0, (int) (foam * 255), day, 255);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x, POOL, z).setUv(pos.getX() + x, pos.getZ() + z).setColor(0, (int) (foam * 255), day, 255).endVertex();
     }
 
     /** A stream's sides at each point: a ribbon turned to face the camera, its half-width point[3]. */
@@ -274,10 +274,10 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
         float along = 0.0F;
         for (int i = 0; i + 1 < s.length; i++) {
             float next = along + (float) Math.sqrt(sq(p[i + 1][0] - p[i][0]) + sq(p[i + 1][1] - p[i][1]) + sq(p[i + 1][2] - p[i][2]));
-            vc.addVertex(m, s[i][0], s[i][1], s[i][2]).setUv(along, -1).setColor(255, 0, day, 255);
-            vc.addVertex(m, s[i][3], s[i][4], s[i][5]).setUv(along, 1).setColor(255, 0, day, 255);
-            vc.addVertex(m, s[i + 1][3], s[i + 1][4], s[i + 1][5]).setUv(next, 1).setColor(255, 0, day, 255);
-            vc.addVertex(m, s[i + 1][0], s[i + 1][1], s[i + 1][2]).setUv(next, -1).setColor(255, 0, day, 255);
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, s[i][0], s[i][1], s[i][2]).setUv(along, -1).setColor(255, 0, day, 255).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, s[i][3], s[i][4], s[i][5]).setUv(along, 1).setColor(255, 0, day, 255).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, s[i + 1][3], s[i + 1][4], s[i + 1][5]).setUv(next, 1).setColor(255, 0, day, 255).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, s[i + 1][0], s[i + 1][1], s[i + 1][2]).setUv(next, -1).setColor(255, 0, day, 255).endVertex();
             along = next;
         }
     }
@@ -294,10 +294,10 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
             for (int i = 0; i + 1 < in.length; i++) {
                 for (int pass = 0; pass < 2; pass++) {
                     int a = pass == 0 ? i : i + 1, b = pass == 0 ? i + 1 : i;
-                    vc.addVertex(m, in[a][o], in[a][o + 1], in[a][o + 2]).setColor(235, 240, 255, 110);
-                    vc.addVertex(m, in[b][o], in[b][o + 1], in[b][o + 2]).setColor(235, 240, 255, 110);
-                    vc.addVertex(m, out[b][o], out[b][o + 1], out[b][o + 2]).setColor(200, 210, 255, 0);
-                    vc.addVertex(m, out[a][o], out[a][o + 1], out[a][o + 2]).setColor(200, 210, 255, 0);
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, in[a][o], in[a][o + 1], in[a][o + 2]).setColor(235, 240, 255, 110).endVertex();
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, in[b][o], in[b][o + 1], in[b][o + 2]).setColor(235, 240, 255, 110).endVertex();
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, out[b][o], out[b][o + 1], out[b][o + 2]).setColor(200, 210, 255, 0).endVertex();
+                    com.example.skyblocks.compat.V.of(vc).addVertex(m, out[a][o], out[a][o + 1], out[a][o + 2]).setColor(200, 210, 255, 0).endVertex();
                 }
             }
         }

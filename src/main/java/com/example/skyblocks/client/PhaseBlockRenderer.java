@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 import com.example.skyblocks.SkyBlocksMod;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -30,10 +30,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -48,13 +47,13 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
     /** How long opening or closing takes (ticks). */
     private static final float TAKES = 22.0F;
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerPhaseShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "phase_block"), DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "phase_block"), DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
                     s -> shader = s);
         }
     }
@@ -191,7 +190,7 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
         float z = (code - 127) / 127.0F;
         for (int i = 0; i < 4; i++) {
             float u = uv[0] + (uv[2] - uv[0]) * local[i][0], v = uv[1] + (uv[3] - uv[1]) * local[i][1];
-            vc.addVertex(m, c[i][0], c[i][1], c[i][2]).setUv(u, v).setColor(r, g, b, gone).setNormal(local[i][0] * 2 - 1, local[i][1] * 2 - 1, z);
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, c[i][0], c[i][1], c[i][2]).setUv(u, v).setColor(r, g, b, gone).setNormal(local[i][0] * 2 - 1, local[i][1] * 2 - 1, z).endVertex();
         }
     }
 

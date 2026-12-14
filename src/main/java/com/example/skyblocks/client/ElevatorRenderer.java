@@ -22,10 +22,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -52,17 +51,17 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
         return skin == 2 || skin == 3 || skin == 5;
     }
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "elevator_cabin"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "elevator_cabin"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> cabinShader = s);
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "elevator_shaft"), DefaultVertexFormat.POSITION_TEX_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "elevator_shaft"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shaftShader = s);
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "elevator_button"), DefaultVertexFormat.POSITION_COLOR,
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "elevator_button"), DefaultVertexFormat.POSITION_COLOR,
                     s -> buttonShader = s);
         }
     }
@@ -192,9 +191,9 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
     }
 
     static void drawNow(RenderType type, java.util.function.Consumer<VertexConsumer> emit) {
-        com.mojang.blaze3d.vertex.BufferBuilder builder = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(type.mode(), type.format());
+        com.mojang.blaze3d.vertex.BufferBuilder builder = com.mojang.blaze3d.vertex.com.example.skyblocks.compat.Compat.begin(type.mode(), type.format());
         emit.accept(builder);
-        com.mojang.blaze3d.vertex.MeshData mesh = builder.build();
+        com.mojang.blaze3d.vertex.com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = builder.build();
         if (mesh != null) {
             type.draw(mesh);
         }
@@ -219,7 +218,7 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
             }
             for (int c : faces[f]) {
                 float x = ((c & 1) * 2 - 1) * hx, y = (((c >> 1) & 1) * 2 - 1) * hy, z = (((c >> 2) & 1) * 2 - 1) * hx;
-                vc.addVertex(m, cx + x, cy + y, cz + z).setColor(skin, wide, tall, 255).setUv(c, vel);
+                com.example.skyblocks.compat.V.of(vc).addVertex(m, cx + x, cy + y, cz + z).setColor(skin, wide, tall, 255).setUv(c, vel).endVertex();
             }
         }
     }
@@ -249,10 +248,10 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
 
     private static void quad(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2,
                              float x3, float y3, float z3, float u0, float u1, float v0, float v1, int skin, int mode, int vb) {
-        vc.addVertex(m, x0, y0, z0).setColor(skin, mode, vb, 255).setUv(u0, v0);
-        vc.addVertex(m, x1, y1, z1).setColor(skin, mode, vb, 255).setUv(u1, v0);
-        vc.addVertex(m, x2, y2, z2).setColor(skin, mode, vb, 255).setUv(u1, v1);
-        vc.addVertex(m, x3, y3, z3).setColor(skin, mode, vb, 255).setUv(u0, v1);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, y0, z0).setColor(skin, mode, vb, 255).setUv(u0, v0).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, y1, z1).setColor(skin, mode, vb, 255).setUv(u1, v0).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x2, y2, z2).setColor(skin, mode, vb, 255).setUv(u1, v1).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x3, y3, z3).setColor(skin, mode, vb, 255).setUv(u0, v1).endVertex();
     }
 
     /** The glass capsule's rings of energy, every two blocks up the shaft: brighter near the cabin, and as it speeds. */
@@ -262,10 +261,10 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
             float d = Math.abs(y - (landing + 1.2F));
             int near = Mth.clamp(Math.round(255 - d * 18.0F), 40, 255);
             float s = half, yy = y + 0.01F;
-            vc.addVertex(m, cx - s, yy, cz - s).setColor(0, 1, vb, near).setUv(-1, -1);
-            vc.addVertex(m, cx - s, yy, cz + s).setColor(0, 1, vb, near).setUv(-1, 1);
-            vc.addVertex(m, cx + s, yy, cz + s).setColor(0, 1, vb, near).setUv(1, 1);
-            vc.addVertex(m, cx + s, yy, cz - s).setColor(0, 1, vb, near).setUv(1, -1);
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, cx - s, yy, cz - s).setColor(0, 1, vb, near).setUv(-1, -1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, cx - s, yy, cz + s).setColor(0, 1, vb, near).setUv(-1, 1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, cx + s, yy, cz + s).setColor(0, 1, vb, near).setUv(1, 1).endVertex();
+            com.example.skyblocks.compat.V.of(vc).addVertex(m, cx + s, yy, cz - s).setColor(0, 1, vb, near).setUv(1, -1).endVertex();
         }
     }
 
@@ -276,10 +275,10 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
         float out = half - 0.02F, w = 0.2F;
         float cx = mx - (float) n.x * out, cz = mz - (float) n.z * out;
         float x0 = cx - (float) r.x * w, z0 = cz - (float) r.z * w, x1 = cx + (float) r.x * w, z1 = cz + (float) r.z * w;
-        vc.addVertex(m, x0, 0.0F, z0).setColor(4, 2, vb, 255).setUv(-1, 0);
-        vc.addVertex(m, x1, 0.0F, z1).setColor(4, 2, vb, 255).setUv(1, 0);
-        vc.addVertex(m, x1, top + 1, z1).setColor(4, 2, vb, 255).setUv(1, top + 1);
-        vc.addVertex(m, x0, top + 1, z0).setColor(4, 2, vb, 255).setUv(-1, top + 1);
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, 0.0F, z0).setColor(4, 2, vb, 255).setUv(-1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, 0.0F, z1).setColor(4, 2, vb, 255).setUv(1, 0).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x1, top + 1, z1).setColor(4, 2, vb, 255).setUv(1, top + 1).endVertex();
+        com.example.skyblocks.compat.V.of(vc).addVertex(m, x0, top + 1, z0).setColor(4, 2, vb, 255).setUv(-1, top + 1).endVertex();
     }
 
     /** The floor it's at (or going to, with an arrow) over the cabin, turned to face you. */

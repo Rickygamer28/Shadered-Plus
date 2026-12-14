@@ -51,7 +51,7 @@ public final class Pockets {
         java.util.List<ItemStack> all = new java.util.ArrayList<>(com.example.skyblocks.CuriosCompat.stacks(mc.player));
         for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) all.add(mc.player.getInventory().getItem(i));
         for (ItemStack s : all) {
-            TabletState st = s.is(ModItems.POCKET_PLAYER.get()) ? s.get(ModComponents.TABLET.get()) : null;
+            TabletState st = s.is(ModItems.POCKET_PLAYER.get()) ? ModComponents.TABLET.get().get(s) : null;
             if (st != null && !st.source().isEmpty()) return s;
         }
         return ItemStack.EMPTY;
@@ -77,7 +77,7 @@ public final class Pockets {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && player.equals(mc.player.getUUID())) {
             ItemStack s = mine();
-            return s.isEmpty() ? null : s.get(ModComponents.TABLET.get());
+            return s.isEmpty() ? null : ModComponents.TABLET.get().get(s);
         }
         NowPlayingPayload.Entry e = fresh() ? NEAR.get(player) : null;
         return e == null || e.state().source().isEmpty() ? null : e.state();

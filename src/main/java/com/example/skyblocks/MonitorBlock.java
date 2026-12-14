@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  * stand (STAND false) and its screen fills its block, joining the one below.
  */
 public class MonitorBlock extends TelevisionBlock {
-    public static final MapCodec<MonitorBlock> MONITOR_CODEC = simpleCodec(MonitorBlock::new);
     public static final BooleanProperty STAND = BooleanProperty.create("stand");
     /** How high a standing monitor's screen starts (its stand below it), in blocks. */
     public static final float LIFT = 4.0F / 16;
@@ -28,10 +27,6 @@ public class MonitorBlock extends TelevisionBlock {
         registerDefaultState(defaultBlockState().setValue(STAND, true));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return MONITOR_CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

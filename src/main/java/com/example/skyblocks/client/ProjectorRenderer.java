@@ -88,8 +88,8 @@ public class ProjectorRenderer implements BlockEntityRenderer<TelevisionBlockEnt
     /** A picture on the wall (corners: its bottom left, bottom right, top right, top left as you face it), both sides. */
     private static void quad(VertexConsumer v, Matrix4f m, float[][] q, int col) {
         float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
-        for (int i = 0; i < 4; i++) v.addVertex(m, q[i][0], q[i][1], q[i][2]).setColor(col).setUv(uv[i][0], uv[i][1]).setLight(LightTexture.FULL_BRIGHT);
-        for (int i = 3; i >= 0; i--) v.addVertex(m, q[i][0], q[i][1], q[i][2]).setColor(col).setUv(uv[i][0], uv[i][1]).setLight(LightTexture.FULL_BRIGHT);
+        for (int i = 0; i < 4; i++) com.example.skyblocks.compat.V.of(v).addVertex(m, q[i][0], q[i][1], q[i][2]).setColor(col).setUv(uv[i][0], uv[i][1]).setLight(LightTexture.FULL_BRIGHT).endVertex();
+        for (int i = 3; i >= 0; i--) com.example.skyblocks.compat.V.of(v).addVertex(m, q[i][0], q[i][1], q[i][2]).setColor(col).setUv(uv[i][0], uv[i][1]).setLight(LightTexture.FULL_BRIGHT).endVertex();
     }
 
     /** The beam: four faint sides from the lens to the picture's edges, fading towards it (light added: never darkens). */
@@ -99,14 +99,14 @@ public class ProjectorRenderer implements BlockEntityRenderer<TelevisionBlockEnt
         float lx = (float) lens.x, ly = (float) lens.y, lz = (float) lens.z;
         for (int i = 0; i < 4; i++) {
             float[] p0 = q[i], p1 = q[(i + 1) % 4];
-            v.addVertex(m, lx, ly, lz).setColor(r, g, b, a * 2.2F);
-            v.addVertex(m, lx, ly, lz).setColor(r, g, b, a * 2.2F);
-            v.addVertex(m, p1[0], p1[1], p1[2]).setColor(r, g, b, a * 0.4F);
-            v.addVertex(m, p0[0], p0[1], p0[2]).setColor(r, g, b, a * 0.4F);
-            v.addVertex(m, lx, ly, lz).setColor(r, g, b, a * 2.2F);
-            v.addVertex(m, lx, ly, lz).setColor(r, g, b, a * 2.2F);
-            v.addVertex(m, p0[0], p0[1], p0[2]).setColor(r, g, b, a * 0.4F);
-            v.addVertex(m, p1[0], p1[1], p1[2]).setColor(r, g, b, a * 0.4F);
+            com.example.skyblocks.compat.V.of(v).addVertex(m, lx, ly, lz).setColor(r, g, b, a * 2.2F).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, lx, ly, lz).setColor(r, g, b, a * 2.2F).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, p1[0], p1[1], p1[2]).setColor(r, g, b, a * 0.4F).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, p0[0], p0[1], p0[2]).setColor(r, g, b, a * 0.4F).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, lx, ly, lz).setColor(r, g, b, a * 2.2F).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, lx, ly, lz).setColor(r, g, b, a * 2.2F).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, p0[0], p0[1], p0[2]).setColor(r, g, b, a * 0.4F).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(m, p1[0], p1[1], p1[2]).setColor(r, g, b, a * 0.4F).endVertex();
         }
     }
 

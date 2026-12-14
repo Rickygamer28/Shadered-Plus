@@ -2,13 +2,13 @@ package com.example.skyblocks;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** Television window -> server: what to play, play/pause, stop, go to, volume, repeat. */
 public record TelevisionPayload(BlockPos pos, int action, String text, long value) implements CustomPacketPayload {
@@ -20,10 +20,10 @@ public record TelevisionPayload(BlockPos pos, int action, String text, long valu
         return ((long) from << 32) | (to & 0xFFFFFFFFL);
     }
 
-    public static final Type<TelevisionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "television"));
+    public static final Type<TelevisionPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "television"));
 
     public static final StreamCodec<ByteBuf, TelevisionPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, TelevisionPayload::pos,
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, TelevisionPayload::pos,
             ByteBufCodecs.VAR_INT, TelevisionPayload::action,
             ByteBufCodecs.stringUtf8(TelevisionBlockEntity.MAX_SOURCE * 4), TelevisionPayload::text,
             ByteBufCodecs.VAR_LONG, TelevisionPayload::value,

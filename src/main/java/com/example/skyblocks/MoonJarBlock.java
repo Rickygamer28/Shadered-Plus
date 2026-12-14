@@ -4,7 +4,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
+import com.example.skyblocks.compat.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.BlockItemStateProperties;
+import com.example.skyblocks.compat.BlockItemStateProperties;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -42,7 +42,6 @@ import org.jetbrains.annotations.Nullable;
  * the moon in it, it lights the room; right-click it to let the moon go, back up into the sky. MOON: it's in there.
  */
 public class MoonJarBlock extends BaseEntityBlock {
-    public static final MapCodec<MoonJarBlock> CODEC = simpleCodec(MoonJarBlock::new);
     public static final BooleanProperty MOON = BooleanProperty.create("moon");
     private static final VoxelShape SHAPE = Shapes.or(Block.box(4.5, 0, 4.5, 11.5, 10, 11.5), Block.box(5.5, 10, 5.5, 10.5, 13, 10.5));
 
@@ -51,10 +50,6 @@ public class MoonJarBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(MOON, false));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -73,19 +68,18 @@ public class MoonJarBlock extends BaseEntityBlock {
 
     /** Whether this jar item has the moon in it. */
     public static boolean full(ItemStack stack) {
-        BlockItemStateProperties props = stack.get(DataComponents.BLOCK_STATE);
+        BlockItemStateProperties props = DataComponents.BLOCK_STATE.get(stack);
         return stack.getItem() instanceof Jar && props != null && Boolean.TRUE.equals(props.get(MOON));
     }
 
     public static ItemStack fullJar() {
         ItemStack stack = new ItemStack(ModItems.MOON_JAR.get());
-        stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(MOON, true));
+        DataComponents.BLOCK_STATE.set(stack, BlockItemStateProperties.EMPTY.with(MOON, true));
         return stack;
     }
 
     /** Opened: the moon let go, up into the sky. */
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem121(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!state.getValue(MOON)) {
             return InteractionResult.PASS;
         }
@@ -176,5 +170,13 @@ public class MoonJarBlock extends BaseEntityBlock {
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
             tooltip.add(Component.translatable(full(stack) ? "tooltip.skyblocks.moon_jar.full" : "tooltip.skyblocks.moon_jar").withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    /** 1.20.1: one use() - an item first (useItemOn121), then the empty-hand use (useWithoutItem121), as 1.21 does. */
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? useWithoutItem121(state, level, pos, player, hit) : net.minecraft.world.InteractionResult.PASS;
     }
 }

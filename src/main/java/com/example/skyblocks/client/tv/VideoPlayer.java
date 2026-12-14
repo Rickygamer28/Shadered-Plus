@@ -82,7 +82,7 @@ public final class VideoPlayer {
 
     VideoPlayer(String name) {
         this.name = name;
-        textureId = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "tv/" + name);
+        textureId = new ResourceLocation(SkyBlocksMod.MOD_ID, "tv/" + name);
         Minecraft.getInstance().getTextureManager().register(textureId, texture);
     }
 
@@ -634,7 +634,7 @@ public final class VideoPlayer {
         }
         if (coverTexture == null && m.cover != null) {
             coverTexture = new com.example.skyblocks.client.SmoothTexture(m.cover);
-            coverId = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "tv/cover_" + name + "_" + startGen);
+            coverId = new ResourceLocation(SkyBlocksMod.MOD_ID, "tv/cover_" + name + "_" + startGen);
             Minecraft.getInstance().getTextureManager().register(coverId, coverTexture);
         }
         return coverTexture == null ? null : coverId;

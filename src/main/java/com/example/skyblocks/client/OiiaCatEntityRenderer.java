@@ -623,6 +623,6 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(OiiaCatEntity cat) {
-        return ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/item/oiia_cat.png");
+        return new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/item/oiia_cat.png");
     }
 }

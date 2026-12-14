@@ -1,17 +1,17 @@
 package com.example.skyblocks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** A spotlight aimed (which way: yaw, pitch, radians), or set to follow players again (follow). */
 public record SpotlightPayload(BlockPos pos, boolean follow, float yaw, float pitch) implements CustomPacketPayload {
-    public static final Type<SpotlightPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "spotlight_aim"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, SpotlightPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+    public static final Type<SpotlightPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "spotlight_aim"));
+    public static final StreamCodec<FriendlyByteBuf, SpotlightPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
         buf.writeBoolean(p.follow);
         buf.writeFloat(p.yaw);

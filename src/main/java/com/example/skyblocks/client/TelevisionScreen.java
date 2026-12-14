@@ -13,7 +13,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * A television's window: a link to play (YouTube or any video), or a video file dropped onto it from the computer;
@@ -98,7 +98,7 @@ public class TelevisionScreen extends Screen {
                 if (mc.player == null) return null;
                 net.minecraft.world.item.ItemStack st = mc.player.getItemInHand(hand);
                 return st.is(pocket ? com.example.skyblocks.ModItems.POCKET_PLAYER.get() : com.example.skyblocks.ModItems.TABLET.get())
-                        ? st.getOrDefault(com.example.skyblocks.ModComponents.TABLET.get(), com.example.skyblocks.TabletState.EMPTY) : null;
+                        ? com.example.skyblocks.ModComponents.TABLET.get().getOrDefault(st, com.example.skyblocks.TabletState.EMPTY) : null;
             }
 
             public com.example.skyblocks.TvState state() {
@@ -375,9 +375,8 @@ public class TelevisionScreen extends Screen {
         loopButton.lit = tv.loop();
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
+    public void renderBackground121(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g);
         int x = left(), y = top();
         com.example.skyblocks.TvState tv = tv();
         VideoPlayer p = target.player();
@@ -547,5 +546,12 @@ public class TelevisionScreen extends Screen {
             super.onRelease(mx, my);
             send(TelevisionPayload.VOLUME, "", Math.round(value * 100));
         }
+    }
+
+    /** 1.20.1: the background first, as 1.21's Screen.render does. */
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
+        super.render(g, mouseX, mouseY, partialTick);
     }
 }

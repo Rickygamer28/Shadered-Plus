@@ -29,10 +29,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -48,13 +47,13 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
     private static final BlockState SMALL_BODY = Blocks.WHITE_CONCRETE.defaultBlockState(), SMALL_RIM = Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(),
             SMALL_LENS = Blocks.WHITE_CONCRETE.defaultBlockState();
 
-    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
         private Shaders() {}
 
         @SubscribeEvent
         public static void registerSpotlightShader(RegisterShadersEvent event) {
-            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "spotlight_beam"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
+            ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "spotlight_beam"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
         }
     }
 
@@ -177,7 +176,7 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
         java.util.function.Consumer<MultiBufferSource.BufferSource> draw = source -> {
             VertexConsumer out = source.getBuffer(Types.CONE);
             for (float[] p : verts) {
-                out.addVertex(m, p[0], p[1], p[2]).setUv(p[3], p[4]).setColor((int) p[5], (int) p[6], (int) p[7], (int) p[8]);
+                com.example.skyblocks.compat.V.of(out).addVertex(m, p[0], p[1], p[2]).setUv(p[3], p[4]).setColor((int) p[5], (int) p[6], (int) p[7], (int) p[8]).endVertex();
             }
             source.endBatch(Types.CONE);
         };

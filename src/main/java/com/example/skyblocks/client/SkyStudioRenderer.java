@@ -25,7 +25,7 @@ import org.joml.Vector3f;
  * (the studio preview shader, slowly looking round), and a little cube of that sky floating and turning over it.
  */
 public class SkyStudioRenderer implements BlockEntityRenderer<SkyStudioBlockEntity> {
-    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/white.png");
+    private static final ResourceLocation WHITE = new ResourceLocation("skyblocks", "textures/entity/white.png");
     private static float[] screenParams;
     private static float screenTime, screenYaw;
 
@@ -85,10 +85,10 @@ public class SkyStudioRenderer implements BlockEntityRenderer<SkyStudioBlockEnti
             VertexConsumer c = now.getBuffer(Types.SCREEN);
             float y = 0.53F / 16.0F, x0 = -5.6F / 16.0F, x1 = 5.6F / 16.0F, z0 = -4.7F / 16.0F, z1 = 4.7F / 16.0F;
             // (seen from the front: the far edge the top of the picture, +x on the viewer's left)
-            c.addVertex(m, x1, y, z1).setUv(0, 0);
-            c.addVertex(m, x1, y, z0).setUv(0, 1);
-            c.addVertex(m, x0, y, z0).setUv(1, 1);
-            c.addVertex(m, x0, y, z1).setUv(1, 0);
+            com.example.skyblocks.compat.V.of(c).addVertex(m, x1, y, z1).setUv(0, 0).endVertex();
+            com.example.skyblocks.compat.V.of(c).addVertex(m, x1, y, z0).setUv(0, 1).endVertex();
+            com.example.skyblocks.compat.V.of(c).addVertex(m, x0, y, z0).setUv(1, 1).endVertex();
+            com.example.skyblocks.compat.V.of(c).addVertex(m, x0, y, z1).setUv(1, 0).endVertex();
             now.endBatch(Types.SCREEN);
         }
         ps.popPose();
@@ -129,8 +129,8 @@ public class SkyStudioRenderer implements BlockEntityRenderer<SkyStudioBlockEnti
             ps.last().normal().transform(NORMALS[f][0], NORMALS[f][1], NORMALS[f][2], n);
             for (int k = 0; k < 4; k++) {
                 Vector3f p = v[SIDES[f][k]];
-                c.addVertex(p.x, p.y, p.z).setColor((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255).setUv(0.5F, 0.5F)
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(n.x, n.y, n.z);
+                com.example.skyblocks.compat.V.of(c).addVertex(p.x, p.y, p.z).setColor((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255).setUv(0.5F, 0.5F)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(n.x, n.y, n.z).endVertex();
             }
         }
     }

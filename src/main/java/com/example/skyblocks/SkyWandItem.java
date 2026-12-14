@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
+import com.example.skyblocks.compat.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -20,7 +20,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.item.component.CustomData;
+import com.example.skyblocks.compat.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,7 +39,7 @@ public class SkyWandItem extends Item {
     }
 
     private static CompoundTag data(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return DataComponents.CUSTOM_DATA.getOrDefault(stack, CustomData.EMPTY).copyTag();
     }
 
     public static boolean keeps(ItemStack stack) {
@@ -59,7 +59,7 @@ public class SkyWandItem extends Item {
         if (player.isShiftKeyDown()) {
             if (!level.isClientSide) {
                 boolean keep = !keeps(stack);
-                CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putBoolean("keep", keep));
+                DataComponents.CUSTOM_DATA.update(CustomData, stack, t -> t.putBoolean("keep", keep));
                 player.displayClientMessage(Component.translatable(keep ? "message.skyblocks.sky_wand.keep" : "message.skyblocks.sky_wand.fade"), true);
                 level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, keep ? 1.4F : 0.9F);
             }
@@ -69,7 +69,7 @@ public class SkyWandItem extends Item {
         ItemStack other = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         ShaderedSkyItems.Sky sky = ShaderedSkyItems.sky(other);
         if (sky != null && !level.isClientSide) {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> {
+            DataComponents.CUSTOM_DATA.update(CustomData, stack, t -> {
                 t.putString("sky", sky.type().name());
                 t.putString("pass", sky.pass().name());
             });
@@ -79,7 +79,7 @@ public class SkyWandItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+    public int getUseDuration(ItemStack stack) {
         return 72000;
     }
 

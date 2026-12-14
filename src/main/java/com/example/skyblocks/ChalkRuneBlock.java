@@ -27,7 +27,6 @@ import org.jetbrains.annotations.Nullable;
  * 2 heart, 3 ward, 4 swift, 5 growth, 6 moon. ACTIVE while a ring of chalk is closed round it.
  */
 public class ChalkRuneBlock extends BaseEntityBlock {
-    public static final MapCodec<ChalkRuneBlock> CODEC = simpleCodec(ChalkRuneBlock::new);
     public static final IntegerProperty RUNE = IntegerProperty.create("rune", 1, 6);
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
@@ -41,10 +40,6 @@ public class ChalkRuneBlock extends BaseEntityBlock {
         builder.add(RUNE, ACTIVE);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {

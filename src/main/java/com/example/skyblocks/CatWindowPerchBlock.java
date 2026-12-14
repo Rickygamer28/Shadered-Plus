@@ -36,7 +36,6 @@ import org.jetbrains.annotations.Nullable;
  * out into the room (the window's behind it).
  */
 public class CatWindowPerchBlock extends BaseEntityBlock {
-    public static final MapCodec<CatWindowPerchBlock> CODEC = simpleCodec(CatWindowPerchBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
@@ -74,10 +73,6 @@ public class CatWindowPerchBlock extends BaseEntityBlock {
         return new Vec3(pos.getX() + p[0] / 16, pos.getY() + 4.4 / 16, pos.getZ() + p[1] / 16);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -125,7 +120,7 @@ public class CatWindowPerchBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.cat_window_perch").withStyle(ChatFormatting.GRAY));
     }
 }

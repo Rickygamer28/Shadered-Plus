@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * An elevator's settings (right-click its base; sneak + right-click its cabin or a call panel): where it is and where
@@ -118,9 +118,8 @@ public class ElevatorScreen extends Screen {
         return false;
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground121(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g);
         ElevatorBaseBlockEntity be = be();
         int accent = ACCENT[be != null ? be.skin() : 0];
         g.fill(left - 1, top - 1, left + W + 1, top + h + 1, accent);
@@ -129,6 +128,7 @@ public class ElevatorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground121(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         ElevatorBaseBlockEntity be = be();
         if (be == null) {

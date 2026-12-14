@@ -2,13 +2,13 @@ package com.example.skyblocks;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /**
  * Neon sign menu -> server: its text, colour, glow and size. (style: the glow mode, the outline bit and the lettering
@@ -24,10 +24,10 @@ public record NeonSignPayload(BlockPos pos, String text, int colour, int style, 
     public int background() { return (int) (colours & 0xFFFFFF); }
     public int colour2() { return (int) ((colours >> 24) & 0xFFFFFF); }
 
-    public static final Type<NeonSignPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "neon_sign"));
+    public static final Type<NeonSignPayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "neon_sign"));
 
     public static final StreamCodec<ByteBuf, NeonSignPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, NeonSignPayload::pos,
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, NeonSignPayload::pos,
             ByteBufCodecs.stringUtf8(NeonSignBlockEntity.MAX_LENGTH * 4), NeonSignPayload::text,
             ByteBufCodecs.INT, NeonSignPayload::colour,
             ByteBufCodecs.VAR_INT, NeonSignPayload::style,

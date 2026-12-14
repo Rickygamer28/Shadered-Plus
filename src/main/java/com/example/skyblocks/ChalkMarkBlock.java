@@ -14,17 +14,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A chalk mark (MagicChalkItem): drawn on the ground, part of a magic circle round a chalk rune (ChalkRuneBlock). */
 public class ChalkMarkBlock extends Block {
-    public static final MapCodec<ChalkMarkBlock> CODEC = simpleCodec(ChalkMarkBlock::new);
     static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 0.5, 16);
 
     public ChalkMarkBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

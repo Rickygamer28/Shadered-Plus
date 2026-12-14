@@ -21,20 +21,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
 
 /**
  * The cat toys as you see them in the world: a laser pointer's red dot where each player using one points it, and a
  * feather wand's feather dangling on its string in front of each player holding one (jumping when flicked).
  */
-@EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CatToysClient {
-    private static final ResourceLocation DOT = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/misc/laser_dot.png");
-    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
+    private static final ResourceLocation DOT = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/misc/laser_dot.png");
+    private static final ResourceLocation WHITE = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
     private static final ItemStack FEATHER = new ItemStack(Items.FEATHER);
 
     private CatToysClient() {}
@@ -49,7 +48,7 @@ public final class CatToysClient {
         if (level == null) {
             return;
         }
-        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float pt = event.getPartialTick();
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -93,8 +92,8 @@ public final class CatToysClient {
                 float[] q = corners[pass == 0 ? k : 3 - k];
                 float x = (float) c.x + (a.x * q[0] + b.x * q[1]) * s, y = (float) c.y + (a.y * q[0] + b.y * q[1]) * s,
                         z = (float) c.z + (a.z * q[0] + b.z * q[1]) * s;
-                vc.addVertex(p, x, y, z).setColor(-1).setUv(q[2], q[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL)
-                        .setNormal(p, n.x, n.y, n.z);
+                com.example.skyblocks.compat.V.of(vc).addVertex(p, x, y, z).setColor(-1).setUv(q[2], q[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL)
+                        .setNormal(p, n.x, n.y, n.z).endVertex();
             }
         }
     }
@@ -131,8 +130,8 @@ public final class CatToysClient {
             double k = i / (double) segs;
             Vec3 q = tip.lerp(f.add(0, 0.18, 0), k).add(0, -Math.sin(k * Math.PI) * 0.15, 0);
             Vec3 d = q.subtract(prev).normalize();
-            lines.addVertex(p, (float) prev.x, (float) prev.y, (float) prev.z).setColor(0xFFF0F0F0).setNormal(p, (float) d.x, (float) d.y, (float) d.z);
-            lines.addVertex(p, (float) q.x, (float) q.y, (float) q.z).setColor(0xFFF0F0F0).setNormal(p, (float) d.x, (float) d.y, (float) d.z);
+            com.example.skyblocks.compat.V.of(lines).addVertex(p, (float) prev.x, (float) prev.y, (float) prev.z).setColor(0xFFF0F0F0).setNormal(p, (float) d.x, (float) d.y, (float) d.z).endVertex();
+            com.example.skyblocks.compat.V.of(lines).addVertex(p, (float) q.x, (float) q.y, (float) q.z).setColor(0xFFF0F0F0).setNormal(p, (float) d.x, (float) d.y, (float) d.z).endVertex();
             prev = q;
         }
         pose.pushPose();

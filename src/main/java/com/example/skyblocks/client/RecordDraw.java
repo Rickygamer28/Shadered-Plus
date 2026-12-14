@@ -11,18 +11,18 @@ import net.minecraft.world.item.ItemStack;
 
 /** Drawing records: their vinyl, their labels (the cover printed round), sleeves and boxes - shared by the record's renderers. */
 public final class RecordDraw {
-    public static final ResourceLocation VINYL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_vinyl.png");
-    public static final ResourceLocation PLAIN_LABEL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_label.png");
-    public static final ResourceLocation BLANK = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_blank.png");
-    public static final ResourceLocation BLANK_LABEL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_label_blank.png");
-    public static final ResourceLocation SLEEVE = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_sleeve.png");
+    public static final ResourceLocation VINYL = new ResourceLocation("skyblocks", "textures/entity/record_vinyl.png");
+    public static final ResourceLocation PLAIN_LABEL = new ResourceLocation("skyblocks", "textures/entity/record_label.png");
+    public static final ResourceLocation BLANK = new ResourceLocation("skyblocks", "textures/entity/record_blank.png");
+    public static final ResourceLocation BLANK_LABEL = new ResourceLocation("skyblocks", "textures/entity/record_label_blank.png");
+    public static final ResourceLocation SLEEVE = new ResourceLocation("skyblocks", "textures/entity/record_sleeve.png");
     private static final int SEG = 40;
 
     private RecordDraw() {}
 
     /** Its cover (once come), or the plain label. */
     public static ResourceLocation label(ItemStack stack) {
-        ModComponents.Burned b = stack.get(com.example.skyblocks.ModComponents.RECORD.get());
+        ModComponents.Burned b = com.example.skyblocks.ModComponents.RECORD.get().get(stack);
         ResourceLocation c = b == null ? null : CoverArt.get(b.cover());
         return c != null ? c : PLAIN_LABEL;
     }
@@ -56,10 +56,10 @@ public final class RecordDraw {
         for (int i = 0; i < SEG; i++) {
             float a0 = i * Mth.TWO_PI / SEG, a1 = (i + 1) * Mth.TWO_PI / SEG;
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            v.addVertex(p, cx + c0 * r0, cy + s0 * r0, z).setColor(-1).setUv(0.5F + c0 * f0, 0.5F - s0 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-            v.addVertex(p, cx + c0 * r1, cy + s0 * r1, z).setColor(-1).setUv(0.5F + c0 * f1, 0.5F - s0 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-            v.addVertex(p, cx + c1 * r1, cy + s1 * r1, z).setColor(-1).setUv(0.5F + c1 * f1, 0.5F - s1 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-            v.addVertex(p, cx + c1 * r0, cy + s1 * r0, z).setColor(-1).setUv(0.5F + c1 * f0, 0.5F - s1 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+            com.example.skyblocks.compat.V.of(v).addVertex(p, cx + c0 * r0, cy + s0 * r0, z).setColor(-1).setUv(0.5F + c0 * f0, 0.5F - s0 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, cx + c0 * r1, cy + s0 * r1, z).setColor(-1).setUv(0.5F + c0 * f1, 0.5F - s0 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, cx + c1 * r1, cy + s1 * r1, z).setColor(-1).setUv(0.5F + c1 * f1, 0.5F - s1 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, cx + c1 * r0, cy + s1 * r0, z).setColor(-1).setUv(0.5F + c1 * f0, 0.5F - s1 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1).endVertex();
         }
     }
 
@@ -69,10 +69,10 @@ public final class RecordDraw {
             float a0 = i * Mth.TWO_PI / SEG, a1 = (i + 1) * Mth.TWO_PI / SEG;
             float x0 = cx + Mth.cos(a0) * r, y0 = cy + Mth.sin(a0) * r, x1 = cx + Mth.cos(a1) * r, y1 = cy + Mth.sin(a1) * r;
             float nx = Mth.cos((a0 + a1) / 2), ny = Mth.sin((a0 + a1) / 2);
-            v.addVertex(p, x0, y0, z0).setColor(-1).setUv(0.98F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
-            v.addVertex(p, x1, y1, z0).setColor(-1).setUv(0.98F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
-            v.addVertex(p, x1, y1, z1).setColor(-1).setUv(0.99F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
-            v.addVertex(p, x0, y0, z1).setColor(-1).setUv(0.99F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x0, y0, z0).setColor(-1).setUv(0.98F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x1, y1, z0).setColor(-1).setUv(0.98F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x1, y1, z1).setColor(-1).setUv(0.99F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0).endVertex();
+            com.example.skyblocks.compat.V.of(v).addVertex(p, x0, y0, z1).setColor(-1).setUv(0.99F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0).endVertex();
         }
     }
 
@@ -106,13 +106,13 @@ public final class RecordDraw {
     /** A quad: a (u0, v1), b (u1, v1), c (u1, v0), d (u0, v0). */
     public static void quad(VertexConsumer v, PoseStack.Pose p, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz,
                             float dx, float dy, float dz, float nx, float ny, float nz, float u0, float v0, float u1, float v1, int light, int overlay) {
-        v.addVertex(p, ax, ay, az).setColor(-1).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
-        v.addVertex(p, bx, by, bz).setColor(-1).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
-        v.addVertex(p, cx, cy, cz).setColor(-1).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
-        v.addVertex(p, dx, dy, dz).setColor(-1).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+        com.example.skyblocks.compat.V.of(v).addVertex(p, ax, ay, az).setColor(-1).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(p, bx, by, bz).setColor(-1).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(p, cx, cy, cz).setColor(-1).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz).endVertex();
+        com.example.skyblocks.compat.V.of(v).addVertex(p, dx, dy, dz).setColor(-1).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz).endVertex();
     }
 
     private static void vert(VertexConsumer v, PoseStack.Pose p, float x, float y, float z, float u, float vv, float nz, int light, int overlay) {
-        v.addVertex(p, x, y, z).setColor(-1).setUv(u, vv).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, nz);
+        com.example.skyblocks.compat.V.of(v).addVertex(p, x, y, z).setColor(-1).setUv(u, vv).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, nz).endVertex();
     }
 }

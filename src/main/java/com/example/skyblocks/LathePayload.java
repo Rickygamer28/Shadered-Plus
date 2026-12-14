@@ -1,21 +1,21 @@
 package com.example.skyblocks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.example.skyblocks.compat.ByteBufCodecs;
+import com.example.skyblocks.compat.StreamCodec;
+import com.example.skyblocks.compat.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.example.skyblocks.compat.IPayloadContext;
 
 /** A cut started at a Record Lathe: what's to go on its blank (found by the cutter's game). */
 public record LathePayload(BlockPos pos, ModComponents.Burned record) implements CustomPacketPayload {
-    public static final Type<LathePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "cut_record"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, LathePayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, LathePayload::pos,
+    public static final Type<LathePayload> TYPE = new Type<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "cut_record"));
+    public static final StreamCodec<FriendlyByteBuf, LathePayload> STREAM_CODEC = StreamCodec.composite(
+            com.example.skyblocks.compat.StreamCodecs.BLOCK_POS, LathePayload::pos,
             ByteBufCodecs.fromCodec(ModComponents.Burned.CODEC), LathePayload::record,
             LathePayload::new);
 

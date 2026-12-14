@@ -53,7 +53,7 @@ public final class PortalClient {
         Vec3 at = p.position();
         Vec3 to = PortalMirrors.apply(a, b, at);
         boolean here = mc.level.hasChunkAt(BlockPos.containing(to));
-        com.example.skyblocks.SkyBlocksMod.NETWORK.sendToServer(new PortalCrossPayload(pos, at.x, at.y, at.z, here));
+        com.example.skyblocks.compat.PacketDistributor.sendToServer(new PortalCrossPayload(pos, at.x, at.y, at.z, here));
         p.setPortalCooldown(5);
         if (!here) {
             return; // (the server moves you there)

@@ -38,7 +38,6 @@ import org.jetbrains.annotations.Nullable;
  * Springs side by side join into one pool. Get in and sit a while: it heals you. The water is client/HotSpringRenderer.
  */
 public class HotSpringBlock extends BaseEntityBlock {
-    public static final MapCodec<HotSpringBlock> CODEC = simpleCodec(HotSpringBlock::new);
     public static final BooleanProperty NORTH = BooleanProperty.create("north");
     public static final BooleanProperty SOUTH = BooleanProperty.create("south");
     public static final BooleanProperty EAST = BooleanProperty.create("east");
@@ -51,10 +50,6 @@ public class HotSpringBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(SOUTH, false).setValue(EAST, false).setValue(WEST, false));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -140,7 +135,7 @@ public class HotSpringBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.hot_spring").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.skyblocks.hot_spring.heal").withStyle(ChatFormatting.GRAY));
     }

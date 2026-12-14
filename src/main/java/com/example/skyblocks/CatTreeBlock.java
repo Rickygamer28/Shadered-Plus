@@ -35,7 +35,6 @@ import org.jetbrains.annotations.Nullable;
  * on top. A cat companion hops up to the top now and then and sits there watching you.
  */
 public class CatTreeBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<CatTreeBlock> CODEC = simpleCodec(CatTreeBlock::new);
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     private static final VoxelShape UPPER = Shapes.or(Block.box(6, 0, 6, 10, 12, 10), Block.box(1, 12, 1, 15, 14, 15));
     /** The lower half, its ledge to the west (facing north), turned with the facing. */
@@ -58,10 +57,6 @@ public class CatTreeBlock extends HorizontalDirectionalBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
     }
 
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -127,7 +122,7 @@ public class CatTreeBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.cat_tree").withStyle(ChatFormatting.GRAY));
     }
 }
