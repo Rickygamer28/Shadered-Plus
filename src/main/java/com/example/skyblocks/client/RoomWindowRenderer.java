@@ -36,7 +36,7 @@ public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerRoomWindowRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "room_window"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }

@@ -47,7 +47,7 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerFilterRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "filter_glass"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
@@ -91,7 +91,7 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
         private Frames() {}
 
         @SubscribeEvent
-        public static void onStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        public static void onStageFilterRenderer(net.minecraftforge.client.event.RenderLevelStageEvent event) {
             if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
                 FACES.clear();
                 queued = false;

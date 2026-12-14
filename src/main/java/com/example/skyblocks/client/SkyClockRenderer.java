@@ -35,7 +35,7 @@ public class SkyClockRenderer implements BlockEntityRenderer<SimpleRenderedBlock
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerSkyClockRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "sky_clock"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }

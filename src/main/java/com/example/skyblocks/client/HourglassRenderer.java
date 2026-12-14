@@ -34,7 +34,7 @@ public class HourglassRenderer implements BlockEntityRenderer<HourglassBlockEnti
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerHourglassRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "hourglass"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }

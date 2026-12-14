@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.RenderType;
 public abstract class GlowTypes extends RenderType {
     public static final RenderType GLOW = create("skyblocks_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 16384, false, true,
             CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.BlendGuard.keep(net.minecraft.client.renderer.GameRenderer.getPositionColorShader())))
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
@@ -19,7 +19,7 @@ public abstract class GlowTypes extends RenderType {
 
     public static final RenderType SHADE = create("skyblocks_shade", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 16384, false, true,
             CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.BlendGuard.keep(net.minecraft.client.renderer.GameRenderer.getPositionColorShader())))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)

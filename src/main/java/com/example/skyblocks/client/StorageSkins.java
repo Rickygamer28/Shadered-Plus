@@ -49,7 +49,7 @@ public final class StorageSkins {
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerStorageSkins(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "storage_core"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }

@@ -40,7 +40,7 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerTimeCrystalRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "time_crystal"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> crystalShader = s);
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "time_dome"), DefaultVertexFormat.POSITION_TEX_COLOR,

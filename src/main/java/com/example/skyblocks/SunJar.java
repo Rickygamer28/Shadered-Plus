@@ -83,7 +83,7 @@ public final class SunJar {
     }
 
     @SubscribeEvent
-    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+    public static void loggedInSunJar(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             PacketDistributor.sendToPlayer(sp, new Payload(caught(sp.server)));
         }
@@ -91,7 +91,7 @@ public final class SunJar {
 
     /** A jar with the sun in it destroyed as an item (in lava, fire, despawned): the sun goes back up. */
     @SubscribeEvent
-    public static void itemGone(EntityLeaveLevelEvent event) {
+    public static void itemGoneSunJar(EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity item) || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }

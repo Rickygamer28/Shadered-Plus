@@ -176,4 +176,42 @@ public final class BlendGuard {
         }
         return null;
     }
+
+    private static BlendMode keptBefore;
+    private static boolean keeping;
+
+    /**
+     * A shader drawn with its render type's own blending (as on 1.21): what it would set from its .json is taken as
+     * already set, so applying it changes nothing; put back once it's drawn ({@link #keepDone}, from ShaderInstance.clear).
+     */
+    public static ShaderInstance keep(ShaderInstance shader) {
+        if (shader == null || off) {
+            return shader;
+        }
+        try {
+            BlendMode own = blendOf(shader);
+            if (own != null) {
+                if (!keeping) {
+                    keptBefore = lastApplied();
+                    keeping = true;
+                }
+                setLastApplied(own);
+            }
+        } catch (RuntimeException e) {
+            // (as it was)
+        }
+        return shader;
+    }
+
+    public static void keepDone() {
+        if (keeping) {
+            keeping = false;
+            try {
+                setLastApplied(keptBefore);
+            } catch (RuntimeException e) {
+                // (as it was)
+            }
+            keptBefore = null;
+        }
+    }
 }

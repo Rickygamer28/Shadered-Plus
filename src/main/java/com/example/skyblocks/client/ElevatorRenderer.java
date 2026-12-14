@@ -56,7 +56,7 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerElevatorRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "elevator_cabin"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> cabinShader = s);
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "elevator_shaft"), DefaultVertexFormat.POSITION_TEX_COLOR,

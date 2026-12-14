@@ -679,7 +679,7 @@ public final class RenderTest {
     }
 
     private static String piece(String id, String components) {
-        return "{id:\"minecraft:" + id + "\",count:1,tag:{" + components + "}}";
+        return "{id:\"minecraft:" + id + "\",Count:1b,tag:{" + components + "}}";
     }
 
     private static String armourStandGlass() {

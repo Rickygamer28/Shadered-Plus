@@ -35,6 +35,7 @@ public abstract class ShaderBlendResetMixin {
 
     @Inject(method = "clear", at = @At("TAIL"), require = 0)
     private void skyblocks$putBackBlend(CallbackInfo ci) {
+        com.example.skyblocks.client.BlendGuard.keepDone();
         if (!blend.isOpaque() && getName().startsWith("skyblocks") && skyblocks$before != null) {
             com.example.skyblocks.client.BlendGuard.after(skyblocks$before);
             skyblocks$before = null;

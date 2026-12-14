@@ -37,7 +37,7 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerPowerCoreRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "energy_core"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
@@ -70,7 +70,7 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
         private Frames() {}
 
         @SubscribeEvent
-        public static void onStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        public static void onStagePowerCoreRenderer(net.minecraftforge.client.event.RenderLevelStageEvent event) {
             if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
                 VERTS.clear();
                 queued = false;

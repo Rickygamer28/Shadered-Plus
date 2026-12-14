@@ -65,7 +65,7 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         /** The lamp's coloured glow on the blocks round it: added onto their colours, fading with distance. */
         static final RenderType GLOW = create("skyblocks_geode_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192,
                 false, true, CompositeState.builder()
-                        .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.BlendGuard.keep(net.minecraft.client.renderer.GameRenderer.getRendertypeLightningShader())))
                         .setTransparencyState(LIGHTNING_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .setWriteMaskState(COLOR_WRITE)

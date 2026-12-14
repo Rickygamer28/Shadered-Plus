@@ -46,7 +46,7 @@ public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRendered
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerBottomlessPitRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "bottomless_pit"), DefaultVertexFormat.NEW_ENTITY,
                     s -> shader = s);
         }

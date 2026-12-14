@@ -83,7 +83,7 @@ public final class MoonJar {
     }
 
     @SubscribeEvent
-    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+    public static void loggedInMoonJar(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             PacketDistributor.sendToPlayer(sp, new Payload(caught(sp.server)));
         }
@@ -91,7 +91,7 @@ public final class MoonJar {
 
     /** A jar with the moon in it destroyed as an item (in lava, fire, despawned): the moon goes back up. */
     @SubscribeEvent
-    public static void itemGone(EntityLeaveLevelEvent event) {
+    public static void itemGoneMoonJar(EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity item) || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }

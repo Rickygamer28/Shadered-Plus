@@ -47,7 +47,7 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerShaderLightRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "shader_light"), DefaultVertexFormat.POSITION,
                     s -> shader = s);
         }
@@ -68,7 +68,7 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
         private Frames() {}
 
         @SubscribeEvent
-        public static void onStage(RenderLevelStageEvent event) {
+        public static void onStageShaderLightRenderer(RenderLevelStageEvent event) {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
                 LIGHTS.clear();
                 queued = false;

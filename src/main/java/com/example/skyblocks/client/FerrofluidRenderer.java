@@ -35,7 +35,7 @@ public class FerrofluidRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerFerrofluidRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "ferrofluid"), DefaultVertexFormat.POSITION_COLOR_NORMAL,
                     s -> shader = s);
         }

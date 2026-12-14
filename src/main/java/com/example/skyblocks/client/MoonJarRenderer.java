@@ -31,7 +31,7 @@ public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerMoonJarRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "moon_orb"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }

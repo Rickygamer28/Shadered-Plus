@@ -56,7 +56,7 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
 
         static final RenderType GLOW = create("skyblocks_sky_lantern_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192, false, true,
                     CompositeState.builder()
-                            .setShaderState(POSITION_COLOR_SHADER)
+                            .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.BlendGuard.keep(net.minecraft.client.renderer.GameRenderer.getPositionColorShader())))
                             .setTransparencyState(TINT)
                             .setCullState(NO_CULL)
                             .setWriteMaskState(COLOR_WRITE)

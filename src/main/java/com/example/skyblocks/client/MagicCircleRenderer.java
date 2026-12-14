@@ -36,7 +36,7 @@ public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEn
         private Shaders() {}
 
         @SubscribeEvent
-        public static void register(RegisterShadersEvent event) {
+        public static void registerMagicCircleRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "magic_circle"), DefaultVertexFormat.POSITION_TEX_COLOR,
                     s -> shader = s);
         }
