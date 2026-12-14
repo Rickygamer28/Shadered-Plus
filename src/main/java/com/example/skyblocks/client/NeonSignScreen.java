@@ -51,7 +51,7 @@ public class NeonSignScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         box = new EditBox(font, left() + 12, top() + 24, PANEL_W - 24, 18, Component.translatable("screen.skyblocks.neon_text"));
         box.setMaxLength(NeonSignBlockEntity.MAX_LENGTH);
         box.setValue(text);
@@ -74,7 +74,7 @@ public class NeonSignScreen extends Screen {
                 send();
             }, s -> Component.literal("colour")) {
                 @Override
-                protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+                public void renderWidget(GuiGraphics g, int mx, int my, float pt) {
                     super.renderWidget(g, mx, my, pt);
                     g.fill(getX() + 4, getY() + 4, getX() + width - 4, getY() + height - 4, 0xFF000000 | c);
                     if (colour == c) {
@@ -102,7 +102,7 @@ public class NeonSignScreen extends Screen {
                 send();
             }, s -> Component.literal("background")) {
                 @Override
-                protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+                public void renderWidget(GuiGraphics g, int mx, int my, float pt) {
                     super.renderWidget(g, mx, my, pt);
                     g.fill(getX() + 4, getY() + 4, getX() + width - 4, getY() + height - 4, 0xFF000000 | c);
                     if (background == c) {

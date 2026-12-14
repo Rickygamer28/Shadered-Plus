@@ -37,7 +37,7 @@ public class SpinPadScreen extends AbstractContainerScreen<SpinPadMenu> {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         super.init();
         // its look and its gauge: two buttons at its right edge
         styleButton = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.empty(), b -> press(0))
@@ -63,13 +63,13 @@ public class SpinPadScreen extends AbstractContainerScreen<SpinPadMenu> {
     }
 
     @Override
-    protected void containerTick() {
+    public void containerTick() {
         super.containerTick();
         labels();
     }
 
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+    public void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
         g.fill(x - 1, y - 1, x + imageWidth + 1, y + imageHeight + 1, ACCENT);
         g.fill(x, y, x + imageWidth, y + imageHeight, PANEL);
@@ -90,7 +90,7 @@ public class SpinPadScreen extends AbstractContainerScreen<SpinPadMenu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+    public void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         SpinPadBlockEntity pad = menu.pad();
         int side = pad == null ? 1 : Math.max(1, pad.side());
         Component name = side > 1 ? Component.translatable("screen.skyblocks.spin_pad.big", side, side) : title;

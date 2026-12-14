@@ -53,7 +53,7 @@ public class WhirlpoolScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         left = (width - W) / 2;
         top = (height - H) / 2;
         int bw = (W - 16 - 2 * 4) / 3;
@@ -66,7 +66,7 @@ public class WhirlpoolScreen extends Screen {
         tagBox.setBordered(false);
         tagBox.setMaxLength(120);
         tagBox.setTextColor(MachineUi.TEXT);
-        tagBox.setHint(Component.translatable("screen.skyblocks.whirlpool.tag_hint").withStyle(st -> st.withColor(MachineUi.FAINT & 0xFFFFFF)));
+        tagBox.setHint(Component.translatable("screen.skyblocks.whirlpool.tag_hint").withStyle(st -> st.withColor((MachineUi.FAINT & 0xFFFFFF))));
         addRenderableWidget(MachineUi.button(left + W - 62, top + 168, 54, 14, Component.translatable("screen.skyblocks.whirlpool.add"), b -> {
             if (!tagBox.getValue().isBlank()) {
                 send(WhirlpoolPayload.VOID_TAG, tagBox.getValue());
@@ -125,7 +125,7 @@ public class WhirlpoolScreen extends Screen {
             boolean voided = be.voids(e.fluid);
             String amount = WhirlpoolBlock.buckets(e.amount) + " / " + WhirlpoolBlock.buckets(be.capacity());
             int room = W - 52 - font.width(amount) - (voided ? 40 : 0);
-            g.drawString(font, MachineUi.fit(font, e.fluid.getHoverName().getString(), room), left + 31, y + 5, voided ? MachineUi.BAD : MachineUi.TEXT, false);
+            g.drawString(font, MachineUi.fit(font, e.fluid.getDisplayName().getString(), room), left + 31, y + 5, voided ? MachineUi.BAD : MachineUi.TEXT, false);
             g.drawString(font, amount, left + W - 12 - font.width(amount), y + 5, MachineUi.DIM, false);
             if (voided) {
                 Component v = Component.translatable("screen.skyblocks.whirlpool.void");

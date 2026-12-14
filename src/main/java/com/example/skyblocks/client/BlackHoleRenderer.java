@@ -32,7 +32,7 @@ import org.lwjgl.opengl.GL30;
  * copy is made of what has been drawn so far (whatever picture is being drawn: the world, a mirror's), which the
  * shader looks up bent round the hole.
  */
-public class BlackHoleRenderer implements BlockEntityRenderer<GlowColourBlockEntity> {
+public class BlackHoleRenderer implements BlockEntityRenderer<GlowColourBlockEntity>, com.example.skyblocks.compat.HasRenderBox<GlowColourBlockEntity> {
     static ShaderInstance shader;
     private static TextureTarget copy;
 

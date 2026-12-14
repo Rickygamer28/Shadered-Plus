@@ -49,7 +49,7 @@ public class SpotlightBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
 
@@ -60,12 +60,12 @@ public class SpotlightBlock extends BaseEntityBlock {
 
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
     }
 
@@ -74,7 +74,7 @@ public class SpotlightBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SpotlightBlockEntity be) {
-            be.setColour(stack.getItem() instanceof DyeItem dye ? dye.getDyeColor().getTextureDiffuseColor() & 0xFFFFFF : 0xFFF4D8);
+            be.setColour(stack.getItem() instanceof DyeItem dye ? com.example.skyblocks.compat.Compat.dyeColour(dye.getDyeColor()) & 0xFFFFFF : 0xFFF4D8);
             level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

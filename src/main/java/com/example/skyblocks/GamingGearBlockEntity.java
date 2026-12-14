@@ -50,7 +50,7 @@ public class GamingGearBlockEntity extends BlockEntity {
     public static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN"};
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         tag.putIntArray("best", best);
@@ -72,7 +72,7 @@ public class GamingGearBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag() {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 

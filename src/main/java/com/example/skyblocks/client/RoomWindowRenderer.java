@@ -45,7 +45,7 @@ public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlo
     abstract static class Types extends RenderType {
         static final RenderType GLASS = create("skyblocks_room_window", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1024, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setCullState(NO_CULL)
                         .createCompositeState(false));
 

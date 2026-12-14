@@ -37,7 +37,7 @@ public class TankFrameBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FORMED, FramePart.PART, FramePart.QUAD);
     }
 

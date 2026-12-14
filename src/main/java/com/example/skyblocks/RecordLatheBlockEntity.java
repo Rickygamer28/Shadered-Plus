@@ -88,7 +88,7 @@ public class RecordLatheBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         if (!record.isEmpty()) tag.put("record", record.save(new net.minecraft.nbt.CompoundTag()));
@@ -111,7 +111,7 @@ public class RecordLatheBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag() {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 

@@ -29,7 +29,7 @@ import org.joml.Matrix4f;
  * couple of ticks. Some crackle into the air; one jumps to each player near, some to mobs near, and one between coils
  * near each other. Louder bass: more of them, longer, brighter.
  */
-public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEntity> {
+public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEntity>, com.example.skyblocks.compat.HasRenderBox<GlowColourBlockEntity> {
     /** Where the bolts start: the ring's middle (block units) and its radius. */
     static final double TOP_Y = 13.25 / 16.0, RING = 0.46;
     private static final double PLAYER_REACH = 5.0, MOB_REACH = 4.0, COIL_REACH = 8.0;

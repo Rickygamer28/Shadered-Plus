@@ -11,6 +11,10 @@ in vec2 UV0;
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
+// 1.20.1: the camera's turn already in the positions (block entities' poses hold it): taken back out (client/ViewState)
+uniform mat4 ViewRot;
+vec3 Pos121;
+mat4 MV121;
 
 out vec3 viewDir;
 out vec2 uv;
@@ -20,13 +24,15 @@ flat out float lights;
 flat out float day;
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+    Pos121 = (inverse(ViewRot) * vec4(Position, 1.0)).xyz;
+    MV121 = ModelViewMat * ViewRot;
+    gl_Position = ProjMat * MV121 * vec4(Pos121, 1.0);
     int b = int(Color.b * 255.0 + 0.5);
     int facing = b & 3;
     // the window's out, its across (to the right as you look at it) and the way into the room, in the world
     vec3 n = facing == 0 ? vec3(0.0, 0.0, 1.0) : facing == 1 ? vec3(-1.0, 0.0, 0.0) : facing == 2 ? vec3(0.0, 0.0, -1.0) : vec3(1.0, 0.0, 0.0);
     vec3 across = cross(vec3(0.0, 1.0, 0.0), n);
-    viewDir = vec3(dot(Position, across), Position.y, dot(Position, -n));
+    viewDir = vec3(dot(Pos121, across), Pos121.y, dot(Pos121, -n));
     uv = UV0;
     seed = Color.r * 255.0;
     kind = int(Color.g * 255.0 + 0.5);

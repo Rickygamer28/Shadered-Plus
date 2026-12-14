@@ -43,7 +43,7 @@ import org.lwjgl.opengl.GL30;
  * between (a little map of the solid blocks round it, made here every two seconds). Added on top of the picture, the
  * brighter the darker it is round the projector.
  */
-public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjectorBlockEntity> {
+public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjectorBlockEntity>, com.example.skyblocks.compat.HasRenderBox<GalaxyProjectorBlockEntity> {
     /** How far the light reaches (blocks). */
     static final int RANGE = 8;
     private static final int SIZE = RANGE * 2 + 1;

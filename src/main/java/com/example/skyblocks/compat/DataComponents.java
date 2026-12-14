@@ -126,5 +126,10 @@ public final class DataComponents {
     };
 
     public record DyedItemColor(int rgb, boolean showInTooltip) {
+        /** (1.21: a stack's dyed colour, or the default) */
+        public static int getOrDefault(ItemStack stack, int fallback) {
+            DyedItemColor d = DYED_COLOR.get(stack);
+            return d != null ? d.rgb() : fallback;
+        }
     }
 }

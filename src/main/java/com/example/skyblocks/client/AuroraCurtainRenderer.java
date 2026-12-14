@@ -19,7 +19,7 @@ import org.joml.Matrix4f;
  * blocks), folded in slow waves - the waves worked out from the world's position along it, so curtains side by side
  * hang as one - its upper colour at the top fading into its lower colour at the bottom.
  */
-public class AuroraCurtainRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+public class AuroraCurtainRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
     private static final float TOP = 14.0F / 16.0F;
     private static final int ACROSS = 8, MAX = 8;
 

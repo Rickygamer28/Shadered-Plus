@@ -92,7 +92,7 @@ public class ClawScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         active = this;
         if (!hudWas) {
             hudWas = true;

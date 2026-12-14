@@ -69,7 +69,7 @@ public final class MusicReactor {
     private static final Map<SoundInstance, Track> TRACKS = new IdentityHashMap<>();
     private static final Map<ResourceLocation, CompletableFuture<Analysis>> CACHE = new java.util.LinkedHashMap<>(16, 0.75F, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<ResourceLocation, CompletableFuture<Analysis>> eldest) {
+        public boolean removeEldestEntry(Map.Entry<ResourceLocation, CompletableFuture<Analysis>> eldest) {
             return size() > 12;
         }
     };

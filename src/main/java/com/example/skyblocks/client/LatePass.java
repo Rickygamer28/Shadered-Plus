@@ -68,12 +68,12 @@ public final class LatePass {
         main.endBatch();
         Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
         com.mojang.blaze3d.vertex.VertexSorting savedSorting = RenderSystem.getVertexSorting();
-        org.joml.Matrix4fStack stack = RenderSystem.getModelViewStack();
-        stack.pushMatrix();
+        com.mojang.blaze3d.vertex.PoseStack stack = RenderSystem.getModelViewStack();
+        stack.pushPose();
         try {
             for (Job job : jobs) {
                 RenderSystem.setProjectionMatrix(job.projection, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
-                stack.set(job.modelView);
+                stack.last().pose().set(job.modelView);
                 RenderSystem.applyModelViewMatrix();
                 try {
                     job.draw.accept(main);
@@ -83,7 +83,7 @@ public final class LatePass {
                 main.endBatch();
             }
         } finally {
-            stack.popMatrix();
+            stack.popPose();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
         }

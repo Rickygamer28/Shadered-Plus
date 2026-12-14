@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
  * coordinates: across, the world position along the strip (so side-by-side fires make one long flame); up, the height
  * in the block. The vertex colour carries the flame colour, its alpha on / off.
  */
-public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEntity> {
+public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEntity>, com.example.skyblocks.compat.HasRenderBox<GlowColourBlockEntity> {
     static ShaderInstance shader;
     static ShaderInstance blendShader;
 

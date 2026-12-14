@@ -58,17 +58,17 @@ public class LaserProjectorBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[state.getValue(FACING).ordinal()];
     }
 
@@ -84,7 +84,7 @@ public class LaserProjectorBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof LaserProjectorBlockEntity be) {
-            be.setColour(dye ? ((DyeItem) stack.getItem()).getDyeColor().getTextureDiffuseColor() & 0xFFFFFF : -1);
+            be.setColour(dye ? com.example.skyblocks.compat.Compat.dyeColour(((DyeItem) stack.getItem()).getDyeColor()) & 0xFFFFFF : -1);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.3F);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -106,7 +106,7 @@ public class LaserProjectorBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
         super.neighborChanged(state, level, pos, block, from, moving);
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof LaserProjectorBlockEntity be) {
             be.setPowered(level.hasNeighborSignal(pos));

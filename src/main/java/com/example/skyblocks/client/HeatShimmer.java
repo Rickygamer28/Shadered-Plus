@@ -137,7 +137,7 @@ public final class HeatShimmer {
                 com.example.skyblocks.compat.V.of(b).addVertex(cx + rx, y1, cz + rz).setUv(1, 1).endVertex();
                 com.example.skyblocks.compat.V.of(b).addVertex(cx - rx, y1, cz - rz).setUv(-1, 1).endVertex();
             }
-            com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = b.build();
+            com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = com.example.skyblocks.compat.Compat.build(b);
             if (mesh == null) {
                 return;
             }

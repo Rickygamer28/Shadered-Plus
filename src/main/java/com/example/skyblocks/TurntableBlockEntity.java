@@ -50,7 +50,7 @@ public class TurntableBlockEntity extends TelevisionBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         if (!record.isEmpty()) tag.put("record", record.save(new net.minecraft.nbt.CompoundTag()));

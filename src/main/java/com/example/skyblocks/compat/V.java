@@ -166,15 +166,14 @@ public final class V {
     public VertexConsumer endVertex() {
         VertexConsumer out = c;
         out.vertex(x, y, z);
-        if (out instanceof BufferVertexConsumer bb) {
-            // (its format's own order: whatever it wants next, till it's back to a position)
-            for (int guard = 0; guard < 16; guard++) {
-                VertexFormatElement e = bb.currentElement();
-                if (e.getUsage() == VertexFormatElement.Usage.POSITION) {
-                    break;
-                }
-                if (!put(out, e)) {
-                    bb.nextElement(); // (a part 1.21's calls never fill: left as it is)
+        com.mojang.blaze3d.vertex.VertexFormat format = formatOf(out);
+        if (format != null) {
+            // (the buffer's own order)
+            var elements = format.getElements();
+            for (int i = 1; i < elements.size(); i++) {
+                VertexFormatElement e = elements.get(i);
+                if (e.getUsage() != VertexFormatElement.Usage.PADDING) {
+                    put(out, e);
                 }
             }
         } else {
@@ -187,6 +186,23 @@ public final class V {
         out.endVertex();
         c = null;
         return out;
+    }
+
+    /** The format of the buffer it ends up in (through our own pass-on consumers), if it's a buffer builder. */
+    @org.jetbrains.annotations.Nullable
+    private static com.mojang.blaze3d.vertex.VertexFormat formatOf(VertexConsumer out) {
+        VertexConsumer t = out;
+        for (int i = 0; i < 8 && t instanceof VertexConsumer121 w && w.inner121() != null; i++) {
+            t = w.inner121();
+        }
+        if (t instanceof com.mojang.blaze3d.vertex.BufferBuilder bb) {
+            try {
+                return ((com.example.skyblocks.mixin.BufferBuilderFormatAccessor) bb).skyblocks$format();
+            } catch (ClassCastException | LinkageError e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private boolean put(VertexConsumer out, VertexFormatElement e) {

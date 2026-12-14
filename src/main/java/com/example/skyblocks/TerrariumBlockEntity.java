@@ -20,4 +20,11 @@ public class TerrariumBlockEntity extends BlockEntity {
     public TerrariumBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TERRARIUM.get(), pos, state);
     }
+
+    /** 1.20.1: how big it's drawn - its renderer says (1.21 asks the renderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        net.minecraft.world.phys.AABB box = com.example.skyblocks.compat.RenderBoxes.box(this);
+        return box != null ? box : super.getRenderBoundingBox();
+    }
 }

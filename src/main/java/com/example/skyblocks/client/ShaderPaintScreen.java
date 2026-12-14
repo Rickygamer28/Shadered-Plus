@@ -158,12 +158,12 @@ public class ShaderPaintScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             setMessage(clearName());
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
             clear = Mth.clamp((int) Math.round((1.0 - value) * ShaderPaintStyles.CLEAR_MAX), 0, ShaderPaintStyles.CLEAR_MAX);
         }
     }
@@ -196,12 +196,12 @@ public class ShaderPaintScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             setMessage(glassName());
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
             glass = Mth.clamp((int) Math.round(value * 15), 0, 15);
             skyBrush = false;
         }
@@ -211,7 +211,7 @@ public class ShaderPaintScreen extends Screen {
     private boolean[] stroke;
 
     @Override
-    protected void init() {
+    public void init() {
         if (!loaded) {
             loaded = true;
             load();
@@ -481,9 +481,9 @@ public class ShaderPaintScreen extends Screen {
                 return; // (none to paint; or too big to send)
             }
             armourModel = new HumanoidModel<>(mc.getEntityModels().bakeLayer(slot == EquipmentSlot.LEGS ? ModelLayers.PLAYER_INNER_ARMOR : ModelLayers.PLAYER_OUTER_ARMOR));
-            boolean slim = mc.player != null && mc.player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
+            boolean slim = mc.player != null && "slim".equals(mc.player.getModelName());
             bodyModel = new HumanoidModel<>(mc.getEntityModels().bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER));
-            skin = mc.player != null ? mc.player.getSkin().texture() : net.minecraft.client.resources.DefaultPlayerSkin.getDefaultTexture();
+            skin = mc.player != null ? mc.player.getSkinTextureLocation() : net.minecraft.client.resources.DefaultPlayerSkin.getDefaultSkin();
             for (HumanoidModel<?> m : List.of(armourModel, bodyModel)) {
                 m.young = false;
                 m.rightArm.zRot = 0.1F; // (arms and legs a little apart: their insides can be seen, and painted)
@@ -713,10 +713,10 @@ public class ShaderPaintScreen extends Screen {
             Lighting.setupForEntityInInventory();
             MultiBufferSource.BufferSource buffers = g.bufferSource();
             if (bodyModel != null && skin != null) {
-                bodyModel.renderToBuffer(ps, buffers.getBuffer(RenderType.entityTranslucent(skin)), 0xF000F0, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                bodyModel.renderToBuffer(ps, buffers.getBuffer(RenderType.entityTranslucent(skin)), 0xF000F0, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
             }
             ArmorPaintRender.showFor(armourModel, slot);
-            armourModel.renderToBuffer(ps, buffers.getBuffer(RenderType.armorCutoutNoCull(EDIT_TEXTURE)), 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+            armourModel.renderToBuffer(ps, buffers.getBuffer(RenderType.armorCutoutNoCull(EDIT_TEXTURE)), 0xF000F0, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
             buffers.endBatch();
             ArmorPaintRender.drawSkies(ps, armourModel, sheetW, sheetH, (x, y, rect) -> wornSky(x, y), buffers);
             shown = ArmorPaintRender.faces(ps, armourModel, sheetW, sheetH);

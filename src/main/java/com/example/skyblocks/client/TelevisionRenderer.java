@@ -26,7 +26,7 @@ import org.joml.Vector3f;
  * A television wall's screen (drawn once, by its bottom left block): one dark glass across the whole wall, and on it
  * the video, as big as fits and in its own shape - or, while there's none, what it's doing (loading, why it can't play).
  */
-public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEntity> {
+public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEntity>, com.example.skyblocks.compat.HasRenderBox<TelevisionBlockEntity> {
     static final float FRONT = 14.0F / 16, EDGE = 1.0F / 16;
     private final Font font;
 

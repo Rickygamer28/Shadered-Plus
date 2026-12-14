@@ -526,43 +526,31 @@ public final class ArmorPaintRender {
         if (!(stack.getItem() instanceof ArmorItem armor)) {
             return null;
         }
-        List<ArmorMaterial.Layer> layers = armor.getMaterial().value().layers();
-        if (layers.isEmpty()) {
-            return null;
-        }
-        ArmorMaterial.Layer layer = layers.get(0);
+        // (1.20.1: as HumanoidArmorLayer works it out - the material's layer texture, then Forge's hook, which mods can change)
         boolean inner = slot == EquipmentSlot.LEGS;
-        if (entity != null && !noHook) {
+        String mat = armor.getMaterial().getName();
+        String domain = "minecraft";
+        int colon = mat.indexOf(':');
+        if (colon != -1) {
+            domain = mat.substring(0, colon);
+            mat = mat.substring(colon + 1);
+        }
+        String path = String.format(java.util.Locale.ROOT, "%s:textures/models/armor/%s_layer_%d.png", domain, mat, inner ? 2 : 1);
+        if (entity != null) {
             try {
-                if (hookTexture == null) {
-                    for (Method m : net.minecraftforge.client.ForgeHooksClient.class.getMethods()) {
-                        if (m.getName().equals("getArmorTexture") && m.getParameterCount() == 5 && m.getReturnType() == ResourceLocation.class
-                                && m.getParameterTypes()[2] == ArmorMaterial.Layer.class) {
-                            hookTexture = m;
-                        }
-                    }
-                    noHook = hookTexture == null;
-                }
-                if (hookTexture != null) {
-                    Object rl = hookTexture.invoke(null, entity, stack, layer, inner, slot);
-                    if (rl instanceof ResourceLocation r) {
-                        return r;
-                    }
-                }
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                noHook = true;
+                path = net.minecraftforge.client.ForgeHooksClient.getArmorTexture(entity, stack, path, slot, null);
+            } catch (RuntimeException e) {
+                // (as it is)
             }
         }
-        return layer.texture(inner);
+        ResourceLocation rl = ResourceLocation.tryParse(path);
+        return rl;
     }
 
-    /** Whether the armour's first layer is dyed (leather): its colour, else -1. */
+    /** Whether the armour is dyed (leather): its colour, else -1. */
     static int tint(ItemStack stack) {
-        if (stack.getItem() instanceof ArmorItem armor) {
-            List<ArmorMaterial.Layer> layers = armor.getMaterial().value().layers();
-            if (!layers.isEmpty() && layers.get(0).dyeable()) {
-                return 0xFF000000 | com.example.skyblocks.compat.DataComponents.DyedItemColor.getOrDefault(stack, -6265536);
-            }
+        if (stack.getItem() instanceof net.minecraft.world.item.DyeableLeatherItem d) {
+            return 0xFF000000 | d.getColor(stack);
         }
         return -1;
     }
@@ -812,13 +800,13 @@ public final class ArmorPaintRender {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void drawSkyTrim(HumanoidArmorLayer<?, ?, ?> layer, PoseStack ps, MultiBufferSource buffers, LivingEntity entity, ItemStack stack,
                                     EquipmentSlot slot) {
-        net.minecraft.world.item.armortrim.ArmorTrim trim = com.example.skyblocks.compat.DataComponents.TRIM.get(stack);
+        net.minecraft.world.item.armortrim.ArmorTrim trim = com.example.skyblocks.compat.Compat.trim(stack);
         com.noodlegamer76.shadered.client.util.SkyblockType sky = com.example.skyblocks.SkyGlow.sky(com.example.skyblocks.SkyGlow.of(stack));
         if (trim == null || sky == null || !trim.material().unwrapKey().map(k -> k.location().equals(com.example.skyblocks.SkyGlow.TRIM_MATERIAL)).orElse(false)) {
             return;
         }
         HumanoidModel model = model(layer, slot == EquipmentSlot.LEGS);
-        if (model == null || !(layer.getParentModel() instanceof HumanoidModel parent)) {
+        if (model == null || !((Object) layer.getParentModel() instanceof HumanoidModel parent)) {
             return;
         }
         parent.copyPropertiesTo(model);
@@ -839,7 +827,7 @@ public final class ArmorPaintRender {
     private static void drawPiece(HumanoidArmorLayer<?, ?, ?> layer, PoseStack ps, MultiBufferSource buffers, int light, LivingEntity entity, ItemStack stack,
                                   EquipmentSlot slot, @Nullable ModComponents.ArmorPaint paint, @Nullable ModComponents.ShaderPaint icon) {
         HumanoidModel model = model(layer, slot == EquipmentSlot.LEGS);
-        if (model == null || !(layer.getParentModel() instanceof HumanoidModel parent)) {
+        if (model == null || !((Object) layer.getParentModel() instanceof HumanoidModel parent)) {
             return;
         }
         // (placed as the game placed it for this entity: its pose, then only this piece's parts)

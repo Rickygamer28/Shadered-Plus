@@ -47,7 +47,7 @@ public class SkyShapeItemRenderer extends BlockEntityWithoutLevelRenderer {
         PoseStack.Pose pose = poseStack.last();
         if (context != ItemDisplayContext.GUI && com.example.skyblocks.client.iris.IrisIslandTarget.deferSky()) {
             // in the world (or in hand) with a shader pack: drawn at the end of the frame (see SkyLiquidRenderer)
-            PoseStack.Pose copy = pose.copy();
+            PoseStack.Pose copy = com.example.skyblocks.compat.Compat.copyPose(pose);
             com.example.skyblocks.client.iris.IrisIslandTarget.deferSky(skyType, c -> SkyLiquidRenderer.shapeFaces(box, 0, 0, 0, null, new Posed(c, copy)));
             return;
         }
@@ -69,7 +69,7 @@ public class SkyShapeItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /** Puts vertices through a pose. */
-    private static final class Posed implements VertexConsumer {
+    private static final class Posed implements com.example.skyblocks.compat.VertexConsumer121 {
         private final VertexConsumer out;
         private final PoseStack.Pose pose;
 
@@ -80,38 +80,48 @@ public class SkyShapeItemRenderer extends BlockEntityWithoutLevelRenderer {
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            com.example.skyblocks.compat.V.of(out).addVertex(pose, x, y, z).endVertex();
+            out.vertex(pose.pose(), x, y, z);
             return this;
         }
 
         @Override
         public VertexConsumer setColor(int r, int g, int b, int a) {
-            out.setColor(r, g, b, a);
+            out.color(r, g, b, a);
             return this;
         }
 
         @Override
         public VertexConsumer setUv(float u, float v) {
-            out.setUv(u, v);
+            out.uv(u, v);
             return this;
         }
 
         @Override
         public VertexConsumer setUv1(int u, int v) {
-            out.setUv1(u, v);
+            out.overlayCoords(u, v);
             return this;
         }
 
         @Override
         public VertexConsumer setUv2(int u, int v) {
-            out.setUv2(u, v);
+            out.uv2(u, v);
             return this;
         }
 
         @Override
         public VertexConsumer setNormal(float x, float y, float z) {
-            out.setNormal(pose, x, y, z);
+            out.normal(pose.normal(), x, y, z);
             return this;
+        }
+    
+        @Override
+        public VertexConsumer inner121() {
+            return out;
+        }
+
+        @Override
+        public void vertexDone() {
+            out.endVertex();
         }
     }
 }

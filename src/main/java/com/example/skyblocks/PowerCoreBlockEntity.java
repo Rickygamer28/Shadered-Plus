@@ -460,7 +460,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
     // ---- saving, and what the client sees ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         save(tag);
@@ -564,5 +564,12 @@ public class PowerCoreBlockEntity extends BlockEntity {
             u++;
         }
         return String.format(java.util.Locale.ROOT, v < 10 ? "%.2f %s" : v < 100 ? "%.1f %s" : "%.0f %s", v, units[u]);
+    }
+
+    /** 1.20.1: how big it's drawn - its renderer says (1.21 asks the renderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        net.minecraft.world.phys.AABB box = com.example.skyblocks.compat.RenderBoxes.box(this);
+        return box != null ? box : super.getRenderBoundingBox();
     }
 }

@@ -86,10 +86,10 @@ public class RecordCrateBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
-        ContainerHelper.saveAllItems(tag, records, true, registries);
+        ContainerHelper.saveAllItems(tag, records, true);
         tag.putInt("shown", shown);
     }
 
@@ -98,7 +98,7 @@ public class RecordCrateBlockEntity extends BlockEntity {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.load(tag);
         for (int i = 0; i < SIZE; i++) records.set(i, ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(tag, records, registries);
+        ContainerHelper.loadAllItems(tag, records);
         count = 0;
         // (kept in order, the gaps closed)
         NonNullList<ItemStack> packed = NonNullList.withSize(SIZE, ItemStack.EMPTY);
@@ -111,7 +111,7 @@ public class RecordCrateBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag() {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 

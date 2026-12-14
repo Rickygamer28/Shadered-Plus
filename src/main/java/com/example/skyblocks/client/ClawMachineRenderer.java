@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * the cable, and the claw - a hub with three hinged prongs that open and close. Played here, it follows ClawScreen; played
  * by someone else, what they send; nobody playing, it rests over the chute, swaying a little.
  */
-public class ClawMachineRenderer implements BlockEntityRenderer<ClawMachineBlockEntity> {
+public class ClawMachineRenderer implements BlockEntityRenderer<ClawMachineBlockEntity>, com.example.skyblocks.compat.HasRenderBox<ClawMachineBlockEntity> {
     private static final BlockState CHROME = Blocks.IRON_BLOCK.defaultBlockState(), DARK = Blocks.GRAY_CONCRETE.defaultBlockState(),
             GOLD = Blocks.GOLD_BLOCK.defaultBlockState();
     private static final float RAIL = TOP - 0.4F;

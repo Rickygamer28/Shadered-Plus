@@ -41,7 +41,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         super.init();
         MachineBlockEntity m = menu.machine();
         if (m instanceof WeatherMachineBlockEntity) {
@@ -85,13 +85,13 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     @Override
-    protected void containerTick() {
+    public void containerTick() {
         super.containerTick();
         labels();
     }
 
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+    public void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
         MachineUi.panel(g, x, y, imageWidth, imageHeight, accent());
         MachineUi.slots(g, menu, x, y);
@@ -122,7 +122,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+    public void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         MachineBlockEntity m = menu.machine();
         Component status = null;
         int statusColour = accent();

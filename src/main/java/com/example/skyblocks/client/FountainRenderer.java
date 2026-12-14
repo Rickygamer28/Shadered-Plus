@@ -37,10 +37,10 @@ import org.joml.Vector3f;
  * The Sky Fountain's water is windows into its sky (SkyWindow), the streams with a soft glow along their edges; the
  * Water Fountain's is HD water (shaders/core/hd_water) - foaming where the arcs and sheets land.
  */
-public class FountainRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
-    public static final ModelResourceLocation WATER_STATUE = ModelResourceLocation.standalone(
+public class FountainRenderer<T extends BlockEntity> implements BlockEntityRenderer<T>, com.example.skyblocks.compat.HasRenderBox<T> {
+    public static final net.minecraft.resources.ResourceLocation WATER_STATUE = (
             new ResourceLocation(SkyBlocksMod.MOD_ID, "block/water_fountain_statue"));
-    public static final ModelResourceLocation SKY_STATUE = ModelResourceLocation.standalone(
+    public static final net.minecraft.resources.ResourceLocation SKY_STATUE = (
             new ResourceLocation(SkyBlocksMod.MOD_ID, "block/sky_fountain_statue"));
     static final int STEPS = 12;
     static final float POOL = 6.0F / 16.0F, BASE = 2.0F / 16.0F;

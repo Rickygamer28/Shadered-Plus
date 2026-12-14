@@ -29,7 +29,7 @@ public class MonitorBlock extends TelevisionBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(STAND);
     }
@@ -41,7 +41,7 @@ public class MonitorBlock extends TelevisionBlock {
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+    public BlockState updateShape(BlockState state, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
         BlockState st = super.updateShape(state, dir, other, level, pos, otherPos);
         return st.is(this) && dir == Direction.DOWN ? withStand(st, level, pos) : st;
     }

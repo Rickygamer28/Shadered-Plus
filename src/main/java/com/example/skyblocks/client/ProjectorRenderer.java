@@ -27,7 +27,7 @@ import org.joml.Matrix4f;
  * A projector's picture: on the wall in front of it, as big as its distance makes it (about a block wide every two
  * blocks away), and its beam of light from the lens to the picture's corners - faint, brighter with a brighter beat.
  */
-public class ProjectorRenderer implements BlockEntityRenderer<TelevisionBlockEntity> {
+public class ProjectorRenderer implements BlockEntityRenderer<TelevisionBlockEntity>, com.example.skyblocks.compat.HasRenderBox<TelevisionBlockEntity> {
     private final Font font;
 
     public ProjectorRenderer(BlockEntityRendererProvider.Context context) {

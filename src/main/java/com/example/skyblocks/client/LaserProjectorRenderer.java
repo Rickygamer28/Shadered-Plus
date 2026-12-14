@@ -34,7 +34,7 @@ import org.joml.Vector3f;
  * The party laser's beams: each a ribbon turned to the camera from the lens to where it lands (stopped by blocks), with
  * a spot of light there; their pattern moving with the time and the music. Bright in a fog machine's fog, faint without.
  */
-public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjectorBlockEntity> {
+public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjectorBlockEntity>, com.example.skyblocks.compat.HasRenderBox<LaserProjectorBlockEntity> {
     static ShaderInstance shader;
     private static final double REACH = 24.0;
 
@@ -137,7 +137,7 @@ public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjecto
                 d = new Vector3f(f).mul(Mth.cos(spread)).add(new Vector3f(u).mul(r * Mth.cos(around))).add(new Vector3f(v).mul(r * Mth.sin(around))).normalize();
             }
             Vec3 end = lens.add(d.x() * REACH, d.y() * REACH, d.z() * REACH);
-            BlockHitResult hit = level.clip(new ClipContext(lens, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+            BlockHitResult hit = level.clip(new ClipContext(lens, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
             boolean landed = hit.getType() == HitResult.Type.BLOCK;
             Vec3 to = landed ? hit.getLocation() : end;
             float[] c = be.colour() < 0 ? hue(k * 0.8F + t * 0.07F)

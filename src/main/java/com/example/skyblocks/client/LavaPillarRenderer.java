@@ -59,7 +59,7 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
     abstract static class Types extends RenderType {
         static final RenderType GLASS = create("skyblocks_lava_pillar", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256,
                 false, false, CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setTexturingState(new TexturingStateShard("skyblocks_lava_pillar_settings", LavaPillarRenderer::setUp, () -> {}))
                         .setCullState(NO_CULL)
                         .createCompositeState(false));

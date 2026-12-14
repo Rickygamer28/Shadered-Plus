@@ -113,7 +113,7 @@ public class SkyStudioScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         w = Math.min(width - 12, 540);
         h = Math.min(height - 12, 300);
         x0 = (width - w) / 2;
@@ -288,7 +288,7 @@ public class SkyStudioScreen extends Screen {
         if (current().id().equals("daycycle")) {
             fieldWidgets.add(addRenderableWidget(new Slider(fx + 2, y, rw - 4, Component.empty(), () -> previewDay, v -> previewDay = v.floatValue()) {
                 @Override
-                protected void updateMessage() {
+                public void updateMessage() {
                     int minutes = Math.round((12.0F + (float) value * 24.0F) * 60.0F) % (24 * 60);
                     setMessage(Component.translatable("screen.skyblocks.studio.preview_time", String.format("%02d:%02d", minutes / 60, minutes % 60)));
                 }
@@ -367,7 +367,7 @@ public class SkyStudioScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             int x = getX(), y = getY();
             g.fill(x, y, x + width, y + height, !active ? 0xFF24212F : isHoveredOrFocused() ? 0xFF4A4266 : EDGE);
             int c = active ? (isHoveredOrFocused() ? ACCENT : 0xFFE6E2F2) : 0xFF55506A;
@@ -378,7 +378,7 @@ public class SkyStudioScreen extends Screen {
         }
 
         @Override
-        protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput out) {
+        public void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput out) {
             defaultButtonNarrationText(out);
         }
     }
@@ -480,7 +480,7 @@ public class SkyStudioScreen extends Screen {
         com.example.skyblocks.compat.V.of(b).addVertex(m, px0, py1, 0).setUv(0, 1).endVertex();
         com.example.skyblocks.compat.V.of(b).addVertex(m, px1, py1, 0).setUv(1, 1).endVertex();
         com.example.skyblocks.compat.V.of(b).addVertex(m, px1, py0, 0).setUv(1, 0).endVertex();
-        com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = b.build();
+        com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = com.example.skyblocks.compat.Compat.build(b);
         if (mesh != null) {
             BufferUploader.drawWithShader(mesh);
         }
@@ -642,12 +642,12 @@ public class SkyStudioScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             setMessage(Component.translatable("screen.skyblocks.studio.slider", label, Math.round(value * 100)));
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
             set.accept(value);
         }
     }

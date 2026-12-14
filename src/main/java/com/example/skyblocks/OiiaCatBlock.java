@@ -51,7 +51,7 @@ public class OiiaCatBlock extends HorizontalDirectionalBlock implements EntityBl
     protected com.example.skyblocks.compat.ItemInteractionResult useItemOn121(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                                  net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
                                                                  net.minecraft.world.phys.BlockHitResult hit) {
-        if (this != ModBlocks.OIIA_CAT.get() || !stack.is(net.minecraft.tags.ItemTags.CAT_FOOD)) {
+        if (this != ModBlocks.OIIA_CAT.get() || !stack.is(net.minecraft.tags.ItemTags.FISHES)) {
             return com.example.skyblocks.compat.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
@@ -66,7 +66,7 @@ public class OiiaCatBlock extends HorizontalDirectionalBlock implements EntityBl
                 level.addFreshEntity(cat);
                 level.broadcastEntityEvent(cat, (byte) 7); // (hearts)
                 level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CAT_EAT, net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
-                stack.consume(1, player);
+                com.example.skyblocks.compat.Compat.consume(stack, 1, player);
             }
         }
         return com.example.skyblocks.compat.ItemInteractionResult.sidedSuccess(level.isClientSide);

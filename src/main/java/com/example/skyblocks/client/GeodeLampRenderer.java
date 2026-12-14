@@ -38,7 +38,7 @@ import org.joml.Vector3f;
  * the further it lands (shaders/core/geode_spot, added onto the wall's colours) - and the room round it washed in
  * the crystals' coloured light, fading with distance (every face it can see).
  */
-public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
     static ShaderInstance crystalShader, spotShader;
 
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -57,7 +57,7 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
     abstract static class Types extends RenderType {
         static final RenderType CRYSTALS = create("skyblocks_geode_crystals", DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.QUADS, 4096,
                 false, true, CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> crystalShader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(crystalShader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(CULL)
                         .setWriteMaskState(COLOR_DEPTH_WRITE)
@@ -241,7 +241,7 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
                             continue;
                         }
                         BlockHitResult hit = level.clip(new ClipContext(lamp, mid.add(d.getStepX() * 0.02, d.getStepY() * 0.02, d.getStepZ() * 0.02),
-                                ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                                ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
                         if (hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(at) && !hit.getBlockPos().equals(pos)) {
                             continue;
                         }
@@ -291,8 +291,7 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
             float y = 1 - (i + 0.5F) / RAYS * 1.45F; // (mostly up and round: little goes down through the geode)
             float rr = Mth.sqrt(Math.max(0, 1 - y * y)), a = golden * i + Math.floorMod(pos.hashCode(), 7);
             Vec3 dir = new Vec3(Mth.cos(a) * rr, y, Mth.sin(a) * rr);
-            BlockHitResult hit = level.clip(new ClipContext(from, from.add(dir.scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                    CollisionContext.empty()));
+            BlockHitResult hit = level.clip(new ClipContext(from, from.add(dir.scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
             if (hit.getType() != HitResult.Type.BLOCK || hit.getBlockPos().equals(pos)) {
                 continue;
             }

@@ -11,7 +11,9 @@
     "SkyblockTypeInvoker",
     "SkyblockTypeMixin",
     "WallSkyShapeMixin",
-    "SmithingTrimSkyMixin"
+    "SmithingTrimSkyMixin",
+    "AbstractArrowInvoker",
+    "TreeGrowerInvoker"
   ],
   "client": [
     "AssimpRendererBonesMixin",
@@ -40,7 +42,8 @@
     "ShaderBlendResetMixin",
     "SonarColourMixin",
     "SonarGlowMixin",
-    "StudioSkyNameMixin"
+    "StudioSkyNameMixin",
+    "BufferBuilderFormatAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

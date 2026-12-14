@@ -1,5 +1,7 @@
 package com.example.skyblocks;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -236,13 +238,14 @@ public class TeleportPadBlockEntity extends BlockEntity {
     /** Its colour (rgb 0-1). */
     public static float[] colour(BlockState state) {
         int c = state.getValue(TeleportPadBlock.COLOR);
-        int rgb = c < 16 ? net.minecraft.world.item.DyeColor.byId(c).getTextureDiffuseColor()
+        int rgb = c < 16 ? com.example.skyblocks.compat.Compat.dyeColour(net.minecraft.world.item.DyeColor.byId(c))
                 : net.minecraft.util.Mth.hsvToRgb((System.currentTimeMillis() % 4000L) / 4000.0F, 0.6F, 1.0F);
         return new float[] {((rgb >> 16) & 255) / 255.0F, ((rgb >> 8) & 255) / 255.0F, (rgb & 255) / 255.0F};
     }
 
     @Override
-    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+    public void saveAdditional(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         tag.putString("name", name);
         if (owner != null) tag.putUUID("owner", owner);
@@ -251,7 +254,8 @@ public class TeleportPadBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+    public void load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.load(tag);
         name = tag.getString("name");
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
@@ -281,5 +285,12 @@ public class TeleportPadBlockEntity extends BlockEntity {
             return true;
         }
         return super.triggerEvent(id, param);
+    }
+
+    /** 1.20.1: how big it's drawn - its renderer says (1.21 asks the renderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        net.minecraft.world.phys.AABB box = com.example.skyblocks.compat.RenderBoxes.box(this);
+        return box != null ? box : super.getRenderBoundingBox();
     }
 }

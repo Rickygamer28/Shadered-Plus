@@ -26,7 +26,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
@@ -125,7 +124,7 @@ public final class BonsaiTrees {
         try {
             for (Class<?> c = sapling.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
                 for (Field f : c.getDeclaredFields()) {
-                    if (!TreeGrower.class.isAssignableFrom(f.getType())) {
+                    if (!net.minecraft.world.level.block.grower.AbstractTreeGrower.class.isAssignableFrom(f.getType())) {
                         continue;
                     }
                     f.setAccessible(true);
@@ -133,24 +132,13 @@ public final class BonsaiTrees {
                     if (grower == null) {
                         continue;
                     }
-                    // (its plain tree first, then any others it has: mega, flowering...)
-                    List<Field> options = new ArrayList<>();
-                    for (Field g : TreeGrower.class.getDeclaredFields()) {
-                        if (g.getType() == Optional.class) {
-                            if (g.getName().equals("tree")) options.add(0, g);
-                            else options.add(g);
-                        }
-                    }
-                    for (Field g : options) {
-                        g.setAccessible(true);
-                        Optional<?> o = (Optional<?>) g.get(grower);
-                        if (o != null && o.isPresent() && o.get() instanceof ResourceKey<?> key) {
-                            @SuppressWarnings("unchecked")
-                            ConfiguredFeature<?, ?> cf = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE)
-                                    .get((ResourceKey<ConfiguredFeature<?, ?>>) key);
-                            if (cf != null) {
-                                return cf;
-                            }
+                    // (1.20.1: its plain tree - no flowers - as the grower picks it)
+                    ResourceKey<ConfiguredFeature<?, ?>> key = ((com.example.skyblocks.mixin.TreeGrowerInvoker) grower)
+                            .skyblocks$feature(net.minecraft.util.RandomSource.create(0L), false);
+                    if (key != null) {
+                        ConfiguredFeature<?, ?> cf = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(key);
+                        if (cf != null) {
+                            return cf;
                         }
                     }
                 }
@@ -341,7 +329,7 @@ public final class BonsaiTrees {
         }
 
         @Override
-        protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+        public void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
             ENTRIES.clear();
             for (Map.Entry<ResourceLocation, JsonElement> file : files.entrySet()) {
                 try {

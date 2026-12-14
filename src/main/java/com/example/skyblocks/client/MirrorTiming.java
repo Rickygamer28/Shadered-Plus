@@ -59,7 +59,7 @@ public final class MirrorTiming {
     /** Start of a frame's mirrors: collect a frame from a few frames ago (its results are ready by now). */
     public static void beginFrame() {
         // (timed only while it can be seen - F3 - or a test asks: the timer queries aren't free)
-        on = supported && (WorldTiming.force || net.minecraft.client.Minecraft.getInstance().getDebugOverlay().showDebugScreen());
+        on = supported && (WorldTiming.force || net.minecraft.client.Minecraft.getInstance().options.renderDebug);
         if (!on) {
             end();
             current = -1;

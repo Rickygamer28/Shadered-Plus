@@ -79,17 +79,17 @@ public class PhotoFrameBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, STANDING, SIZE);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         boolean small = state.getValue(SIZE) == Size.SMALL;
         if (state.getValue(STANDING)) {
             return small ? STAND.get(state.getValue(FACING)) : EASEL;
@@ -99,7 +99,7 @@ public class PhotoFrameBlock extends BaseEntityBlock {
 
     /** On a wall: something solid behind it. Standing: something to stand on. */
     @Override
-    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         if (state.getValue(STANDING)) {
             return Block.canSupportCenter(level, pos.below(), Direction.UP);
         }
@@ -136,7 +136,7 @@ public class PhotoFrameBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction dir, BlockState next, LevelAccessor level, BlockPos pos, BlockPos nextPos) {
+    public BlockState updateShape(BlockState state, Direction dir, BlockState next, LevelAccessor level, BlockPos pos, BlockPos nextPos) {
         return !state.canSurvive(level, pos) ? Blocks.AIR.defaultBlockState() : state;
     }
 
@@ -150,7 +150,7 @@ public class PhotoFrameBlock extends BaseEntityBlock {
         if (!level.isClientSide) {
             ItemStack old = be.photo() != null ? be.photoStack() : ItemStack.EMPTY;
             be.setPhoto(photo);
-            stack.consume(1, player);
+            com.example.skyblocks.compat.Compat.consume(stack, 1, player);
             if (!old.isEmpty() && !player.getInventory().add(old)) {
                 player.drop(old, false);
             }
@@ -182,7 +182,7 @@ public class PhotoFrameBlock extends BaseEntityBlock {
 
     /** The photo back, and the frame if it was one (however it went: broken, or what held it up gone). */
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof PhotoFrameBlockEntity be) {
             if (be.photo() != null) {
                 Block.popResource(level, pos, be.photoStack());
@@ -203,7 +203,7 @@ public class PhotoFrameBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(BlockState state, HitResult target, net.minecraft.world.level.BlockGetter level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof PhotoFrameBlockEntity be && !be.framed() && be.photo() != null) {
             return be.photoStack();
         }

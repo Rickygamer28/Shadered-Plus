@@ -82,7 +82,7 @@ final class CurvedBuffers implements MultiBufferSource {
         }
     }
 
-    private final class Bender implements VertexConsumer {
+    private final class Bender implements com.example.skyblocks.compat.VertexConsumer121 {
         private final RenderType type;
         private final List<V> quad = new ArrayList<>(4);
         private V now;
@@ -204,12 +204,13 @@ final class CurvedBuffers implements MultiBufferSource {
         private void put(VertexConsumer out, V v, int column) {
             float x = 1 - (1 - v.x - starts[column]) / widths[column]; // (into its piece: x from 1 to 0 across it)
             columns[column].transform(p.set(x, v.y, v.z, 1.0F));
-            com.example.skyblocks.compat.V.of(out).addVertex(p.x, p.y, p.z).endVertex();
-            if (v.hasColour) out.setColor(v.colour);
-            if (v.hasUv) out.setUv(v.u, v.v);
-            if (v.hasOverlay) out.setUv1(v.overlay & 0xFFFF, v.overlay >>> 16);
-            if (v.hasLight) out.setUv2(v.light & 0xFFFF, v.light >>> 16);
-            if (v.hasNormal) out.setNormal(v.nx, v.ny, v.nz);
+            com.example.skyblocks.compat.V w = com.example.skyblocks.compat.V.of(out).addVertex(p.x, p.y, p.z);
+            if (v.hasColour) w.setColor(v.colour);
+            if (v.hasUv) w.setUv(v.u, v.v);
+            if (v.hasOverlay) w.setUv1(v.overlay & 0xFFFF, v.overlay >>> 16);
+            if (v.hasLight) w.setUv2(v.light & 0xFFFF, v.light >>> 16);
+            if (v.hasNormal) w.setNormal(v.nx, v.ny, v.nz);
+            w.endVertex();
         }
     }
 }

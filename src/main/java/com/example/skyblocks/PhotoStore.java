@@ -22,10 +22,11 @@ public class PhotoStore extends SavedData {
     private int next = 1;
 
     public static PhotoStore get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(PhotoStore::new, PhotoStore::load, null), "skyblocks_photos");
+        return server.overworld().getDataStorage().computeIfAbsent(PhotoStore::load, PhotoStore::new, "skyblocks_photos");
     }
 
-    private static PhotoStore load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static PhotoStore load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         PhotoStore s = new PhotoStore();
         s.next = Math.max(1, tag.getInt("next"));
         CompoundTag all = tag.getCompound("photos");

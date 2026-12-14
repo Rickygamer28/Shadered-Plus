@@ -882,8 +882,7 @@ public final class RenderTest {
                         mc.createWorldOpenFlows().createFreshLevel("rendertest" + System.currentTimeMillis(),
                                 new LevelSettings("Render test", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                                 new WorldOptions(1L, false, false),
-                                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
-                                mc.screen);
+                                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
                         stage = 1;
                         ticks = 0;
                     }

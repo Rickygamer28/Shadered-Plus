@@ -29,7 +29,7 @@ import org.joml.Vector3f;
  * draws everything later in an order of its own - the crystal before the dome, the dome missing round the crystal):
  * the dome's far side, the crystal, the clock face, the rings' glow, the dome's near side.
  */
-public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlockEntity> {
+public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlockEntity>, com.example.skyblocks.compat.HasRenderBox<TimeCrystalBlockEntity> {
     static ShaderInstance crystalShader, domeShader, faceShader;
     /** The box round the crystal: its middle (above the block's base) and half-size. */
     private static final float CY = 1.25F, HALF = 1.45F;
@@ -53,27 +53,27 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
     abstract static class Types extends RenderType {
         static final RenderType CRYSTAL = create("skyblocks_time_crystal", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> crystalShader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(crystalShader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .createCompositeState(false));
         /** The rings' glow, drawn without writing depth (a haze written into the depth hid the dome behind it). */
         static final RenderType GLOW = create("skyblocks_time_crystal_glow", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> crystalShader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(crystalShader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .setWriteMaskState(COLOR_WRITE)
                         .createCompositeState(false));
         static final RenderType DOME_IN = create("skyblocks_time_dome_in", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> domeShader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(domeShader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .createCompositeState(false));
         static final RenderType DOME_OUT = create("skyblocks_time_dome_out", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> domeShader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(domeShader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .setWriteMaskState(COLOR_WRITE)
@@ -131,11 +131,11 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
 
     /** One part, drawn right now. */
     private static void drawNow(RenderType type, java.util.function.Consumer<VertexConsumer> emit) {
-        com.mojang.blaze3d.vertex.BufferBuilder builder = com.mojang.blaze3d.vertex.com.example.skyblocks.compat.Compat.begin(type.mode(), type.format());
+        com.mojang.blaze3d.vertex.BufferBuilder builder = com.example.skyblocks.compat.Compat.begin(type.mode(), type.format());
         emit.accept(builder);
-        com.mojang.blaze3d.vertex.com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = builder.build();
+        com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = com.example.skyblocks.compat.Compat.build(builder);
         if (mesh != null) {
-            type.draw(mesh);
+            com.example.skyblocks.compat.Compat.draw(type, mesh);
         }
     }
 

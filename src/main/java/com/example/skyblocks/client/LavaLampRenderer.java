@@ -25,7 +25,7 @@ import org.joml.Matrix4f;
  * A lava lamp's glass: a box round it, traced in shaders/core/lava_lamp (the round glass, the liquid, the wax blobs
  * rising and sinking). The vertex colour carries the wax colour (RGB mode worked out here) and, in its alpha, on / off.
  */
-public class LavaLampRenderer implements BlockEntityRenderer<GlowColourBlockEntity> {
+public class LavaLampRenderer implements BlockEntityRenderer<GlowColourBlockEntity>, com.example.skyblocks.compat.HasRenderBox<GlowColourBlockEntity> {
     static ShaderInstance shader;
 
     @Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

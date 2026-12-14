@@ -47,7 +47,7 @@ public class LatheScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         rows = Math.max(3, Math.min(5, (height - 140) / ROW));
         h = 96 + rows * ROW + 28;
         int x = left(), y = top();

@@ -33,7 +33,7 @@ public class InfusionAltarBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         if (!item.isEmpty()) {
@@ -52,7 +52,7 @@ public class InfusionAltarBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag() {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         tag.putBoolean("altar", true); // (never empty: an empty update is skipped, and a taken item would stay showing)
         return tag;
     }

@@ -65,13 +65,13 @@ public class NeonTubeBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(COLOR);
         FACES.values().forEach(builder::add);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED; // (drawn by its renderer: how it joins depends on its neighbours)
     }
 
@@ -81,7 +81,7 @@ public class NeonTubeBlock extends BaseEntityBlock {
 
     /** Another tube can go in this space if it's on a side that has none yet. */
     @Override
-    protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+    public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         return context.getItemInHand().is(asItem()) && !state.getValue(FACES.get(context.getClickedFace().getOpposite()))
                 && !context.isSecondaryUseActive();
     }
@@ -123,7 +123,7 @@ public class NeonTubeBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         VoxelShape s = Shapes.empty();
         for (Direction d : Direction.values()) {
             if (state.getValue(FACES.get(d))) s = Shapes.or(s, SHAPES.get(d));
@@ -132,7 +132,7 @@ public class NeonTubeBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return Shapes.empty();
     }
 

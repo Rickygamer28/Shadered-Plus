@@ -25,7 +25,7 @@ import org.joml.Matrix4f;
  * a circle of light in its rune's colour (a double ring with a band of runes turning, a six-pointed star turning the
  * other way, its rune in the middle, pulsing), and over it a faint wall of light with motes rising. Light, added.
  */
-public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEntity> {
+public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEntity>, com.example.skyblocks.compat.HasRenderBox<ChalkRuneBlockEntity> {
     static ShaderInstance shader;
     /** Each rune's colour. */
     private static final int[] COLOUR = {0xFFFFFF, 0xC0F2FF, 0xFF7799, 0xFFCC4D, 0x77FF88, 0x99FF4D, 0x8C99FF};

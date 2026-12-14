@@ -29,7 +29,7 @@ import org.joml.Matrix4f;
  * box it is and the ball's seed (UV), the plasma colour and on / off (colour), and which way and how near the
  * nearest player is (normal) - the filaments reach for them.
  */
-public class PlasmaBallRenderer implements BlockEntityRenderer<GlowColourBlockEntity> {
+public class PlasmaBallRenderer implements BlockEntityRenderer<GlowColourBlockEntity>, com.example.skyblocks.compat.HasRenderBox<GlowColourBlockEntity> {
     static ShaderInstance shader;
     /** How near a player has to be for the filaments to reach for them (blocks from the globe's middle). */
     private static final double REACH = 4.0;

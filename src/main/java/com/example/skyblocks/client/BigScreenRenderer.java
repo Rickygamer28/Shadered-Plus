@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
  * nearest arcade cabinet that's being played - on the same old tube as the cabinets', only big. Nobody playing near:
  * the cabinets' demo.
  */
-public class BigScreenRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+public class BigScreenRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
     /** The biggest wall that's one screen (blocks); how near a cabinet must be to be shown (blocks). */
     static final int MAX_W = 16, MAX_H = 12, REACH = 32;
     private static final float FRONT = 13.0F / 16, EDGE = 0.1F;

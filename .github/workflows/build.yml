@@ -5,6 +5,16 @@ on:
     branches-ignore: [ 'ci-shots*' ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      from:
+        description: 'Render test: the first spot to shoot (0: all)'
+        default: '0'
+      to:
+        description: 'Render test: the last spot to shoot (0: to the end)'
+        default: '0'
+      runs:
+        description: 'Render test: which runs (plain embeddium)'
+        default: 'plain embeddium'
 
 jobs:
   build:
@@ -24,15 +34,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
-
-      # Which Shadered / GeckoLib versions exist for Forge 1.20.1 (shown as notices on the run).
-      - name: List dependency versions
-        continue-on-error: true
-        run: |
-          curl -s 'https://api.modrinth.com/v2/project/shadered/version?loaders=%5B%22forge%22%5D&game_versions=%5B%221.20.1%22%5D' \
-            | python3 -c "import json,sys; print('::notice::shadered forge 1.20.1: ' + ', '.join(v['version_number'] for v in json.load(sys.stdin)[:12]))"
-          curl -s 'https://api.modrinth.com/v2/project/geckolib/version?loaders=%5B%22forge%22%5D&game_versions=%5B%221.20.1%22%5D' \
-            | python3 -c "import json,sys; print('::notice::geckolib forge 1.20.1: ' + ', '.join(v['version_number'] for v in json.load(sys.stdin)[:6]))"
 
       - name: Build
         run: |
@@ -66,83 +67,62 @@ jobs:
           name: shadered-plus-1.20.1
           path: build/libs/*.jar
 
-      # Quick look inside the finished jar (shown as notices on the run).
-      - name: Check jar
-        if: success()
-        run: |
-          ls build/libs build/devlibs 2>/dev/null | tr '\n' ' ' | sed 's/^/::notice::files: /'; echo
-          J=$(ls build/libs/*.jar | grep -v sources | head -1)
-          echo "::notice::jar $J: $(unzip -l $J | grep -cE '\.class$') classes; refmap: $(unzip -l $J | grep -c refmap); mods.toml: $(unzip -l $J | grep -c META-INF/mods.toml)"
-          echo "::notice::manifest: $(unzip -p $J META-INF/MANIFEST.MF | tr -d '\r' | grep -i mixin | tr '\n' ' ')"
-          echo "::notice::refmap: $(unzip -p $J skyblocks.refmap.json | tr -d '\n ' | head -c 600)"
-          mkdir -p chk && cd chk && unzip -q -o ../$J 'com/example/skyblocks/client/island/IslandMesh*.class'
-          echo "::notice::srg names in IslandMesh: $(strings com/example/skyblocks/client/island/IslandMesh.class | grep -cE '^m_[0-9]+_$'), mojang names: $(strings com/example/skyblocks/client/island/IslandMesh.class | grep -cE '^(renderBatched|getBlockModel|renderLiquid)$')"
-          cd .. && grep -iE "warning" build.log | grep -v "deprecat" | head -8 | sed 's/^/::notice::/'
-
-      # Every shader through the reference GLSL compiler (strict, like AMD's drivers: NVIDIA lets more through).
       - name: Check shaders (strict compiler)
         continue-on-error: true
         run: |
           sudo apt-get install -y -qq glslang-tools > /dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq glslang-tools > /dev/null)
           python3 tools/check_shaders.py src/main/resources/assets
 
-      # Start the 1.20.1 Forge client (virtual screen, software graphics) with Shadered and this mod, wait until
-      # the game has loaded its resources (title screen), then report what happened.
-      - name: Client load test
-        if: success()
+      # A dedicated server must start with the mod (client-only code reached on a server crashes it).
+      - name: Server start test
+        continue-on-error: true
+        run: |
+          set +e
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          (gradle runServer --no-daemon > server.log 2>&1 &)
+          for i in $(seq 1 90); do
+            sleep 5
+            if grep -qE "Done \(|Crash report saved|Failed to start|BUILD FAILED|Exception in server tick loop" server.log; then sleep 3; break; fi
+          done
+          pkill -f "runServer|DevLaunch|minecraft" ; sleep 3
+          if grep -q "Done (" server.log; then echo "::notice::server started fine"; else
+            echo "::error::server did not start: $(grep -E 'Exception|Error|Caused by|crash' server.log | head -20 | sed ':a;N;$!ba;s/\n/%0A/g' | cut -c1-5000)"; fi
+
+      # The render test: a flat world with the mod's blocks, screenshots from a few spots (client/RenderTest); the
+      # pictures and the log are pushed to the ci-shots-1.20.1 branch.
+      - name: Render test
         continue-on-error: true
         run: |
           set +e
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
           export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5
-          (xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon > client.log 2>&1 &)
-          for i in $(seq 1 120); do
-            sleep 5
-            if grep -qE "textures/atlas/blocks.png-atlas|Crash report saved|Failed to start|BUILD FAILED" client.log; then sleep 25; break; fi
-          done
-          pkill -f "runClient|DevLaunch|minecraft" ; sleep 3
-          echo "::notice::client loaded resources: $(grep -c 'blocks.png-atlas' client.log), crash reports: $(grep -c 'Crash report saved' client.log), log lines: $(wc -l < client.log)"
-          grep -E "skyblocks|Shadered\+|Mixin apply|mixin.*(fail|error)|Exception|ERROR|FATAL|Caused by" client.log \
-            | grep -vE "DEBUG|Mixin subsystem|SpongePowered MIXIN|sodium|embeddium|Narrator|narrator|OpenAL|ALSA|Failed to load library|realms|Realms|telemetry" \
-            | awk '!seen[$0]++' | head -60 > summary.txt
-          echo "::notice::shader lines: $(grep -iE 'Shadered\+ shader|shader.*(fail|error|compile)|GLSL|Invalid shader' client.log | head -40 | sed ':a;N;$!ba;s/\n/%0A/g' | cut -c1-6000)"
-          echo "::notice::our log lines: $(grep -E 'SkyBlocksMod|sky usage|Shadered\+' client.log | head -8 | sed ':a;N;$!ba;s/\n/%0A/g' | cut -c1-3000)"
-          split -l 15 summary.txt cli_
-          for f in $(ls cli_* 2>/dev/null | head -6); do echo "::notice::$(sed ':a;N;$!ba;s/\n/%0A/g' $f | cut -c1-7000)"; done
-
-      # The render test: a flat world with the shader blocks, screenshots from a few spots (client/RenderTest), once
-      # plain and once with Embeddium; the pictures are pushed to the ci-shots-1.20.1 branch.
-      - name: Render test
-        if: success()
-        continue-on-error: true
-        run: |
-          set +e
-          export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5
-          # the third run: with a shader pack (Complementary Reimagined, through Oculus)
-          # (an r5.2-era release: newer ones ask for variables Oculus 1.8 for 1.20.1 doesn't have, and its terrain programs fail)
+          # the third run: with a shader pack (Complementary Reimagined, an r5.2-era release Oculus 1.8 for 1.20.1 can run)
           PACK_URL=$(curl -s 'https://api.modrinth.com/v2/project/complementary-reimagined/version?loaders=%5B%22iris%22%5D' | python3 -c "import json,sys; print([v for v in json.load(sys.stdin) if v['date_published'] < '2024-07-01'][0]['files'][0]['url'])")
           PACK=$(basename "$PACK_URL" | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))")
           mkdir -p run/shaderpacks run/config && curl -sL "$PACK_URL" -o "run/shaderpacks/$PACK"
           echo "::notice::shader pack $PACK ($(stat -c %s "run/shaderpacks/$PACK" 2>/dev/null) bytes)"
-          # (shaders / shadersbase: Oculus with a pack - under CI's software OpenGL its terrain never draws, so not run by default)
-          for v in plain embeddium; do
+          for v in ${{ inputs.runs || 'plain embeddium' }}; do
             EXTRA=""; [ $v != plain ] && EXTRA="-PwithEmbeddium"
-            NODEFER=""; MAXS=9999; [ $v = shadersbase ] && NODEFER=1 && MAXS=8
             rm -f run/config/oculus.properties run/config/iris.properties
-            [ $v = shaders -o $v = shadersbase ] && printf 'enableShaders=true\nshaderPack=%s\n' "$PACK" | tee run/config/oculus.properties > run/config/iris.properties
-            LIMIT=210; [ $v = shaders ] && LIMIT=500
-            (env SKYBLOCKS_RENDER_TEST=$v ${NODEFER:+SKYBLOCKS_NO_DEFER=1} SKYBLOCKS_MAX_SPOTS=$MAXS xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient $EXTRA --no-daemon > render_$v.log 2>&1 &)
+            [ $v = shaders ] && printf 'enableShaders=true\nshaderPack=%s\n' "$PACK" | tee run/config/oculus.properties > run/config/iris.properties
+            LIMIT=200; [ $v = shaders ] && LIMIT=500
+            (SKYBLOCKS_RENDER_TEST=$v SKYBLOCKS_RENDER_FROM=${{ inputs.from || '0' }} SKYBLOCKS_RENDER_TO=${{ inputs.to || '0' }} xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient $EXTRA --no-daemon > client_$v.log 2>&1 &)
             for i in $(seq 1 $LIMIT); do
               sleep 5
-              if grep -qE "render test done|Crash report saved|BUILD FAILED" render_$v.log; then sleep 5; break; fi
+              if grep -qE "render test done|Crash report saved|BUILD FAILED" client_$v.log; then sleep 5; break; fi
             done
             pkill -f "runClient|DevLaunch|minecraft" ; sleep 5
-            echo "::notice::render test $v: $(grep -E 'render test|GL_RENDERER|OpenGL|Exception|ERROR' render_$v.log | grep -v DEBUG | head -25 | sed ':a;N;$!ba;s/\n/%0A/g' | cut -c1-5000)"
+            echo "::notice::render test $v: $(grep -E 'render test|Shadered\+ shaders after' client_$v.log | grep -v 'burst' | head -25 | sed ':a;N;$!ba;s/\n/%0A/g' | cut -c1-5000)"
           done
+          cp client_plain.log client.log
+          grep -E "skyblocks|Shadered\+|mixin.*(fail|error)|Exception|ERROR|FATAL|Caused by" client.log \
+            | grep -vE "DEBUG|Mixin subsystem|SpongePowered MIXIN|Narrator|narrator|OpenAL|ALSA|Failed to load library|realms|Realms|telemetry" \
+            | awk '!seen[$0]++' | head -45 > summary.txt
+          split -l 15 summary.txt cli_
+          for f in $(ls cli_* 2>/dev/null | head -3); do echo "::notice::$(sed ':a;N;$!ba;s/\n/%0A/g' $f | cut -c1-7000)"; done
           mkdir -p shots && cp run/screenshots/rendertest_*.png shots/ 2>/dev/null
-          cp render_plain.log render_embeddium.log render_shaders.log render_shadersbase.log shots/ 2>/dev/null
-          echo "::notice::screenshots: $(ls shots | tr '\n' ' ')"
+          cp client.log shots/render.log; cp client_embeddium.log shots/render_embeddium.log; cp client_shaders.log shots/render_shaders.log; cp server.log shots/server.log 2>/dev/null
+          echo "::notice::screenshots: $(ls shots | grep -v _f | tr '\n' ' ')"
           cd shots && git init -q && git checkout -q -b ci-shots-1.20.1 && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "render test ${GITHUB_SHA}" \
             && git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-shots-1.20.1
-

@@ -21,7 +21,7 @@ import org.joml.Matrix4f;
  * rippling and twisting as it rises, wider at its foot where it bursts out, billowing at its top - a window into the
  * same dark, its edges lit pale like the rim of a wave.
  */
-public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlockEntity> {
+public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlockEntity>, com.example.skyblocks.compat.HasRenderBox<DarkFountainBlockEntity> {
     private static final String SKY = "SPACE";
     /** Points round the tear, round the column; how tall each ring of the column is (blocks). */
     private static final int TEAR = 30, AROUND = 22;

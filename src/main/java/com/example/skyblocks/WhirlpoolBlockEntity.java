@@ -510,7 +510,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     // ---- saving, and what the client sees ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         saveFluids(tag);
     }

@@ -392,7 +392,7 @@ final class PlainTank {
             }
             for (int i = 0; i < all.size(); i++) {
                 Layer layer = all.get(i);
-                String name = layer.look.stack().getHoverName().getString(), amount = WhirlpoolBlock.buckets(layer.look.amount());
+                String name = layer.look.stack().getDisplayName().getString(), amount = WhirlpoolBlock.buckets(layer.look.amount());
                 int tw = font.width(name) + 6 + font.width(amount);
                 float pw = tw + 12, ph = 12;
                 poseStack.pushPose();

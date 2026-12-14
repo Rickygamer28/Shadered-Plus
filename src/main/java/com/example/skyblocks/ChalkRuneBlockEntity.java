@@ -104,7 +104,7 @@ public class ChalkRuneBlockEntity extends BlockEntity {
             for (int i = 0; i < 2; i++) {
                 BlockPos p = pos.offset(level.random.nextInt(2 * be.ring + 1) - be.ring, level.random.nextInt(3) - 1, level.random.nextInt(2 * be.ring + 1) - be.ring);
                 BlockState s = level.getBlockState(p);
-                if (s.getBlock() instanceof BonemealableBlock b && b.isValidBonemealTarget(level, p, s) && b.isBonemealSuccess(level, level.random, p, s)) {
+                if (s.getBlock() instanceof BonemealableBlock b && b.isValidBonemealTarget(level, p, s, level.isClientSide()) && b.isBonemealSuccess(level, level.random, p, s)) {
                     b.performBonemeal(sl, level.random, p, s);
                     level.levelEvent(1505, p, 0); // (its green sparkles)
                 }
@@ -125,5 +125,12 @@ public class ChalkRuneBlockEntity extends BlockEntity {
                 default -> {}
             }
         }
+    }
+
+    /** 1.20.1: how big it's drawn - its renderer says (1.21 asks the renderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        net.minecraft.world.phys.AABB box = com.example.skyblocks.compat.RenderBoxes.box(this);
+        return box != null ? box : super.getRenderBoundingBox();
     }
 }

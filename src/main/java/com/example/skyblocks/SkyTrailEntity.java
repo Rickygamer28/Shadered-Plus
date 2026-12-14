@@ -43,7 +43,7 @@ public class SkyTrailEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
+    public void defineSynchedData() {
         SynchedEntityData builder = this.entityData;
         builder.define(POINTS, new CompoundTag());
         builder.define(SKY, "SPACE");
@@ -161,7 +161,7 @@ public class SkyTrailEntity extends Entity {
 
     /** All of the line (for what's in view, and where it's tracked from). */
     @Override
-    protected AABB makeBoundingBox() {
+    public AABB makeBoundingBox() {
         double x0 = getX(), y0 = getY(), z0 = getZ(), x1 = x0, y1 = y0, z1 = z0;
         float[] p = points;
         if (p != null) {
@@ -242,7 +242,7 @@ public class SkyTrailEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(SKY, tag.getString("sky").isEmpty() ? "SPACE" : tag.getString("sky"));
         entityData.set(PASS, tag.getString("pass").isEmpty() ? "NORMAL" : tag.getString("pass"));
         entityData.set(KEEP, tag.getBoolean("keep"));
@@ -262,7 +262,7 @@ public class SkyTrailEntity extends Entity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         tag.putString("sky", sky());
         tag.putString("pass", pass());
         tag.putBoolean("keep", keep());

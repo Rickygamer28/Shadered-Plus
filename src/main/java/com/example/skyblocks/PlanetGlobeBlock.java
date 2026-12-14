@@ -36,12 +36,12 @@ public class PlanetGlobeBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return Shapes.or(box(4, 0, 4, 12, 1, 12), box(7, 1, 7, 9, 7, 9));
     }
 
@@ -87,7 +87,7 @@ public class PlanetGlobeBlock extends Block implements EntityBlock {
         }
 
         @Override
-        protected void saveAdditional(CompoundTag tag) {
+        public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
             super.saveAdditional(tag);
             tag.putInt("look", look);

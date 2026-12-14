@@ -498,7 +498,7 @@ public final class MirrorRenderer {
             visible = visible.subList(0, MAX_WALLS);
         }
         RenderTarget main = mc.getMainRenderTarget();
-        float partialTick = event.renderTickTime;
+        float partialTick = event.getPartialTick();
         // with a shader pack: what Iris has bound (its own framebuffers) is put back when the mirrors are done
         boolean iris = com.example.skyblocks.client.iris.IrisIslandTarget.active();
         Object irisPhase = iris ? com.example.skyblocks.client.iris.IrisCompat.phase() : null;

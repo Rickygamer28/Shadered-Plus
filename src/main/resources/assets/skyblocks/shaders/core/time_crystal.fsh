@@ -6,6 +6,7 @@
 // and dim. Writes its own depth (what's in front of the crystal hides it; it hides what's behind).
 
 uniform mat4 ModelViewMat;
+uniform mat4 ViewRot; // (1.20.1: see the .vsh)
 uniform mat4 ProjMat;
 uniform float GameTime;
 
@@ -204,7 +205,7 @@ void main() {
     if (c.a < 0.01 || depthT < 0.0) {
         discard;
     }
-    vec4 clip = ProjMat * ModelViewMat * vec4(centre + ro + rd * depthT, 1.0);
+    vec4 clip = ProjMat * (ModelViewMat * ViewRot) * vec4(centre + ro + rd * depthT, 1.0);
     gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
     fragColor = vec4(c.rgb / max(c.a, 0.001), c.a);
 }

@@ -23,7 +23,7 @@ import org.joml.Matrix4f;
  * The jellyfish tank's water: a box inside the case, each vertex carrying which corner it is (UV0.x) and how lit the
  * tank is (UV0.y), the colour the jellyfish's; shaders/core/jelly_tank traces the water, the jellyfish and the glass.
  */
-public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEntity> {
+public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEntity>, com.example.skyblocks.compat.HasRenderBox<GlowColourBlockEntity> {
     static ShaderInstance shader;
     static final Matrix4f ITEM_INV = new Matrix4f();
 

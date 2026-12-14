@@ -31,7 +31,7 @@ public record SonarPayload(boolean mainHand, CompoundTag entries) implements Cus
                 ItemStack probe = new ItemStack(stack.getItem());
                 DataComponents.CUSTOM_DATA.set(probe, CustomData.of(payload.entries));
                 CompoundTag clean = SonarItem.write(SonarItem.entries(probe));
-                DataComponents.CUSTOM_DATA.update(CustomData, stack, t -> t.put("entries", clean.get("entries")));
+                CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.put("entries", clean.get("entries")));
             }
         });
     }

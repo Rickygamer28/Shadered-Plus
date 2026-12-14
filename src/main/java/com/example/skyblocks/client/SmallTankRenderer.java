@@ -30,7 +30,7 @@ import org.joml.Matrix4f;
  * The small fish tanks: one box round each whole tank (drawn by its corner block - the bottom one, the bottom left of a
  * slim tank), traced in shaders/core/small_tank in the tank's own space.
  */
-public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEntity> {
+public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SmallTankBlockEntity> {
     static ShaderInstance shader;
 
     @Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

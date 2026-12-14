@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** The Sky Brush: its picture (item/sky_brush), the bristles drawn with the sky it's dipped in. */
 public class SkyBrushItemRenderer extends BlockEntityWithoutLevelRenderer {
-    public static final ModelResourceLocation BASE = ModelResourceLocation.standalone(
+    public static final net.minecraft.resources.ResourceLocation BASE = (
             new ResourceLocation("skyblocks", "item/sky_brush_base"));
     /** The bristles' pixels: {row, first column, last column}. */
     private static final int[][] BRISTLES = {{1, 12, 13}, {2, 11, 14}, {3, 10, 14}, {4, 10, 13}, {5, 10, 12}};
@@ -41,7 +41,7 @@ public class SkyBrushItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
         PoseStack.Pose pose = poseStack.last();
         if (context != ItemDisplayContext.GUI && com.example.skyblocks.client.iris.IrisIslandTarget.deferSky()) {
-            PoseStack.Pose copy = pose.copy();
+            PoseStack.Pose copy = com.example.skyblocks.compat.Compat.copyPose(pose);
             com.example.skyblocks.client.iris.IrisIslandTarget.deferSky(skyType, c -> fill(c, copy, light));
             return;
         }

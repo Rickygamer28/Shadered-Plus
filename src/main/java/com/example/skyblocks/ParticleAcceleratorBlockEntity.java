@@ -119,12 +119,12 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected int capacityFor(int size) {
+    public int capacityFor(int size) {
         return size >= 3 ? 64_000_000 : size == 2 ? 16_000_000 : 4_000_000;
     }
 
     @Override
-    protected boolean accepts(int slot, ItemStack stack) {
+    public boolean accepts(int slot, ItemStack stack) {
         return slot == INPUT;
     }
 
@@ -164,7 +164,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     /** The ring: a circle of blocks flat round it, its radius by its size (the largest that's all accelerator frames). */
     @Nullable
     @Override
-    protected Found detect() {
+    public Found detect() {
         for (int s = 3; s >= 1; s--) {
             int r = RADIUS[s];
             List<BlockPos> ring = new ArrayList<>();
@@ -192,7 +192,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     /** Formed, the ring's drawn as one round tube: its frames hidden, but for the four due north, east, south and west of it -
      * left as they are, for pipes and cables. */
     @Override
-    protected boolean hiddenWhenFormed(BlockPos frame) {
+    public boolean hiddenWhenFormed(BlockPos frame) {
         return frame.getX() != worldPosition.getX() && frame.getZ() != worldPosition.getZ();
     }
 
@@ -202,12 +202,12 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void formedChanged() {
+    public void formedChanged() {
         speed = 0;
     }
 
     @Override
-    protected void work(ServerLevel level) {
+    public void work(ServerLevel level) {
         ItemStack in = items.getStackInSlot(INPUT);
         if (!in.isEmpty() && room()) {
             int cost = drive();
@@ -295,7 +295,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
         items.setStackInSlot(INPUT, in);
         speed = 0.0F;
         level.blockEvent(worldPosition, getBlockState().getBlock(), 2, 0);
-        level.playSound(null, worldPosition, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.7F, 1.6F);
+        level.playSound(null, worldPosition, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.7F, 1.6F);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0,
                 worldPosition.getZ() + 0.5, 20, 0.6, 0.4, 0.6, 0.02);
         setChanged();
@@ -359,7 +359,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     private static final Item[] DISCS = {Items.MUSIC_DISC_13, Items.MUSIC_DISC_CAT, Items.MUSIC_DISC_BLOCKS, Items.MUSIC_DISC_CHIRP,
             Items.MUSIC_DISC_FAR, Items.MUSIC_DISC_MALL, Items.MUSIC_DISC_MELLOHI, Items.MUSIC_DISC_STAL, Items.MUSIC_DISC_STRAD,
             Items.MUSIC_DISC_WARD, Items.MUSIC_DISC_11, Items.MUSIC_DISC_WAIT, Items.MUSIC_DISC_PIGSTEP, Items.MUSIC_DISC_OTHERSIDE,
-            Items.MUSIC_DISC_RELIC, Items.MUSIC_DISC_5, Items.MUSIC_DISC_CREATOR, Items.MUSIC_DISC_PRECIPICE};
+            Items.MUSIC_DISC_RELIC, Items.MUSIC_DISC_5};
 
     /** (Items.AIR in a list: a music disc, picked at random.) */
     private static final List<List<Drop>> TABLES = List.of(List.of(),
@@ -419,7 +419,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void saveMore(CompoundTag tag, HolderLookup.Provider registries) {
+    public void saveMore(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putFloat("speed", speed);
         tag.putInt("collisions", collisions);
         if (!last.isEmpty()) {
@@ -428,9 +428,16 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void loadMore(CompoundTag tag, HolderLookup.Provider registries) {
+    public void loadMore(CompoundTag tag, HolderLookup.Provider registries) {
         speed = tag.getFloat("speed");
         collisions = tag.getInt("collisions");
         last = tag.contains("last") ? ItemStack.of(tag.getCompound("last")) : ItemStack.EMPTY;
+    }
+
+    /** 1.20.1: how big it's drawn - its renderer says (1.21 asks the renderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        net.minecraft.world.phys.AABB box = com.example.skyblocks.compat.RenderBoxes.box(this);
+        return box != null ? box : super.getRenderBoundingBox();
     }
 }

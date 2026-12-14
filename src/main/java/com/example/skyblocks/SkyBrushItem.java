@@ -19,7 +19,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
+import com.example.skyblocks.compat.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -94,7 +94,7 @@ public class SkyBrushItem extends Item {
         if (!(level instanceof ServerLevel server) || !(entity instanceof Player player) || remaining % 2 != 0) {
             return;
         }
-        HitResult hit = player.pick(player.blockInteractionRange(), 0.0F, false);
+        HitResult hit = player.pick(player.getBlockReach(), 0.0F, false);
         if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK
                 || server.getBlockState(block.getBlockPos()).isAir() || !player.mayBuild()) {
             return;
@@ -116,7 +116,7 @@ public class SkyBrushItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         if (sky(stack) == null) {
             tooltip.add(Component.translatable("tooltip.skyblocks.sky_brush.dip").withStyle(ChatFormatting.GRAY));
         } else {
@@ -127,17 +127,19 @@ public class SkyBrushItem extends Item {
 
     /** A Sky Brush and a sky block: the brush, dipped in that sky. */
     public static final class DipRecipe extends CustomRecipe {
-        public DipRecipe(CraftingBookCategory category) {
-            super(category);
+        public DipRecipe(net.minecraft.resources.ResourceLocation id121, CraftingBookCategory category) {
+            super(id121, category);
         }
 
         @Override
-        public boolean matches(CraftingInput input, Level level) {
-            return !assemble(input, null).isEmpty();
+        public boolean matches(net.minecraft.world.inventory.CraftingContainer container121, Level level) {
+            CraftingInput input = CraftingInput.of(container121);
+            return !assemble(container121, null).isEmpty();
         }
 
         @Override
-        public ItemStack assemble(CraftingInput input, @Nullable HolderLookup.Provider registries) {
+        public ItemStack assemble(net.minecraft.world.inventory.CraftingContainer container121, net.minecraft.core.RegistryAccess registries) {
+            CraftingInput input = CraftingInput.of(container121);
             ItemStack brush = ItemStack.EMPTY;
             SkyblockType sky = null;
             for (int i = 0; i < input.size(); i++) {

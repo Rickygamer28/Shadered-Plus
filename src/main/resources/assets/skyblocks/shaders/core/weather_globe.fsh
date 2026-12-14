@@ -8,6 +8,7 @@ in vec3 lp;
 in vec3 eye;
 
 uniform mat4 ModelViewMat;
+uniform mat4 ViewRot; // (1.20.1: see the .vsh)
 uniform mat4 ProjMat;
 uniform mat4 PoseMat;
 uniform float Pass;    // 0 inside, 1 the glass
@@ -48,7 +49,7 @@ vec2 boxHit(vec3 ro, vec3 rd, vec3 lo, vec3 hi, out vec3 n) {
 }
 
 float depthOf(vec3 p) {
-    vec4 c = ProjMat * ModelViewMat * PoseMat * vec4(p, 1.0);
+    vec4 c = ProjMat * (ModelViewMat * ViewRot) * PoseMat * vec4(p, 1.0);
     float d = c.z / c.w * 0.5 + 0.5;
     return clamp(d, 0.0, 1.0);
 }

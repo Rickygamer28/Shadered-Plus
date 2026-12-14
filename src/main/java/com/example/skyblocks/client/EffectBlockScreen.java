@@ -100,7 +100,7 @@ public class EffectBlockScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         int l = left(), t = top();
         // the two pages: the effect, and a block for its background
         addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.effect_block.page_effect"), b -> {
@@ -137,7 +137,7 @@ public class EffectBlockScreen extends Screen {
             swatches[i] = addRenderableWidget(new Button(l + 12 + i * 32, t + 72, 28, 20, Component.empty(), b -> select(index),
                     s -> Component.literal("colour " + (index + 1))) {
                 @Override
-                protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+                public void renderWidget(GuiGraphics g, int mx, int my, float pt) {
                     super.renderWidget(g, mx, my, pt);
                     g.fill(getX() + 3, getY() + 3, getX() + width - 3, getY() + height - 3, 0xFF000000 | colours[index]);
                     if (index == sel) {
@@ -151,7 +151,7 @@ public class EffectBlockScreen extends Screen {
         addRenderableWidget(new Button(l + 70, t + 49, 118, 20, Component.translatable("screen.skyblocks.effect_block.background"),
                 b -> select(EffectBlockEntity.BACKGROUND), s -> Component.literal("background")) {
             @Override
-            protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            public void renderWidget(GuiGraphics g, int mx, int my, float pt) {
                 super.renderWidget(g, mx, my, pt);
                 g.fill(getX() + 4, getY() + 4, getX() + 16, getY() + height - 4, 0xFFFFFFFF);
                 g.fill(getX() + 5, getY() + 5, getX() + 15, getY() + height - 5, 0xFF000000 | colours[EffectBlockEntity.BACKGROUND]);
@@ -208,7 +208,7 @@ public class EffectBlockScreen extends Screen {
             addRenderableWidget(new Button(l + 64 + i * 25, t + 250, 22, 20, Component.empty(), b -> preset(slot),
                     s -> Component.literal("preset " + (slot + 1))) {
                 @Override
-                protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+                public void renderWidget(GuiGraphics g, int mx, int my, float pt) {
                     super.renderWidget(g, mx, my, pt);
                     EffectBlockEntity.Settings p = EffectPresets.get(slot);
                     if (p == null) {
@@ -346,12 +346,12 @@ public class EffectBlockScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             setMessage(Component.translatable("screen.skyblocks.effect_block." + name, amount()));
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
             set.accept(amount());
             changed();
         }

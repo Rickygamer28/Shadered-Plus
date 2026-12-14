@@ -91,10 +91,10 @@ public class SonarItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.sonar").withStyle(ChatFormatting.GRAY));
         for (Entry e : entries(stack)) {
-            tooltip.add(Component.literal(" ■ ").withStyle(s -> s.withColor(TextColor.fromRgb(e.colour())))
+            tooltip.add(Component.literal(" ■ ").withStyle(s -> s.withColor((TextColor.fromRgb(e.colour()))))
                     .append(Component.literal(e.id() + (e.mob() ? "  (mob)" : "  (block)")).withStyle(ChatFormatting.DARK_GRAY)));
         }
     }

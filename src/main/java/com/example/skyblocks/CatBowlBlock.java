@@ -51,29 +51,29 @@ public class CatBowlBlock extends Block {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FOOD, COLOR);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         return Block.canSupportCenter(level, pos.below(), Direction.UP);
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction dir, BlockState next, LevelAccessor level, BlockPos pos, BlockPos nextPos) {
+    public BlockState updateShape(BlockState state, Direction dir, BlockState next, LevelAccessor level, BlockPos pos, BlockPos nextPos) {
         return dir == Direction.DOWN && !state.canSurvive(level, pos) ? Blocks.AIR.defaultBlockState()
                 : super.updateShape(state, dir, next, level, pos, nextPos);
     }
 
     /** Fish a cat eats. */
     public static boolean food(ItemStack stack) {
-        return stack.is(ItemTags.CAT_FOOD) || stack.is(Items.COOKED_COD) || stack.is(Items.COOKED_SALMON) || stack.is(Items.TROPICAL_FISH);
+        return stack.is(ItemTags.FISHES) || stack.is(Items.COOKED_COD) || stack.is(Items.COOKED_SALMON) || stack.is(Items.TROPICAL_FISH);
     }
 
     protected ItemInteractionResult useItemOn121(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
@@ -82,7 +82,7 @@ public class CatBowlBlock extends Block {
             if (!level.isClientSide) {
                 level.setBlock(pos, state.setValue(COLOR, dye.getDyeColor()), Block.UPDATE_ALL);
                 level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-                stack.consume(1, player);
+                com.example.skyblocks.compat.Compat.consume(stack, 1, player);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -93,11 +93,11 @@ public class CatBowlBlock extends Block {
             if (!level.isClientSide) {
                 level.setBlock(pos, state.setValue(FOOD, state.getValue(FOOD) + 1), Block.UPDATE_ALL);
                 level.playSound(null, pos, SoundEvents.FISH_SWIM, SoundSource.BLOCKS, 0.6F, 1.4F);
-                stack.consume(1, player);
+                com.example.skyblocks.compat.Compat.consume(stack, 1, player);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        return super.useItemOn121(stack, state, level, pos, player, hand, hit);
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     /** A cat's eaten a serving: one less in the bowl. */

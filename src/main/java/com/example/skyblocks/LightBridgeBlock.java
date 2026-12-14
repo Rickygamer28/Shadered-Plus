@@ -48,17 +48,17 @@ public class LightBridgeBlock extends Block {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(KIND, OFFSET);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (state.getValue(KIND)) {
             case FLOOR, RAMP -> PLATES[state.getValue(OFFSET)];
             case WALL_X -> WALL_X;
@@ -70,12 +70,12 @@ public class LightBridgeBlock extends Block {
 
     /** A steep piece holds you onto its slope itself (LightBridgeEmitterBlockEntity) rather than being steps to climb. */
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(KIND) == Kind.RAMP ? Shapes.empty() : getShape(state, level, pos, context);
     }
 
     @Override
-    protected boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
+    public boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
         return false;
     }
 }

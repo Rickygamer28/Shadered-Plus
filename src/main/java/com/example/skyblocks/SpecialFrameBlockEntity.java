@@ -178,7 +178,7 @@ public class SpecialFrameBlockEntity extends ContainmentFrameBlockEntity {
     // ---- saving ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         if (!filter.isEmpty()) {
             tag.put("filter", filter.save(new CompoundTag()));
@@ -191,5 +191,12 @@ public class SpecialFrameBlockEntity extends ContainmentFrameBlockEntity {
         super.load(tag);
         filter = tag.contains("filter") ? ItemStack.of(tag.getCompound("filter")) : ItemStack.EMPTY;
         count = tag.contains("count") ? tag.getLong("count") : -1;
+    }
+
+    /** 1.20.1: how big it's drawn - its renderer says (1.21 asks the renderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        net.minecraft.world.phys.AABB box = com.example.skyblocks.compat.RenderBoxes.box(this);
+        return box != null ? box : super.getRenderBoundingBox();
     }
 }

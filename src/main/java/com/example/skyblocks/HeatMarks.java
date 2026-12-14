@@ -39,7 +39,7 @@ public final class HeatMarks extends SavedData {
     private final Map<Long, Set<Long>> chunks = new HashMap<>();
 
     public static HeatMarks get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(HeatMarks::new, HeatMarks::load, null), "skyblocks_heat_marks");
+        return level.getDataStorage().computeIfAbsent(HeatMarks::load, HeatMarks::new, "skyblocks_heat_marks");
     }
 
     /** Shimmer on (or off) over a block; whether it's on now. */
@@ -57,7 +57,8 @@ public final class HeatMarks extends SavedData {
         return on;
     }
 
-    private static HeatMarks load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static HeatMarks load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         HeatMarks marks = new HeatMarks();
         for (long p : tag.getLongArray("pos")) {
             BlockPos at = BlockPos.of(p);
@@ -74,7 +75,7 @@ public final class HeatMarks extends SavedData {
     }
 
     @SubscribeEvent
-    public static void onChunkSent(ChunkWatchEvent.Sent event) {
+    public static void onChunkSent(ChunkWatchEvent.Watch event) {
         Set<Long> chunk = get(event.getLevel()).chunks.get(event.getPos().toLong());
         if (chunk != null && !chunk.isEmpty()) {
             PacketDistributor.sendToPlayer(event.getPlayer(), new Chunk(event.getPos().toLong(), chunk.stream().mapToLong(Long::longValue).toArray()));

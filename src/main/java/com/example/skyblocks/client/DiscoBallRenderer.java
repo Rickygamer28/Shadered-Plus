@@ -30,7 +30,7 @@ import org.joml.Vector3f;
  * a slant, bigger further away), with faint beams through the air. Glass lets the light through. Music playing nearby
  * spins it faster and makes the spots flash brighter with the bass.
  */
-public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEntity> {
+public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEntity>, com.example.skyblocks.compat.HasRenderBox<DiscoBallBlockEntity> {
     private static final int BEAMS = 96;
     private static final double RANGE = 24.0;
     private static final float RADIUS = 0.3F;

@@ -43,7 +43,7 @@ public class PhaseBlockEntity extends SimpleRenderedBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         if (!disguise.isAir()) {
@@ -65,7 +65,7 @@ public class PhaseBlockEntity extends SimpleRenderedBlockEntity {
     public CompoundTag getUpdateTag() {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 

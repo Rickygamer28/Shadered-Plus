@@ -549,7 +549,7 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
     // ---- saving, and what the client sees ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         save(tag);
@@ -618,5 +618,12 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
     /** Whether an entity is where the cabin's riders stand (in the shaft, a little over the cabin's floor). */
     public static boolean standingIn(Entity e, double cx, double cz, double half, double landing) {
         return Math.abs(e.getX() - cx) < half - 0.05 && Math.abs(e.getZ() - cz) < half - 0.05 && e.getY() > landing - 0.4 && e.getY() < landing + 1.2;
+    }
+
+    /** 1.20.1: how big it's drawn - its renderer says (1.21 asks the renderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        net.minecraft.world.phys.AABB box = com.example.skyblocks.compat.RenderBoxes.box(this);
+        return box != null ? box : super.getRenderBoundingBox();
     }
 }

@@ -24,7 +24,7 @@ public class BurnedRecordItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         ModComponents.Burned b = ModComponents.RECORD.get().get(stack);
         if (b == null) {
             tooltip.add(Component.translatable("tooltip.skyblocks.burned_record").withStyle(ChatFormatting.GRAY));
@@ -33,7 +33,7 @@ public class BurnedRecordItem extends Item {
         if (!b.artist().isEmpty()) tooltip.add(Component.literal(b.artist()).withStyle(ChatFormatting.AQUA));
         if (b.tracks().size() > 1) {
             tooltip.add(Component.literal(b.tracks().size() + " tracks" + (b.seconds() > 0 ? "  -  " + time(b.seconds()) : "")).withStyle(ChatFormatting.GRAY));
-            int shown = flag.hasShiftDown() ? Math.min(30, b.tracks().size()) : Math.min(5, b.tracks().size());
+            int shown = com.example.skyblocks.compat.Compat.shiftDown() ? Math.min(30, b.tracks().size()) : Math.min(5, b.tracks().size());
             for (int i = 0; i < shown; i++) {
                 tooltip.add(Component.literal((i + 1) + ". " + b.tracks().get(i)).withStyle(ChatFormatting.DARK_GRAY));
             }

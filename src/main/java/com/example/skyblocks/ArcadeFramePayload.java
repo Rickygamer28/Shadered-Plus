@@ -57,7 +57,7 @@ public record ArcadeFramePayload(BlockPos pos, int game, int score, String name,
 
     public static void handle(ArcadeFramePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (context.flow().isServerbound()) {
+            if (context.flow() == net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
                 Player player = context.player();
                 boolean monitor = level(player) != null && level(player).isLoaded(payload.pos())
                         && level(player).getBlockEntity(payload.pos()) instanceof TelevisionBlockEntity;

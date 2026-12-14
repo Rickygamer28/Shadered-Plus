@@ -137,14 +137,14 @@ public final class GlowTrails {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         // (drawn with the camera's own turn set here - not trusting whatever's set at this point of the frame, which
         // differs with some renderers)
-        org.joml.Matrix4fStack view = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
-        view.pushMatrix();
-        view.set(event.getModelViewMatrix());
+        com.mojang.blaze3d.vertex.PoseStack view = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        view.pushPose();
+        view.last().pose().set(event.getPoseStack().last().pose());
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         try {
             drawTrails(event, level, pt, cam, m, buffers, pack);
         } finally {
-            view.popMatrix();
+            view.popPose();
             com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         }
     }

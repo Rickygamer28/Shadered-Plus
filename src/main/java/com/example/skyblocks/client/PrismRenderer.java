@@ -45,7 +45,7 @@ import org.joml.Vector3f;
  * giving off light, in sight of it), or the sun - by day, not in rain, where it can reach it (through glass too);
  * whichever's strongest. As the crystal turns, the fan goes slowly round the light's way.
  */
-public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
     static ShaderInstance crystalShader, lightShader;
     /** The crystal's middle (from the block's corner) and the box round it (half sizes). */
     private static final float CY = 0.55F, HX = 0.22F, HY = 0.29F;
@@ -68,7 +68,7 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
     abstract static class Types extends RenderType {
         static final RenderType CRYSTAL = create("skyblocks_prism_crystal", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> crystalShader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(crystalShader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .createCompositeState(false));
@@ -167,8 +167,7 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             tint = 0xFFFFFF;
             // (the sunbeam in: from as far up towards the sun as there's open air, at most 6 blocks)
             Vec3 up = middle.subtract(in.scale(6));
-            BlockHitResult roof = level.clip(new ClipContext(middle.subtract(in.scale(0.4)), up, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                    CollisionContext.empty()));
+            BlockHitResult roof = level.clip(new ClipContext(middle.subtract(in.scale(0.4)), up, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
             source = roof.getType() == HitResult.Type.BLOCK ? roof.getLocation() : up;
             sunIn = true; // (a sunbeam: faint)
         }
@@ -266,13 +265,11 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
         for (int k = 0; k <= BANDS; k++) {
             way[k] = rotate(in, axis, BEND + ((float) k / BANDS - 0.5F) * FAN);
             Vec3 from = exit.add(way[k].scale(0.05));
-            BlockHitResult hit = level.clip(new ClipContext(from, from.add(way[k].scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                    CollisionContext.empty()));
+            BlockHitResult hit = level.clip(new ClipContext(from, from.add(way[k].scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
             if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos)) {
                 // (its own stand in the way: on past it)
                 Vec3 past = hit.getLocation().add(way[k].scale(0.02));
-                hit = level.clip(new ClipContext(past, from.add(way[k].scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                        CollisionContext.empty()));
+                hit = level.clip(new ClipContext(past, from.add(way[k].scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
             }
             boolean landed = hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(pos);
             hits[k] = landed ? hit : null;
@@ -357,7 +354,7 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
                         continue;
                     }
                     // (in sight: nothing solid between them)
-                    BlockHitResult hit = level.clip(new ClipContext(middle, lamp, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                    BlockHitResult hit = level.clip(new ClipContext(middle, lamp, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
                     if (hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(p) && !hit.getBlockPos().equals(pos)) {
                         continue;
                     }

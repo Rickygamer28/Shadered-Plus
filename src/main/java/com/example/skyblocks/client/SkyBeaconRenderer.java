@@ -19,7 +19,7 @@ import org.joml.Vector3f;
  * The Sky Beacon: a glowing core of its sky in a glass case, and from it a beam of the sky straight up into the
  * heavens (stopped, like a beacon's, by a solid block), turning slowly in a soft glow.
  */
-public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEntity> {
+public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SkyHolderBlockEntity> {
     private final float[] quads = new float[(6 + 4) * 40];
 
     public SkyBeaconRenderer(BlockEntityRendererProvider.Context context) {}
@@ -153,6 +153,6 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
 
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox(SkyHolderBlockEntity be) {
-        return net.minecraft.world.phys.AABB.INFINITE;
+        return net.minecraftforge.common.extensions.IForgeBlockEntity.INFINITE_EXTENT_AABB;
     }
 }

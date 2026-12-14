@@ -66,15 +66,15 @@ public class MagicChalkItem extends Item {
             level.setBlock(at, put, 3);
             level.playSound(null, at, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.7F, 1.6F);
             if (player != null && !player.getAbilities().instabuild) {
-                context.getItemInHand().hurtAndBreak(1, player, context.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
-                        ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+                context.getItemInHand().hurtAndBreak(1, player, e121 -> e121.broadcastBreakEvent(context.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                        ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND));
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.magic_chalk").withStyle(ChatFormatting.GRAY));
     }
 }

@@ -21,7 +21,7 @@ import org.joml.Vector3f;
  * The singularity: its black hole (BlackHoleRenderer, kind 2: growing as it fills, its disk the dyed colour), with
  * the kinds it holds most of spiralling in round the disk - drawn before the hole, so it bends them too.
  */
-public class SingularityRenderer implements BlockEntityRenderer<SingularityBlockEntity> {
+public class SingularityRenderer implements BlockEntityRenderer<SingularityBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SingularityBlockEntity> {
     public SingularityRenderer(BlockEntityRendererProvider.Context context) {}
 
     /** How far it reaches now (easing towards how far it should: as it fills, or its chamber's formed). */

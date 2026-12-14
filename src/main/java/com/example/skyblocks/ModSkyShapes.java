@@ -16,7 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
+import com.example.skyblocks.compat.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
@@ -165,8 +165,8 @@ public final class ModSkyShapes {
         @Override public SkyblockType sky() { return sky; }
         @Override public Kind kind() { return Kind.STAIRS; }
         @Override public MutableComponent getName() { return name(sky, kind()); }
-        @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-        @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
+        @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+        @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
     }
 
     public static final class Slab extends SlabBlock implements Shape {
@@ -180,8 +180,8 @@ public final class ModSkyShapes {
         @Override public SkyblockType sky() { return sky; }
         @Override public Kind kind() { return Kind.SLAB; }
         @Override public MutableComponent getName() { return name(sky, kind()); }
-        @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-        @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
+        @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+        @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
     }
 
     public static final class Wall extends WallBlock implements Shape {
@@ -195,8 +195,8 @@ public final class ModSkyShapes {
         @Override public SkyblockType sky() { return sky; }
         @Override public Kind kind() { return Kind.WALL; }
         @Override public MutableComponent getName() { return name(sky, kind()); }
-        @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-        @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
+        @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+        @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
     }
 
     public static final class Pane extends IronBarsBlock implements Shape {
@@ -210,8 +210,8 @@ public final class ModSkyShapes {
         @Override public SkyblockType sky() { return sky; }
         @Override public Kind kind() { return Kind.PANE; }
         @Override public MutableComponent getName() { return name(sky, kind()); }
-        @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-        @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
+        @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+        @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
     }
 
     public static final class Carpet extends CarpetBlock implements Shape {
@@ -225,23 +225,23 @@ public final class ModSkyShapes {
         @Override public SkyblockType sky() { return sky; }
         @Override public Kind kind() { return Kind.CARPET; }
         @Override public MutableComponent getName() { return name(sky, kind()); }
-        @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-        @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
+        @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+        @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
     }
 
     public static final class Button extends ButtonBlock implements Shape {
         private final SkyblockType sky;
 
         Button(SkyblockType sky, Properties properties) {
-            super(BlockSetType.STONE, 20, properties);
+            super(properties, BlockSetType.STONE, 20, false);
             this.sky = sky;
         }
 
         @Override public SkyblockType sky() { return sky; }
         @Override public Kind kind() { return Kind.BUTTON; }
         @Override public MutableComponent getName() { return name(sky, kind()); }
-        @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-        @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
+        @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+        @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return drops(this, state); }
     }
 
     /** The item: named like its block. */
@@ -262,17 +262,19 @@ public final class ModSkyShapes {
      * and a button (a sky block and a stone button: 1).
      */
     public static final class ShapeRecipe extends CustomRecipe {
-        public ShapeRecipe(CraftingBookCategory category) {
-            super(category);
+        public ShapeRecipe(net.minecraft.resources.ResourceLocation id121, CraftingBookCategory category) {
+            super(id121, category);
         }
 
         @Override
-        public boolean matches(CraftingInput input, Level level) {
+        public boolean matches(net.minecraft.world.inventory.CraftingContainer container121, Level level) {
+            CraftingInput input = CraftingInput.of(container121);
             return !result(input).isEmpty();
         }
 
         @Override
-        public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+        public ItemStack assemble(net.minecraft.world.inventory.CraftingContainer container121, net.minecraft.core.RegistryAccess registries) {
+            CraftingInput input = CraftingInput.of(container121);
             return result(input);
         }
 

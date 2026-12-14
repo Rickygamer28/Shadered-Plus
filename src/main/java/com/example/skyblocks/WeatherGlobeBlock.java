@@ -47,7 +47,7 @@ public class WeatherGlobeBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(CUSTOM_BASE);
     }
 
@@ -74,12 +74,12 @@ public class WeatherGlobeBlock extends BaseEntityBlock {
 
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL; // (the base; the glass and what's inside: its renderer)
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -116,7 +116,7 @@ public class WeatherGlobeBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof WeatherGlobeBlockEntity be && !be.islandItem().isEmpty()) {
             Block.popResource(level, pos, be.islandItem().copy());
         }

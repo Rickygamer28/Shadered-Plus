@@ -34,7 +34,7 @@ public class TabletItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.tablet").withStyle(ChatFormatting.GRAY));
         TabletState s = ModComponents.TABLET.get().get(stack);
         if (s != null && !s.source().isEmpty()) {

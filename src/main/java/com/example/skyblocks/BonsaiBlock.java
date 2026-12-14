@@ -121,12 +121,12 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, KIND, STYLE, AGE);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -137,18 +137,18 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected boolean isRandomlyTicking(BlockState state) {
+    public boolean isRandomlyTicking(BlockState state) {
         return state.getValue(KIND) != Kind.NONE;
     }
 
     /** Growing; grown, a fruit tree drops a fruit on the soil now and then (not while a couple are lying there already). */
     @Override
-    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(AGE) < 4) {
             if (random.nextInt(GROW_CHANCE) == 0) {
                 level.setBlock(pos, state.setValue(AGE, state.getValue(AGE) + 1), Block.UPDATE_ALL);
@@ -180,7 +180,7 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
                     }
                 }
                 level.playSound(null, pos, SoundEvents.GRASS_PLACE, SoundSource.BLOCKS, 1.0F, 1.1F);
-                stack.consume(1, player);
+                com.example.skyblocks.compat.Compat.consume(stack, 1, player);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -204,7 +204,7 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
                 }
                 player.displayClientMessage(Component.translatable("message.skyblocks.bonsai.style",
                         Component.translatable("message.skyblocks.bonsai.style." + style.getSerializedName())), true);
-                stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+                stack.hurtAndBreak(1, player, e121 -> e121.broadcastBreakEvent(hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND));
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -283,7 +283,7 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
     // ---- bone meal ----
 
     @Override
-    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, boolean client) {
         return state.getValue(KIND) != Kind.NONE && state.getValue(AGE) < 4;
     }
 
@@ -299,7 +299,7 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
 
     /** The pot, and the sapling back if one's planted. */
     @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
         Kind kind = state.getValue(KIND);
         if (params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY) instanceof BonsaiBlockEntity be

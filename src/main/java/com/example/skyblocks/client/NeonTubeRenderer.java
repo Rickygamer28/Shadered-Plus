@@ -34,7 +34,7 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
             return;
         }
         BlockPos pos = be.getBlockPos();
-        int rgb = neon(state.getValue(NeonTubeBlock.COLOR).getTextureDiffuseColor());
+        int rgb = neon(com.example.skyblocks.compat.Compat.dyeColour(state.getValue(NeonTubeBlock.COLOR)));
         Matrix4f m = poseStack.last().pose();
         VertexConsumer glow = buffers.getBuffer(RenderType.debugQuads());
         // how many tubes each side's joins on its own surface (and over its edges): corners only join two that would

@@ -37,7 +37,7 @@ public class LyricsSettingsScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         int x = left() + 10, y = top() + 90, cw = (W - 28) / 3;
         LyricsSettings.Style[] styles = LyricsSettings.Style.values();
         int sw = (W - 20 - 3 * (styles.length - 1)) / styles.length;
@@ -142,12 +142,12 @@ public class LyricsSettingsScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             setMessage(Component.literal(name + shows.apply(value)));
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
             set.accept(value);
         }
     }

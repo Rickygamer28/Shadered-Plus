@@ -451,27 +451,27 @@ public final class ClientSetup {
     }
 
     /** The shared models of the Sky Liquids (any sky without its own model files falls back to these). */
-    private static final net.minecraft.client.resources.model.ModelResourceLocation BUCKET_MODEL =
-            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+    private static final net.minecraft.resources.ResourceLocation BUCKET_MODEL =
+            (
                     new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "item/sky_liquid_bucket"));
-    private static final net.minecraft.client.resources.model.ModelResourceLocation LIQUID_MODEL =
-            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+    private static final net.minecraft.resources.ResourceLocation LIQUID_MODEL =
+            (
                     new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/sky_liquid"));
 
     /** The shared models of the Sky Shapes (ModSkyShapes): a sky added later, without model files, falls back to these. */
-    private static final net.minecraft.client.resources.model.ModelResourceLocation SHAPE_ITEM_MODEL =
-            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+    private static final net.minecraft.resources.ResourceLocation SHAPE_ITEM_MODEL =
+            (
                     new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "item/sky_shape"));
-    private static final net.minecraft.client.resources.model.ModelResourceLocation SHAPE_MODEL =
-            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+    private static final net.minecraft.resources.ResourceLocation SHAPE_MODEL =
+            (
                     new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/sky_shape"));
 
-    private static final net.minecraft.client.resources.model.ModelResourceLocation CAUSTICS_OVERLAY =
-            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+    private static final net.minecraft.resources.ResourceLocation CAUSTICS_OVERLAY =
+            (
                     new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/water_caustics_overlay"));
 
-    private static final net.minecraft.client.resources.model.ModelResourceLocation RAIN_OVERLAY =
-            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+    private static final net.minecraft.resources.ResourceLocation RAIN_OVERLAY =
+            (
                     new net.minecraft.resources.ResourceLocation(SkyBlocksMod.MOD_ID, "block/rain_glass_overlay"));
 
     @SubscribeEvent
@@ -596,7 +596,7 @@ public final class ClientSetup {
         event.register((state, level, pos, tint) -> {
             int c = state.getValue(com.example.skyblocks.ArcadeBlock.COLOR);
             if (tint != 0 || c == 0) return -1;
-            int d = net.minecraft.world.item.DyeColor.byId(c - 1).getTextureDiffuseColor();
+            int d = com.example.skyblocks.compat.Compat.dyeColour(net.minecraft.world.item.DyeColor.byId(c - 1));
             int r = d >> 16 & 255, g = d >> 8 & 255, b = d & 255;
             return 0xFF000000 | (r + (255 - r) / 6) << 16 | (g + (255 - g) / 6) << 8 | (b + (255 - b) / 6);
         }, com.example.skyblocks.ModBlocks.ARCADE.get());
@@ -635,7 +635,7 @@ public final class ClientSetup {
     }
 
     private static int catTint(net.minecraft.world.item.DyeColor dye, int tint) {
-        int c = dye.getTextureDiffuseColor() & 0xFFFFFF;
+        int c = com.example.skyblocks.compat.Compat.dyeColour(dye) & 0xFFFFFF;
         if (tint == 1) {
             int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
             c = (r + (255 - r) * 3 / 5) << 16 | (g + (255 - g) * 3 / 5) << 8 | (b + (255 - b) * 3 / 5);
@@ -649,7 +649,7 @@ public final class ClientSetup {
     }
 
     private static int neon(net.minecraft.world.item.DyeColor dye) {
-        int c = dye.getTextureDiffuseColor();
+        int c = com.example.skyblocks.compat.Compat.dyeColour(dye);
         int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
         int max = Math.max(1, Math.max(r, Math.max(g, b)));
         // (as bright as it goes, keeping its hue; a little white in it)
@@ -688,13 +688,13 @@ public final class ClientSetup {
     /** Portal mirrors: their colour. */
     @SubscribeEvent
     public static void portalColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
-        event.register((state, level, pos, tint) -> state.getValue(com.example.skyblocks.PortalMirrorBlock.COLOR).getTextureDiffuseColor(),
+        event.register((state, level, pos, tint) -> com.example.skyblocks.compat.Compat.dyeColour(state.getValue(com.example.skyblocks.PortalMirrorBlock.COLOR)),
                 com.example.skyblocks.ModBlocks.PORTAL_MIRROR.get());
     }
 
     @SubscribeEvent
     public static void portalItemColour(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((stack, tint) -> tint == 0 ? net.minecraft.world.item.DyeColor.PURPLE.getTextureDiffuseColor() : 0xFFFFFFFF,
+        event.register((stack, tint) -> tint == 0 ? com.example.skyblocks.compat.Compat.dyeColour(net.minecraft.world.item.DyeColor.PURPLE) : 0xFFFFFFFF,
                 com.example.skyblocks.ModItems.PORTAL_MIRROR.get());
     }
 
@@ -733,14 +733,14 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void fallbackModels(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
         var models = event.getModels();
-        net.minecraft.client.resources.model.BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_VARIANT);
+        net.minecraft.client.resources.model.BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_LOCATION);
         net.minecraft.client.resources.model.BakedModel bucket = models.get(BUCKET_MODEL);
         net.minecraft.client.resources.model.BakedModel liquidModel = models.get(LIQUID_MODEL);
         net.minecraft.client.resources.model.BakedModel shapeItem = models.get(SHAPE_ITEM_MODEL);
         net.minecraft.client.resources.model.BakedModel shapeModel = models.get(SHAPE_MODEL);
         for (com.example.skyblocks.ModSkyShapes.Shapes shapes : com.example.skyblocks.ModSkyShapes.ALL) {
             for (var item : shapes.items.values()) {
-                var key = net.minecraft.client.resources.model.ModelResourceLocation.inventory(item.getId());
+                var key = new net.minecraft.client.resources.model.ModelResourceLocation(item.getId(), "inventory");
                 if (shapeItem != null && (models.get(key) == null || models.get(key) == missing)) {
                     models.put(key, shapeItem);
                 }
@@ -758,7 +758,7 @@ public final class ClientSetup {
             }
         }
         for (com.example.skyblocks.ModFluids.SkyLiquid liquid : com.example.skyblocks.ModFluids.ALL) {
-            var item = net.minecraft.client.resources.model.ModelResourceLocation.inventory(liquid.bucket.getId());
+            var item = new net.minecraft.client.resources.model.ModelResourceLocation(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(liquid.bucket.get()), "inventory");
             if (bucket != null && (models.get(item) == null || models.get(item) == missing)) {
                 models.put(item, bucket);
             }

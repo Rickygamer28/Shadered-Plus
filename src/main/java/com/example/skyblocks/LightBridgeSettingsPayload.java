@@ -47,7 +47,7 @@ public record LightBridgeSettingsPayload(BlockPos pos, int mode, boolean reverse
                 return;
             }
             int idx = Math.max(0, Math.min(16, p.colour()));
-            int rgb = idx < 16 ? DyeColor.byId(idx).getTextureDiffuseColor() & 0xFFFFFF : -1;
+            int rgb = idx < 16 ? com.example.skyblocks.compat.Compat.dyeColour(DyeColor.byId(idx)) & 0xFFFFFF : -1;
             LightBridgeEmitterBlockEntity partner = be.partner();
             for (LightBridgeEmitterBlockEntity e : partner != null && partner != be ? java.util.List.of(be, partner) : java.util.List.of(be)) {
                 e.setSettings(p.mode(), p.reverse(), p.width(), p.pattern(), p.opacity(), p.rails());

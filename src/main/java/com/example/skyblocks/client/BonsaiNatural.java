@@ -211,7 +211,7 @@ final class BonsaiNatural {
     }
 
     /** Records the block renderer's vertices. */
-    private static final class Collector implements VertexConsumer {
+    private static final class Collector implements com.example.skyblocks.compat.VertexConsumer121 {
         static final int INTS = 8;
         int[] data = new int[INTS * 1024];
         int size;

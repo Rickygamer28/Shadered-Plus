@@ -46,17 +46,17 @@ public class ProjectorBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -78,7 +78,7 @@ public class ProjectorBlock extends BaseEntityBlock {
     public static BlockHitResult screen(Level level, BlockPos pos, Direction facing) {
         Vec3 lens = Vec3.atLowerCornerOf(pos).add(0.5 + facing.getStepX() * 0.45, 3.5 / 16, 0.5 + facing.getStepZ() * 0.45);
         Vec3 end = lens.add(facing.getStepX() * THROW, 0, facing.getStepZ() * THROW);
-        BlockHitResult hit = level.clip(new ClipContext(lens, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        BlockHitResult hit = level.clip(new ClipContext(lens, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
         return hit.getType() == HitResult.Type.BLOCK ? hit : null;
     }
 

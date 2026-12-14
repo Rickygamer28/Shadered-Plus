@@ -24,7 +24,7 @@ import org.joml.Vector3f;
  * The Sky Studio's console top: a tilted panel whose screen shows, live, the studio sky this studio last worked on
  * (the studio preview shader, slowly looking round), and a little cube of that sky floating and turning over it.
  */
-public class SkyStudioRenderer implements BlockEntityRenderer<SkyStudioBlockEntity> {
+public class SkyStudioRenderer implements BlockEntityRenderer<SkyStudioBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SkyStudioBlockEntity> {
     private static final ResourceLocation WHITE = new ResourceLocation("skyblocks", "textures/entity/white.png");
     private static float[] screenParams;
     private static float screenTime, screenYaw;

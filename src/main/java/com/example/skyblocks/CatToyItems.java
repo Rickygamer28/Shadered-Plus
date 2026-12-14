@@ -47,12 +47,12 @@ public final class CatToyItems {
                 level.addFreshEntity(ball);
             }
             player.getCooldowns().addCooldown(this, 10);
-            stack.consume(1, player);
+            com.example.skyblocks.compat.Compat.consume(stack, 1, player);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
 
         @Override
-        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
             tooltip.add(Component.translatable("tooltip.skyblocks.yarn_ball").withStyle(ChatFormatting.GRAY));
         }
     }
@@ -79,7 +79,7 @@ public final class CatToyItems {
         }
 
         @Override
-        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
             tooltip.add(Component.translatable("tooltip.skyblocks.feather_wand").withStyle(ChatFormatting.GRAY));
         }
     }
@@ -117,7 +117,7 @@ public final class CatToyItems {
         }
 
         @Override
-        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
             tooltip.add(Component.translatable("tooltip.skyblocks.laser_pointer").withStyle(ChatFormatting.GRAY));
         }
     }

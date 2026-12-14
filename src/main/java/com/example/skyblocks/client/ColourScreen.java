@@ -39,7 +39,7 @@ public class ColourScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         int x = left() + 10, y = top() + 74;
         String[] names = {"Red", "Green", "Blue"};
         for (int i = 0; i < 3; i++) {
@@ -97,12 +97,12 @@ public class ColourScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             setMessage(Component.literal(label + ": " + (int) Math.round(value * 255)));
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
             int v = (int) Math.round(value * 255);
             set(rgb & ~(255 << shift) | v << shift);
         }
@@ -152,8 +152,8 @@ public class ColourScreen extends Screen {
         }
         boolean second = name.startsWith("Karaoke");
         int first = second ? LyricsDraw.colour(s, 0xB98CFF, 0, System.currentTimeMillis()) : rgb, rest = second ? rgb : s.second();
-        Component sung = Component.literal("Sing it ").withStyle(s.letters.style).withColor(first);
-        Component left = Component.literal("loud").withStyle(s.letters.style).withColor(s.style == LyricsSettings.Style.KARAOKE || second ? rest : first);
+        Component sung = Component.literal("Sing it ").withStyle(s.letters.style).withStyle(st121 -> st121.withColor(first));
+        Component left = Component.literal("loud").withStyle(s.letters.style).withStyle(st121 -> st121.withColor(s.style == LyricsSettings.Style.KARAOKE || second ? rest : first));
         Component line = Component.empty().append(sung).append(left);
         var pose = g.pose();
         pose.pushPose();

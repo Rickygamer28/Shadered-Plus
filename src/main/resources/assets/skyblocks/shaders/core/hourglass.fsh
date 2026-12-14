@@ -6,6 +6,7 @@
 // seen front and back, brighter at its edges, a highlight on it. Writes its depth.
 
 uniform mat4 ModelViewMat;
+uniform mat4 ViewRot; // (1.20.1: see the .vsh)
 uniform mat4 ProjMat;
 uniform float GameTime;
 
@@ -130,7 +131,7 @@ void main() {
     if (alpha < 0.01 || depthT < 0.0) {
         discard;
     }
-    vec4 clip = ProjMat * ModelViewMat * vec4(centre + ro0 + rd0 * depthT, 1.0);
+    vec4 clip = ProjMat * (ModelViewMat * ViewRot) * vec4(centre + ro0 + rd0 * depthT, 1.0);
     gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
     fragColor = vec4(col / max(alpha, 0.001), alpha);
 }

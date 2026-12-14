@@ -32,7 +32,7 @@ public record ArcadeNetPayload(int match, int kind, int frame, int x, int y, byt
 
     /** (on the network's thread) */
     public static void handle(ArcadeNetPayload payload, IPayloadContext context) {
-        if (context.flow().isServerbound()) {
+        if (context.flow() == net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
             if (context.player() instanceof ServerPlayer player) ArcadeVersus.relay(player, payload);
         } else {
             com.example.skyblocks.client.arcade.Netplay.deliver(payload.match(), new com.example.skyblocks.client.arcade.Netplay.Msg(

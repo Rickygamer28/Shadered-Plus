@@ -38,7 +38,7 @@ import org.lwjgl.opengl.GL30;
  * nearest eight colour the picture - a copy of it and its depth, and one sheet over the screen with shaders/core/shader_light.
  * With a shader pack on (no late pass) they only give their ordinary light.
  */
-public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlockEntity> {
+public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlockEntity>, com.example.skyblocks.compat.HasRenderBox<ShaderLightBlockEntity> {
     static ShaderInstance shader;
     private static TextureTarget copy;
 

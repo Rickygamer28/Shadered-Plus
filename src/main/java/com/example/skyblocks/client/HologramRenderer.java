@@ -30,7 +30,7 @@ import org.joml.Matrix4f;
  * The hologram: the item's own model (or a player with their skin, or a mob in a cage of light), drawn through shaders/core/hologram (one colour, see-through, scan lines,
  * flicker, bright edges) turning slowly over the projector, and a faint cone of light up from the lens.
  */
-public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity> {
+public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity>, com.example.skyblocks.compat.HasRenderBox<HologramBlockEntity> {
     static ShaderInstance shader;
     /** This hologram's colour, 5 bits a channel (each colour its own render types: right whenever the batch is drawn). */
     private static int colourKey;

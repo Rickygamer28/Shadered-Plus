@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class RiftKnifeItem extends SwordItem {
     public RiftKnifeItem(Properties properties) {
-        super(Tiers.IRON, properties.attributes(SwordItem.createAttributes(Tiers.IRON, 2, -1.8F)));
+        super(Tiers.IRON, 2, -1.8F, properties);
     }
 
     @Override
@@ -76,13 +76,13 @@ public class RiftKnifeItem extends SwordItem {
                 }
                 be.open();
             }
-            level.playSound(null, at, SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.PLAYERS, 1.0F, 0.6F);
+            level.playSound(null, at, SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 1.0F, 0.6F);
             level.playSound(null, at, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.BLOCKS, 0.5F, 0.5F);
             if (level instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.SQUID_INK, at.getX() + 0.5, at.getY() + 0.05, at.getZ() + 0.5, 20, 0.5, 0.02, 0.5, 0.05);
             }
             if (player != null) {
-                context.getItemInHand().hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
+        context.getItemInHand().hurtAndBreak(1, player, e121 -> e121.broadcastBreakEvent(context.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND ? net.minecraft.world.entity.EquipmentSlot.MAINHAND : net.minecraft.world.entity.EquipmentSlot.OFFHAND));
                 player.getCooldowns().addCooldown(this, 40);
             }
         }
@@ -90,7 +90,7 @@ public class RiftKnifeItem extends SwordItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.rift_knife").withStyle(ChatFormatting.GRAY));
     }
 }

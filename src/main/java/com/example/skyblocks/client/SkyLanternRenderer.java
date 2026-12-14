@@ -39,7 +39,7 @@ import org.joml.Matrix4f;
  * picture is the sky as seen the way you're looking, so it changes as you turn - blended, the light holds steady (and
  * settles on the sky's colour all round).
  */
-public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEntity> {
+public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SkyLanternBlockEntity> {
     abstract static class Types extends RenderType {
         /**
          * A sky's light on the blocks round the lantern: their colours tinted towards it (multiplied: a lit white wall
@@ -392,7 +392,7 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
                             continue; // (facing away)
                         }
                         BlockHitResult hit = level.clip(new ClipContext(centre, mid.add(d.getStepX() * 0.02, d.getStepY() * 0.02, d.getStepZ() * 0.02),
-                                ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                                ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
                         if (hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(at) && !hit.getBlockPos().equals(pos)) {
                             continue; // (something in the way)
                         }

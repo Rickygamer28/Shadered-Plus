@@ -29,7 +29,7 @@ public class ElevatorBaseBlock extends BaseEntityBlock {
 
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -41,7 +41,7 @@ public class ElevatorBaseBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
         if (!now.is(this) && level.getBlockEntity(pos) instanceof ElevatorBaseBlockEntity be) {
             be.removed();
         }

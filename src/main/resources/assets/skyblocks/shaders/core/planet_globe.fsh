@@ -7,6 +7,7 @@
 // 6 a grey cratered moon; 7 a world under thick yellow clouds. A thin bright atmosphere at its edge.
 
 uniform mat4 ModelViewMat;
+uniform mat4 ViewRot; // (1.20.1: see the .vsh)
 uniform float GameTime;
 
 in vec2 uv;
@@ -123,7 +124,7 @@ void main() {
     int look = int(data.r * 255.0 + 0.5);
     bool rings = data.g > 0.5;
     float seed = data.b * 255.0;
-    mat3 toWorld = transpose(mat3(ModelViewMat));
+    mat3 toWorld = transpose(mat3((ModelViewMat * ViewRot)));
     vec2 q = uv;
     // (nothing out past the halo, or the rings: let go at once)
     float reach = rings ? R * 2.05 : R * 1.25;

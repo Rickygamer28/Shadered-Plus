@@ -34,7 +34,7 @@ import net.minecraftforge.fluids.FluidStack;
  * containment tank: the tank filled with what it holds, in layers by how heavy each is (the lightest - gases - at the
  * top), its surface rippling when something comes in or goes out, the whirlpool swirling down from it in the middle.
  */
-public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEntity> {
+public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEntity>, com.example.skyblocks.compat.HasRenderBox<WhirlpoolBlockEntity> {
     private static final int SEGMENTS = 24, RINGS = 14;
     /** (In a tank: the vortex's shape, scaled up to the tank.) */
     private static final float TANK_RIM = 0.42F, TANK_DEPTH = 0.46F;

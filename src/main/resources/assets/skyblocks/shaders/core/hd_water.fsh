@@ -6,6 +6,7 @@
 // as it rushes down, glinting along its edge.
 
 uniform mat4 ModelViewMat;
+uniform mat4 ViewRot; // (1.20.1: see the .vsh)
 uniform float GameTime;
 
 in vec2 uv;
@@ -65,7 +66,7 @@ vec3 skyCol(vec3 r, float day) {
 void main() {
     float t = GameTime * 1200.0;
     float kind = data.r, foamHint = data.g, day = data.b;
-    mat3 toView = mat3(ModelViewMat);
+    mat3 toView = mat3((ModelViewMat * ViewRot));
     mat3 toWorld = transpose(toView);
     vec3 v = normalize(-viewPos);
     vec3 col;

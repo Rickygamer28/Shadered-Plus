@@ -102,7 +102,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
         energy = new Battery(capacityFor(1), this::changedQuietly);
         items = new ItemStackHandler(slots) {
             @Override
-            protected void onContentsChanged(int slot) {
+            public void onContentsChanged(int slot) {
                 setChanged();
                 sync();
             }
@@ -321,12 +321,12 @@ public abstract class MachineBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         tag.putInt("size", size);
         tag.putInt("energy", energy.getEnergyStored());
-        tag.put("items", items.serializeNBT(registries));
+        tag.put("items", items.serializeNBT());
         saveMore(tag, registries);
     }
 
@@ -338,7 +338,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
         energy.setCapacity(capacityFor(Math.max(1, size)));
         energy.set(tag.getInt("energy"));
         if (tag.contains("items")) {
-            items.deserializeNBT(registries, tag.getCompound("items"));
+            items.deserializeNBT(tag.getCompound("items"));
         }
         loadMore(tag, registries);
     }

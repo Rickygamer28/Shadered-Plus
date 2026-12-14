@@ -148,7 +148,7 @@ public class TelevisionScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         int x = left(), y = top();
         com.example.skyblocks.TvState tv = tv();
         boolean isTv = target.television() != null;
@@ -157,7 +157,7 @@ public class TelevisionScreen extends Screen {
         y = top();
         link = new EditBox(font, x + 10, y + 34, W - (isTv ? 132 : 78), 18, Component.literal("link"));
         link.setMaxLength(TelevisionBlockEntity.MAX_SOURCE);
-        link.setHint(Component.literal("Paste a YouTube video or playlist link, or a video link").withColor(0xFF5A6578));
+        link.setHint(Component.literal("Paste a YouTube video or playlist link, or a video link").withStyle(st121 -> st121.withColor(0xFF5A6578)));
         if (tv != null && !tv.source().startsWith("file")) {
             link.setValue(tv.source());
         }
@@ -490,12 +490,12 @@ public class TelevisionScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             setMessage(Component.literal("Picture size: " + (blocks() == 0 ? "Auto (by distance)" : blocks() + " blocks wide")));
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
             send(TelevisionPayload.PROJECTION, "", blocks()); // (live, as it's dragged)
         }
     }
@@ -514,14 +514,14 @@ public class TelevisionScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             int h = halves();
             String b = (h % 2 == 0 ? String.valueOf(Math.abs(h) / 2) : Math.abs(h) / 2 + ".5") + (Math.abs(h) == 2 ? " block" : " blocks");
             setMessage(Component.literal("Picture height: " + (h == 0 ? "where the beam lands" : h > 0 ? b + " higher" : b + " lower")));
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
             send(TelevisionPayload.PROJECTION_LIFT, "", halves()); // (live, as it's dragged)
         }
     }
@@ -533,12 +533,12 @@ public class TelevisionScreen extends Screen {
         }
 
         @Override
-        protected void updateMessage() {
+        public void updateMessage() {
             setMessage(Component.literal("Volume: " + Math.round(value * 100) + "%"));
         }
 
         @Override
-        protected void applyValue() {
+        public void applyValue() {
         }
 
         @Override

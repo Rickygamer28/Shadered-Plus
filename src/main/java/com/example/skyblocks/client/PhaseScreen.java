@@ -46,7 +46,7 @@ public class PhaseScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         int x = left(), y = top();
         input = addRenderableWidget(new EditBox(font, x + 22, y + 30, 218, 18, Component.translatable("screen.skyblocks.phase.block")));
         input.setMaxLength(96);

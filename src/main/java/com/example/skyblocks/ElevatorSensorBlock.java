@@ -52,7 +52,7 @@ public class ElevatorSensorBlock extends Block {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, MODE, POWERED, HERE, PULSE);
     }
 
@@ -62,12 +62,12 @@ public class ElevatorSensorBlock extends Block {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         if (!old.is(this)) {
             level.scheduleTick(pos, this, 1);
         }
@@ -85,7 +85,7 @@ public class ElevatorSensorBlock extends Block {
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         level.scheduleTick(pos, this, 1);
         // the nearest cabin: stopped at a floor by this height? moving?
         List<ElevatorCabinEntity> cabins = level.getEntitiesOfClass(ElevatorCabinEntity.class, new AABB(pos).inflate(8.0, 48.0, 8.0));
@@ -127,23 +127,23 @@ public class ElevatorSensorBlock extends Block {
     }
 
     @Override
-    protected boolean isSignalSource(BlockState state) {
+    public boolean isSignalSource(BlockState state) {
         return true;
     }
 
     @Override
-    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return state.getValue(POWERED) ? 15 : 0;
     }
 
     /** Through the block it's on. */
     @Override
-    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return state.getValue(POWERED) && direction == state.getValue(FACING) ? 15 : 0;
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         super.onRemove(state, level, pos, next, moving);
         if (!next.is(this) && state.getValue(POWERED)) {
             level.updateNeighborsAt(pos.relative(state.getValue(FACING).getOpposite()), this);
@@ -151,13 +151,13 @@ public class ElevatorSensorBlock extends Block {
     }
 
     @Override
-    protected boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+    public boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
         Direction f = state.getValue(FACING);
         return level.getBlockState(pos.relative(f.getOpposite())).isFaceSturdy(level, pos.relative(f.getOpposite()), f);
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction dir, BlockState next, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos nextPos) {
+    public BlockState updateShape(BlockState state, Direction dir, BlockState next, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos nextPos) {
         return dir == state.getValue(FACING).getOpposite() && !state.canSurvive(level, pos) ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
                 : super.updateShape(state, dir, next, level, pos, nextPos);
     }

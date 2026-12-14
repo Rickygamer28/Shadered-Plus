@@ -35,7 +35,7 @@ import org.joml.Matrix4f;
  * time, sizes and brightness). Looking at a planet: its name above it - the planets' places worked out here just as
  * in the shader.
  */
-public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlockEntity> {
+public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SolarSystemBlockEntity> {
     static ShaderInstance shader;
     // the model being drawn now (for the uniforms)
     private static float years, spin, glow = 1.0F, itemMode;

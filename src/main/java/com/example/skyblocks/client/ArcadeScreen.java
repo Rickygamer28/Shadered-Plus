@@ -152,7 +152,7 @@ public class ArcadeScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         layout();
     }
 
@@ -783,16 +783,16 @@ public class ArcadeScreen extends Screen {
         com.mojang.blaze3d.vertex.VertexSorting sorting = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting();
         com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(new org.joml.Matrix4f().setOrtho(0.0F, W, H, 0.0F, 1000.0F, 21000.0F),
                 com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
-        org.joml.Matrix4fStack view = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
-        view.pushMatrix();
-        view.translation(0.0F, 0.0F, -11000.0F);
+        com.mojang.blaze3d.vertex.PoseStack view = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        view.pushPose();
+        view.last().pose().translation(0.0F, 0.0F, -11000.0F);
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         try {
             GuiGraphics pic = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
             drawScreen(pic, 0, 0, partialTick, fastPartial, true);
             pic.flush();
         } finally {
-            view.popMatrix();
+            view.popPose();
             com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
             com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(projection, sorting);
             mc.getMainRenderTarget().bindWrite(true);

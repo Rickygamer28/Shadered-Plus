@@ -93,17 +93,17 @@ public class LavaPillarBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(PART, CUSTOM_BASE);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL; // (its foot and cap; the glass and what's in it: its renderer)
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -129,7 +129,7 @@ public class LavaPillarBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction dir, BlockState next, LevelAccessor level, BlockPos pos, BlockPos nextPos) {
+    public BlockState updateShape(BlockState state, Direction dir, BlockState next, LevelAccessor level, BlockPos pos, BlockPos nextPos) {
         return dir.getAxis().isVertical() ? state.setValue(PART, part(level, pos)) : state;
     }
 
@@ -156,7 +156,7 @@ public class LavaPillarBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
-            int colour = dye.getDyeColor().getTextureDiffuseColor() & 0xFFFFFF;
+            int colour = com.example.skyblocks.compat.Compat.dyeColour(dye.getDyeColor()) & 0xFFFFFF;
             BlockPos b = bottom(level, pos);
             int h = height(level, b);
             for (int i = 0; i < h; i++) {

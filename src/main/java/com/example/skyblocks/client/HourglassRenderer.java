@@ -43,7 +43,7 @@ public class HourglassRenderer implements BlockEntityRenderer<HourglassBlockEnti
     abstract static class Types extends RenderType {
         static final RenderType GLASS = create("skyblocks_hourglass", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .createCompositeState(false));

@@ -65,7 +65,7 @@ public class PowerCoreScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         left = (width - W) / 2;
         top = (height - H) / 2;
         int bw = (W - 16 - 3 * 4) / 4;

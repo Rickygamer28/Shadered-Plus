@@ -48,8 +48,6 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.PathfindingContext;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -108,7 +106,7 @@ public class OiiaCatEntity extends TamableAnimal {
     }
 
     @Override
-    protected void defineSynchedData() {
+    public void defineSynchedData() {
         SynchedEntityData builder = this.entityData;
         super.defineSynchedData();
         builder.define(MOOD, AWAKE);
@@ -174,7 +172,7 @@ public class OiiaCatEntity extends TamableAnimal {
     }
 
     @Override
-    protected void registerGoals() {
+    public void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         goalSelector.addGoal(2, new BeGroomedGoal());
@@ -192,7 +190,7 @@ public class OiiaCatEntity extends TamableAnimal {
         goalSelector.addGoal(5, new WindowGoal());
         goalSelector.addGoal(5, new FishGoal());
         goalSelector.addGoal(5, new SpinPadGoal());
-        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 10.0F, 3.0F) {
+        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 10.0F, 3.0F, false) {
             @Override
             public boolean canUse() {
                 return !wandering && tickCount >= padUntil && super.canUse();
@@ -220,7 +218,7 @@ public class OiiaCatEntity extends TamableAnimal {
     }
 
     @Override
-    protected void customServerAiStep() {
+    public void customServerAiStep() {
         super.customServerAiStep();
         if (napCooldown > 0) napCooldown--;
         if (playCooldown > 0) playCooldown--;
@@ -260,7 +258,7 @@ public class OiiaCatEntity extends TamableAnimal {
             if (isFood(stack)) {
                 if (!level().isClientSide) {
                     heal(4.0F);
-                    stack.consume(1, player);
+                    com.example.skyblocks.compat.Compat.consume(stack, 1, player);
                     level().broadcastEntityEvent(this, (byte) 7);
                     playSound(SoundEvents.CAT_EAT, 1.0F, 1.0F);
                 }
@@ -269,7 +267,7 @@ public class OiiaCatEntity extends TamableAnimal {
             if (stack.getItem() instanceof DyeItem dye && dye.getDyeColor() != collar()) {
                 if (!level().isClientSide) {
                     entityData.set(COLLAR, (byte) dye.getDyeColor().getId());
-                    stack.consume(1, player);
+                    com.example.skyblocks.compat.Compat.consume(stack, 1, player);
                     playSound(SoundEvents.DYE_USE, 1.0F, 1.0F);
                 }
                 return InteractionResult.sidedSuccess(level().isClientSide);
@@ -362,7 +360,7 @@ public class OiiaCatEntity extends TamableAnimal {
 
     @Override
     public boolean isFood(ItemStack stack) {
-        return stack.is(ItemTags.CAT_FOOD);
+        return stack.is(ItemTags.FISHES);
     }
 
     @Override
@@ -383,7 +381,7 @@ public class OiiaCatEntity extends TamableAnimal {
 
     @Nullable
     @Override
-    protected SoundEvent getAmbientSound() {
+    public SoundEvent getAmbientSound() {
         if (mood() == NAPPING) {
             return SoundEvents.CAT_PURR;
         }
@@ -396,17 +394,17 @@ public class OiiaCatEntity extends TamableAnimal {
     }
 
     @Override
-    protected SoundEvent getHurtSound(DamageSource source) {
+    public SoundEvent getHurtSound(DamageSource source) {
         return SoundEvents.CAT_HURT;
     }
 
     @Override
-    protected SoundEvent getDeathSound() {
+    public SoundEvent getDeathSound() {
         return SoundEvents.CAT_DEATH;
     }
 
     @Override
-    protected float getSoundVolume() {
+    public float getSoundVolume() {
         return 0.6F;
     }
 
@@ -1174,10 +1172,10 @@ public class OiiaCatEntity extends TamableAnimal {
     // ---- getting about: cat flaps; hopping into boxes and up trees ----
 
     @Override
-    protected PathNavigation createNavigation(Level level) {
+    public PathNavigation createNavigation(Level level) {
         return new GroundPathNavigation(this, level) {
             @Override
-            protected PathFinder createPathFinder(int maxVisitedNodes) {
+            public PathFinder createPathFinder(int maxVisitedNodes) {
                 nodeEvaluator = new FlapWalker();
                 nodeEvaluator.setCanPassDoors(true);
                 return new PathFinder(nodeEvaluator, maxVisitedNodes);
@@ -1188,15 +1186,15 @@ public class OiiaCatEntity extends TamableAnimal {
     /** Finds its way as any mob walking, but through cat flaps. */
     static final class FlapWalker extends WalkNodeEvaluator {
         @Override
-        public PathType getPathType(PathfindingContext context, int x, int y, int z) {
-            Block b = context.getBlockState(new BlockPos(x, y, z)).getBlock();
+        public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(net.minecraft.world.level.BlockGetter level, int x, int y, int z) {
+            Block b = level.getBlockState(new BlockPos(x, y, z)).getBlock();
             if (b instanceof CatFlapBlock) {
-                return PathType.OPEN;
+                return net.minecraft.world.level.pathfinder.BlockPathTypes.OPEN;
             }
             if (b instanceof CatTreeBlock || b instanceof ScratchingPostBlock || b instanceof CardboardBoxBlock) {
-                return PathType.BLOCKED; // (round them, not over them: it hops up and in by itself)
+                return net.minecraft.world.level.pathfinder.BlockPathTypes.BLOCKED; // (round them, not over them: it hops up and in by itself)
             }
-            return super.getPathType(context, x, y, z);
+            return super.getBlockPathType(level, x, y, z);
         }
     }
 
@@ -1531,7 +1529,7 @@ public class OiiaCatEntity extends TamableAnimal {
             }
             getNavigation().stop();
             sat++;
-            if (getOwner() instanceof LivingEntity owner) {
+            if ((Object) getOwner() instanceof LivingEntity owner) {
                 getLookControl().setLookAt(owner, 20.0F, 20.0F);
             }
         }
@@ -1601,7 +1599,7 @@ public class OiiaCatEntity extends TamableAnimal {
             }
             getNavigation().stop();
             sat++;
-            if (getOwner() instanceof LivingEntity owner) {
+            if ((Object) getOwner() instanceof LivingEntity owner) {
                 getLookControl().setLookAt(owner, 20.0F, 20.0F);
             }
         }

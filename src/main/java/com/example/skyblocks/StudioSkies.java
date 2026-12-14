@@ -49,7 +49,7 @@ public final class StudioSkies extends SavedData {
     }
 
     public static StudioSkies get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(StudioSkies::new, StudioSkies::load, null),
+        return server.overworld().getDataStorage().computeIfAbsent(StudioSkies::load, StudioSkies::new,
                 "skyblocks_studio_skies");
     }
 
@@ -58,7 +58,8 @@ public final class StudioSkies extends SavedData {
         return StudioSpec.PRESETS[slot % StudioSpec.PRESETS.length].clone();
     }
 
-    private static StudioSkies load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static StudioSkies load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         StudioSkies s = new StudioSkies();
         ListTag list = tag.getList("slots", Tag.TAG_COMPOUND);
         for (int i = 0; i < Math.min(SLOTS, list.size()); i++) {

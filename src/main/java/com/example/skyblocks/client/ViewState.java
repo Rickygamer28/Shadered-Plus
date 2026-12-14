@@ -62,12 +62,12 @@ public final class ViewState {
         override = view == null ? null : new Matrix4f(view);
     }
 
-    static Matrix4f current() {
+    public static Matrix4f current() {
         return override != null ? override : inLevel ? LEVEL : IDENTITY;
     }
 
     /** The shader, with the turn now in the poses as its ViewRot (for a render type's shader state). */
-    static ShaderInstance upload(ShaderInstance shader) {
+    public static ShaderInstance upload(ShaderInstance shader) {
         if (shader != null) {
             Matrix4f m = current();
             float det = m.determinant();

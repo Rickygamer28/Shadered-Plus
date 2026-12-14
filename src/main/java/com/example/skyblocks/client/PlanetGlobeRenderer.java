@@ -13,7 +13,7 @@ import org.joml.Matrix4f;
  * The Planet Globe's planet: a square over the stand, turned to face you, the planet traced on it in the world's
  * directions (shaders/core/planet_globe) - so it turns on its own tilted axis and keeps its day side to the light.
  */
-public class PlanetGlobeRenderer implements BlockEntityRenderer<PlanetGlobeBlock.Entity> {
+public class PlanetGlobeRenderer implements BlockEntityRenderer<PlanetGlobeBlock.Entity>, com.example.skyblocks.compat.HasRenderBox<PlanetGlobeBlock.Entity> {
     public PlanetGlobeRenderer(BlockEntityRendererProvider.Context context) {}
 
     @Override

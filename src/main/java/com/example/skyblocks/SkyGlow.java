@@ -13,7 +13,7 @@ import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
+import com.example.skyblocks.compat.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -73,7 +73,7 @@ public final class SkyGlow {
     @SubscribeEvent
     public static void joined(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide && event.getEntity() instanceof AbstractArrow arrow) {
-            String sky = of(arrow.getPickupItemStackOrigin());
+            String sky = of(((com.example.skyblocks.mixin.AbstractArrowInvoker) arrow).skyblocks$pickupItem());
             if (sky != null) {
                 arrow.getPersistentData().putString(TAG, sky);
             }
@@ -105,17 +105,19 @@ public final class SkyGlow {
     // ---- the crafting: a sky block with what takes its glow ----
 
     public static final class InfuseRecipe extends CustomRecipe {
-        public InfuseRecipe(CraftingBookCategory category) {
-            super(category);
+        public InfuseRecipe(net.minecraft.resources.ResourceLocation id121, CraftingBookCategory category) {
+            super(id121, category);
         }
 
         @Override
-        public boolean matches(CraftingInput input, Level level) {
-            return !assemble(input, null).isEmpty();
+        public boolean matches(net.minecraft.world.inventory.CraftingContainer container121, Level level) {
+            CraftingInput input = CraftingInput.of(container121);
+            return !assemble(container121, null).isEmpty();
         }
 
         @Override
-        public ItemStack assemble(CraftingInput input, @Nullable HolderLookup.Provider registries) {
+        public ItemStack assemble(net.minecraft.world.inventory.CraftingContainer container121, net.minecraft.core.RegistryAccess registries) {
+            CraftingInput input = CraftingInput.of(container121);
             ItemStack first = ItemStack.EMPTY;
             int count = 0;
             SkyblockType sky = null;
@@ -143,8 +145,9 @@ public final class SkyGlow {
 
         /** (a sky liquid bucket gives its bucket back) */
         @Override
-        public net.minecraft.core.NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
-            net.minecraft.core.NonNullList<ItemStack> out = super.getRemainingItems(input);
+        public net.minecraft.core.NonNullList<ItemStack> getRemainingItems(net.minecraft.world.inventory.CraftingContainer container121) {
+            CraftingInput input = CraftingInput.of(container121);
+            net.minecraft.core.NonNullList<ItemStack> out = super.getRemainingItems(container121);
             for (int i = 0; i < input.size(); i++) {
                 if (input.getItem(i).getItem() instanceof ModFluids.SkyLiquidBucketItem) {
                     out.set(i, new ItemStack(Items.BUCKET));

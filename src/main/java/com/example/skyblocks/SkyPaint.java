@@ -35,7 +35,7 @@ public final class SkyPaint extends SavedData {
     private final Map<Long, Map<Long, Long>> chunks = new HashMap<>();
 
     public static SkyPaint get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(SkyPaint::new, SkyPaint::load, null), "skyblocks_sky_paint");
+        return level.getDataStorage().computeIfAbsent(SkyPaint::load, SkyPaint::new, "skyblocks_sky_paint");
     }
 
     /** The face's sky in a packed long, or null. */
@@ -85,7 +85,8 @@ public final class SkyPaint extends SavedData {
         }
     }
 
-    private static SkyPaint load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static SkyPaint load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         SkyPaint p = new SkyPaint();
         Map<String, SkyblockType> byName = new HashMap<>();
         for (SkyblockType sky : SkyblockType.values()) {
@@ -143,7 +144,7 @@ public final class SkyPaint extends SavedData {
     // ---- keeping players up to date ----
 
     @SubscribeEvent
-    public static void onChunkSent(ChunkWatchEvent.Sent event) {
+    public static void onChunkSent(ChunkWatchEvent.Watch event) {
         SkyPaint paint = get(event.getLevel());
         Map<Long, Long> chunk = paint.chunks.get(event.getPos().toLong());
         if (chunk == null || chunk.isEmpty()) {

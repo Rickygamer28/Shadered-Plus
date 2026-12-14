@@ -21,7 +21,7 @@ import net.minecraft.world.inventory.InventoryMenu;
  * The terrarium's two geckos: they wander to somewhere new, stop and look round, flick their tongues, and walk on -
  * legs stepping, tails swaying. Desert: a spotted leopard gecko; jungle: a green crested gecko (textures/block/gecko_*).
  */
-public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEntity> {
+public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEntity>, com.example.skyblocks.compat.HasRenderBox<TerrariumBlockEntity> {
     private static final float FLOOR = 3.0F, MIN = 4.0F, MAX = 12.0F, SIZE = 1.0F;
     public TerrariumRenderer(BlockEntityRendererProvider.Context context) {}
 

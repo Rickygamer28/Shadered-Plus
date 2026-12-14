@@ -11,6 +11,10 @@ in vec2 UV0;
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
+// 1.20.1: the camera's turn already in the positions (block entities' poses hold it): taken back out (client/ViewState)
+uniform mat4 ViewRot;
+vec3 Pos121;
+mat4 MV121;
 
 out vec2 at;
 out vec3 fromEye;
@@ -19,9 +23,11 @@ flat out float side;
 flat out float strength;
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+    Pos121 = (inverse(ViewRot) * vec4(Position, 1.0)).xyz;
+    MV121 = ModelViewMat * ViewRot;
+    gl_Position = ProjMat * MV121 * vec4(Pos121, 1.0);
     at = UV0;
-    fromEye = Position;
+    fromEye = Pos121;
     speed = Color.r * 255.0;
     side = Color.g;
     strength = Color.a;

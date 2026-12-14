@@ -577,7 +577,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
     // ---- saving, and what the client sees ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         ListTag list = new ListTag();
         for (Entry e : entries) {

@@ -43,7 +43,7 @@ public class SonarScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         int x = left(), y = top();
         input = addRenderableWidget(new EditBox(font, x, y + 18, 260, 18, Component.translatable("screen.skyblocks.sonar.input")));
         input.setMaxLength(96);

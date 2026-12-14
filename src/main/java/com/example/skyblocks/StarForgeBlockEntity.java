@@ -17,7 +17,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
 import com.example.skyblocks.compat.Capabilities;
 import net.minecraftforge.energy.IEnergyStorage;
@@ -158,12 +157,12 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected int capacityFor(int size) {
+    public int capacityFor(int size) {
         return 1;
     }
 
     @Override
-    protected boolean accepts(int slot, ItemStack stack) {
+    public boolean accepts(int slot, ItemStack stack) {
         return slot == FUEL ? FUELS.containsKey(stack.getItem()) : true;
     }
 
@@ -235,7 +234,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
 
     /** Its frames: girders, plinths and chimneys, solar walls - their veins lit in its star's colour. */
     @Override
-    protected BlockState shapeFrame(BlockPos frame, BlockState s) {
+    public BlockState shapeFrame(BlockPos frame, BlockState s) {
         int dx = frame.getX() - worldPosition.getX(), dy = frame.getY() - worldPosition.getY(), dz = frame.getZ() - worldPosition.getZ();
         int r = Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
         return FramePart.shape(s, dx, dy, dz, r, true).setValue(MachineFrameBlock.GLOW, glowNow());
@@ -265,7 +264,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
     /** Its chamber: forge frames along the edges of a cube round it (5 or 7 across), its sides open or glass, room inside. */
     @Nullable
     @Override
-    protected Found detect() {
+    public Found detect() {
         for (int sz : new int[] {7, 5}) {
             List<BlockPos> found = chamber(sz);
             if (found != null) {
@@ -309,7 +308,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void work(ServerLevel level) {
+    public void work(ServerLevel level) {
         // its star: fed when it runs out
         if (burn <= 0) {
             ItemStack fuel = items.getStackInSlot(FUEL);
@@ -403,11 +402,11 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
                 if (s.isEmpty()) {
                     continue;
                 }
-                var recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(s), level);
+                var recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.SimpleContainer(s), level);
                 if (recipe.isEmpty()) {
                     continue;
                 }
-                ItemStack result = recipe.get().value().getResultItem(level.registryAccess());
+                ItemStack result = recipe.get().getResultItem(level.registryAccess());
                 if (result.isEmpty()) {
                     continue;
                 }
@@ -559,7 +558,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
     /** Whether it could work this (smelt it, or forge it at its colour). */
     private boolean workable(ServerLevel level, ItemStack s) {
         if (mode == 0) {
-            return level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(s), level).isPresent();
+            return level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.SimpleContainer(s), level).isPresent();
         }
         for (Alloy a : ALLOYS) {
             if (colour >= a.colour && (s.is(a.a) || s.is(a.b))) {
@@ -628,7 +627,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void saveMore(CompoundTag tag, HolderLookup.Provider registries) {
+    public void saveMore(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("burn", burn);
         tag.putInt("power", power.getEnergyStored());
         tag.putInt("power_colour", powerColour);
@@ -654,7 +653,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void loadMore(CompoundTag tag, HolderLookup.Provider registries) {
+    public void loadMore(CompoundTag tag, HolderLookup.Provider registries) {
         burn = tag.getInt("burn");
         power.set(Math.min(POWER_CAP, tag.getInt("power")));
         powerColour = Math.floorMod(tag.getInt("power_colour"), COST.length);

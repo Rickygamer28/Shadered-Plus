@@ -18,14 +18,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import com.example.skyblocks.compat.PacketDistributor;
 
 /**
  * JEI's + on a crafting recipe, at a singularity opened from a crafting frame: lays the recipe in its grid, taking what
  * it needs from what the singularity holds (or your inventory) - shift for as many as it can. What's missing is marked.
  */
-final class CraftingFrameTransfer implements IRecipeTransferHandler<SingularityMenu, RecipeHolder<CraftingRecipe>> {
+final class CraftingFrameTransfer implements IRecipeTransferHandler<SingularityMenu, CraftingRecipe> {
     private final IRecipeTransferHandlerHelper helper;
 
     CraftingFrameTransfer(IRecipeTransferHandlerHelper helper) {
@@ -43,12 +42,12 @@ final class CraftingFrameTransfer implements IRecipeTransferHandler<SingularityM
     }
 
     @Override
-    public RecipeType<RecipeHolder<CraftingRecipe>> getRecipeType() {
+    public RecipeType<CraftingRecipe> getRecipeType() {
         return RecipeTypes.CRAFTING;
     }
 
     @Override
-    public IRecipeTransferError transferRecipe(SingularityMenu menu, RecipeHolder<CraftingRecipe> recipe, IRecipeSlotsView slots, Player player,
+    public IRecipeTransferError transferRecipe(SingularityMenu menu, CraftingRecipe recipe, IRecipeSlotsView slots, Player player,
                                                boolean maxTransfer, boolean doTransfer) {
         if (!menu.crafting) {
             return helper.createUserErrorWithTooltip(Component.translatable("jei.skyblocks.crafting_frame.needed"));
@@ -81,7 +80,7 @@ final class CraftingFrameTransfer implements IRecipeTransferHandler<SingularityM
         }
         if (doTransfer) {
             PacketDistributor.sendToServer(new SingularityPayloads.Action(menu.containerId, SingularityMenu.FILL_RECIPE, ItemStack.EMPTY,
-                    maxTransfer ? 1 : 0, recipe.id().toString()));
+                    maxTransfer ? 1 : 0, recipe.getId().toString()));
         }
         return null;
     }

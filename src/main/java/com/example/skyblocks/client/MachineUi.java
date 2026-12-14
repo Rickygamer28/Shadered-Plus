@@ -110,7 +110,7 @@ public final class MachineUi {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             int a = accent.getAsInt();
             boolean on = !active || lit, hover = active && isHoveredOrFocused();
             int x = getX(), y = getY();

@@ -16,9 +16,11 @@ import net.minecraftforge.registries.RegistryObject;
 /** 1.21's DeferredRegister (and its Blocks / Items kinds), on Forge's (for the code ported from 1.21.1). */
 public class DeferredRegister<T> {
     protected final net.minecraftforge.registries.DeferredRegister<T> forge;
+    protected final String modid;
 
     protected DeferredRegister(ResourceKey<? extends Registry<T>> registry, String modid) {
         forge = net.minecraftforge.registries.DeferredRegister.create(registry, modid);
+        this.modid = modid;
     }
 
     public static <T> DeferredRegister<T> create(ResourceKey<? extends Registry<T>> registry, String modid) {
@@ -38,7 +40,7 @@ public class DeferredRegister<T> {
     }
 
     public <I extends T> DeferredHolder<T, I> register(String name, Function<net.minecraft.resources.ResourceLocation, ? extends I> f) {
-        net.minecraft.resources.ResourceLocation id = new net.minecraft.resources.ResourceLocation(forge.getNamespace(), name);
+        net.minecraft.resources.ResourceLocation id = new net.minecraft.resources.ResourceLocation(modid, name);
         return new DeferredHolder<>(forge.register(name, () -> f.apply(id)));
     }
 

@@ -67,7 +67,7 @@ public final class ClawPayloads {
 
         public static void handle(State p, IPayloadContext context) {
             context.enqueueWork(() -> {
-                if (context.flow().isServerbound()) {
+                if (context.flow() == net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
                     Player player = context.player();
                     if (player.level() instanceof ServerLevel level && level.isLoaded(p.pos())
                             && player.distanceToSqr(p.pos().getCenter()) <= 10 * 10

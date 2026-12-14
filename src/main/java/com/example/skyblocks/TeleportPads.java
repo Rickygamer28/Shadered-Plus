@@ -29,10 +29,11 @@ public class TeleportPads extends SavedData {
     private final Map<Long, Pad> pads = new HashMap<>();
 
     public static TeleportPads get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(TeleportPads::new, TeleportPads::load, null), "skyblocks_teleport_pads");
+        return level.getDataStorage().computeIfAbsent(TeleportPads::load, TeleportPads::new, "skyblocks_teleport_pads");
     }
 
-    private static TeleportPads load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static TeleportPads load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         TeleportPads t = new TeleportPads();
         ListTag list = tag.getList("pads", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {

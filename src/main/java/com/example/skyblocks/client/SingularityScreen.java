@@ -48,14 +48,14 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
     }
 
     @Override
-    protected void init() {
+    public void init() {
         super.init();
         if (menu.crafting) {
             addRenderableWidget(MachineUi.button(leftPos + SingularityMenu.CRAFT_X, topPos + SingularityMenu.CRAFT_Y + 60, 92, 14,
                     Component.translatable("gui.skyblocks.singularity.clear_grid"), b -> send(SingularityMenu.CLEAR_GRID, ItemStack.EMPTY, 0), () -> ACCENT));
         }
         search = new EditBox(font, leftPos + 100, topPos + 5, 82, 10, Component.translatable("gui.skyblocks.singularity.search"));
-        search.setHint(Component.translatable("gui.skyblocks.singularity.search").withStyle(st -> st.withColor(MachineUi.FAINT & 0xFFFFFF)));
+        search.setHint(Component.translatable("gui.skyblocks.singularity.search").withStyle(st -> st.withColor((MachineUi.FAINT & 0xFFFFFF))));
         search.setBordered(false);
         search.setTextColor(MachineUi.TEXT);
         search.setMaxLength(50);
@@ -69,7 +69,7 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
         tagBox = new EditBox(font, leftPos + GRID_X + 4, topPos + TAG_Y + 2, 118, 10, Component.translatable("gui.skyblocks.singularity.tag_hint"));
         tagBox.setBordered(false);
         tagBox.setTextColor(MachineUi.TEXT);
-        tagBox.setHint(Component.translatable("gui.skyblocks.singularity.tag_hint").withStyle(st -> st.withColor(MachineUi.FAINT & 0xFFFFFF)));
+        tagBox.setHint(Component.translatable("gui.skyblocks.singularity.tag_hint").withStyle(st -> st.withColor((MachineUi.FAINT & 0xFFFFFF))));
         tagBox.setMaxLength(120);
         addRenderableWidget(tagBox);
         addTagButton = addRenderableWidget(MachineUi.button(leftPos + GRID_X + 128, topPos + TAG_Y, 34, 14,
@@ -180,7 +180,7 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
     }
 
     @Override
-    protected void containerTick() {
+    public void containerTick() {
         super.containerTick();
         vacuumButton.setMessage(Component.translatable("gui.skyblocks.singularity.vacuum"));
         ((MachineUi.Flat) vacuumButton).lit = menu.vacuum;
@@ -197,7 +197,7 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
     }
 
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+    public void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         rebuild();
         int x0 = leftPos, y0 = topPos;
         MachineUi.panel(g, x0, y0, imageWidth, imageHeight, ACCENT);
@@ -313,7 +313,7 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
     }
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+    public void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         MachineUi.header(g, font, title, null, 0, 0, MAIN_W, ACCENT);
         MachineUi.label(g, font, playerInventoryTitle, 8, inventoryLabelY);
         long total = 0;

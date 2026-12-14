@@ -53,17 +53,17 @@ public class SunJarBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(SUN);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -98,13 +98,13 @@ public class SunJarBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected boolean isRandomlyTicking(BlockState state) {
+    public boolean isRandomlyTicking(BlockState state) {
         return state.getValue(SUN);
     }
 
     /** With the sun in it: now and then the snow and ice near by melt. */
     @Override
-    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
         for (int i = 0; i < 6; i++) {
             BlockPos at = pos.offset(random.nextInt(9) - 4, random.nextInt(5) - 2, random.nextInt(9) - 4);
             BlockState there = level.getBlockState(at);
@@ -170,7 +170,7 @@ public class SunJarBlock extends BaseEntityBlock {
             }
             SunJar.set(server.getServer(), true);
             ItemStack jar = fullJar();
-            stack.consume(1, player);
+            com.example.skyblocks.compat.Compat.consume(stack, 1, player);
             if (stack.isEmpty()) {
                 player.setItemInHand(hand, jar);
             } else if (!player.getInventory().add(jar)) {
@@ -189,7 +189,7 @@ public class SunJarBlock extends BaseEntityBlock {
         }
 
         @Override
-        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
             tooltip.add(Component.translatable(full(stack) ? "tooltip.skyblocks.sun_jar.full" : "tooltip.skyblocks.sun_jar").withStyle(ChatFormatting.GRAY));
         }
     }

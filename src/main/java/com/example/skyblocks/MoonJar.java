@@ -36,10 +36,11 @@ public final class MoonJar {
 
         static State get(MinecraftServer server) {
             ServerLevel overworld = server.overworld();
-            return overworld.getDataStorage().computeIfAbsent(new SavedData.Factory<>(State::new, State::load, null), "skyblocks_moon_jar");
+            return overworld.getDataStorage().computeIfAbsent(State::load, State::new, "skyblocks_moon_jar");
         }
 
-        static State load(CompoundTag tag, HolderLookup.Provider registries) {
+        static State load(CompoundTag tag) {
+        net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
             State s = new State();
             s.caught = tag.getBoolean("caught");
             return s;

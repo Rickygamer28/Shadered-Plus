@@ -19,17 +19,17 @@ public class EffectGlassBlock extends EffectBlock {
 
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return true;
     }
 
     @Override
-    protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+    public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         return 1.0F;
     }
 
     @Override
-    protected boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
+    public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
         return adjacent.getBlock() instanceof EffectBlock || super.skipRendering(state, adjacent, side);
     }
 }

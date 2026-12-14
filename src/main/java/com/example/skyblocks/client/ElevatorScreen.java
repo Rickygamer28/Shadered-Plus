@@ -48,7 +48,7 @@ public class ElevatorScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         h = 274;
         left = (width - W) / 2;
         top = (height - h) / 2;

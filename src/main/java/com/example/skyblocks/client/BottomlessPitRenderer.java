@@ -55,7 +55,7 @@ public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRendered
     abstract static class Types extends RenderType {
         static final RenderType TOP = create("skyblocks_bottomless_pit", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1024, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setTextureState(new TextureStateShard(TextureAtlas.LOCATION_BLOCKS, false, true))
                         .setCullState(NO_CULL)
                         .createCompositeState(false));

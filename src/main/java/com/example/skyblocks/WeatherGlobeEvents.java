@@ -22,7 +22,7 @@ public final class WeatherGlobeEvents {
         boolean pillar = block instanceof LavaPillarBlock && LavaPillarBlock.baseBlock(event.getItemStack());
         if (block instanceof LavaPillarBlock && event.getItemStack().getItem() instanceof net.minecraft.world.item.DyeItem) {
             // (sneak + a dye: the pillar's liquid - sneaking with it in hand, the block's own use would be skipped)
-            event.setUseBlock(net.minecraftforge.common.util.TriState.TRUE);
+            event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
             return;
         }
         if (!globe && !pillar) {

@@ -15,7 +15,7 @@ public final class ModComponents {
     public static final Supplier<DataComponentType<IslandData>> ISLAND = COMPONENTS.register("island",
             () -> DataComponentType.<IslandData>builder()
                     .persistent(IslandData.CODEC)
-                    .networkSynchronized(IslandData.STREAM_CODEC)
+                    .networkSynchronized(null)
                     .build());
 
     /**

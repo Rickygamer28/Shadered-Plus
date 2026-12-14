@@ -74,7 +74,7 @@ public final class EchoField {
     }
 
     /** Says where a field is (its block entity's renderer, each frame it's in sight). */
-    public static final class Renderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+    public static final class Renderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
         public Renderer(BlockEntityRendererProvider.Context context) {}
 
         @Override
@@ -324,46 +324,56 @@ public final class EchoField {
     }
 
     /** Passes everything on, its colour tinted and faded (its own colour's brightness kept), fully lit. */
-    private record Tinted(VertexConsumer to, int r, int g, int b, int a) implements VertexConsumer {
+    private record Tinted(VertexConsumer to, int r, int g, int b, int a) implements com.example.skyblocks.compat.VertexConsumer121 {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            com.example.skyblocks.compat.V.of(to).addVertex(x, y, z).endVertex();
+            to.vertex(x, y, z);
             return this;
         }
 
         @Override
         public VertexConsumer setColor(int red, int green, int blue, int alpha) {
             float v = Math.max(red, Math.max(green, blue)) / 255.0F;
-            to.setColor(Math.round(r * (0.4F + 0.6F * v)), Math.round(g * (0.4F + 0.6F * v)), Math.round(b * (0.4F + 0.6F * v)), a * alpha / 255);
+            to.color(Math.round(r * (0.4F + 0.6F * v)), Math.round(g * (0.4F + 0.6F * v)), Math.round(b * (0.4F + 0.6F * v)), a * alpha / 255);
             return this;
         }
 
         @Override
         public VertexConsumer setUv(float u, float v) {
-            to.setUv(u, v);
+            to.uv(u, v);
             return this;
         }
 
         @Override
         public VertexConsumer setUv1(int u, int v) {
-            to.setUv1(u, v);
+            to.overlayCoords(u, v);
             return this;
         }
 
         @Override
         public VertexConsumer setUv2(int u, int v) {
-            to.setUv2(LightTexture.FULL_BRIGHT & 0xFFFF, LightTexture.FULL_BRIGHT >> 16 & 0xFFFF);
+            to.uv2(LightTexture.FULL_BRIGHT & 0xFFFF, LightTexture.FULL_BRIGHT >> 16 & 0xFFFF);
             return this;
         }
 
         @Override
         public VertexConsumer setNormal(float x, float y, float z) {
-            to.setNormal(x, y, z);
+            to.normal(x, y, z);
             return this;
+        }
+    
+        @Override
+        public VertexConsumer inner121() {
+            return to;
+        }
+
+        @Override
+        public void vertexDone() {
+            to.endVertex();
         }
     }
 
-    private static final VertexConsumer NOTHING = new VertexConsumer() {
+    private static final VertexConsumer NOTHING = new com.example.skyblocks.compat.VertexConsumer121() {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             return this;

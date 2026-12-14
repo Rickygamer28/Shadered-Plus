@@ -16,9 +16,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 
 /**
@@ -29,8 +27,8 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
 final class SkyCraftingExamples {
     private SkyCraftingExamples() {}
 
-    static List<RecipeHolder<CraftingRecipe>> all() {
-        List<RecipeHolder<CraftingRecipe>> out = new ArrayList<>();
+    static List<CraftingRecipe> all() {
+        List<CraftingRecipe> out = new ArrayList<>();
         for (var item : ModItems.SKY_ITEMS) {
             ItemStack sky = new ItemStack(item.get());
             var type = SkyLiquidBucketRecipe.skyOf(sky);
@@ -69,14 +67,13 @@ final class SkyCraftingExamples {
         return new ItemStack(shapes.items.get(kind).get(), count);
     }
 
-    private static RecipeHolder<CraftingRecipe> shapeless(String id, ItemStack result, Ingredient... in) {
+    private static CraftingRecipe shapeless(String id, ItemStack result, Ingredient... in) {
         NonNullList<Ingredient> list = NonNullList.create();
         list.addAll(List.of(in));
-        return new RecipeHolder<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "jei/" + id),
-                new ShapelessRecipe("", CraftingBookCategory.MISC, result, list));
+        return new ShapelessRecipe(new ResourceLocation(SkyBlocksMod.MOD_ID, "jei/" + id), "", CraftingBookCategory.MISC, result, list);
     }
 
-    private static RecipeHolder<CraftingRecipe> shaped(String id, ItemStack result, Map<Character, Ingredient> key, String... rows) {
+    private static CraftingRecipe shaped(String id, ItemStack result, Map<Character, Ingredient> key, String... rows) {
         Map<Character, Ingredient> used = new java.util.HashMap<>();
         for (String r : rows) {
             for (char c : r.toCharArray()) {
@@ -85,7 +82,16 @@ final class SkyCraftingExamples {
                 }
             }
         }
-        return new RecipeHolder<>(new ResourceLocation(SkyBlocksMod.MOD_ID, "jei/" + id),
-                new ShapedRecipe("", CraftingBookCategory.MISC, ShapedRecipePattern.of(used, rows), result));
+        // (1.20.1: the pattern laid out by hand - a key letter per slot)
+        int w = 0;
+        for (String r : rows) w = Math.max(w, r.length());
+        NonNullList<Ingredient> grid = NonNullList.withSize(w * rows.length, Ingredient.EMPTY);
+        for (int y = 0; y < rows.length; y++) {
+            for (int x = 0; x < rows[y].length(); x++) {
+                char c = rows[y].charAt(x);
+                if (c != ' ') grid.set(y * w + x, used.get(c));
+            }
+        }
+        return new ShapedRecipe(new ResourceLocation(SkyBlocksMod.MOD_ID, "jei/" + id), "", CraftingBookCategory.MISC, w, rows.length, grid, result);
     }
 }

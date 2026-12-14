@@ -22,7 +22,7 @@ import net.minecraft.world.phys.AABB;
  * Photo frames: the picture in each; and the bigger frames themselves (the small ones are block models) - medium in light
  * wood, large gilded; on a wall, two or three blocks wide; standing, on a wooden easel, leaning back a little.
  */
-public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEntity> {
+public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEntity>, com.example.skyblocks.compat.HasRenderBox<PhotoFrameBlockEntity> {
     private static final ResourceLocation WHITE = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/misc/white.png");
     private static final ResourceLocation BIRCH = new ResourceLocation("block/birch_planks");
     private static final ResourceLocation GOLD = new ResourceLocation("block/gold_block");

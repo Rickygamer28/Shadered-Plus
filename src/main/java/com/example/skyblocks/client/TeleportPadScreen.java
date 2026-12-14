@@ -47,7 +47,7 @@ public class TeleportPadScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         int x = width / 2 - W / 2, y = height / 2 - 112;
         if (menu.canEdit()) {
             nameBox = new EditBox(font, x, y + 14, W, 18, Component.translatable("screen.skyblocks.teleport_pad.name"));
@@ -152,7 +152,7 @@ public class TeleportPadScreen extends Screen {
                 int sx = swatchX + i * 10;
                 if (i == menu.colour()) g.fill(sx - 1, swatchY - 1, sx + 9, swatchY + 9, 0xFFFFFFFF);
                 if (i < 16) {
-                    g.fill(sx, swatchY, sx + 8, swatchY + 8, 0xFF000000 | DyeColor.byId(i).getTextureDiffuseColor());
+                    g.fill(sx, swatchY, sx + 8, swatchY + 8, 0xFF000000 | com.example.skyblocks.compat.Compat.dyeColour(DyeColor.byId(i)));
                 } else {
                     for (int k = 0; k < 8; k++) g.fill(sx + k, swatchY, sx + k + 1, swatchY + 8, 0xFF000000 | Mth.hsvToRgb(k / 8.0F, 0.7F, 1.0F));
                 }

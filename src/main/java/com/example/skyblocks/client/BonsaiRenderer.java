@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * (BonsaiNatural): its real tree in miniature (natural style), or one of the shaped styles (BonsaiShapes), a block to a
  * pixel - grown to its age; a fruit tree, grown, with fruit hanging under its pads.
  */
-public class BonsaiRenderer implements BlockEntityRenderer<BonsaiBlockEntity> {
+public class BonsaiRenderer implements BlockEntityRenderer<BonsaiBlockEntity>, com.example.skyblocks.compat.HasRenderBox<BonsaiBlockEntity> {
     /** How big the tree is at each age (0 a sprout .. 3, 4 full). */
     private static final float[] GROW = {0.3F, 0.5F, 0.74F, 1.0F, 1.0F};
     /** The top of the soil, in pixels. */

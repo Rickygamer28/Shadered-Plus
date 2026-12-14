@@ -71,7 +71,7 @@ public final class MachineRenderers {
 
     // ---- the particle accelerator ----
 
-    public static class Accelerator implements BlockEntityRenderer<ParticleAcceleratorBlockEntity> {
+    public static class Accelerator implements BlockEntityRenderer<ParticleAcceleratorBlockEntity>, com.example.skyblocks.compat.HasRenderBox<ParticleAcceleratorBlockEntity> {
         public Accelerator(BlockEntityRendererProvider.Context context) {}
 
         /** Where a point {@code p} blocks round the ring is (round its circle, through its blocks, at the beam's height). */
@@ -404,7 +404,7 @@ public final class MachineRenderers {
 
     // ---- the weather machine ----
 
-    public static class Weather implements BlockEntityRenderer<WeatherMachineBlockEntity> {
+    public static class Weather implements BlockEntityRenderer<WeatherMachineBlockEntity>, com.example.skyblocks.compat.HasRenderBox<WeatherMachineBlockEntity> {
         /** (The render test: a weather to show over its dish, -1 normally.) */
         public static int testCloud = -1;
         private static final ResourceLocation PUFF = new ResourceLocation(com.example.skyblocks.SkyBlocksMod.MOD_ID, "textures/misc/cloud_puff.png");
@@ -658,7 +658,7 @@ public final class MachineRenderers {
 
     // ---- the star forge ----
 
-    public static class Forge implements BlockEntityRenderer<StarForgeBlockEntity> {
+    public static class Forge implements BlockEntityRenderer<StarForgeBlockEntity>, com.example.skyblocks.compat.HasRenderBox<StarForgeBlockEntity> {
         private static final int[] LIGHT = {0xFF5030, 0xFFB040, 0x5A9CFF, 0xF0F0FF};
 
         public Forge(BlockEntityRendererProvider.Context context) {}

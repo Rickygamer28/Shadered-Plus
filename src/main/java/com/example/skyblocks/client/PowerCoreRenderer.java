@@ -27,7 +27,7 @@ import org.joml.Matrix4f;
  * core chamber in one) traced through by shaders/core/energy_core - easing to how full it is; and
  * its light, coloured (ShaderLightRenderer: the star's warm, the storm's pale violet, the plasma's purple, the atom's blue).
  */
-public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEntity> {
+public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEntity>, com.example.skyblocks.compat.HasRenderBox<PowerCoreBlockEntity> {
     static ShaderInstance shader;
     /** Each skin's light. */
     private static final int[] LIGHT = {0xFFA040, 0x9A9CFF, 0xC070FF, 0x60C8FF};
@@ -46,7 +46,7 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
     abstract static class Types extends RenderType {
         static final RenderType CORE = create("skyblocks_power_core", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, true,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .setWriteMaskState(COLOR_WRITE)

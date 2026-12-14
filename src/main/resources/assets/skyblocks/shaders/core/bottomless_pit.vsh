@@ -13,6 +13,10 @@ in ivec2 UV2;
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
+// 1.20.1: the camera's turn already in the positions (block entities' poses hold it): taken back out (client/ViewState)
+uniform mat4 ViewRot;
+vec3 Pos121;
+mat4 MV121;
 
 out vec3 eyeDir;
 out vec2 local;
@@ -22,8 +26,10 @@ flat out int spriteSize;
 flat out float bright;
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    eyeDir = Position;
+    Pos121 = (inverse(ViewRot) * vec4(Position, 1.0)).xyz;
+    MV121 = ModelViewMat * ViewRot;
+    gl_Position = ProjMat * MV121 * vec4(Pos121, 1.0);
+    eyeDir = Pos121;
     local = UV0;
     rect = floor(Color * 255.0 + 0.5) - 128.0;
     spriteAt = UV1;

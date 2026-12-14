@@ -2,7 +2,6 @@ package com.example.skyblocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -30,32 +29,26 @@ public class TrophyBlockEntity extends BlockEntity {
         return score;
     }
 
-    @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
-        super.applyImplicitComponents(input);
-        ModComponents.Trophy t = ModComponents.TROPHY.get().get(input);
+    /** (1.20.1) Its engraving from the trophy item it was placed from (TrophyBlock.setPlacedBy). */
+    public void fromItem(net.minecraft.world.item.ItemStack stack) {
+        ModComponents.Trophy t = ModComponents.TROPHY.get().get(stack);
         if (t != null) {
             name = t.name();
             game = t.game();
             score = t.score();
+            setChanged();
         }
     }
 
     @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder components) {
-        super.collectImplicitComponents(components);
-        if (!name.isEmpty()) {
-            ModComponents.TROPHY.get().set(components, new ModComponents.Trophy(name, game, score));
-        }
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
-        tag.putString("name", name);
-        tag.putString("game", game);
-        tag.putInt("score", score);
+        if (!name.isEmpty()) { // (1.20.1: copied onto its item when broken only if engraved)
+            tag.putString("name", name);
+            tag.putString("game", game);
+            tag.putInt("score", score);
+        }
     }
 
     @Override
@@ -71,7 +64,7 @@ public class TrophyBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag() {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 

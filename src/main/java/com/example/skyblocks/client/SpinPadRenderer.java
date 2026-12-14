@@ -21,7 +21,7 @@ import org.joml.Matrix4f;
  * adding light): a hypnotic spiral of the pad's sky wheeling round on the floor, wider the faster it spins, and round the
  * cat, comet streaks of colour whipping round with it and rings of light rising off the plate.
  */
-public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> {
+public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SpinPadBlockEntity> {
     private static final ResourceLocation PLATE = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/block/spin_pad_plate.png");
     /** The ring round the cat's mesh: steps round it. */
     private static final int AROUND = 48;

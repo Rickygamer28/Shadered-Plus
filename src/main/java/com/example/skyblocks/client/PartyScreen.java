@@ -41,7 +41,7 @@ public class PartyScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         clearWidgets();
         List<NowPlayingPayload.Entry> list = new ArrayList<>();
         for (NowPlayingPayload.Entry e : Pockets.near()) {

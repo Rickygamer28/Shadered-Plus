@@ -19,7 +19,7 @@ import net.minecraftforge.items.SlotItemHandler;
  * buttons - and your inventory. What it's doing is read from the machine itself (kept up to date on the client).
  */
 public class MachineMenu extends AbstractContainerMenu {
-    public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> TYPE = SingularityMenu.MENUS.register("machine",
+    public static final net.minecraftforge.registries.RegistryObject<MenuType<MachineMenu>> TYPE = SingularityMenu.MENUS.register("machine",
             () -> net.minecraftforge.common.extensions.IForgeMenuType.create((id, inv, buf) -> new MachineMenu(id, inv, buf.readBlockPos())));
     public static final int INVENTORY_Y = 134;
     /** Where each kind's slots are: (x, y) for each, in order. */

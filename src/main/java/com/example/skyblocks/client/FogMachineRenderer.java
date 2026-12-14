@@ -13,7 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 
 /** The outline of the fog machine's area, when shown (while its menu is open, following the menu's values). */
-public class FogMachineRenderer implements BlockEntityRenderer<FogMachineBlockEntity> {
+public class FogMachineRenderer implements BlockEntityRenderer<FogMachineBlockEntity>, com.example.skyblocks.compat.HasRenderBox<FogMachineBlockEntity> {
     public FogMachineRenderer(BlockEntityRendererProvider.Context context) {}
 
     private static final net.minecraft.resources.ResourceLocation FOG =

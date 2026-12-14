@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Skies painted on armour (ArmorPaintRender): drawn over an entity's armour once the game has drawn it. */
-@Mixin(value = HumanoidArmorLayer.class, remap = false)
+@Mixin(HumanoidArmorLayer.class)
 public abstract class HumanoidArmorLayerPaintMixin {
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",
             at = @At("TAIL"), require = 0)

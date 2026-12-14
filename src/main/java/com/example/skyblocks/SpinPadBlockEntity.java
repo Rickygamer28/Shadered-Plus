@@ -65,7 +65,7 @@ public class SpinPadBlockEntity extends BlockEntity {
         }
 
         @Override
-        protected void onContentsChanged(int slot) {
+        public void onContentsChanged(int slot) {
             changed();
         }
     };
@@ -416,7 +416,7 @@ public class SpinPadBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         tag.putFloat("speed", speed);
@@ -424,7 +424,7 @@ public class SpinPadBlockEntity extends BlockEntity {
         tag.putString("sky", sky);
         tag.putString("pass", pass);
         tag.putBoolean("occupied", occupied);
-        tag.put("cats", cats.serializeNBT(registries));
+        tag.put("cats", cats.serializeNBT());
         tag.putInt("side", side);
         if (master != null) {
             tag.putLong("master", master.asLong());
@@ -447,7 +447,7 @@ public class SpinPadBlockEntity extends BlockEntity {
         }
         occupied = tag.getBoolean("occupied");
         if (tag.contains("cats")) {
-            cats.deserializeNBT(registries, tag.getCompound("cats"));
+            cats.deserializeNBT(tag.getCompound("cats"));
         }
         side = tag.getInt("side");
         master = tag.contains("master") ? BlockPos.of(tag.getLong("master")) : null;
@@ -466,7 +466,7 @@ public class SpinPadBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag() {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 
@@ -474,5 +474,12 @@ public class SpinPadBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** 1.20.1: how big it's drawn - its renderer says (1.21 asks the renderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        net.minecraft.world.phys.AABB box = com.example.skyblocks.compat.RenderBoxes.box(this);
+        return box != null ? box : super.getRenderBoundingBox();
     }
 }

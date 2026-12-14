@@ -58,7 +58,7 @@ public final class StorageSkins {
     abstract static class Types extends RenderType {
         static final RenderType SKIN = create("skyblocks_storage_skin", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, true,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setTextureState(new TextureStateShard(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS, false, false))
                         .setTexturingState(new TexturingStateShard("skyblocks_storage_skin_colours", StorageSkins::colours, () -> {}))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)

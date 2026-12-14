@@ -73,7 +73,7 @@ public class ElevatorCabinEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
+    public void defineSynchedData() {
         SynchedEntityData builder = this.entityData;
         builder.define(BASE, BlockPos.ZERO);
         builder.define(FROM, 0.0F);
@@ -125,7 +125,7 @@ public class ElevatorCabinEntity extends Entity {
 
     /** Its floor: a slab as wide as it, its top where its riders stand. */
     @Override
-    protected net.minecraft.world.phys.AABB makeBoundingBox() {
+    public net.minecraft.world.phys.AABB makeBoundingBox() {
         float h = half() - 0.03F;
         return new net.minecraft.world.phys.AABB(getX() - h, getY(), getZ() - h, getX() + h, getY() + PLATE, getZ() + h);
     }
@@ -292,19 +292,19 @@ public class ElevatorCabinEntity extends Entity {
     }
 
     @Override
-    protected void addPassenger(Entity passenger) {
+    public void addPassenger(Entity passenger) {
         double h = Math.max(0.0, half() - 0.3);
         riders.put(passenger.getId(), new Vec3(Mth.clamp(passenger.getX() - getX(), -h, h), 0.0, Mth.clamp(passenger.getZ() - getZ(), -h, h)));
         super.addPassenger(passenger);
     }
 
     @Override
-    protected boolean canAddPassenger(Entity passenger) {
+    public boolean canAddPassenger(Entity passenger) {
         return getPassengers().size() < 24;
     }
 
     @Override
-    protected void positionRider(Entity passenger, MoveFunction move) {
+    public void positionRider(Entity passenger, MoveFunction move) {
         Vec3 o = riders.getOrDefault(passenger.getId(), Vec3.ZERO);
         move.accept(passenger, getX() + o.x, getY() + PLATE + 0.001, getZ() + o.z);
         passenger.fallDistance = 0.0F;
@@ -359,7 +359,7 @@ public class ElevatorCabinEntity extends Entity {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         // (where it is is worked out here, from its trip: what the server sends is left alone)
     }
 
@@ -369,7 +369,7 @@ public class ElevatorCabinEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         BlockPos b = BlockPos.of(tag.getLong("base"));
         entityData.set(BASE, b);
         float at = tag.getFloat("at");
@@ -380,7 +380,7 @@ public class ElevatorCabinEntity extends Entity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         tag.putLong("base", base().asLong());
         tag.putFloat("at", Math.round(target())); // (saved mid-trip: back where it was going)
     }

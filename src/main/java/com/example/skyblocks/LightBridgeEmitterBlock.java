@@ -55,17 +55,17 @@ public class LightBridgeEmitterBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, COLOR);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -82,7 +82,7 @@ public class LightBridgeEmitterBlock extends BaseEntityBlock {
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof LightBridgeEmitterBlockEntity be) {
             int idx = dye ? ((DyeItem) stack.getItem()).getDyeColor().getId() : 16;
-            int colour = dye ? ((DyeItem) stack.getItem()).getDyeColor().getTextureDiffuseColor() & 0xFFFFFF : -1;
+            int colour = dye ? com.example.skyblocks.compat.Compat.dyeColour(((DyeItem) stack.getItem()).getDyeColor()) & 0xFFFFFF : -1;
             for (LightBridgeEmitterBlockEntity e : both(be)) {
                 e.setColour(colour);
                 level.setBlock(e.getBlockPos(), e.getBlockState().setValue(COLOR, idx), Block.UPDATE_ALL);
@@ -106,7 +106,7 @@ public class LightBridgeEmitterBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof LightBridgeEmitterBlockEntity be) {
             be.clear(level);
         }

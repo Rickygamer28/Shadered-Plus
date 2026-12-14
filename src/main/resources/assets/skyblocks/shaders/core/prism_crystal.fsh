@@ -7,6 +7,7 @@
 // glints where the light's reflected straight at the eye. Writes its depth.
 
 uniform mat4 ModelViewMat;
+uniform mat4 ViewRot; // (1.20.1: see the .vsh)
 uniform mat4 ProjMat;
 uniform float GameTime;
 
@@ -155,7 +156,7 @@ void main() {
     // (see-through: the world behind shows through it, more of its own light at a slant)
     float alpha = clamp(0.5 + F * 0.5 + max(max(col.r, col.g), col.b) * 0.15, 0.0, 1.0);
     vec3 hitW = centre + eye + rdW * tin;
-    vec4 clip = ProjMat * ModelViewMat * vec4(hitW, 1.0);
+    vec4 clip = ProjMat * (ModelViewMat * ViewRot) * vec4(hitW, 1.0);
     gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
     fragColor = vec4(col, alpha);
 }

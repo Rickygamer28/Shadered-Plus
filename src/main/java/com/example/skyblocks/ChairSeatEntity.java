@@ -58,8 +58,8 @@ public class ChairSeatEntity extends Entity {
     }
 
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        return Vec3.ZERO;
+    public double getPassengersRidingOffset() {
+        return 0.0;
     }
 
     @Override
@@ -78,14 +78,14 @@ public class ChairSeatEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
+    public void defineSynchedData() {
         SynchedEntityData builder = this.entityData;}
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    public void readAdditionalSaveData(CompoundTag tag) {}
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    public void addAdditionalSaveData(CompoundTag tag) {}
 
     @Override
     public boolean shouldBeSaved() {

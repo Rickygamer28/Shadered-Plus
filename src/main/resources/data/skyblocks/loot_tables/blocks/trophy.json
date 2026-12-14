@@ -15,10 +15,24 @@
           "name": "skyblocks:trophy",
           "functions": [
             {
-              "function": "minecraft:copy_components",
+              "function": "minecraft:copy_nbt",
               "source": "block_entity",
-              "include": [
-                "skyblocks:trophy"
+              "ops": [
+                {
+                  "source": "name",
+                  "target": "skyblocks_trophy.name",
+                  "op": "replace"
+                },
+                {
+                  "source": "game",
+                  "target": "skyblocks_trophy.game",
+                  "op": "replace"
+                },
+                {
+                  "source": "score",
+                  "target": "skyblocks_trophy.score",
+                  "op": "replace"
+                }
               ]
             }
           ]

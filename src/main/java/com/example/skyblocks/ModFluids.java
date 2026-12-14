@@ -54,8 +54,8 @@ public final class ModFluids {
         public RegistryObject<FluidType> type;
         public RegistryObject<ForgeFlowingFluid.Source> source;
         public RegistryObject<ForgeFlowingFluid.Flowing> flowing;
-        public RegistryObject<LiquidBlock> block;
-        public RegistryObject<BucketItem> bucket;
+        public java.util.function.Supplier<LiquidBlock> block;
+        public java.util.function.Supplier<BucketItem> bucket;
 
         SkyLiquid(SkyblockType sky, String name) {
             this.sky = sky;

@@ -39,7 +39,7 @@ import org.joml.Vector3f;
  * coloured lights (LatePass). The base draws it all: the cabin is seen anywhere up the shaft (shouldRenderOffScreen),
  * and with a shader pack goes over the pack's image as the base does (iris/IrisDefer).
  */
-public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEntity> {
+public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEntity>, com.example.skyblocks.compat.HasRenderBox<ElevatorBaseBlockEntity> {
     static ShaderInstance cabinShader, shaftShader, buttonShader;
     /** The box round the cabin: from its floor's top, its middle; and its half-size. */
     private static final float MID = 0.8F, HX = 1.5F, HY = 2.0F;
@@ -69,7 +69,7 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
     abstract static class Types extends RenderType {
         static final RenderType CABIN = create("skyblocks_elevator_cabin", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> cabinShader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(cabinShader)))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .createCompositeState(false));
@@ -191,11 +191,11 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
     }
 
     static void drawNow(RenderType type, java.util.function.Consumer<VertexConsumer> emit) {
-        com.mojang.blaze3d.vertex.BufferBuilder builder = com.mojang.blaze3d.vertex.com.example.skyblocks.compat.Compat.begin(type.mode(), type.format());
+        com.mojang.blaze3d.vertex.BufferBuilder builder = com.example.skyblocks.compat.Compat.begin(type.mode(), type.format());
         emit.accept(builder);
-        com.mojang.blaze3d.vertex.com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = builder.build();
+        com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh = com.example.skyblocks.compat.Compat.build(builder);
         if (mesh != null) {
-            type.draw(mesh);
+            com.example.skyblocks.compat.Compat.draw(type, mesh);
         }
     }
 

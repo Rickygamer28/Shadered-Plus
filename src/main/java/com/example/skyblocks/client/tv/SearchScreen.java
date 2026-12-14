@@ -76,7 +76,7 @@ public class SearchScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         ROWS = Math.max(3, Math.min(6, (height - 110) / ROW));
         H = LIST_TOP + 4 + ROWS * ROW + 22;
         int x = left(), y = top();

@@ -50,7 +50,7 @@ public class LettersScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         addRenderableWidget(MachineUi.button(left() + W - 80, top() + h() - 22, 70, 16, Component.literal("Back"), b -> onClose(), () -> 0xFF34405A));
     }
 

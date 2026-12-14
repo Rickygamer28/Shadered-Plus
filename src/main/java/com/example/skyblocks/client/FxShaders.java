@@ -39,19 +39,19 @@ public final class FxShaders {
     abstract static class Types extends RenderType {
         /** HD water: see-through, drawn both ways round - and keeping its depth, so see-through blocks behind it stay behind. */
         static final RenderType WATER = create("skyblocks_hd_water", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
-                CompositeState.builder().setShaderState(new ShaderStateShard(() -> water)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                CompositeState.builder().setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(water))).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL).setWriteMaskState(COLOR_DEPTH_WRITE).createCompositeState(false));
         static final RenderType PLANET = create("skyblocks_planet_globe", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, true,
-                CompositeState.builder().setShaderState(new ShaderStateShard(() -> planet)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                CompositeState.builder().setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(planet))).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
         /** The aurora: adding light. */
         static final RenderType AURORA = create("skyblocks_aurora_curtain", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 2048, false, true,
-                CompositeState.builder().setShaderState(new ShaderStateShard(() -> aurora)).setTransparencyState(LIGHTNING_TRANSPARENCY)
+                CompositeState.builder().setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(aurora))).setTransparencyState(LIGHTNING_TRANSPARENCY)
                         .setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
 
         /** (with a shader pack: blended over what's behind instead - packs don't keep added light) */
         static final RenderType AURORA_PACK = create("skyblocks_aurora_curtain_pack", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 2048, false, true,
-                CompositeState.builder().setShaderState(new ShaderStateShard(() -> aurora)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                CompositeState.builder().setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(aurora))).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
 
         private Types() {

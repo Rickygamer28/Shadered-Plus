@@ -41,8 +41,11 @@ public final class CuriosCompat {
     public static List<ItemStack> stacks(LivingEntity e) {
         if (e == null || !ready()) return List.of();
         try {
-            Optional<?> inv = (Optional<?>) inventory.invoke(null, e);
-            if (inv == null || inv.isEmpty()) return List.of();
+            Object got = inventory.invoke(null, e);
+            // (Curios 5 for 1.20.1 hands back a LazyOptional; newer ones an Optional)
+            Optional<?> inv = got instanceof Optional<?> o ? o
+                    : got instanceof net.minecraftforge.common.util.LazyOptional<?> lo ? lo.resolve() : Optional.empty();
+            if (inv.isEmpty()) return List.of();
             Object items = equipped.invoke(inv.get());
             if (!(items instanceof IItemHandler h)) return List.of();
             List<ItemStack> out = new ArrayList<>(h.getSlots());

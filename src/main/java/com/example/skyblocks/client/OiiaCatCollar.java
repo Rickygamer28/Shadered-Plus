@@ -60,7 +60,7 @@ final class OiiaCatCollar {
         if (!cat.isTame()) {
             return;
         }
-        int colour = 0xFF000000 | cat.collar().getTextureDiffuseColor();
+        int colour = 0xFF000000 | com.example.skyblocks.compat.Compat.dyeColour(cat.collar());
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
         PoseStack.Pose p = pose.last();
         if (loaf) {

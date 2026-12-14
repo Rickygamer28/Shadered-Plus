@@ -20,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
@@ -89,7 +88,7 @@ public class GuideScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         w = Math.min(width - 16, 470);
         h = Math.min(height - 16, 262);
         px = (width - w) / 2;
@@ -105,7 +104,7 @@ public class GuideScreen extends Screen {
         search.setMaxLength(40);
         search.setTextColor(0xFF3B2A1A);
         search.setTextColorUneditable(0xFF3B2A1A);
-        search.setHint(Component.translatable("guide.skyblocks.search").withStyle(s -> s.withColor(0x9A8466)));
+        search.setHint(Component.translatable("guide.skyblocks.search").withStyle(s -> s.withColor((0x9A8466))));
         search.setValue(lastSearch);
         search.setResponder(s -> {
             lastSearch = s;
@@ -218,7 +217,7 @@ public class GuideScreen extends Screen {
                     gap(out, 8);
                 }
                 Minecraft mc = Minecraft.getInstance();
-                List<Component> tips = stack.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.Default.NORMAL);
+                List<Component> tips = stack.getTooltipLines(mc.player, TooltipFlag.Default.NORMAL);
                 if (tips.size() > 1) {
                     heading(out, "guide.skyblocks.use");
                     for (int i = 1; i < tips.size(); i++) {
@@ -234,7 +233,7 @@ public class GuideScreen extends Screen {
                     }
                     gap(out, 6);
                 }
-                RecipeHolder<CraftingRecipe> recipe = recipeFor(stack);
+                CraftingRecipe recipe = recipeFor(stack);
                 if (recipe != null) {
                     heading(out, "guide.skyblocks.recipe");
                     gap(out, 2);
@@ -255,14 +254,14 @@ public class GuideScreen extends Screen {
         return out;
     }
 
-    private static RecipeHolder<CraftingRecipe> recipeFor(ItemStack stack) {
+    private static CraftingRecipe recipeFor(ItemStack stack) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return null;
         }
-        for (RecipeHolder<CraftingRecipe> h : mc.level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            ItemStack out = h.value().getResultItem(mc.level.registryAccess());
-            if (!out.isEmpty() && out.is(stack.getItem()) && !h.value().getIngredients().isEmpty()) {
+        for (CraftingRecipe h : mc.level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            ItemStack out = h.getResultItem(mc.level.registryAccess());
+            if (!out.isEmpty() && out.is(stack.getItem()) && !h.getIngredients().isEmpty()) {
                 return h;
             }
         }
@@ -462,8 +461,8 @@ public class GuideScreen extends Screen {
                     g.drawString(font, r.text, tx, y, r.colour, false);
                 } else if ("rule".equals(r.special)) {
                     g.fill(x, y, x + 24, y + 1, ACCENT);
-                } else if (r.special instanceof RecipeHolder<?> hd) {
-                    drawRecipe(g, (CraftingRecipe) hd.value(), x, y);
+                } else if (r.special instanceof CraftingRecipe hd) {
+                    drawRecipe(g, hd, x, y);
                 } else if (r.special instanceof Structures.Structure s) {
                     int bw = textW();
                     g.fill(x, y, x + bw, y + 102, SLOT);

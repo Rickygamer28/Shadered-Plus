@@ -34,7 +34,7 @@ public class ArcadeControlsScreen extends Screen {
     private static final String[] TITLES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN"};
 
     @Override
-    protected void init() {
+    public void init() {
         ArcadeControls.Action[] acts = ArcadeControls.GAMES[game];
         int w = NAME_W + CELL_W * 4;
         int left = width / 2 - w / 2;

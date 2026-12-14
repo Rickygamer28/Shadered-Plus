@@ -81,4 +81,56 @@ public final class Compat {
             return level != null ? level.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY;
         }
     }
+
+    /** A copy of a pose (1.21: PoseStack.Pose.copy()). */
+    public static com.mojang.blaze3d.vertex.PoseStack.Pose copyPose(com.mojang.blaze3d.vertex.PoseStack.Pose pose) {
+        com.mojang.blaze3d.vertex.PoseStack ps = new com.mojang.blaze3d.vertex.PoseStack();
+        ps.last().pose().set(pose.pose());
+        ps.last().normal().set(pose.normal());
+        return ps.last();
+    }
+
+    /** Uses up some of a stack, unless the player's in creative (1.21: ItemStack.consume). */
+    public static void consume(net.minecraft.world.item.ItemStack stack, int n, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity who) {
+        if (!(who instanceof net.minecraft.world.entity.player.Player p) || !p.getAbilities().instabuild) {
+            stack.shrink(n);
+        }
+    }
+
+    /** 1.21: ItemStack.consumeAndReturn. */
+    public static net.minecraft.world.item.ItemStack consumeAndReturn(net.minecraft.world.item.ItemStack stack, int n, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity who) {
+        net.minecraft.world.item.ItemStack out = stack.copyWithCount(n);
+        consume(stack, n, who);
+        return out;
+    }
+
+    /** Shift held (1.21: TooltipFlag.hasShiftDown) - only asked on the client. */
+    public static boolean shiftDown() {
+        return net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient() && ClientKeys.shift();
+    }
+
+    private static final class ClientKeys {
+        static boolean shift() {
+            return net.minecraft.client.gui.screens.Screen.hasShiftDown();
+        }
+    }
+
+    /** Draws a finished mesh with a render type's state (1.21: RenderType.draw(MeshData)). */
+    public static void draw(net.minecraft.client.renderer.RenderType type, @org.jetbrains.annotations.Nullable com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh) {
+        if (mesh == null) {
+            return;
+        }
+        type.setupRenderState();
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        type.clearRenderState();
+    }
+
+    /** An armour piece's trim, or null (1.21: stack.get(DataComponents.TRIM)). */
+    @org.jetbrains.annotations.Nullable
+    public static net.minecraft.world.item.armortrim.ArmorTrim trim(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty() || !(registries() instanceof net.minecraft.core.RegistryAccess access)) {
+            return null;
+        }
+        return net.minecraft.world.item.armortrim.ArmorTrim.getTrim(access, stack).orElse(null);
+    }
 }

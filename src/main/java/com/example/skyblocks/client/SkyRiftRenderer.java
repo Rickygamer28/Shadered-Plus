@@ -19,7 +19,7 @@ import org.joml.Vector3f;
  * The Sky Rift: a jagged crack hanging in the air, always turned to face you, with its sky showing through it. Its
  * edges shimmer and crawl, glowing; little shards of the crack's edge float round it.
  */
-public class SkyRiftRenderer implements BlockEntityRenderer<SkyHolderBlockEntity> {
+public class SkyRiftRenderer implements BlockEntityRenderer<SkyHolderBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SkyHolderBlockEntity> {
     private static final int STEPS = 24;
     private static final float HEIGHT = 1.7F, WIDTH = 0.34F;
     private final float[] quads = new float[(STEPS + 8) * 40];

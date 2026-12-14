@@ -29,7 +29,7 @@ import org.joml.Vector3f;
  * The special frames' faces: a display frame shows what its singularity holds (how many items, how many kinds of how
  * many it can, a bar of how many of those kinds are used) on its screen; a port shows the item it's set to; a monitor its item and how many of it.
  */
-public class SpecialFrameRenderer implements BlockEntityRenderer<SpecialFrameBlockEntity> {
+public class SpecialFrameRenderer implements BlockEntityRenderer<SpecialFrameBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SpecialFrameBlockEntity> {
     /** The face's screen sits on the frame's plate, this far out from the block's middle (just past its glow). */
     private static final float FACE = 0.3855F, DISPLAY_FACE = 0.504F;
 

@@ -104,9 +104,8 @@ public class SingularityMenu extends AbstractContainerMenu {
     @Override
     public void slotsChanged(net.minecraft.world.Container container) {
         if (crafting && container == grid && player.level() instanceof net.minecraft.server.level.ServerLevel level) {
-            var input = grid.asCraftInput();
-            ItemStack made = level.getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level)
-                    .map(h -> h.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+            ItemStack made = level.getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level)
+                    .map(r -> r.assemble(grid, level.registryAccess())).orElse(ItemStack.EMPTY);
             result.setItem(0, made);
             broadcastChanges();
         }
@@ -137,7 +136,7 @@ public class SingularityMenu extends AbstractContainerMenu {
             return;
         }
         var holder = level.getServer().getRecipeManager().byKey(id).orElse(null);
-        if (holder == null || !(holder.value() instanceof net.minecraft.world.item.crafting.CraftingRecipe recipe)) {
+        if (holder == null || !(holder instanceof net.minecraft.world.item.crafting.CraftingRecipe recipe)) {
             return;
         }
         clearGrid(player);

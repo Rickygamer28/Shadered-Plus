@@ -56,7 +56,7 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
     abstract static class Types extends RenderType {
         static final RenderType FILTER = create("skyblocks_filter", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setTexturingState(new TexturingStateShard("skyblocks_filter_copy", () -> {
                             copyScreen();
                             RenderSystem.setShaderTexture(1, LED);

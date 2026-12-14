@@ -39,7 +39,7 @@ public class LightBridgeScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         int w = 200, x = width / 2 - w / 2, y = height / 2 - 92;
         row(x, y, w, () -> label("kind", Component.translatable("light_bridge.skyblocks." + LightBridgePath.MODE_NAMES[mode])),
                 () -> mode = (mode + 1) % LightBridgePath.MODES);
@@ -92,7 +92,7 @@ public class LightBridgeScreen extends Screen {
             int x = swatchX + i * 12, y = swatchY;
             if (i == colour) g.fill(x - 1, y - 1, x + 11, y + 11, 0xFFFFFFFF);
             if (i < 16) {
-                g.fill(x, y, x + 10, y + 10, 0xFF000000 | DyeColor.byId(i).getTextureDiffuseColor());
+                g.fill(x, y, x + 10, y + 10, 0xFF000000 | com.example.skyblocks.compat.Compat.dyeColour(DyeColor.byId(i)));
             } else {
                 for (int k = 0; k < 10; k++) {
                     g.fill(x + k, y, x + k + 1, y + 10, 0xFF000000 | Mth.hsvToRgb(k / 10.0F, 0.7F, 1.0F));

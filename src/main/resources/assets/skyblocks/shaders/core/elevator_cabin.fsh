@@ -11,6 +11,7 @@
 // it shows): what's in it - its riders - hides what's behind them, and is seen through what's in front.
 
 uniform mat4 ModelViewMat;
+uniform mat4 ViewRot; // (1.20.1: see the .vsh)
 uniform mat4 ProjMat;
 uniform float GameTime;
 
@@ -335,7 +336,7 @@ void main() {
         discard;
     }
     // (a hair nearer than it is: its floor's top is level with the base's and the landing's blocks - they'd show through it in rings)
-    vec4 clip = ProjMat * ModelViewMat * vec4(centre + ro + rd * max(depthT - 0.012, 0.0), 1.0);
+    vec4 clip = ProjMat * (ModelViewMat * ViewRot) * vec4(centre + ro + rd * max(depthT - 0.012, 0.0), 1.0);
     gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
     fragColor = vec4(col / max(a, 0.001), a);
 }

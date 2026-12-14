@@ -5,16 +5,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** 1.21's StreamCodec, for the code ported from 1.21.1: how a value is written to a packet and read back. */
-public interface StreamCodec<B, V> extends StreamCodec.StreamDecoder<B, V>, StreamCodec.StreamEncoder<B, V> {
-    @FunctionalInterface
-    interface StreamDecoder<B, V> {
-        V decode(B buf);
-    }
-
-    @FunctionalInterface
-    interface StreamEncoder<B, V> {
-        void encode(B buf, V value);
-    }
+public interface StreamCodec<B, V> extends StreamDecoder<B, V>, StreamEncoder<B, V> {
 
     @FunctionalInterface
     interface StreamMemberEncoder<B, V> {

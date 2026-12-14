@@ -64,19 +64,19 @@ public class SkyHolderBlock extends BaseEntityBlock {
 
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return rift ? RenderShape.INVISIBLE : RenderShape.MODEL;
     }
 
     private static final VoxelShape RIFT = box(4, 0, 4, 12, 16, 12);
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return rift ? RIFT : Shapes.block();
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return rift ? Shapes.empty() : Shapes.block();
     }
 

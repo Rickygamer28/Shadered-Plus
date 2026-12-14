@@ -39,7 +39,7 @@ public class CatFlapBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
         super.saveAdditional(tag);
         if (material != null) {
@@ -62,8 +62,8 @@ public class CatFlapBlockEntity extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag() {
         net.minecraft.core.HolderLookup.Provider registries = com.example.skyblocks.compat.Compat.registries();
-        CompoundTag tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
+        CompoundTag tag = super.getUpdateTag();
+        saveAdditional(tag);
         tag.putBoolean("flap", true); // (never empty: an empty update is skipped)
         return tag;
     }

@@ -23,7 +23,7 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** The moon in a moon jar (shaders/core/moon_orb): a little moon in its phase, bobbing gently, turned to face you. */
-public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
 
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

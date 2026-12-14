@@ -33,7 +33,7 @@ public class HourglassScreen extends Screen {
     }
 
     @Override
-    protected void init() {
+    public void init() {
         left = (width - W) / 2;
         top = (height - H) / 2;
         int per = 6, bw = (W - 16 - (per - 1) * 3) / per;

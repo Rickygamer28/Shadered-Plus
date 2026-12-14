@@ -247,12 +247,6 @@ public final class ClientAccess {
         };
     }
 
-    /** The client's player (for packets the server sends: 1.20.1's packet context has no player on the client). */
-    @org.jetbrains.annotations.Nullable
-    public static net.minecraft.world.entity.player.Player player() {
-        return net.minecraft.client.Minecraft.getInstance().player;
-    }
-
     /** A photo's picture came (PhotoPayloads.Picture). */
     public static void photo(int id, byte[] data) {
         PhotoCache.received(id, data);

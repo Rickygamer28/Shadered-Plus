@@ -27,7 +27,7 @@ public class YarnBallEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
+    public void defineSynchedData() {
         SynchedEntityData builder = this.entityData;}
 
     @Override
@@ -110,8 +110,8 @@ public class YarnBallEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    public void readAdditionalSaveData(CompoundTag tag) {}
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    public void addAdditionalSaveData(CompoundTag tag) {}
 }

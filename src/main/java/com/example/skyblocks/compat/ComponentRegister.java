@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 public final class ComponentRegister {
     public <T> Supplier<DataComponentType<T>> register(String name, Supplier<DataComponentType<T>> factory) {
         DataComponentType<T> type = factory.get();
-        type.name = "skyblocks:" + name;
+        type.name = "skyblocks_" + name;
         return () -> type;
     }
 

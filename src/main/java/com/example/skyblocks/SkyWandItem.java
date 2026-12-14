@@ -59,7 +59,7 @@ public class SkyWandItem extends Item {
         if (player.isShiftKeyDown()) {
             if (!level.isClientSide) {
                 boolean keep = !keeps(stack);
-                DataComponents.CUSTOM_DATA.update(CustomData, stack, t -> t.putBoolean("keep", keep));
+                CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putBoolean("keep", keep));
                 player.displayClientMessage(Component.translatable(keep ? "message.skyblocks.sky_wand.keep" : "message.skyblocks.sky_wand.fade"), true);
                 level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, keep ? 1.4F : 0.9F);
             }
@@ -69,7 +69,7 @@ public class SkyWandItem extends Item {
         ItemStack other = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         ShaderedSkyItems.Sky sky = ShaderedSkyItems.sky(other);
         if (sky != null && !level.isClientSide) {
-            DataComponents.CUSTOM_DATA.update(CustomData, stack, t -> {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> {
                 t.putString("sky", sky.type().name());
                 t.putString("pass", sky.pass().name());
             });
@@ -165,7 +165,7 @@ public class SkyWandItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.sky_wand").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(keeps(stack) ? "tooltip.skyblocks.sky_wand.keep" : "tooltip.skyblocks.sky_wand.fade")
                 .withStyle(ChatFormatting.DARK_PURPLE));

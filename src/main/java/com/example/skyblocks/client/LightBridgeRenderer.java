@@ -24,7 +24,7 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** A light bridge, drawn by the emitter that keeps it along its path: a plate of light, a wall of it, or a tunnel. */
-public class LightBridgeRenderer implements BlockEntityRenderer<LightBridgeEmitterBlockEntity> {
+public class LightBridgeRenderer implements BlockEntityRenderer<LightBridgeEmitterBlockEntity>, com.example.skyblocks.compat.HasRenderBox<LightBridgeEmitterBlockEntity> {
     static ShaderInstance shader;
     private static float time, length, dir, speed, kind, pattern, alpha;
     private static int colour;

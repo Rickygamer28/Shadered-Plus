@@ -111,7 +111,8 @@ public final class IrisDefer {
             return;
         }
         JOBS.add(new Job(be, partialTick, new Matrix4f(pose.last().pose()), new Matrix3f(pose.last().normal()),
-                LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos())));
+                LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos()),
+                new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f(RenderSystem.getProjectionMatrix())));
     }
 
     /** Whether the noted-down ones are being drawn now (in the cats' target). */

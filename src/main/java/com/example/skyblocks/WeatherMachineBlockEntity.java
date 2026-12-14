@@ -98,7 +98,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected int capacityFor(int size) {
+    public int capacityFor(int size) {
         return 2_000_000 * Math.max(1, size);
     }
 
@@ -169,7 +169,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     /** Its masts: stacked straight up from it, two or more. */
     @Nullable
     @Override
-    protected Found detect() {
+    public Found detect() {
         List<BlockPos> found = new ArrayList<>();
         for (int i = 1; i <= MAX_MASTS && isFrame(worldPosition.above(i)); i++) {
             found.add(worldPosition.above(i));
@@ -180,7 +180,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void formedChanged() {
+    public void formedChanged() {
         if (level == null) {
             return;
         }
@@ -224,7 +224,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void work(ServerLevel level) {
+    public void work(ServerLevel level) {
         ACTIVE.computeIfAbsent(level.dimension(), k -> new HashSet<>()).add(worldPosition.immutable());
         // the weather: turning it (a burst of energy, drawn in over a few seconds), then holding it
         if (mode != 0) {
@@ -339,7 +339,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void saveMore(CompoundTag tag, HolderLookup.Provider registries) {
+    public void saveMore(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("mode", mode);
         tag.putInt("masts", masts);
         tag.putInt("charged", charged);
@@ -349,7 +349,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void loadMore(CompoundTag tag, HolderLookup.Provider registries) {
+    public void loadMore(CompoundTag tag, HolderLookup.Provider registries) {
         mode = Math.floorMod(tag.getInt("mode"), MODES.length);
         masts = tag.getInt("masts");
         charged = tag.getInt("charged");

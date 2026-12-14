@@ -66,7 +66,7 @@ public class WeatherGlobeRenderer implements BlockEntityRenderer<WeatherGlobeBlo
     abstract static class Types extends RenderType {
         static final RenderType INSIDE = create("skyblocks_weather_globe_inside", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256,
                 false, false, CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setTexturingState(new TexturingStateShard("skyblocks_weather_globe_in", () -> {
                             pass = 0.0F;
                             setUp();
@@ -75,7 +75,7 @@ public class WeatherGlobeRenderer implements BlockEntityRenderer<WeatherGlobeBlo
                         .createCompositeState(false));
         static final RenderType GLASS = create("skyblocks_weather_globe_glass", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256,
                 false, true, CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setTexturingState(new TexturingStateShard("skyblocks_weather_globe_out", () -> {
                             pass = 1.0F;
                             setUp();

@@ -77,7 +77,7 @@ public class NeonSignBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putString("text", text);
         tag.putInt("colour", colour);

@@ -33,7 +33,7 @@ import org.joml.Matrix4f;
  * an old tube (shaders/core/arcade_screen), the best score or the player over it; and its control panel's stick and
  * six buttons, moving with what the player holds.
  */
-public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
+public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity>, com.example.skyblocks.compat.HasRenderBox<ArcadeBlockEntity> {
     static ShaderInstance shader;
     private static float time, seed, live, cellsW = 32, cellsH = 24;
     /** The picture of someone's game, filled for each screen just before it's drawn (they're drawn one at a time). */

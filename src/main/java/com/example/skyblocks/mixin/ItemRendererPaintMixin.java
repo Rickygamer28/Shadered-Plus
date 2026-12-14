@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Shaders painted onto items (ShaderPaintRender): drawn over an item's own model, once per item drawn, with the buffers
  * the item is being drawn into.
  */
-@Mixin(value = ItemRenderer.class, remap = false)
+@Mixin(ItemRenderer.class)
 public abstract class ItemRendererPaintMixin {
     @Unique
     private static MultiBufferSource skyblocks$buffers;

@@ -28,7 +28,7 @@ import org.joml.Matrix4f;
  * ponds are one water, and each block's koi and lily pads are its own), the alpha which sides carry on into another
  * pond. shaders/core/koi_pond draws everything under (and on) the water.
  */
-public class KoiPondRenderer implements BlockEntityRenderer<KoiPondBlockEntity> {
+public class KoiPondRenderer implements BlockEntityRenderer<KoiPondBlockEntity>, com.example.skyblocks.compat.HasRenderBox<KoiPondBlockEntity> {
     static ShaderInstance shader;
 
     @Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

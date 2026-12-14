@@ -111,7 +111,7 @@ public class IslandScannerScreen extends Screen {
     }
 
     private void send(boolean scan) {
-        ScanIslandPayload.send(new ScanIslandPayload(pos, size, above, depth, showArea, scan));
+        com.example.skyblocks.compat.PacketDistributor.sendToServer(new ScanIslandPayload(pos, size, above, depth, showArea, scan));
     }
 
     /** Closing keeps the settings (sends them without scanning). */

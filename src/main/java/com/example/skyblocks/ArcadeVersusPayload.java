@@ -38,7 +38,7 @@ public record ArcadeVersusPayload(int kind, BlockPos pos, int match, int side, l
 
     public static void handle(ArcadeVersusPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (context.flow().isServerbound()) {
+            if (context.flow() == net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
                 if (context.player() instanceof ServerPlayer player) ArcadeVersus.control(player, payload);
             } else {
                 com.example.skyblocks.client.ClientAccess.arcadeVersus(payload); // (client-only class)

@@ -59,7 +59,7 @@ public class PhotoItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         ModComponents.Photo photo = ModComponents.PHOTO.get().get(stack);
         if (photo != null) {
             tooltip.add(Component.translatable("tooltip.skyblocks.photo.by", photo.by(), photo.day()).withStyle(ChatFormatting.GRAY));

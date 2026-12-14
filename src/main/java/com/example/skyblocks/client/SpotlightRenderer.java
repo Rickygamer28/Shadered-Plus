@@ -39,7 +39,7 @@ import org.joml.Matrix4f;
  * the way it was aimed (while being aimed, where the player's looking: SpotlightAim) - a soft cone
  * of light to where it lands and a pool of light there - brighter in a fog machine's fog, pulsing a little with music.
  */
-public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEntity> {
+public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SpotlightBlockEntity> {
     static ShaderInstance shader;
     private static final double REACH = 24.0;
     private static final BlockState HOUSING = Blocks.BLACK_CONCRETE.defaultBlockState(), LENS = Blocks.SEA_LANTERN.defaultBlockState();
@@ -154,7 +154,7 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
         // the cone and the pool of light, after Shadered's sky blocks and models (as the lasers)
         Vec3 dir = new Vec3(Math.sin(be.yaw) * Math.cos(be.pitch), Math.sin(be.pitch), Math.cos(be.yaw) * Math.cos(be.pitch));
         Vec3 from = lamp.add(dir.scale(small ? 0.3 : 0.8));
-        BlockHitResult hit = level.clip(new ClipContext(from, from.add(dir.scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        BlockHitResult hit = level.clip(new ClipContext(from, from.add(dir.scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, null));
         Vec3 to = hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : from.add(dir.scale(REACH));
         if (hit.getType() == HitResult.Type.BLOCK && level.getBlockState(hit.getBlockPos()).getBlock() instanceof com.example.skyblocks.PrismBlock) {
             PrismRenderer.shone(hit.getBlockPos(), dir, be.colour(), level.getGameTime()); // (a prism in the beam: it makes a rainbow of it)

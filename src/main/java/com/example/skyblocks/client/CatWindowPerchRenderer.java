@@ -28,7 +28,7 @@ import org.joml.Vector3f;
  * What a cat in a window perch is watching: while one lies in it, butterflies flutter about outside the window
  * (wandering loops, wings beating), and every so often a bird swoops past.
  */
-public class CatWindowPerchRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+public class CatWindowPerchRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
     private static final ResourceLocation WINGS = new ResourceLocation(SkyBlocksMod.MOD_ID, "textures/entity/window_wings.png");
 
     public CatWindowPerchRenderer(BlockEntityRendererProvider.Context context) {}

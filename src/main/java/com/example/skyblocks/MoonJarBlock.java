@@ -52,17 +52,17 @@ public class MoonJarBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(MOON);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -148,7 +148,7 @@ public class MoonJarBlock extends BaseEntityBlock {
             }
             MoonJar.set(server.getServer(), true);
             ItemStack jar = fullJar();
-            stack.consume(1, player);
+            com.example.skyblocks.compat.Compat.consume(stack, 1, player);
             if (stack.isEmpty()) {
                 player.setItemInHand(hand, jar);
             } else if (!player.getInventory().add(jar)) {
@@ -167,7 +167,7 @@ public class MoonJarBlock extends BaseEntityBlock {
         }
 
         @Override
-        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
             tooltip.add(Component.translatable(full(stack) ? "tooltip.skyblocks.moon_jar.full" : "tooltip.skyblocks.moon_jar").withStyle(ChatFormatting.GRAY));
         }
     }

@@ -19,7 +19,7 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** A teleport pad's beam: a column of rising light in its colour while something charges on it, a burst when it goes. */
-public class TeleportPadRenderer implements BlockEntityRenderer<TeleportPadBlockEntity> {
+public class TeleportPadRenderer implements BlockEntityRenderer<TeleportPadBlockEntity>, com.example.skyblocks.compat.HasRenderBox<TeleportPadBlockEntity> {
     static ShaderInstance shader;
 
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

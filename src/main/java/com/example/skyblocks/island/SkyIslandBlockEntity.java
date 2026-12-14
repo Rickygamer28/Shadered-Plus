@@ -397,7 +397,7 @@ public class SkyIslandBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         if (island != null) {
             tag.put("island", island.tag());

@@ -26,7 +26,7 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** The waterfall: a sheet of water from the spout down the wall to what's below, foam and mist where it lands. */
-public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
     private static float time, length;
     private static final int MAX = 48;

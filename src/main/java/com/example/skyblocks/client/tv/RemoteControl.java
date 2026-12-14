@@ -60,7 +60,7 @@ public final class RemoteControl {
         }
         BlockPos at = aimed();
         if (at == null) return;
-        int dir = event.getScrollDeltaY() > 0 ? 1 : -1;
+        int dir = event.getScrollDelta() > 0 ? 1 : -1;
         PacketDistributor.sendToServer(new TelevisionPayload(at, TelevisionPayload.CHANNEL_STEP, "", dir));
         if (mc.level.getBlockEntity(at) instanceof TelevisionBlockEntity tv) {
             mc.player.displayClientMessage(Component.literal("Channel " + (dir > 0 ? "up" : "down")), true);

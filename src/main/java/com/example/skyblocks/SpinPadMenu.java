@@ -17,7 +17,7 @@ import com.example.skyblocks.compat.DeferredHolder;
  * on a big pad) and your inventory; what it's doing is read from the pad itself (kept up to date on the client).
  */
 public class SpinPadMenu extends AbstractContainerMenu {
-    public static final DeferredHolder<MenuType<?>, MenuType<SpinPadMenu>> TYPE = SingularityMenu.MENUS.register("spin_pad",
+    public static final net.minecraftforge.registries.RegistryObject<MenuType<SpinPadMenu>> TYPE = SingularityMenu.MENUS.register("spin_pad",
             () -> net.minecraftforge.common.extensions.IForgeMenuType.create((id, inv, buf) -> new SpinPadMenu(id, inv, buf.readBlockPos())));
     /** Where things are in the screen (pixels). */
     public static final int CAT_X = 26, CAT_Y = 44, INVENTORY_Y = 110;

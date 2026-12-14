@@ -26,7 +26,7 @@ import net.minecraftforge.client.model.data.ModelData;
  * water: a thin trickle from the pipe into the tube, and, as it tips, the water pouring out of its open end down into
  * the pond (the pond's own deep green, as the ponds' water).
  */
-public class BambooSpoutRenderer implements BlockEntityRenderer<BambooSpoutBlockEntity> {
+public class BambooSpoutRenderer implements BlockEntityRenderer<BambooSpoutBlockEntity>, com.example.skyblocks.compat.HasRenderBox<BambooSpoutBlockEntity> {
     public static final net.minecraft.resources.ResourceLocation TUBE = (new ResourceLocation(SkyBlocksMod.MOD_ID, "block/bamboo_spout_tube"));
     private static final ResourceLocation FLOW = new ResourceLocation("block/water_flow");
     private static final int WATER = 0xD82E7466; // (the ponds' water)

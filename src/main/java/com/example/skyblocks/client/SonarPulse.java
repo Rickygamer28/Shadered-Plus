@@ -416,7 +416,7 @@ public final class SonarPulse {
         if (!copyDepth(main)) {
             return;
         }
-        Matrix4f inv = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix()).invert();
+        Matrix4f inv = new Matrix4f(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose()).invert();
         float radius = age * SPEED;
         float fade = 1.0F - Math.max(0.0F, Math.min(1.0F, (radius - REACH * 0.8F) / (REACH * 0.2F + 12.0F)));
         waveShader.safeGetUniform("InvViewProj").set(inv);

@@ -44,7 +44,7 @@ public class FerrofluidRenderer implements BlockEntityRenderer<SimpleRenderedBlo
     abstract static class Types extends RenderType {
         static final RenderType FLUID = create("skyblocks_ferrofluid", DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.TRIANGLES, 65536, false, false,
                 CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setShaderState(new ShaderStateShard(() -> com.example.skyblocks.client.ViewState.upload(shader)))
                         .setCullState(NO_CULL)
                         .createCompositeState(false));
 

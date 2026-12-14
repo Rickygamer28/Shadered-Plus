@@ -23,7 +23,7 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** The sun in a sun jar (shaders/core/sun_orb): a little sun, boiling, its flares licking out, bobbing gently, turned to face you. */
-public class SunJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
+public class SunJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity>, com.example.skyblocks.compat.HasRenderBox<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
 
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
