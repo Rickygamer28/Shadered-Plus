@@ -79,6 +79,9 @@ jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from({ configurations.bundle.collect { zipTree(it) } }) {
         exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', '**/module-info.class', 'META-INF/maven/**'
+        // (FFmpeg's command-line programs - ffmpeg(.exe), ffprobe(.exe): never run, only its libraries are used; CurseForge
+        // refuses jars with programs in them)
+        exclude 'org/bytedeco/ffmpeg/*/ffmpeg', 'org/bytedeco/ffmpeg/*/ffprobe', '**/*.exe', '**/*.bat', '**/*.cmd', '**/*.sh'
     }
 }
 
