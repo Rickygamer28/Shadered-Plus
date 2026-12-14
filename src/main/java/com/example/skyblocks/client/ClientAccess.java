@@ -251,6 +251,8 @@ public final class ClientAccess {
     @org.jetbrains.annotations.Nullable
     public static net.minecraft.world.entity.player.Player player() {
         return net.minecraft.client.Minecraft.getInstance().player;
+    }
+
     /** A photo's picture came (PhotoPayloads.Picture). */
     public static void photo(int id, byte[] data) {
         PhotoCache.received(id, data);
