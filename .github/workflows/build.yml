@@ -46,6 +46,13 @@ jobs:
             echo "::error::$line"
           done
 
+      # CurseForge refuses jars holding programs (.exe, .bat, ...): none may be in ours
+      - name: Check the jar for programs
+        run: |
+          BAD=$(for j in build/libs/*.jar; do unzip -Z1 "$j"; done | grep -iE '\.(exe|bat|cmd|com|msi|ps1|sh|vbs|scr)$|/(ffmpeg|ffprobe)$' || true)
+          if [ -n "$BAD" ]; then echo "::error::programs in the jar: $(echo $BAD | tr '\n' ' ')"; exit 1; fi
+          echo "::notice::jar has no programs in it ($(ls -la build/libs/*.jar | awk '{print $5}' | paste -sd' ') bytes)"
+
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
