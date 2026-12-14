@@ -1,6 +1,6 @@
 ✨ SHADERED+ ✨
 
-An addon for Shadered that fills your world with things that move, glow and react to music. Skies you can build with, aquariums full of fish, black holes, working solar systems, real mirrors, televisions that play YouTube, an arcade, machines, a cat companion and much more.
+Shadered+ fills your world with things that move, glow and react to music. Skies you can build with, aquariums full of fish, black holes, working solar systems, real mirrors, televisions that play YouTube, an arcade, machines, a cat companion and much more.
 
 Many blocks react to music: play a jukebox, a TV or a record nearby and watch dance floors, lasers, visualizers, lamps and even the fish move to it.
 
