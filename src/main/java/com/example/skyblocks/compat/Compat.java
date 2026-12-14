@@ -133,4 +133,12 @@ public final class Compat {
         }
         return net.minecraft.world.item.armortrim.ArmorTrim.getTrim(access, stack).orElse(null);
     }
+
+    /** A pose with the camera's turn in it, as the world is drawn at a stage (1.21's stages turn the model-view instead). */
+    public static com.mojang.blaze3d.vertex.PoseStack levelPose(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
+        pose.last().pose().set(event.getPoseStack().last().pose());
+        pose.last().normal().set(event.getPoseStack().last().normal());
+        return pose;
+    }
 }

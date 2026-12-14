@@ -82,7 +82,7 @@ public final class LyricsWorld {
         float dt = lastFrame == 0 ? 0.016F : Math.min(0.2F, (nano - lastFrame) / 1e9F);
         lastFrame = nano;
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        PoseStack pose = new PoseStack();
+        PoseStack pose = com.example.skyblocks.compat.Compat.levelPose(event); // (1.20.1: the camera's turn in the pose)
         pose.translate(-cam.x, -cam.y, -cam.z);
         boolean any = false;
         long time = System.currentTimeMillis();

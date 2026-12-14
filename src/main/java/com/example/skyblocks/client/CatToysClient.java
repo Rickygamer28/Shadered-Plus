@@ -52,7 +52,7 @@ public final class CatToysClient {
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        PoseStack pose = new PoseStack();
+        PoseStack pose = com.example.skyblocks.compat.Compat.levelPose(event); // (1.20.1: the camera's turn in the pose)
         pose.translate(-cam.x, -cam.y, -cam.z);
         boolean any = false;
         for (Player player : level.players()) {
