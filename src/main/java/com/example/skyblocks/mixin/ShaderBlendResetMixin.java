@@ -28,6 +28,11 @@ public abstract class ShaderBlendResetMixin {
 
     @Inject(method = "apply", at = @At("HEAD"), require = 0)
     private void skyblocks$rememberBlend(CallbackInfo ci) {
+        if (blend.isOpaque() && getName().startsWith("skyblocks")) {
+            // (no blending of its own in its .json: drawn with its render type's, as on 1.21 - not turned off)
+            com.example.skyblocks.client.BlendGuard.keep((ShaderInstance) (Object) this);
+            return;
+        }
         if (skyblocks$before == null && !blend.isOpaque() && getName().startsWith("skyblocks")) {
             skyblocks$before = com.example.skyblocks.client.BlendGuard.before();
         }
