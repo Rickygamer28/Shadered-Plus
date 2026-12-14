@@ -38,6 +38,11 @@ public final class SkyGlow {
     private SkyGlow() {}
 
     @Nullable
+    /** (1.20.1) An arrow shot as a sky-glowing stack: its sky noted on it (ArrowItemGlowMixin). */
+    public static void mark(net.minecraft.world.entity.Entity arrow, String sky) {
+        arrow.getPersistentData().putString(TAG, sky);
+    }
+
     public static String of(ItemStack stack) {
         return stack.isEmpty() ? null : ModComponents.SKY_GLOW.get().get(stack);
     }

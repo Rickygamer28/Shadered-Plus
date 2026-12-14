@@ -13,7 +13,8 @@
     "WallSkyShapeMixin",
     "SmithingTrimSkyMixin",
     "AbstractArrowInvoker",
-    "TreeGrowerInvoker"
+    "TreeGrowerInvoker",
+    "ArrowItemGlowMixin"
   ],
   "client": [
     "AssimpRendererBonesMixin",

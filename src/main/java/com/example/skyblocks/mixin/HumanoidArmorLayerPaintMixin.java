@@ -29,15 +29,4 @@ public abstract class HumanoidArmorLayerPaintMixin {
             ci.cancel();
         }
     }
-
-    /** (the same, as NeoForge has the method: the pose's numbers passed on too) */
-    @Inject(method = "renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;FFFFFF)V",
-            at = @At("HEAD"), cancellable = true, require = 0)
-    private void skyblocks$glassPieceNeo(PoseStack pose, MultiBufferSource buffers, LivingEntity entity, net.minecraft.world.entity.EquipmentSlot slot, int light,
-                                         net.minecraft.client.model.HumanoidModel<?> model, float limbSwing, float limbSwingAmount, float partialTick,
-                                         float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
-        if (ArmorPaintRender.hidesOwn(entity, slot)) {
-            ci.cancel();
-        }
-    }
 }
