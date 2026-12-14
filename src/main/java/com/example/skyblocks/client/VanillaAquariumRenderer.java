@@ -686,7 +686,7 @@ public final class VanillaAquariumRenderer {
         float t = LavaLampRenderer.seconds();
         int light = LevelRenderer.getLightColor(level, BlockPos.containing(x, y, z));
         com.mojang.blaze3d.vertex.VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(BUBBLE));
-        Quaternionf face = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf face = com.example.skyblocks.compat.Compat.face(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
         Random r = new Random(job.min().asLong() * 13L + d);
         for (int k = 0; k < 16; k++) {
             double speed = 0.5 + 0.18 * r.nextDouble();

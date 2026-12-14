@@ -141,4 +141,24 @@ public final class Compat {
         pose.last().normal().set(event.getPoseStack().last().normal());
         return pose;
     }
+
+    /**
+     * A queued Shadered model's matrix (world coordinates) from a block entity's or entity's pose: on 1.20.1 that pose
+     * starts with the camera's turn - taken back out, then moved from camera-relative to the world.
+     */
+    public static org.joml.Matrix4f worldModel(org.joml.Matrix4f relative) {
+        net.minecraft.client.Camera cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+        net.minecraft.world.phys.Vec3 c = cam.getPosition();
+        org.joml.Matrix4f view = new org.joml.Matrix4f().rotationX((float) Math.toRadians(cam.getXRot()))
+                .rotateY((float) Math.toRadians(cam.getYRot() + 180.0F));
+        return new org.joml.Matrix4f().translation((float) c.x, (float) c.y, (float) c.z).mul(view.invert()).mul(relative);
+    }
+
+    /**
+     * A camera-facing turn as 1.21's (its camera's turn is half a turn round from 1.20.1's): things drawn facing the
+     * camera with it show their front (on 1.20.1's turn alone their back faced the camera - culled, or mirrored).
+     */
+    public static org.joml.Quaternionf face(org.joml.Quaternionf cameraTurn) {
+        return new org.joml.Quaternionf(cameraTurn).rotateY((float) Math.PI);
+    }
 }

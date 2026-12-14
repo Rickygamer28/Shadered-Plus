@@ -23,7 +23,7 @@ public class PlanetGlobeRenderer implements BlockEntityRenderer<PlanetGlobeBlock
         }
         ps.pushPose();
         ps.translate(0.5F, 0.78F, 0.5F);
-        ps.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        ps.mulPose(com.example.skyblocks.compat.Compat.face(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation()));
         // (just big enough for the planet and its halo - or its rings: the fewer pixels traced, the better)
         float k = be.rings ? 1.0F : 0.62F, s = 0.68F * k;
         Matrix4f m = ps.last().pose();

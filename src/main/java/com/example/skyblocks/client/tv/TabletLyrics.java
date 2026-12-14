@@ -35,7 +35,7 @@ public final class TabletLyrics {
             PoseStack pose = event.getPoseStack();
             pose.pushPose();
             pose.translate(0.0F, e.getBbHeight() + (e.shouldShowName() ? 0.8F : 0.55F), 0.0F);
-            pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+            pose.mulPose(com.example.skyblocks.compat.Compat.face(mc.getEntityRenderDispatcher().cameraOrientation()));
             pose.scale(0.025F, -0.025F, 0.025F);
             float w = font.width(line);
             font.drawInBatch(line, -w / 2, 0, 0xFFFFFFFF, false, pose.last().pose(), event.getMultiBufferSource(), Font.DisplayMode.NORMAL, 0x55000000,

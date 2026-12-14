@@ -88,7 +88,7 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
             pose.translate(0, OiiaCatModel.FEET, 0);
         }
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        model.modelMatrix = new Matrix4f().translation((float) camera.x, (float) camera.y, (float) camera.z).mul(new Matrix4f(pose.last().pose()));
+        model.modelMatrix = com.example.skyblocks.compat.Compat.worldModel(new Matrix4f(pose.last().pose()));
         AssimpRenderer.getInstance().addModel(model);
     }
 

@@ -330,7 +330,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity>,
         }
         pose.pushPose();
         pose.translate(c, PLATE_Y + Math.max(1, be.catSize()) * 0.95F + 0.55F + 0.15F * n, c);
-        pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        pose.mulPose(com.example.skyblocks.compat.Compat.face(mc.getEntityRenderDispatcher().cameraOrientation()));
         pose.scale(0.022F, -0.022F, 0.022F);
         Matrix4f hm = pose.last().pose();
         int bright = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
@@ -379,7 +379,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity>,
         float offsetY = OiiaCatModel.animate(pose, 0);
         pose.translate(0, -(OiiaCatModel.SPIN_BOTTOM + offsetY), 0); // (the loaf's underside down on the plate, not floating)
         net.minecraft.world.phys.Vec3 camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        model.modelMatrix = new Matrix4f().translation((float) camera.x, (float) camera.y, (float) camera.z).mul(new Matrix4f(pose.last().pose()));
+        model.modelMatrix = com.example.skyblocks.compat.Compat.worldModel(new Matrix4f(pose.last().pose()));
         if (com.example.skyblocks.client.island.IslandRendering.inWindow || com.example.skyblocks.client.island.IslandRendering.collectCats) {
             IslandCatBatch.add(model);
         } else {

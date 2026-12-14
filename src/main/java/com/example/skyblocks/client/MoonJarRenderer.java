@@ -64,7 +64,7 @@ public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         float t = level.getGameTime() + partialTick;
         pose.pushPose();
         pose.translate(0.5F, 0.31F + 0.015F * Mth.sin(t * 0.05F), 0.5F);
-        pose.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        pose.mulPose(com.example.skyblocks.compat.Compat.face(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation()));
         float s = 0.3F;
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = buffers.getBuffer(Types.ORB);

@@ -288,7 +288,7 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
         PoseStack ps = new PoseStack();
         ps.last().pose().set(m);
         ps.translate(x, y, z);
-        ps.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        ps.mulPose(com.example.skyblocks.compat.Compat.face(mc.getEntityRenderDispatcher().cameraOrientation()));
         ps.scale(0.035F, -0.035F, 0.035F);
         MultiBufferSource.BufferSource src = DrawNow.now(null);
         int colour = com.example.skyblocks.client.ElevatorScreen.ACCENT[skin];

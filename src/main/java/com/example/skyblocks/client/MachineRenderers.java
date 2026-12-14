@@ -66,7 +66,8 @@ public final class MachineRenderers {
 
     static Vector3f[] camera() {
         Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
-        return new Vector3f[] {cam.rotation().transform(new Vector3f(1, 0, 0)), cam.rotation().transform(new Vector3f(0, 1, 0))};
+        org.joml.Quaternionf q = com.example.skyblocks.compat.Compat.face(cam.rotation());
+        return new Vector3f[] {q.transform(new Vector3f(1, 0, 0)), q.transform(new Vector3f(0, 1, 0))};
     }
 
     // ---- the particle accelerator ----

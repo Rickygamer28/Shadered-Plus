@@ -108,7 +108,7 @@ final class IslandPlaque {
         Font font = mc.font;
         poseStack.pushPose();
         poseStack.translate(0.5F, y + 0.3F, 0.5F);
-        poseStack.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        poseStack.mulPose(com.example.skyblocks.compat.Compat.face(mc.getEntityRenderDispatcher().cameraOrientation()));
         poseStack.scale(0.025F, -0.025F, 0.025F);
         float x = -font.width(name) / 2.0F;
         int background = (int) (mc.options.getBackgroundOpacity(0.25F) * 255.0F) << 24;

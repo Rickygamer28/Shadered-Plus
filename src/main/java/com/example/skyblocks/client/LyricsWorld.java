@@ -174,7 +174,7 @@ public final class LyricsWorld {
         size *= near(camera, c);
         pose.pushPose();
         pose.translate(c.x, c.y, c.z);
-        pose.mulPose(camera.rotation());
+        pose.mulPose(com.example.skyblocks.compat.Compat.face(camera.rotation()));
         pose.scale(PX * size, -PX * size, PX * size);
         LyricsDraw.line(pose, buffers, line, age, fill, alpha, s, song, time, pulse, bg);
         pose.popPose();
@@ -404,7 +404,7 @@ public final class LyricsWorld {
             float fa = g.alpha() * (0.25F + 0.75F * Mth.clamp((facing + 0.3F) / 1.3F, 0, 1));
             pose.pushPose();
             pose.translate(p.x, p.y, p.z);
-            pose.mulPose(camera.rotation());
+            pose.mulPose(com.example.skyblocks.compat.Compat.face(camera.rotation()));
             float kk = k * near(camera, p);
             pose.scale(px * kk, -px * kk, px * kk);
             LyricsDraw.glyph(pose, buffers, new LyricsDraw.Glyph(g.g(), 0, g.w(), 0, fa, g.colour()), s, true, LightTexture.FULL_BRIGHT);

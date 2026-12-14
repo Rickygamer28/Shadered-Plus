@@ -88,7 +88,7 @@ public class TeleportPadRenderer implements BlockEntityRenderer<TeleportPadBlock
         net.minecraft.client.gui.Font font = mc.font;
         poseStack.pushPose();
         poseStack.translate(0.5F, 1.1F, 0.5F);
-        poseStack.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        poseStack.mulPose(com.example.skyblocks.compat.Compat.face(mc.getEntityRenderDispatcher().cameraOrientation()));
         poseStack.scale(0.025F, -0.025F, 0.025F);
         float w = -font.width(be.name()) / 2.0F;
         Matrix4f m = poseStack.last().pose();

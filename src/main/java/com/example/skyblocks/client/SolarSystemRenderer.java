@@ -276,7 +276,7 @@ public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlock
         Component name = Component.translatable("solar.skyblocks." + NAMES[hit]);
         poseStack.pushPose();
         poseStack.translate(at.x, at.y + atR + (holo ? 0.06 * sc : 0.03), at.z);
-        poseStack.mulPose(camera.rotation());
+        poseStack.mulPose(com.example.skyblocks.compat.Compat.face(camera.rotation()));
         float s = holo ? 0.012F * (float) Math.sqrt(sc) : 0.0055F;
         s = Math.min(s, 0.004F * (float) ro.distanceTo(at)); // (close up - standing in the planetarium - no bigger on screen)
         poseStack.scale(s, -s, s);

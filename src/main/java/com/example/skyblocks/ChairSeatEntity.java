@@ -59,7 +59,7 @@ public class ChairSeatEntity extends Entity {
 
     @Override
     public double getPassengersRidingOffset() {
-        return 0.0;
+        return -0.25; // (1.20.1 lowers a sitting player 0.35, 1.21 0.6: the same seat as there)
     }
 
     @Override
