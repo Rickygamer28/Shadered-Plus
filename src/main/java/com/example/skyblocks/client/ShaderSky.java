@@ -48,6 +48,17 @@ public final class ShaderSky {
     private static ShaderInstance synthwave;
     private static ShaderInstance aurora;
     private static ShaderInstance underwater;
+    /** The Sky Studio's skies (StudioSkies), and the studio screen's preview of one. */
+    private static ShaderInstance studio, studioPreview;
+
+    @org.jetbrains.annotations.Nullable
+    public static ShaderInstance studioPreview() {
+        return studioPreview;
+    }
+    /** The Valley Mod's skies (SkyNames.TVM), by name. */
+    private static final java.util.Map<String, ShaderInstance> TVM = new java.util.HashMap<>();
+    static final ResourceLocation END_SKY = ResourceLocation.withDefaultNamespace("textures/environment/end_sky.png");
+    static final ResourceLocation END_PORTAL = ResourceLocation.withDefaultNamespace("textures/entity/end_portal.png");
 
     private ShaderSky() {}
 
@@ -58,6 +69,22 @@ public final class ShaderSky {
             case SkyNames.CHAOS -> new Pass(folder, batch, () -> chaos, NOISE, null);
             case SkyNames.AURORA -> new Pass(folder, batch, () -> aurora, null, null);
             case SkyNames.UNDERWATER -> new Pass(folder, batch, () -> underwater, null, null);
+            case "swirl", "light_cycle", "universe_within", "data_cube", "end_portal", "end_gateway", "classic_end_portal", "ink_swirl", "lava_blobs", "marble" ->
+                    new Pass(folder, batch, () -> TVM.get(name), END_SKY, shader -> {
+                        // (the camera's turn - the Data Cube sits ahead of you, the Universe's layers drift with it - and
+                        // the End Portal's stars)
+                        net.minecraft.client.Camera camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+                        shader.safeGetUniform("CamYaw").set((float) Math.toRadians(camera.getYRot()));
+                        shader.safeGetUniform("CamPitch").set((float) Math.toRadians(camera.getXRot()));
+                        com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(1, END_PORTAL);
+                        if (name.equals("light_cycle")) {
+                            LightCycleMusic.apply(shader);
+                        }
+                    });
+            case "studio_1", "studio_2", "studio_3", "studio_4", "studio_5", "studio_6", "studio_7", "studio_8" -> {
+                int slot = Integer.parseInt(name.substring("studio_".length())) - 1;
+                yield new Pass(folder, batch, () -> studio, null, shader -> StudioSkiesClient.apply(shader, com.example.skyblocks.StudioSkiesStore.PARAMS[slot]));
+            }
             default -> SynthwavePalettes.has(name) // the synthwave skies: one scene, their own colours, reacting to music
                     ? new Pass(folder, batch, () -> synthwave, MusicReactor.HISTORY, shader -> {
                         MusicReactor.apply(shader);
@@ -72,11 +99,17 @@ public final class ShaderSky {
         private Shaders() {}
 
         @SubscribeEvent
-        public static void registerShaderSky(RegisterShadersEvent event) throws java.io.IOException {
-            com.example.skyblocks.client.ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "chaos_sky"), DefaultVertexFormat.POSITION, s -> chaos = s);
-            com.example.skyblocks.client.ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "synthwave_sky"), DefaultVertexFormat.POSITION, s -> synthwave = s);
-            com.example.skyblocks.client.ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "aurora_sky"), DefaultVertexFormat.POSITION, s -> aurora = s);
-            com.example.skyblocks.client.ShaderLoad.register(event, new ResourceLocation(SkyBlocksMod.MOD_ID, "underwater_sky"), DefaultVertexFormat.POSITION, s -> underwater = s);
+        public static void register(RegisterShadersEvent event) throws java.io.IOException {
+            com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "chaos_sky"), DefaultVertexFormat.POSITION, s -> chaos = s);
+            com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "synthwave_sky"), DefaultVertexFormat.POSITION, s -> synthwave = s);
+            com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "aurora_sky"), DefaultVertexFormat.POSITION, s -> aurora = s);
+            com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "studio_sky"), DefaultVertexFormat.POSITION, s -> studio = s);
+            com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "studio_preview"), DefaultVertexFormat.POSITION_TEX, s -> studioPreview = s);
+            com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "underwater_sky"), DefaultVertexFormat.POSITION, s -> underwater = s);
+            for (String name : SkyNames.TVM) {
+                com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "tvm_" + name + "_sky"),
+                        DefaultVertexFormat.POSITION, s -> TVM.put(name, s));
+            }
         }
     }
 
@@ -87,10 +120,40 @@ public final class ShaderSky {
         /** The credit, on the chaos sky's items (sky block, liquid bucket). */
         @SubscribeEvent
         public static void onTooltip(ItemTooltipEvent event) {
+            // (The Valley Mod's skies: its credit, and the Shadertoy author's where it's theirs)
+            String tvm = tvmSky(event.getItemStack());
+            if (tvm != null) {
+                event.getToolTip().add(Component.translatable("tooltip.skyblocks.tvm_credit").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
+                String key = "tooltip.skyblocks.tvm_credit." + tvm;
+                if (net.minecraft.client.resources.language.I18n.exists(key)) {
+                    event.getToolTip().add(Component.translatable(key).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+                }
+            }
             if (isChaos(event.getItemStack())) {
                 event.getToolTip().add(Component.translatable("tooltip.skyblocks.draconic_credit")
                         .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
             }
+        }
+
+        @org.jetbrains.annotations.Nullable
+        private static String tvmSky(ItemStack stack) {
+            if (stack.isEmpty()) {
+                return null;
+            }
+            ShaderedSkyItems.Sky sky = ShaderedSkyItems.sky(stack);
+            for (String name : SkyNames.TVM) {
+                int index = java.util.Arrays.asList(SkyNames.NAMES).indexOf(name);
+                SkyblockType type = SkyTypes.type(index);
+                if (sky != null ? sky.type() == type : isBucket(stack, type)) {
+                    return name;
+                }
+            }
+            return null;
+        }
+
+        private static boolean isBucket(ItemStack stack, SkyblockType type) {
+            ModFluids.SkyLiquid liquid = ModFluids.of(type);
+            return liquid != null && liquid.bucket != null && stack.is(liquid.bucket.get());
         }
 
         private static boolean isChaos(ItemStack stack) {
@@ -227,6 +290,26 @@ public final class ShaderSky {
             b.vertex(x1, y1, z1).endVertex();
             b.vertex(x2, y2, z2).endVertex();
             b.vertex(x3, y3, z3).endVertex();
+        }
+    }
+
+    /** The Light Cycle sky's music (client/MusicReactor): the bands, and its flight - faster down the tunnel with the bass. */
+    static final class LightCycleMusic {
+        private static double flight;
+        private static long last;
+
+        private LightCycleMusic() {}
+
+        static void apply(ShaderInstance shader) {
+            MusicReactor.apply(shader); // (Music, Bass, Mid, High)
+            long now = System.nanoTime();
+            float dt = last == 0 ? 0.0F : Math.min(0.25F, (now - last) / 1.0e9F);
+            last = now;
+            if (!net.minecraft.client.Minecraft.getInstance().isPaused()) {
+                float bass = MusicReactor.bass() * Math.min(1.0F, MusicReactor.music());
+                flight = (flight + dt * (1.0F + 2.5F * bass * bass)) % 600.0; // (starting over every ten minutes, as without music)
+            }
+            shader.safeGetUniform("Flight").set((float) flight);
         }
     }
 }

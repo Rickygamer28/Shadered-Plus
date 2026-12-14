@@ -11,7 +11,8 @@ import org.lwjgl.system.MemoryUtil;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 /**
  * Shadered's model renderer uploads its whole bone buffer (16384 matrices, 1 MB, rebuilt on the CPU) every time it
@@ -26,9 +27,9 @@ public abstract class AssimpRendererBonesMixin {
     @Unique
     private static boolean skyblocks$uploaded;
 
-    @Redirect(method = "render", at = @At(value = "INVOKE",
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lcom/noodlegamer76/shadered/client/renderer/assimp/BoneMatrixSsbo;upload(Ljava/util/List;)V"), require = 0)
-    private void skyblocks$uploadUsed(BoneMatrixSsbo ssbo, List<Matrix4f> matrices) {
+    private void skyblocks$uploadUsed(BoneMatrixSsbo ssbo, List<Matrix4f> matrices, Operation<Void> original) {
         skyblocks$uploaded = !matrices.isEmpty();
         if (!skyblocks$uploaded) {
             return;
@@ -47,10 +48,10 @@ public abstract class AssimpRendererBonesMixin {
         }
     }
 
-    @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL43;glMemoryBarrier(I)V"), require = 0)
-    private void skyblocks$barrierIfUploaded(int barriers) {
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL43;glMemoryBarrier(I)V"), require = 0)
+    private void skyblocks$barrierIfUploaded(int barriers, Operation<Void> original) {
         if (skyblocks$uploaded) {
-            GL43.glMemoryBarrier(barriers);
+            original.call(barriers);
         }
     }
 }

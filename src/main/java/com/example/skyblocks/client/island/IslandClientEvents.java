@@ -16,7 +16,10 @@ public final class IslandClientEvents {
     public static final class ModBus {
         @SubscribeEvent
         public static void registerReloadListener(RegisterClientReloadListenersEvent event) {
-            event.registerReloadListener((ResourceManagerReloadListener) manager -> IslandView.generation++);
+            event.registerReloadListener((ResourceManagerReloadListener) manager -> {
+                IslandView.generation++;
+                com.example.skyblocks.client.EffectBlockRenderer.forgetSprites();
+            });
         }
 
         private ModBus() {}
@@ -30,7 +33,13 @@ public final class IslandClientEvents {
                 for (IslandView view : new ArrayList<>(IslandView.LIVE)) {
                     view.close();
                 }
+                IslandView.forgetShared();
             }
+        }
+
+        @SubscribeEvent
+        public static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
+            IslandView.nextFrame();
         }
 
         private GameBus() {}

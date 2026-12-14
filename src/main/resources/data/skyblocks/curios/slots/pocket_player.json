@@ -1,0 +1,9 @@
+{
+  "size": 1,
+  "order": 125,
+  "icon": "skyblocks:slot/pocket_player",
+  "add_cosmetic": false,
+  "use_native_gui": true,
+  "render_toggle": false,
+  "drop_rule": "DEFAULT"
+}

@@ -30,13 +30,13 @@ public class ContainmentFrameBlock extends BaseEntityBlock {
 
     public ContainmentFrameBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FORMED, false));
+        registerDefaultState(stateDefinition.any().setValue(FORMED, false).setValue(FramePart.PART, FramePart.NONE).setValue(FramePart.QUAD, 0));
     }
 
 
     @Override
-    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FORMED);
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FORMED, FramePart.PART, FramePart.QUAD);
     }
 
     /** Put down: a singularity near it looks at its chamber's frames again (a frame swapped in, a floor of them). */
@@ -64,7 +64,8 @@ public class ContainmentFrameBlock extends BaseEntityBlock {
         BlockPos core = frame.master();
         BlockState coreState = level.getBlockState(core);
         if (coreState.getBlock() instanceof SingularityBlock singularity) {
-            return singularity.open(coreState, level, core, player);
+            boolean crafting = state.getBlock() instanceof SpecialFrameBlock sf && sf.kind() == SpecialFrameBlock.Kind.CRAFTING;
+            return singularity.open(coreState, level, core, player, crafting);
         }
         return InteractionResult.PASS;
     }

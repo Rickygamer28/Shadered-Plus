@@ -62,6 +62,9 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
     private final Set<Item> destroy = new HashSet<>();
     private final List<TagKey<Item>> destroyTags = new ArrayList<>();
     private boolean vacuum;
+    /** Its look (SKINS): the black hole, or a skin (client/StorageSkins). */
+    private int skin;
+    public static final String[] SKINS = {"black_hole", "dyson", "tesseract", "galaxy"};
     /** The containment chamber round it: how many blocks across (0: none). */
     private int chamber;
     private int colour = 0x9A6BFF;
@@ -70,6 +73,8 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
     private int version;
     /** (Client: the kinds it holds most of, to show orbiting it; and the total.) */
     private final List<ItemStack> shown = new ArrayList<>();
+    /** (How many of each of those: a merged display wall shows them.) */
+    private final List<Long> shownCounts = new ArrayList<>();
     private int lastSignal = -1;
     /** (Server: a frame was put down near it - its chamber's frames looked at again at its next check; changes not yet sent.) */
     private boolean relink, syncPending;
@@ -206,8 +211,10 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
                     } else {
                         continue;
                     }
-                    if (s.getValue(ContainmentFrameBlock.FORMED) != formed) {
-                        level.setBlock(p, s.setValue(ContainmentFrameBlock.FORMED, formed), Block.UPDATE_CLIENTS);
+                    // (formed, it's drawn as its part of the whole: a corner, an edge, a face)
+                    BlockState next = FramePart.shape(s.setValue(ContainmentFrameBlock.FORMED, formed), dx, dy, dz, r, formed);
+                    if (next != s) {
+                        level.setBlock(p, next, Block.UPDATE_CLIENTS);
                     }
                 }
             }
@@ -336,6 +343,11 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         return shown;
     }
 
+    /** (The client: how many of each of shown() it holds.) */
+    public List<Long> shownCounts() {
+        return shownCounts;
+    }
+
     /** How full it is, 0..1 (on a log scale: it keeps growing as you fill it, without ever really being full). */
     public float fullness() {
         return (float) Math.min(1.0, Math.log10(1.0 + total) / Math.log10(1.0 + FULL));
@@ -429,6 +441,15 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
             destroy.add(item);
         }
         changed(false);
+    }
+
+    public int skin() {
+        return skin;
+    }
+
+    public void cycleSkin() {
+        skin = (skin + 1) % SKINS.length;
+        changed(true);
     }
 
     public void toggleVacuum() {
@@ -582,6 +603,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         tag.put("destroyTags", tags);
         tag.putBoolean("vacuum", vacuum);
         tag.putInt("colour", colour);
+        tag.putInt("skin", skin);
         tag.putInt("chamber", chamber);
     }
 
@@ -606,11 +628,16 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
             total = tag.getLong("total");
             kindsShown = tag.getInt("kinds");
             shown.clear();
+            shownCounts.clear();
+            long[] counts = tag.getLongArray("shownCounts");
+            int k = 0;
             for (Tag t : tag.getList("shown", Tag.TAG_COMPOUND)) {
                 ItemStack s = ItemStack.of((CompoundTag) t);
                 if (!s.isEmpty()) {
                     shown.add(s);
+                    shownCounts.add(k < counts.length ? counts[k] : 0L);
                 }
+                k++;
             }
         }
         destroy.clear();
@@ -628,6 +655,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
             }
         }
         vacuum = tag.getBoolean("vacuum");
+        skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
         chamber = tag.getInt("chamber");
         if (tag.contains("colour")) {
             colour = tag.getInt("colour") & 0xFFFFFF;
@@ -640,10 +668,11 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         saveLooks(tag);
         tag.putLong("total", total);
         tag.putInt("kinds", entries.size());
-        // (the kinds it holds most of: they're seen going round it - the top twelve picked out, not all its kinds sorted)
-        java.util.PriorityQueue<Entry> heap = new java.util.PriorityQueue<>(13, (a, b) -> Long.compare(a.count, b.count));
+        // (the kinds it holds most of: they're seen going round it, and on a display wall - the top 24 picked out, not
+        // all its kinds sorted)
+        java.util.PriorityQueue<Entry> heap = new java.util.PriorityQueue<>(25, (a, b) -> Long.compare(a.count, b.count));
         for (Entry e : entries) {
-            if (heap.size() < 12) {
+            if (heap.size() < 24) {
                 heap.add(e);
             } else if (e.count > heap.peek().count) {
                 heap.poll();
@@ -653,10 +682,13 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         List<Entry> top = new ArrayList<>(heap);
         top.sort((a, b) -> Long.compare(b.count, a.count));
         ListTag list = new ListTag();
-        for (Entry e : top) {
-            list.add(e.item.save(new CompoundTag()));
+        long[] counts = new long[top.size()];
+        for (int i = 0; i < top.size(); i++) {
+            list.add(top.get(i).item.save(registries));
+            counts[i] = top.get(i).count;
         }
         tag.put("shown", list);
+        tag.putLongArray("shownCounts", counts);
         return tag;
     }
 

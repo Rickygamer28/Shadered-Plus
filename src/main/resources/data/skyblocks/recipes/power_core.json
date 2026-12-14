@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SRS",
+    "RNR",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "item": "skyblocks:star_gold_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "skyblocks:power_core"
+  }
+}

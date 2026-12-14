@@ -1,41 +1,37 @@
 package com.example.skyblocks.island;
 
-import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
+import com.example.skyblocks.SkyBlocksMod;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Server -> client: the mobs on a placed Sky Island now (sent when one picks a new spot or walks to another island). */
-public record IslandMobsPayload(BlockPos pos, CompoundTag mobs) {
+public record IslandMobsPayload(BlockPos pos, CompoundTag mobs) implements CustomPacketPayload {
+    public static final Type<IslandMobsPayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "island_mobs"));
 
-    public static void encode(IslandMobsPayload payload, FriendlyByteBuf buf) {
-        buf.writeBlockPos(payload.pos);
-        buf.writeNbt(payload.mobs);
+    public static final StreamCodec<ByteBuf, IslandMobsPayload> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, IslandMobsPayload::pos,
+            ByteBufCodecs.COMPOUND_TAG, IslandMobsPayload::mobs,
+            IslandMobsPayload::new);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    public static IslandMobsPayload decode(FriendlyByteBuf buf) {
-        BlockPos pos = buf.readBlockPos();
-        CompoundTag mobs = buf.readNbt();
-        return new IslandMobsPayload(pos, mobs == null ? new CompoundTag() : mobs);
-    }
-
-    /** Runs on the client thread (registered with consumerMainThread). */
-    public static void handle(IslandMobsPayload payload, Supplier<NetworkEvent.Context> context) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Client.apply(payload));
-    }
-
-    private static final class Client {
-        static void apply(IslandMobsPayload payload) {
-            Level level = Minecraft.getInstance().level;
-            if (level != null && level.isLoaded(payload.pos())
-                    && level.getBlockEntity(payload.pos()) instanceof SkyIslandBlockEntity island) {
+    public static void handle(IslandMobsPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            Level level = context.player().level();
+            if (level.isLoaded(payload.pos()) && level.getBlockEntity(payload.pos()) instanceof SkyIslandBlockEntity island) {
                 island.applyMobs(payload.mobs());
             }
-        }
+        });
     }
 }

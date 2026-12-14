@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "skyblocks:lyrics_neon.ttf",
+      "shift": [
+        0,
+        1
+      ],
+      "size": 8.66,
+      "oversample": 6
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

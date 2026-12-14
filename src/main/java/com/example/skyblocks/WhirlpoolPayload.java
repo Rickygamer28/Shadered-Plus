@@ -2,36 +2,36 @@ package com.example.skyblocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import java.util.function.Supplier;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * The whirlpool's screen: drain mode on / off, a fluid marked void or not, a fluid tag in the void filter or not, shown
- * as a whirlpool or as a plain tank. (1.20.1: SimpleChannel id 8)
+ * as a whirlpool or as a plain tank.
  */
-public record WhirlpoolPayload(BlockPos pos, int action, String text) {
-    public static final int DRAIN = 0, VOID_FLUID = 1, VOID_TAG = 2, STILL = 3;
+public record WhirlpoolPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
+    public static final int DRAIN = 0, VOID_FLUID = 1, VOID_TAG = 2, STILL = 3, SKIN = 4;
+    public static final Type<WhirlpoolPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "whirlpool_action"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, WhirlpoolPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+        buf.writeBlockPos(p.pos);
+        buf.writeVarInt(p.action);
+        buf.writeUtf(p.text, 256);
+    }, buf -> new WhirlpoolPayload(buf.readBlockPos(), buf.readVarInt(), buf.readUtf(256)));
 
-    public void encode(FriendlyByteBuf buf) {
-        buf.writeBlockPos(pos);
-        buf.writeVarInt(action);
-        buf.writeUtf(text, 256);
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    public static WhirlpoolPayload decode(FriendlyByteBuf buf) {
-        return new WhirlpoolPayload(buf.readBlockPos(), buf.readVarInt(), buf.readUtf(256));
-    }
-
-    public static void handle(WhirlpoolPayload payload, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        context.setPacketHandled(true);
+    public static void handle(WhirlpoolPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            Player player = context.getSender();
+            Player player = context.player();
             // (near it: the screen is opened at it or at its tank, at most a tank's half plus reach away)
-            if (player == null || player.distanceToSqr(payload.pos.getCenter()) > 16.0 * 16.0
+            if (player.distanceToSqr(payload.pos.getCenter()) > 16.0 * 16.0
                     || !(player.level().getBlockEntity(payload.pos) instanceof WhirlpoolBlockEntity be)) {
                 return;
             }
@@ -45,6 +45,7 @@ public record WhirlpoolPayload(BlockPos pos, int action, String text) {
                 }
                 case VOID_TAG -> be.toggleVoidTag(payload.text);
                 case STILL -> be.toggleStill();
+                case SKIN -> be.cycleSkin();
                 default -> {}
             }
         });

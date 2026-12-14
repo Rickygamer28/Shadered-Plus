@@ -42,7 +42,7 @@ final class IslandMesh implements AutoCloseable {
             for (int z = 0; z < island.size; z++) {
                 for (int x = 0; x < island.size; x++) {
                     BlockState state = island.stateAt(x, y, z);
-                    if (state.isAir()) {
+                    if (state.isAir() || !island.shown(x + 0.5, y + 0.5, z + 0.5)) {
                         continue;
                     }
                     for (QuadCollector collector : collectors.values()) {
@@ -53,6 +53,12 @@ final class IslandMesh implements AutoCloseable {
                         BlockPos at = new BlockPos(x, y, z);
                         com.example.skyblocks.ModFluids.SkyLiquid liquid =
                                 com.example.skyblocks.client.SkyLiquidRenderer.liquid(state.getFluidState());
+                        if (state.getBlock() instanceof com.example.skyblocks.ModSkyShapes.Shape shape) {
+                            QuadCollector collector = skyCollectors.computeIfAbsent(shape.sky(), k -> new QuadCollector());
+                            collector.mark();
+                            com.example.skyblocks.client.SkyLiquidRenderer.drawShape(island, at, x, y, z, collector);
+                            continue;
+                        }
                         if (liquid != null) {
                             QuadCollector collector = skyCollectors.computeIfAbsent(liquid.sky, k -> new QuadCollector());
                             collector.mark();
@@ -60,6 +66,9 @@ final class IslandMesh implements AutoCloseable {
                             continue;
                         }
                         renderBlock(blocks, island, collectors, pose, random, state, at);
+                        if (island.cutR > 0.0F) {
+                            RoundCut.wall(blocks, island, collectors.get(RenderType.solid()), state, at);
+                        }
                     } catch (RuntimeException e) {
                         // a (modded) block whose renderer needs a real world: left out of the miniature,
                         // including anything it wrote before failing
@@ -74,12 +83,12 @@ final class IslandMesh implements AutoCloseable {
         IslandMesh mesh = new IslandMesh();
         skyCollectors.forEach((sky, collector) -> {
             if (collector.vertexCount() > 0) {
-                mesh.skies.put(sky, collector.toArray());
+                mesh.skies.put(sky, RoundCut.clip(island, collector.toArray()));
             }
         });
         collectors.forEach((type, collector) -> {
             if (collector.vertexCount() > 0) {
-                mesh.layers.put(type, collector.toArray());
+                mesh.layers.put(type, RoundCut.clip(island, collector.toArray()));
             }
         });
         return mesh;
@@ -207,7 +216,11 @@ final class IslandMesh implements AutoCloseable {
 
     void render(PoseStack.Pose pose, MultiBufferSource buffer) {
         if (!uploadTried) {
+            long started = System.nanoTime();
             upload();
+            if (com.example.skyblocks.client.WorldTiming.force) {
+                com.example.skyblocks.SkyBlocksMod.LOGGER.info("Shadered+ render test: island mesh uploaded in {} ms", (System.nanoTime() - started) / 1.0e6);
+            }
         }
         drawUploaded(pose);
         Matrix4f matrix = pose.pose();
@@ -282,6 +295,16 @@ final class IslandMesh implements AutoCloseable {
         private int size;
         private int current = -1;
         private int mark;
+
+        /** Adds one whole vertex as packed (RoundCut's walls). */
+        void put(int[] v) {
+            if (size + INTS > data.length) {
+                data = java.util.Arrays.copyOf(data, data.length * 2);
+            }
+            System.arraycopy(v, 0, data, size, INTS);
+            size += INTS;
+            current = -1;
+        }
 
         void mark() {
             mark = size;

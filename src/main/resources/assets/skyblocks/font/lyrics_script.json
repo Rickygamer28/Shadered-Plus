@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "skyblocks:lyrics_script.ttf",
+      "shift": [
+        0,
+        1
+      ],
+      "size": 7.98,
+      "oversample": 6
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

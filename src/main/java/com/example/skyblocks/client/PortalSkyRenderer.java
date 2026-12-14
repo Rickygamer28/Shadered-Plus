@@ -153,7 +153,8 @@ public final class PortalSkyRenderer {
                 }
             }
             com.noodlegamer76.shadered.client.util.skyblock.SkyblockBatchData data = com.noodlegamer76.shadered.client.renderer.SkyblockRenderer.getData(entry.getKey());
-            int[] rect = defer ? null : SkyUsage.rectOfBox(b[0], b[1], b[2], b[3], b[4], b[5]);
+            // (with a shader pack too: none on the screen, nothing drawn - some, the whole picture, as before)
+            int[] rect = SkyUsage.rectOfBox(b[0], b[1], b[2], b[3], b[4], b[5]);
             if (rect == SkyUsage.OFF && !MirrorRenderer.isRenderingReflection()) {
                 continue;
             }
@@ -309,6 +310,16 @@ public final class PortalSkyRenderer {
             Map.entry("SKYBLOCKS_VAPORWAVE", new float[] {1F, 0.55F, 0.85F}),
             Map.entry("SKYBLOCKS_AURORA", new float[] {0.3F, 1.0F, 0.6F}),
             Map.entry("SKYBLOCKS_UNDERWATER", new float[] {0.25F, 0.7F, 0.9F}),
+            Map.entry("SKYBLOCKS_SWIRL", new float[] {0.9F, 0.3F, 0.3F}),
+            Map.entry("SKYBLOCKS_LIGHT_CYCLE", new float[] {0.1F, 0.8F, 1.0F}),
+            Map.entry("SKYBLOCKS_UNIVERSE_WITHIN", new float[] {0.7F, 0.5F, 1.0F}),
+            Map.entry("SKYBLOCKS_DATA_CUBE", new float[] {0.7F, 0.7F, 0.75F}),
+            Map.entry("SKYBLOCKS_END_PORTAL", new float[] {0.2F, 0.6F, 0.55F}),
+            Map.entry("SKYBLOCKS_END_GATEWAY", new float[] {0.45F, 0.3F, 0.8F}),
+            Map.entry("SKYBLOCKS_CLASSIC_END_PORTAL", new float[] {0.15F, 0.5F, 0.45F}),
+            Map.entry("SKYBLOCKS_INK_SWIRL", new float[] {0.9F, 0.2F, 0.7F}),
+            Map.entry("SKYBLOCKS_LAVA_BLOBS", new float[] {1.0F, 0.4F, 0.1F}),
+            Map.entry("SKYBLOCKS_MARBLE", new float[] {0.8F, 0.8F, 0.78F}),
             Map.entry("SKYBLOCKS_SYNTHWAVE", new float[] {1.0F, 0.3F, 0.75F}),
             Map.entry("SKYBLOCKS_CHAOS", new float[] {1.0F, 0.3F, 0.12F}),
             Map.entry("SKYBLOCKS_JUPITER", new float[] {0.9F, 0.8F, 1.0F}),

@@ -64,6 +64,9 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     private boolean drain;
     /** Shown as a plain tank of what it holds, not a whirlpool (its look only). */
     private boolean still;
+    /** Its look (SKINS): the whirlpool, or a skin (client/StorageSkins). */
+    private int skin;
+    public static final String[] SKINS = {"whirlpool", "planet", "bubbles", "helix"};
     /** Its containment tank: how many blocks across (0: none). */
     private int tank;
     private long total;
@@ -80,6 +83,12 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     /** (Client: when what it holds last changed - its surface ripples; how full it looks now, easing.) */
     public long rippleAt;
     public float shownFull = -1.0F;
+    /** (Client, the plain tank: when each fluid was last seen coming in - poured in from the top - and each layer's height as shown, sliding.) */
+    public final java.util.Map<net.minecraft.world.level.material.Fluid, Long> pouredAt = new java.util.HashMap<>();
+    public final java.util.Map<net.minecraft.world.level.material.Fluid, Float> shownShare = new java.util.HashMap<>();
+    public float labelFade;
+    public long lastFrame;
+    private boolean seenOnce;
 
     public WhirlpoolBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WHIRLPOOL.get(), pos, state);
@@ -103,6 +112,15 @@ public class WhirlpoolBlockEntity extends BlockEntity {
 
     public boolean still() {
         return still;
+    }
+
+    public int skin() {
+        return skin;
+    }
+
+    public void cycleSkin() {
+        skin = (skin + 1) % SKINS.length;
+        changed(true);
     }
 
     public void toggleStill() {
@@ -345,6 +363,12 @@ public class WhirlpoolBlockEntity extends BlockEntity {
                     }
                     p.set(worldPosition.getX() + dx, worldPosition.getY() + dy, worldPosition.getZ() + dz);
                     BlockState s = level.getBlockState(p);
+                    if (s.getBlock() instanceof TankGlassBlock) { // (its glass: seamless while formed)
+                        if (s.getValue(TankGlassBlock.FORMED) != formed) {
+                            level.setBlock(p, s.setValue(TankGlassBlock.FORMED, formed), Block.UPDATE_CLIENTS);
+                        }
+                        continue;
+                    }
                     if (!(s.getBlock() instanceof TankFrameBlock) || !(level.getBlockEntity(p) instanceof TankFrameBlockEntity f)) {
                         continue;
                     }
@@ -355,8 +379,10 @@ public class WhirlpoolBlockEntity extends BlockEntity {
                     } else {
                         continue;
                     }
-                    if (s.getValue(TankFrameBlock.FORMED) != formed) {
-                        level.setBlock(p, s.setValue(TankFrameBlock.FORMED, formed), Block.UPDATE_CLIENTS);
+                    // (formed, it's drawn as its part of the whole: a corner, an edge, a face)
+                    BlockState next = FramePart.shape(s.setValue(TankFrameBlock.FORMED, formed), dx, dy, dz, r, formed);
+                    if (next != s) {
+                        level.setBlock(p, next, Block.UPDATE_CLIENTS);
                     }
                 }
             }
@@ -510,6 +536,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
         tag.put("voidTags", tags);
         tag.putBoolean("drain", drain);
         tag.putBoolean("still", still);
+        tag.putInt("skin", skin);
         tag.putInt("tank", tank);
     }
 
@@ -517,6 +544,10 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         long before = total;
+        java.util.Map<net.minecraft.world.level.material.Fluid, Long> had = new java.util.HashMap<>();
+        for (Entry e : entries) {
+            had.merge(e.fluid.getFluid(), e.amount, Long::sum);
+        }
         entries.clear();
         total = 0;
         for (Tag t : tag.getList("fluids", Tag.TAG_COMPOUND)) {
@@ -530,6 +561,17 @@ public class WhirlpoolBlockEntity extends BlockEntity {
         }
         if (total != before) {
             rippleAt = System.currentTimeMillis();
+        }
+        if (level != null && level.isClientSide) {
+            if (seenOnce) { // (more of a fluid than before: it's being poured in)
+                long now = System.currentTimeMillis();
+                for (Entry e : entries) {
+                    if (e.amount > had.getOrDefault(e.fluid.getFluid(), 0L)) {
+                        pouredAt.put(e.fluid.getFluid(), now);
+                    }
+                }
+            }
+            seenOnce = true;
         }
         voided.clear();
         for (Tag t : tag.getList("void", Tag.TAG_STRING)) {
@@ -547,6 +589,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
         }
         drain = tag.getBoolean("drain");
         still = tag.getBoolean("still");
+        skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
         tank = tag.getInt("tank");
     }
 

@@ -372,7 +372,24 @@ public final class IslandView implements BlockAndTintGetter, AutoCloseable {
     }
 
     BlockState stateAt(int x, int y, int z) {
-        return inside(x, y, z) ? states[index(x, y, z)] : Blocks.AIR.defaultBlockState();
+        return inside(x, y, z) && !cutAway(x, y, z) ? states[index(x, y, z)] : Blocks.AIR.defaultBlockState();
+    }
+
+    /**
+     * A round cut (the weather globe): only the blocks with some part inside a circle round (cx, cz), radius r, below
+     * top - island blocks; r <= 0: none. Set before the mesh is first made.
+     */
+    float cutX, cutZ, cutR = -1.0F, cutTop = Float.MAX_VALUE;
+
+    boolean cutAway(int x, int y, int z) {
+        if (cutR <= 0.0F) {
+            return false;
+        }
+        if (y >= cutTop) {
+            return true;
+        }
+        float dx = Math.max(Math.max(x - cutX, cutX - (x + 1)), 0.0F), dz = Math.max(Math.max(z - cutZ, cutZ - (z + 1)), 0.0F);
+        return dx * dx + dz * dz >= cutR * cutR;
     }
 
     /** Height a mob standing near (x, fromY, z) stands at, or NaN if there is no floor within reach. */
@@ -439,15 +456,129 @@ public final class IslandView implements BlockAndTintGetter, AutoCloseable {
         return (bounds()[2] + bounds()[5] + 1) / 2.0F;
     }
 
+    /**
+     * Only what this accepts is shown (a point in the island's blocks: a block's middle, a mob's), or all if null - set
+     * before the mesh is first made (the weather globe: only what's inside its glass ball).
+     */
+    @Nullable
+    java.util.function.Predicate<net.minecraft.world.phys.Vec3> clip;
+
+    boolean shown(double x, double y, double z) {
+        return clip == null || clip.test(new net.minecraft.world.phys.Vec3(x, y, z));
+    }
+
+    /**
+     * Whether a whole block is shown: block entities are drawn whole (sky blocks, black holes ...) - one cut by the
+     * round cut would stick out past it, so only those all inside are drawn.
+     */
+    boolean wholeShown(int x, int y, int z) {
+        if (cutR > 0.0F) {
+            for (int c = 0; c < 4; c++) {
+                float dx = x + (c & 1) - cutX, dz = z + (c >> 1) - cutZ;
+                if (dx * dx + dz * dz > cutR * cutR) {
+                    return false;
+                }
+            }
+        }
+        return shown(x + 0.5, y + 0.5, z + 0.5);
+    }
+
     IslandMesh mesh() {
         if (mesh == null || meshGeneration != generation) {
-            if (mesh != null) {
-                mesh.close();
+            release();
+            Shared shared = shareable() ? SHARED.get(source) : null;
+            if (shared != null && shared.generation == generation) {
+                shared.users++;
+                mesh = shared.mesh;
+                sharedMesh = shared;
+            } else {
+                builtFrame = frame;
+                mesh = IslandMesh.build(this);
+                if (shareable()) {
+                    if (shared != null && shared.users <= 0) {
+                        shared.mesh.close();
+                    }
+                    sharedMesh = new Shared(mesh, generation);
+                    SHARED.put(source, sharedMesh);
+                }
             }
-            mesh = IslandMesh.build(this);
             meshGeneration = generation;
         }
         return mesh;
+    }
+
+    /**
+     * Whether mesh() is ready without baking: baked already, or another view of the same island has it. (Baking an
+     * island takes a while - 20 ms or so - so only one is baked a frame: the others show up a frame or two later, not
+     * all at once in one long stutter.)
+     */
+    boolean meshReady() {
+        if (mesh != null && meshGeneration == generation) {
+            return true;
+        }
+        Shared shared = shareable() ? SHARED.get(source) : null;
+        return shared != null && shared.generation == generation;
+    }
+
+    /** Whether an island may be baked now (none has been yet this frame). */
+    static boolean mayBake() {
+        return builtFrame != frame;
+    }
+
+    /** A new frame (IslandClientEvents): one more island may be baked. */
+    static void nextFrame() {
+        frame++;
+    }
+
+    private static long frame, builtFrame = -1;
+
+    /**
+     * Islands' baked blocks, shared by every view of the same island (the pedestals and paintings showing it: they're
+     * baked the same, from the island alone) - baked once, not once each.
+     */
+    private static final class Shared {
+        final IslandMesh mesh;
+        final int generation;
+        int users = 1;
+
+        Shared(IslandMesh mesh, int generation) {
+            this.mesh = mesh;
+            this.generation = generation;
+        }
+    }
+
+    private static final Map<IslandData, Shared> SHARED = new java.util.HashMap<>();
+    @Nullable
+    private Shared sharedMesh;
+
+    /** (a view cut to a shape - in a globe - bakes its own) */
+    private boolean shareable() {
+        return source != null && clip == null && cutR <= 0.0F;
+    }
+
+    /** Lets go of this view's mesh (freed once nothing uses it). */
+    private void release() {
+        if (mesh == null) {
+            return;
+        }
+        if (sharedMesh != null) {
+            if (--sharedMesh.users <= 0) {
+                sharedMesh.mesh.close();
+                SHARED.values().remove(sharedMesh);
+            }
+            sharedMesh = null;
+        } else {
+            mesh.close();
+        }
+        mesh = null;
+    }
+
+    /** Every shared mesh let go (the world unloads). */
+    static void forgetShared() {
+        for (Shared shared : SHARED.values()) {
+            shared.mesh.close();
+        }
+        SHARED.clear();
     }
 
     // ---- mobs ----
@@ -492,6 +623,7 @@ public final class IslandView implements BlockAndTintGetter, AutoCloseable {
         IslandRendering.island = this;
         try {
             blockEntities.removeIf(be -> (only == null || only.test(be.blockEntity()))
+                    && wholeShown(be.x, be.y, be.z) // (where it is on the island: its own position is far away)
                     && !be.render(this, dispatcher, poseStack, buffer, partialTick));
         } finally {
             IslandRendering.inIsland = wasInIsland;
@@ -516,6 +648,7 @@ public final class IslandView implements BlockAndTintGetter, AutoCloseable {
         dispatcher.setRenderShadow(false); // their shadows would be cast on the real world around the block
         try {
             figures.removeIf(figure -> distance <= reach * figureSize(figure.entity)
+                    && shown(figure.entity.getX(), figure.entity.getY() + figure.entity.getBbHeight() / 2.0, figure.entity.getZ())
                     && !figure.render(this, dispatcher, poseStack, buffer, partialTick));
         } finally {
             dispatcher.setRenderShadow(true);
@@ -808,10 +941,7 @@ public final class IslandView implements BlockAndTintGetter, AutoCloseable {
 
     @Override
     public void close() {
-        if (mesh != null) {
-            mesh.close();
-            mesh = null;
-        }
+        release();
         LIVE.remove(this);
     }
 }

@@ -12,11 +12,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -29,13 +30,14 @@ public abstract class PortalParticlesMixin {
     @Unique
     private static BlockPos skyblocks$animating;
 
-    @Redirect(method = "doAnimateTick", at = @At(value = "INVOKE",
+    // (wrapped, not redirected: other mods - Blueprint - redirect the same call, and wraps go along with them)
+    @WrapOperation(method = "doAnimateTick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/Block;animateTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"),
             require = 0)
-    private void skyblocks$noteBlock(Block block, BlockState state, Level level, BlockPos pos, RandomSource random) {
+    private void skyblocks$noteBlock(Block block, BlockState state, Level level, BlockPos pos, RandomSource random, Operation<Void> original) {
         skyblocks$animating = PortalSkyRenderer.skyAt(level, pos) != null ? pos.immutable() : null;
         try {
-            block.animateTick(state, level, pos, random);
+            original.call(block, state, level, pos, random);
         } finally {
             skyblocks$animating = null;
         }

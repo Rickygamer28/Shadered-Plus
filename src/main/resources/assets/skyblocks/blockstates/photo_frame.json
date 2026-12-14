@@ -1,0 +1,82 @@
+{
+  "variants": {
+    "facing=north,size=small,standing=true": {
+      "model": "skyblocks:block/photo_frame_standing"
+    },
+    "facing=north,size=medium,standing=true": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=north,size=large,standing=true": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=north,size=small,standing=false": {
+      "model": "skyblocks:block/photo_frame_wall"
+    },
+    "facing=north,size=medium,standing=false": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=north,size=large,standing=false": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=east,size=small,standing=true": {
+      "model": "skyblocks:block/photo_frame_standing",
+      "y": 90
+    },
+    "facing=east,size=medium,standing=true": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=east,size=large,standing=true": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=east,size=small,standing=false": {
+      "model": "skyblocks:block/photo_frame_wall",
+      "y": 90
+    },
+    "facing=east,size=medium,standing=false": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=east,size=large,standing=false": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=south,size=small,standing=true": {
+      "model": "skyblocks:block/photo_frame_standing",
+      "y": 180
+    },
+    "facing=south,size=medium,standing=true": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=south,size=large,standing=true": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=south,size=small,standing=false": {
+      "model": "skyblocks:block/photo_frame_wall",
+      "y": 180
+    },
+    "facing=south,size=medium,standing=false": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=south,size=large,standing=false": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=west,size=small,standing=true": {
+      "model": "skyblocks:block/photo_frame_standing",
+      "y": 270
+    },
+    "facing=west,size=medium,standing=true": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=west,size=large,standing=true": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=west,size=small,standing=false": {
+      "model": "skyblocks:block/photo_frame_wall",
+      "y": 270
+    },
+    "facing=west,size=medium,standing=false": {
+      "model": "skyblocks:block/photo_frame_big"
+    },
+    "facing=west,size=large,standing=false": {
+      "model": "skyblocks:block/photo_frame_big"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "skyblocks:block/record_crate"
+    },
+    "facing=east": {
+      "model": "skyblocks:block/record_crate",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "skyblocks:block/record_crate",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "skyblocks:block/record_crate",
+      "y": 270
+    }
+  }
+}

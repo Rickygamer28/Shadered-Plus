@@ -53,7 +53,8 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     public WhirlpoolRenderer(BlockEntityRendererProvider.Context context) {}
 
     /** One fluid as it's drawn: its picture, tint, brightness, how much of the whole. */
-    private record Look(TextureAtlasSprite sprite, int argb, boolean glows, float share, boolean gas, int density) {}
+    record Look(TextureAtlasSprite sprite, int argb, boolean glows, float share, boolean gas, int density, int mean, FluidStack stack, long amount,
+                        boolean hot, int viscosity) {}
 
     private static Look look(FluidStack fluid, long amount, long total) {
         IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid.getFluid());
@@ -61,11 +62,18 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         int tint = ext.getTintColor(fluid);
         net.minecraftforge.fluids.FluidType type = fluid.getFluid().getFluidType();
         return new Look(sprite, tint | 0xFF000000, type.getLightLevel(fluid) > 0, total <= 0 ? 0 : (float) amount / total,
-                type.isLighterThanAir(), type.getDensity(fluid));
+                type.isLighterThanAir(), type.getDensity(fluid), StorageSkins.fluidColour(fluid), fluid, amount, type.getTemperature(fluid) >= 1000,
+                type.getViscosity(fluid));
     }
 
     @Override
     public void render(WhirlpoolBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (be.tank() > 0) {
+            if (be.entries().isEmpty()) {
+                be.shownFull = be.shownFull < 0 ? 0 : be.shownFull * 0.95F;
+            }
+            gauges(be, poseStack.last(), buffers, light);
+        }
         if (be.entries().isEmpty()) {
             return;
         }
@@ -75,9 +83,39 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         }
         float full = be.fullness();
         be.shownFull = be.shownFull < 0 ? full : be.shownFull + (full - be.shownFull) * 0.05F;
+
         float seconds = (System.currentTimeMillis() % 3_600_000L) / 1000.0F;
+        if (be.skin() != 0 && !be.still() && StorageSkins.ready()) {
+            // (one of its other skins: the water planet, the bubbles, the fluid helix - StorageSkins; alone, inside its
+            // frame; in a tank, filling it)
+            int n = Math.min(10, be.entries().size());
+            int[] rgb = new int[n];
+            float[] shares = new float[n];
+            int glow = 0;
+            float[][] sprites = new float[n][];
+            // (lightest first: on the planet, the light ones on top and the heavy ones at the bottom)
+            Integer[] order = new Integer[be.entries().size()];
+            for (int i = 0; i < order.length; i++) {
+                order[i] = i;
+            }
+            java.util.Arrays.sort(order, (a, b) -> Integer.compare(looks.get(a).density(), looks.get(b).density()));
+            for (int i = 0; i < n; i++) {
+                int k = order[i];
+                rgb[i] = StorageSkins.fluidColour(be.entries().get(k).fluid);
+                sprites[i] = StorageSkins.fluidSprite(be.entries().get(k).fluid);
+                shares[i] = looks.get(k).share();
+                if (looks.get(k).glows()) {
+                    glow |= 1 << i;
+                }
+            }
+            float half = be.tank() > 0 ? (be.tank() - 1) / 2.0F - 0.53F : 0.37F;
+            StorageSkins.draw(poseStack, buffers, StorageSkins.PLANET + be.skin() - 1, Math.max(be.shownFull, 0.05F), be.tank() > 0, half, rgb, shares, glow, sprites);
+            return;
+        }
         if (be.tank() > 0) {
             tank(be, looks, poseStack, buffers, light, seconds);
+        } else if (be.still() && layersSkin(be, looks, poseStack, buffers, 0.365F)) {
+            // (still: what it holds settled in layers inside its frame - StorageSkins)
         } else if (be.still()) {
             // (a plain tank: what it holds in layers inside its frame)
             layers(be, looks, poseStack, buffers.getBuffer(Types.POOL), light, seconds,
@@ -330,12 +368,51 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
 
     }
 
+    /**
+     * Still: what it holds settled in layers, drawn with the storage skins' shader - the heaviest at the bottom, gases
+     * hanging from the top, each its own picture, the lines between them moving gently, glowing ones glowing, fizz
+     * rising in them. (False without the shader: the plain layers instead.)
+     */
+    private static boolean layersSkin(WhirlpoolBlockEntity be, List<Look> looks, PoseStack poseStack, MultiBufferSource buffers, float half) {
+        if (!StorageSkins.ready() || looks.isEmpty()) {
+            return false;
+        }
+        int n = Math.min(10, Math.min(looks.size(), be.entries().size()));
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) {
+            order[i] = i;
+        }
+        // (liquids first, heaviest first - from the bottom up; then the gases, lightest first - from the top down)
+        java.util.Arrays.sort(order, (a, b) -> {
+            Look la = looks.get(a), lb = looks.get(b);
+            if (la.gas != lb.gas) {
+                return la.gas ? 1 : -1;
+            }
+            return la.gas ? Integer.compare(la.density, lb.density) : Integer.compare(lb.density, la.density);
+        });
+        int[] rgb = new int[n];
+        float[] shares = new float[n];
+        float[][] sprites = new float[n][];
+        int glow = 0, gas = 0;
+        for (int i = 0; i < n; i++) {
+            int k = order[i];
+            rgb[i] = StorageSkins.fluidColour(be.entries().get(k).fluid);
+            sprites[i] = StorageSkins.fluidSprite(be.entries().get(k).fluid);
+            shares[i] = looks.get(k).share;
+            glow |= looks.get(k).glows ? 1 << i : 0;
+            gas |= looks.get(k).gas ? 1 << i : 0;
+        }
+        StorageSkins.gasBits = gas;
+        StorageSkins.draw(poseStack, buffers, StorageSkins.LAYERS, Math.max(be.shownFull, 0.0F), be.tank() > 0, half, rgb, shares, glow, sprites);
+        StorageSkins.gasBits = 0;
+        return true;
+    }
+
     private static void tankInside(WhirlpoolBlockEntity be, List<Look> looks, PoseStack poseStack, MultiBufferSource buffers, int light, float t) {
         int r = (be.tank() - 1) / 2;
         float inset = 0.01F;
         if (be.still()) {
-            layers(be, looks, poseStack, buffers.getBuffer(Types.POOL), light, t,
-                    -(r - 1) + inset, -(r - 1) + inset, r - inset, r - inset, false);
+            PlainTank.draw(be, looks, poseStack, buffers, light, t, -(r - 1) + inset, r - inset, r);
             return;
         }
         float lo = -(r - 1) + inset, hi = r - inset;
@@ -374,6 +451,8 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         SHAPE[1] = 0.0F;
         SHAPE[2] = 1.0F;
         SHAPE[3] = far;
+        poolFloor(source.getBuffer(Types.POOL), pose, bands.get(0), lo, hi, light);
+        source.endBatch(Types.POOL);
         VertexConsumer v = source.getBuffer(Types.FUNNEL);
         // its surface: from the walls (s -1) in to the funnel's lip (s 0), round it - flat, so how far in (xi) is
         // log(lip / how far out)
@@ -449,9 +528,149 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         source.endBatch(Types.FUNNEL);
         // the pool's sides against the glass and its floor (the outermost fluid), see-through - drawn after the funnel, so
         // from the side the funnel is seen through the water, not hidden behind it
-        box(source.getBuffer(Types.POOL), pose, bands.get(0), lo, lo, lo, hi, surface, hi,
-                true, -1.0F, 0.0F, light, 0.0F, 0.42F);
+        poolWalls(source.getBuffer(Types.POOL), pose, bands.get(0), lo, hi, surface, light);
         source.endBatch(Types.POOL); // (right after the whirlpool, over it)
+    }
+
+    static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "block/fm_glow_white");
+
+    /**
+     * The pool against the glass: its colour deepening and thickening towards the floor, its own picture faintly over
+     * that (so it reads as that fluid, not a wall of noise), a bright line where its surface meets the glass, and its
+     * floor dim under it.
+     */
+    private static void poolWalls(VertexConsumer v, PoseStack.Pose pose, Look l, float lo, float hi, float surface, int light) {
+        if (surface - lo < 0.01F) {
+            return;
+        }
+        TextureAtlasSprite white = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(WHITE);
+        int lit = l.glows ? LightTexture.FULL_BRIGHT : light;
+        int deep = tone(l.mean, 0.55F, 0.72F), top = tone(l.mean, 1.0F, 0.36F), line = tone(l.mean, 1.55F, 0.85F);
+        int detail = (l.argb & 0x00FFFFFF) | (46 << 24);
+        float[][] sides = {{lo, lo, hi, lo}, {hi, hi, lo, hi}, {lo, hi, lo, lo}, {hi, lo, hi, hi}};
+        for (float[] s : sides) {
+            flat(v, pose, white, s[0], s[1], s[2], s[3], lo, surface, deep, top, lit);
+            flat(v, pose, white, s[0], s[1], s[2], s[3], surface - 0.035F, surface, line, line, lit);
+        }
+        // (its picture, faintly, a block at a time)
+        for (float a = lo; a < hi - 0.001F; a = Math.min(hi, (float) Math.floor(a) + 1)) {
+            float b = Math.min(hi, (float) Math.floor(a) + 1);
+            column(v, pose, l, a, lo, b, lo, lo, surface - 0.035F, detail, lit);
+            column(v, pose, l, b, hi, a, hi, lo, surface - 0.035F, detail, lit);
+            column(v, pose, l, lo, b, lo, a, lo, surface - 0.035F, detail, lit);
+            column(v, pose, l, hi, a, hi, b, lo, surface - 0.035F, detail, lit);
+        }
+    }
+
+    /**
+     * The brass gauges on its tank's bottom corners: a needle on each dial, from empty (lower left) round over the top to
+     * full (lower right), sliding as it fills and drains and flicking when something goes in or out.
+     */
+    private static void gauges(WhirlpoolBlockEntity be, PoseStack.Pose pose, MultiBufferSource buffers, int light) {
+        int r = (be.tank() - 1) / 2;
+        float since = (System.currentTimeMillis() - be.rippleAt) / 1000.0F;
+        float f = Math.max(0.0F, Math.min(1.0F, be.shownFull)) + 0.035F * (float) Math.sin(since * 18.0F) * (float) Math.exp(-since * 3.0F);
+        double angle = Math.toRadians(225.0 - 270.0 * Math.max(-0.02F, Math.min(1.02F, f)));
+        float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+        TextureAtlasSprite white = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(WHITE);
+        VertexConsumer v = buffers.getBuffer(Types.POOL);
+        float out = 0.5F / 16.0F + 0.004F, cy = -r + 9.0F / 16.0F, len = 4.6F / 16.0F, half = 0.45F / 16.0F;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sz = -1; sz <= 1; sz += 2) {
+                float minX = sx * r, minZ = sz * r;
+                // its two outer faces: across x (normal along x) and across z (normal along z)
+                for (int face = 0; face < 2; face++) {
+                    float nx = face == 0 ? sx : 0, nz = face == 0 ? 0 : sz;
+                    float px = face == 0 ? (sx < 0 ? minX - out : minX + 1 + out) : minX + 0.5F;
+                    float pz = face == 0 ? minZ + 0.5F : (sz < 0 ? minZ - out : minZ + 1 + out);
+                    // (seen from outside: its right is forward x up, forward being into the face)
+                    float rx = nz, rz = -nx;
+                    float tx = px + rx * cos * len, ty = cy + sin * len, tz = pz + rz * cos * len;
+                    float wx = -rx * sin * half, wy = cos * half, wz = -rz * sin * half; // (across the needle)
+                    int red = 0xFFC8281E, hub = 0xFF3A2A12;
+                    needleQuad(v, pose, white, px + wx, cy + wy, pz + wz, tx, ty, tz, px - wx, cy - wy, pz - wz, red, light);
+                    float hb = 0.9F / 16.0F;
+                    needleQuad(v, pose, white, px + rx * hb, cy + hb, pz + rz * hb, px - rx * hb, cy + hb, pz - rz * hb, px - rx * hb, cy - hb, pz - rz * hb,
+                            hub, light);
+                    needleQuad(v, pose, white, px + rx * hb, cy + hb, pz + rz * hb, px - rx * hb, cy - hb, pz - rz * hb, px + rx * hb, cy - hb, pz + rz * hb,
+                            hub, light);
+                }
+            }
+        }
+    }
+
+    /** A triangle (as a quad with its last corner twice), seen from both sides. */
+    private static void needleQuad(VertexConsumer v, PoseStack.Pose pose, TextureAtlasSprite s, float x0, float y0, float z0, float x1, float y1, float z1,
+                                   float x2, float y2, float z2, int argb, int light) {
+        float u = 0.5F;
+        vertex(v, pose, x0, y0, z0, s, u, u, argb, light);
+        vertex(v, pose, x1, y1, z1, s, u, u, argb, light);
+        vertex(v, pose, x2, y2, z2, s, u, u, argb, light);
+        vertex(v, pose, x2, y2, z2, s, u, u, argb, light);
+        vertex(v, pose, x2, y2, z2, s, u, u, argb, light);
+        vertex(v, pose, x2, y2, z2, s, u, u, argb, light);
+        vertex(v, pose, x1, y1, z1, s, u, u, argb, light);
+        vertex(v, pose, x0, y0, z0, s, u, u, argb, light);
+    }
+
+    /** A fluid's four sides from y0 to y1, its picture a block at a time. */
+    static void sides(VertexConsumer v, PoseStack.Pose pose, Look l, float lo, float hi, float y0, float y1, int argb, int lit) {
+        for (float a = lo; a < hi - 0.001F; a = Math.min(hi, (float) Math.floor(a) + 1)) {
+            float b = Math.min(hi, (float) Math.floor(a) + 1);
+            column(v, pose, l, a, lo, b, lo, y0, y1, argb, lit);
+            column(v, pose, l, b, hi, a, hi, y0, y1, argb, lit);
+            column(v, pose, l, lo, b, lo, a, y0, y1, argb, lit);
+            column(v, pose, l, hi, a, hi, b, y0, y1, argb, lit);
+        }
+    }
+
+    static void floorQuad(VertexConsumer v, PoseStack.Pose pose, Look l, float lo, float hi, int argb, int lit) {
+        floorQuad(v, pose, l, lo, hi, lo + 0.003F, argb, lit);
+    }
+
+    /** A fluid's flat face at height y, its picture a block at a time. */
+    static void floorQuad(VertexConsumer v, PoseStack.Pose pose, Look l, float lo, float hi, float y, int argb, int lit) {
+        for (float a = lo; a < hi - 0.001F; a = Math.min(hi, (float) Math.floor(a) + 1)) {
+            float b = Math.min(hi, (float) Math.floor(a) + 1);
+            for (float c = lo; c < hi - 0.001F; c = Math.min(hi, (float) Math.floor(c) + 1)) {
+                float d = Math.min(hi, (float) Math.floor(c) + 1);
+                float u0 = frac(a), u1 = u0 + (b - a), v0 = frac(c), v1 = v0 + (d - c);
+                vertex(v, pose, a, y, c, l.sprite, u0, v0, argb, lit);
+                vertex(v, pose, b, y, c, l.sprite, u1, v0, argb, lit);
+                vertex(v, pose, b, y, d, l.sprite, u1, v1, argb, lit);
+                vertex(v, pose, a, y, d, l.sprite, u0, v1, argb, lit);
+            }
+        }
+    }
+
+    /** The pool's floor, dim under it (drawn before the funnel: the foam where the spout lands lies over it). */
+    private static void poolFloor(VertexConsumer v, PoseStack.Pose pose, Look l, float lo, float hi, int light) {
+        TextureAtlasSprite white = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(WHITE);
+        int lit = l.glows ? LightTexture.FULL_BRIGHT : light, floor = tone(l.mean, 0.45F, 0.8F);
+        float y = lo + 0.003F, u = 0.5F;
+        vertex(v, pose, lo, y, lo, white, u, u, floor, lit);
+        vertex(v, pose, hi, y, lo, white, u, u, floor, lit);
+        vertex(v, pose, hi, y, hi, white, u, u, floor, lit);
+        vertex(v, pose, lo, y, hi, white, u, u, floor, lit);
+    }
+
+    /** A flat-coloured upright quad from (xa, za) to (xb, zb), {@code c0} at its foot to {@code c1} at its top. */
+    private static void flat(VertexConsumer v, PoseStack.Pose pose, TextureAtlasSprite white, float xa, float za, float xb, float zb, float y0, float y1,
+                             int c0, int c1, int lit) {
+        float u = 0.5F;
+        vertex(v, pose, xa, y1, za, white, u, u, c1, lit);
+        vertex(v, pose, xa, y0, za, white, u, u, c0, lit);
+        vertex(v, pose, xb, y0, zb, white, u, u, c0, lit);
+        vertex(v, pose, xb, y1, zb, white, u, u, c1, lit);
+    }
+
+    /** A colour darkened (k < 1) or lightened towards white (k > 1), this see-through. */
+    private static int tone(int rgb, float k, float alpha) {
+        int[] c = {rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255};
+        for (int i = 0; i < 3; i++) {
+            c[i] = k <= 1.0F ? Math.round(c[i] * k) : Math.min(255, Math.round(c[i] + (255 - c[i]) * (k - 1.0F)));
+        }
+        return Math.round(alpha * 255) << 24 | c[0] << 16 | c[1] << 8 | c[2];
     }
 
     /**
@@ -588,7 +807,7 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     }
 
     /** One side's column (from (xa, za) to (xb, zb)), cut into blocks up its height. */
-    private static void column(VertexConsumer v, PoseStack.Pose pose, Look l, float xa, float za, float xb, float zb, float y0, float y1, int argb, int lit) {
+    static void column(VertexConsumer v, PoseStack.Pose pose, Look l, float xa, float za, float xb, float zb, float y0, float y1, int argb, int lit) {
         float w = Math.abs(xb - xa) + Math.abs(zb - za);
         for (float a = y0; a < y1 - 0.001F; a = Math.min(y1, (float) Math.floor(a) + 1)) {
             float b = Math.min(y1, (float) Math.floor(a) + 1);
@@ -600,20 +819,20 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         }
     }
 
-    private static float wave(float x, float z, float t, float amount) {
+    static float wave(float x, float z, float t, float amount) {
         return amount * (float) (Math.sin(x * 2.3 + t * 2.1) * 0.6 + Math.sin(z * 1.9 - t * 1.7) * 0.4) - amount;
     }
 
-    private static float frac(float a) {
+    static float frac(float a) {
         return a - (float) Math.floor(a);
     }
 
-    private static int shade(int argb, float k) {
+    static int shade(int argb, float k) {
         int r = (int) (((argb >> 16) & 0xFF) * k), g = (int) (((argb >> 8) & 0xFF) * k), b = (int) ((argb & 0xFF) * k);
         return (argb & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
-    private static void vertex(VertexConsumer v, PoseStack.Pose pose, float x, float y, float z, TextureAtlasSprite sprite, float u, float w,
+    static void vertex(VertexConsumer v, PoseStack.Pose pose, float x, float y, float z, TextureAtlasSprite sprite, float u, float w,
                                int argb, int light) {
         v.vertex(pose.pose(), x, y, z).color(argb).uv(sprite.getU(16.0F * Math.min(1.0F, u)), sprite.getV(16.0F * Math.min(1.0F, w)))
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
@@ -621,7 +840,7 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
 
     /** (1.20.1: the block entity's getRenderBoundingBox says - kept for reference.) */
     public AABB getRenderBoundingBox(WhirlpoolBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(be.tank() > 0 ? be.tank() / 2.0 + 0.5 : 0.1);
+        return new AABB(be.getBlockPos()).inflate(be.tank() > 0 ? be.tank() / 2.0 + 2.0 : 0.1); // (its labels float beside it)
     }
 
     @Override

@@ -9,7 +9,9 @@
     "SkyblockItemTypesMixin",
     "SkyblockRegistryMixin",
     "SkyblockTypeInvoker",
-    "SkyblockTypeMixin"
+    "SkyblockTypeMixin",
+    "WallSkyShapeMixin",
+    "SmithingTrimSkyMixin"
   ],
   "client": [
     "AssimpRendererBonesMixin",
@@ -18,6 +20,8 @@
     "DeferDepthMixin",
     "EntityTimingMixin",
     "EntityAccessor",
+    "HumanoidArmorLayerPaintMixin",
+    "ItemRendererPaintMixin",
     "LevelRendererInvoker",
     "GameRendererIrisMixin",
     "LevelRendererTranslucentMixin",
@@ -25,13 +29,18 @@
     "MirrorFrustumMixin",
     "MirrorStageEventsMixin",
     "ModRenderTypesMixin",
+    "MoonSkyMixin",
     "PortalParticlesMixin",
     "SkyblockBatchDataMixin",
     "SkyblockRendererMixin",
     "SkyblockRenderPassMixin",
     "SkyPassMixin",
     "SkyRenderTypeDrawMixin",
-    "SkyboxSeamMixin", "ShaderBlendResetMixin"
+    "SkyboxSeamMixin",
+    "ShaderBlendResetMixin",
+    "SonarColourMixin",
+    "SonarGlowMixin",
+    "StudioSkyNameMixin"
   ],
   "injectors": {
     "defaultRequire": 1
