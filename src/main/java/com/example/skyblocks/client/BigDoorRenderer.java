@@ -75,6 +75,16 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         ShaderDoorRenderer.Ctx c = new ShaderDoorRenderer.Ctx(pose, buffers, lit0, lit1, seed, Math.round(a * 1000), 0, light);
         if (block.kind() == BigDoorBlock.Kind.IRIS) {
             iris(c, a, moving);
+            Direction right = front.getCounterClockWise();
+            if (!level.getBlockState(pos.relative(right, -2).above()).isAir() && !level.getBlockState(pos.relative(right, 2).above()).isAir()) {
+                // (set in a wall: a soft glow fills the corners round its ring)
+                VertexConsumer vc = buffers.getBuffer(ShaderDoorRenderer.Types.CLEAR);
+                PoseStack.Pose m = pose.last();
+                float[][] k = {{-1.5F, 0.0F}, {1.5F, 0.0F}, {1.5F, 3.0F}, {-1.5F, 3.0F}};
+                for (float[] q : k) {
+                    ShaderDoorRenderer.fx(vc, m, q[0], q[1], 0.0F, q[0] + 1.5F, q[1], c.lit(q[1]), 0.9F, 0.58F, 1.0F, ShaderDoorRenderer.RING_HAZE, seed, c.open(), c.since(), 0, 0, 1);
+                }
+            }
         } else {
             blast(c, ease, moving, level.getGameTime() + partialTick);
             if (moving && level.random.nextInt(3) == 0) {

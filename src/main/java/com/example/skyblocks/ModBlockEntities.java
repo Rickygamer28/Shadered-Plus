@@ -216,6 +216,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<ShaderDoorBlockEntity>> SHADER_DOOR = TYPES.register("shader_door",
             () -> BlockEntityType.Builder.of(ShaderDoorBlockEntity::new, java.util.Arrays.stream(ModBlocks.doors()).map(b -> (net.minecraft.world.level.block.Block) b.get())
                     .toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+    public static final Supplier<BlockEntityType<DoorFieldBlockEntity>> DOOR_FIELD = TYPES.register("door_field",
+            () -> BlockEntityType.Builder.of(DoorFieldBlockEntity::new, ModBlocks.DOOR_FIELD.get(), ModBlocks.PORTAL_DOOR_FIELD.get()).build(null));
     public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> BIG_DOOR = TYPES.register("big_door",
             () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.BIG_DOOR.get(), p, st), ModBlocks.BLAST_DOOR.get(), ModBlocks.IRIS_DOOR.get()).build(null));
 

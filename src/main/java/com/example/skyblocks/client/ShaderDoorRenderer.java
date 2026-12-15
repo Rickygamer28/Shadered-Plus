@@ -27,6 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -84,7 +85,7 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
     }
 
     static final int FRAME = 0, STARFALL = 1, RIFT = 2, ENERGY = 3, WATERFALL = 4, DISCO = 5, ARCADE = 6, IRIS = 7, BLAST = 8,
-            AIR = 9, PORTAL = 10, RIM = 11, VINE = 12, LIGHT = 13, CAT = 14, SPRING = 15, AURA = 16;
+            AIR = 9, PORTAL = 10, RIM = 11, VINE = 12, LIGHT = 13, CAT = 14, SPRING = 15, AURA = 16, HAZE = 17, RING_HAZE = 18;
     /** Frame styles (door_fx mode 0's g). */
     static final float STEEL = 0.0F, HAZARD = 0.2F, STONE = 0.33F, RUNE = 0.45F, WOOD = 0.6F, BRASS = 0.9F;
     private static final float T = 3.0F / 16.0F, POST = 2.0F / 16.0F;
@@ -94,7 +95,12 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
     @Override
     public AABB getRenderBoundingBox(ShaderDoorBlockEntity be) {
         BlockPos p = be.getBlockPos();
-        return new AABB(p.getX() - 1, p.getY(), p.getZ() - 1, p.getX() + 2, p.getY() + 2, p.getZ() + 2);
+        if (!be.fitted()) {
+            return new AABB(p.getX() - 1, p.getY(), p.getZ() - 1, p.getX() + 2, p.getY() + 2, p.getZ() + 2);
+        }
+        // (the whole hole: as far as it reaches either way, every way round)
+        int r = Math.max(Math.abs(be.fitX()), Math.abs(be.fitX() + be.fitW() - 1)) + 1;
+        return new AABB(p.getX() - r, p.getY() + be.fitY(), p.getZ() - r, p.getX() + 1 + r, p.getY() + be.fitY() + be.fitH(), p.getZ() + 1 + r);
     }
 
     @Override
@@ -136,9 +142,12 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         be.wasOpen = open;
         float a = be.anim;
         float ease = a * a * (3.0F - 2.0F * a);
-        int since = (int) Mth.clamp(tick - be.openedAt + partialTick, 0, 10000);
+        int since = (int) Mth.clamp(tick - be.openedAt + partialTick, 0, 250);
         BlockPos pos = be.getBlockPos();
-        float litLow = lit(level, pos), litHigh = lit(level, pos.above());
+        Direction right = state.getValue(ShaderDoorBlock.FACING).getCounterClockWise();
+        int fw = be.fitW(), fh = be.fitH(), fxo = be.fitX(), fyo = be.fitY();
+        boolean fill = be.fitted();
+        float litLow = lit(level, pos.relative(right, fxo + fw / 2).above(fyo)), litHigh = lit(level, pos.relative(right, fxo + fw / 2).above(fyo + fh - 1));
         Direction front = state.getValue(ShaderDoorBlock.FACING);
         boolean left = state.getValue(ShaderDoorBlock.HINGE) == DoorHingeSide.LEFT;
         int seed = (int) Math.floorMod(pos.asLong() * 31L, 1000L);
@@ -146,7 +155,8 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         pose.pushPose();
         pose.translate(0.5F, 0.0F, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(-front.toYRot()));
-        Ctx c = new Ctx(pose, buffers, litLow, litHigh, seed, Math.round(a * 1000), since, light);
+        Ctx c = new Ctx(pose, buffers, litLow, litHigh, seed, Math.round(a * 1000), pack(since, fw, fh, fill), light, -0.5F + fxo, fyo, fw, fh, be.fitMask(),
+                fill);
         effect(c, be, kind, state, open, a, ease, level, pos, front, partialTick);
         pose.popPose();
     }
@@ -159,10 +169,38 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
     }
 
     /** What's being drawn into, and the door's own numbers. */
-    record Ctx(PoseStack pose, MultiBufferSource buffers, float litLow, float litHigh, int seed, int open, int since, int light) {
-        float lit(float y) {
-            return Mth.lerp(Mth.clamp(y / 2.0F, 0.0F, 1.0F), litLow, litHigh);
+    /**
+     * What it's drawn with: its pose, how lit it is at its foot and its top, its seed, how far open (0 .. 1000), ticks since it
+     * opened and the hole's size, packed (see pack), and the hole: its bottom left (x across as you look at its front, y up, in
+     * the door's own frame), its size in blocks, which of its blocks are in it (bit x + 8 y), and whether it fills one (in a
+     * wall) or stands by itself (1 by 2).
+     */
+    record Ctx(PoseStack pose, MultiBufferSource buffers, float litLow, float litHigh, int seed, int open, int since, int light, float x0, float y0, int w,
+               int h, long mask, boolean fill) {
+        Ctx(PoseStack pose, MultiBufferSource buffers, float litLow, float litHigh, int seed, int open, int since, int light) {
+            this(pose, buffers, litLow, litHigh, seed, open, pack(since, 1, 2, false), light, -0.5F, 0.0F, 1, 2, 1L | 1L << 8, false);
         }
+
+        float lit(float y) {
+            return Mth.lerp(Mth.clamp((y - y0) / h, 0.0F, 1.0F), litLow, litHigh);
+        }
+
+        boolean has(int i, int j) {
+            return i >= 0 && j >= 0 && i < w && j < h && (mask >>> (i + 8 * j) & 1L) != 0;
+        }
+
+        float cx() {
+            return x0 + w / 2.0F;
+        }
+
+        float cy() {
+            return y0 + h / 2.0F;
+        }
+    }
+
+    /** door_fx's UV2.y: ticks since it opened (0 .. 250), and its hole's size and whether it fills one. */
+    static int pack(int since, int w, int h, boolean fill) {
+        return Mth.clamp(since, 0, 250) + 251 * ((w - 1) + 8 * (h - 1) + (fill ? 64 : 0));
     }
 
     // ---- each door: something hanging in the air ----
@@ -170,57 +208,117 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
     private void effect(Ctx c, ShaderDoorBlockEntity be, ShaderDoorBlock.Kind kind, BlockState state, boolean open, float a, float ease, Level level,
                         BlockPos pos, Direction front, float partialTick) {
         float t = level.getGameTime() + partialTick;
-        float bob = Mth.sin(t * 0.05F + c.seed) * 0.015F;
+        float bob = c.fill ? 0.0F : Mth.sin(t * 0.05F + c.seed) * 0.015F;
+        RandomSource r = level.random;
         switch (kind) {
             case SKY -> skyVeil(c, be, ease, bob);
             case RIFT -> {
-                fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.0F, RIFT, 0.0F, 0.0F, 1.0F);
-                if (a < 0.999F && level.random.nextInt(6) == 0) {
-                    Vec3 w = world(pos, front, (level.random.nextFloat() - 0.5F) * 0.4F, 0.4F + level.random.nextFloat() * 1.2F, 0.0F);
+                if (c.fill) {
+                    cells(c, Types.CLEAR, 0.0F, RIFT, 0.0F, 0.0F, 1.0F, c.seed);
+                } else {
+                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.0F, RIFT, 0.0F, 0.0F, 1.0F);
+                }
+                if (a < 0.999F && r.nextInt(6) == 0) {
+                    Vec3 w = world(pos, front, c.cx() + (r.nextFloat() - 0.5F) * 0.4F * c.w, c.y0 + (0.2F + r.nextFloat() * 0.6F) * c.h, 0.0F);
                     level.addParticle(ParticleTypes.REVERSE_PORTAL, w.x, w.y, w.z, 0.0, 0.0, 0.0);
                 }
             }
-            case STARFALL -> fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, STARFALL, 0.0F, 0.0F, 1.0F);
+            case STARFALL -> {
+                if (c.fill) {
+                    cells(c, Types.CLEAR, 0.0F, STARFALL, 0.0F, 0.0F, 1.0F, c.seed);
+                } else {
+                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, STARFALL, 0.0F, 0.0F, 1.0F);
+                }
+            }
             case ELSEWHERE -> elsewhere(c, ease, level, pos, front, partialTick);
-            case PORTAL -> fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.5F + 0.006F, PORTAL, 0.0F, 0.0F, 1.0F,
-                    state.getValue(PortalDoorBlock.COLOR).getId());
-            case PAINTED -> hidden(c, be, ease, level, pos);
+            case PORTAL -> {
+                int dye = state.getValue(PortalDoorBlock.COLOR).getId();
+                if (c.fill) {
+                    cells(c, Types.CLEAR, 0.506F, PORTAL, 0.0F, 0.0F, 1.0F, dye);
+                } else {
+                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.506F, PORTAL, 0.0F, 0.0F, 1.0F, dye);
+                }
+            }
+            case PAINTED -> hidden(c, be, ease, level, pos, front);
             case ENERGY -> {
                 float on = 1.0F - a;
-                for (float sx : new float[] {-0.42F, 0.42F}) {
-                    for (float y : new float[] {0.1F, 1.9F}) {
+                float in = c.fill ? 0.1F : 0.08F;
+                float l = c.x0 + in, rr = c.x0 + c.w - in, lo = c.y0 + (c.fill ? 0.1F : 0.1F), hi = c.y0 + c.h - 0.1F;
+                for (float sx : new float[] {l, rr}) {
+                    for (float y : new float[] {lo, hi}) {
                         crystal(c, sx, y + bob, 0.07F, t * 2.0F + sx * 50.0F, 0.52F, 0.3F + 0.7F * on);
                     }
                 }
                 if (a < 0.999F) {
-                    fieldQuad(c, Types.CLEAR, -0.42F, 0.42F, 0.1F, 1.9F, 0.0F, ENERGY, 0.35F, 0.85F, 1.0F);
+                    if (c.fill) {
+                        cells(c, Types.CLEAR, 0.0F, ENERGY, 0.35F, 0.85F, 1.0F, c.seed);
+                    } else {
+                        fieldQuad(c, Types.CLEAR, -0.42F, 0.42F, 0.1F, 1.9F, 0.0F, ENERGY, 0.35F, 0.85F, 1.0F);
+                    }
                 }
             }
             case AIRLOCK -> {
                 if (a < 0.999F) {
-                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.0F, AIR, 0.0F, 0.0F, 1.0F);
-                    if (level.random.nextInt(5) == 0) {
-                        Vec3 w = world(pos, front, level.random.nextFloat() - 0.5F, 0.05F, (level.random.nextFloat() - 0.5F) * 0.3F);
+                    cells(c, Types.CLEAR, 0.0F, AIR, 0.0F, 0.0F, 1.0F, c.seed);
+                    if (r.nextInt(5) == 0) {
+                        Vec3 w = world(pos, front, c.x0 + r.nextFloat() * c.w, c.y0 + 0.05F, (r.nextFloat() - 0.5F) * 0.3F);
                         level.addParticle(ParticleTypes.CLOUD, w.x, w.y, w.z, 0.0, 0.01, 0.0);
                     }
                 }
             }
             case DISCO -> disco(c, ease, t);
-            case CAT -> fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, CAT, 0.0F, 0.0F, 1.0F);
-            case ARCADE -> fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, ARCADE, be.locked() ? 1.0F : 0.0F, 0.0F, 1.0F);
+            case CAT -> {
+                if (c.fill) {
+                    cells(c, Types.CLEAR, 0.0F, CAT, 0.0F, 0.0F, 1.0F, c.seed);
+                } else {
+                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, CAT, 0.0F, 0.0F, 1.0F);
+                }
+            }
+            case ARCADE -> {
+                if (c.fill) {
+                    cells(c, Types.CLEAR, 0.0F, ARCADE, be.locked() ? 1.0F : 0.0F, 0.0F, 1.0F, c.seed);
+                } else {
+                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, ARCADE, be.locked() ? 1.0F : 0.0F, 0.0F, 1.0F);
+                }
+            }
             case WATERFALL -> {
                 if (a < 0.999F) {
-                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.0F, WATERFALL, 0.0F, 0.0F, 1.0F);
-                    disc(c, 0.0F, 1.93F, 0.27F, 0.01F, SPRING);
-                    if (!open && level.random.nextInt(4) == 0) {
-                        Vec3 w = world(pos, front, (level.random.nextFloat() - 0.5F) * 0.7F, 0.05F, (level.random.nextFloat() - 0.5F) * 0.2F);
+                    cells(c, Types.CLEAR, 0.0F, WATERFALL, 0.0F, 0.0F, 1.0F, c.seed);
+                    if (!c.fill) {
+                        disc(c, 0.0F, 1.93F, 0.27F, 0.01F, SPRING);
+                    }
+                    if (!open && r.nextInt(Math.max(1, 4 / c.w)) == 0) {
+                        Vec3 w = world(pos, front, c.x0 + 0.1F + r.nextFloat() * (c.w - 0.2F), c.y0 + 0.05F, (r.nextFloat() - 0.5F) * 0.2F);
                         level.addParticle(ParticleTypes.SPLASH, w.x, w.y, w.z, 0.0, 0.05, 0.0);
                     }
                 }
             }
             case VINE -> {
-                root(c, t);
+                if (c.fill) {
+                    cells(c, Types.CLEAR, -0.01F, HAZE, 0.35F, 0.33F, 1.0F, c.seed);
+                } else {
+                    root(c, t);
+                }
                 vines(c, be, a, level, pos, front, partialTick);
+            }
+        }
+    }
+
+    /** A quad over each block of the hole (z out of it), in this look: uv in blocks, from the hole's bottom left. */
+    static void cells(Ctx c, RenderType type, float z, int mode, float g, float b, float a, int seed) {
+        VertexConsumer vc = c.buffers.getBuffer(type);
+        PoseStack.Pose p = c.pose.last();
+        for (int j = 0; j < c.h; j++) {
+            for (int i = 0; i < c.w; i++) {
+                if (!c.has(i, j)) {
+                    continue;
+                }
+                float x = c.x0 + i, y = c.y0 + j;
+                float l0 = c.lit(y), l1 = c.lit(y + 1);
+                fx(vc, p, x, y, z, i, j, l0, g, b, a, mode, seed, c.open, c.since, 0, 0, 1);
+                fx(vc, p, x + 1, y, z, i + 1, j, l0, g, b, a, mode, seed, c.open, c.since, 0, 0, 1);
+                fx(vc, p, x + 1, y + 1, z, i + 1, j + 1, l1, g, b, a, mode, seed, c.open, c.since, 0, 0, 1);
+                fx(vc, p, x, y + 1, z, i, j + 1, l1, g, b, a, mode, seed, c.open, c.since, 0, 0, 1);
             }
         }
     }
@@ -240,6 +338,22 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
             return;
         }
         Matrix4f m = c.pose.last().pose();
+        if (c.fill) {
+            // (in a hole: the whole of it, shrinking to its middle as it opens)
+            float mx = c.cx(), my = c.cy();
+            float[] q = new float[c.w * c.h * 4 * 5];
+            int n = 0;
+            for (int j = 0; j < c.h; j++) {
+                for (int i = 0; i < c.w; i++) {
+                    if (c.has(i, j)) {
+                        float xa = mx + (c.x0 + i - mx) * s, xb = mx + (c.x0 + i + 1 - mx) * s, ya = my + (c.y0 + j - my) * s, yb = my + (c.y0 + j + 1 - my) * s;
+                        n = SkyQuads.quad(q, n, at(m, xa, ya, 0), at(m, xb, ya, 0), at(m, xb, yb, 0), at(m, xa, yb, 0));
+                    }
+                }
+            }
+            SkyQuads.draw(sky, q, n, c.buffers);
+            return;
+        }
         int strips = 18;
         float hw = 0.44F;
         float[] quads = new float[strips * 2 * 4 * 5];
@@ -309,72 +423,96 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
             return;
         }
         c.pose.pushPose();
-        c.pose.translate(0.0F, 1.0F, 0.0F);
+        c.pose.translate(c.cx(), c.cy(), 0.0F);
         c.pose.scale(s, s, 1.0F);
-        c.pose.translate(0.0F, -1.0F, 0.0F);
+        c.pose.translate(-c.cx(), -c.cy(), 0.0F);
         room(c, level, pos, front, partialTick);
-        fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.002F, RIM, 0.0F, 0.0F, 1.0F);
-        fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, -0.002F, RIM, 0.0F, 0.0F, 1.0F);
+        if (!c.fill) {
+            fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.002F, RIM, 0.0F, 0.0F, 1.0F);
+            fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, -0.002F, RIM, 0.0F, 0.0F, 1.0F);
+        }
         c.pose.popPose();
     }
 
     /** The hidden door: two blocks of whatever it's made to look like (or of a sky); opening, they sink into the ground. */
-    private static void hidden(Ctx c, ShaderDoorBlockEntity be, float ease, Level level, BlockPos pos) {
-        float drop = ease * 2.02F;
-        if (drop >= 2.0F) {
+    private static void hidden(Ctx c, ShaderDoorBlockEntity be, float ease, Level level, BlockPos pos, Direction front) {
+        float drop = ease * (c.h + 0.02F);
+        if (drop >= c.h) {
             return;
         }
         SkyblockType sky = be.sky();
         BlockState look = be.look() == null ? Blocks.STONE_BRICKS.defaultBlockState() : be.look();
-        c.pose.pushPose();
-        c.pose.translate(-0.5F, -drop, -0.5F);
-        for (int i = 0; i < 2; i++) {
-            if (i - drop < -1.0F) {
-                c.pose.translate(0.0F, 1.0F, 0.0F);
+        Direction right = front.getCounterClockWise();
+        int ox = Math.round(c.x0 + 0.5F), oy = Math.round(c.y0);
+        for (int j = 0; j < c.h; j++) {
+            if (j + 1 <= drop) {
                 continue; // (sunk out of sight)
             }
-            if (sky != null) {
-                Matrix4f m = c.pose.last().pose();
-                float[] q = new float[6 * 2 * 4 * 5];
-                int n = 0;
-                float e = 0.001F;
-                n = SkyQuads.quad(q, n, at(m, -e, -e, -e), at(m, 1 + e, -e, -e), at(m, 1 + e, 1 + e, -e), at(m, -e, 1 + e, -e));
-                n = SkyQuads.quad(q, n, at(m, -e, -e, 1 + e), at(m, 1 + e, -e, 1 + e), at(m, 1 + e, 1 + e, 1 + e), at(m, -e, 1 + e, 1 + e));
-                n = SkyQuads.quad(q, n, at(m, -e, -e, -e), at(m, -e, -e, 1 + e), at(m, -e, 1 + e, 1 + e), at(m, -e, 1 + e, -e));
-                n = SkyQuads.quad(q, n, at(m, 1 + e, -e, -e), at(m, 1 + e, -e, 1 + e), at(m, 1 + e, 1 + e, 1 + e), at(m, 1 + e, 1 + e, -e));
-                n = SkyQuads.quad(q, n, at(m, -e, 1 + e, -e), at(m, 1 + e, 1 + e, -e), at(m, 1 + e, 1 + e, 1 + e), at(m, -e, 1 + e, 1 + e));
-                SkyQuads.draw(sky, q, n, c.buffers);
-            } else {
-                int light = LevelRenderer.getLightColor(level, pos.above(i));
-                Minecraft.getInstance().getBlockRenderer().renderSingleBlock(look, c.pose, c.buffers, light, OverlayTexture.NO_OVERLAY);
+            for (int i = 0; i < c.w; i++) {
+                if (!c.has(i, j)) {
+                    continue;
+                }
+                c.pose.pushPose();
+                c.pose.translate(c.x0 + i, c.y0 + j - drop, -0.5F);
+                if (sky != null) {
+                    Matrix4f m = c.pose.last().pose();
+                    float[] q = new float[6 * 4 * 5];
+                    int n = 0;
+                    float e = 0.001F;
+                    n = SkyQuads.quad(q, n, at(m, -e, -e, -e), at(m, 1 + e, -e, -e), at(m, 1 + e, 1 + e, -e), at(m, -e, 1 + e, -e));
+                    n = SkyQuads.quad(q, n, at(m, -e, -e, 1 + e), at(m, 1 + e, -e, 1 + e), at(m, 1 + e, 1 + e, 1 + e), at(m, -e, 1 + e, 1 + e));
+                    n = SkyQuads.quad(q, n, at(m, -e, -e, -e), at(m, -e, -e, 1 + e), at(m, -e, 1 + e, 1 + e), at(m, -e, 1 + e, -e));
+                    n = SkyQuads.quad(q, n, at(m, 1 + e, -e, -e), at(m, 1 + e, -e, 1 + e), at(m, 1 + e, 1 + e, 1 + e), at(m, 1 + e, 1 + e, -e));
+                    n = SkyQuads.quad(q, n, at(m, -e, 1 + e, -e), at(m, 1 + e, 1 + e, -e), at(m, 1 + e, 1 + e, 1 + e), at(m, -e, 1 + e, 1 + e));
+                    SkyQuads.draw(sky, q, n, c.buffers);
+                } else {
+                    int light = LevelRenderer.getLightColor(level, pos.relative(right, ox + i).above(oy + j));
+                    Minecraft.getInstance().getBlockRenderer().renderSingleBlock(look, c.pose, c.buffers, light, OverlayTexture.NO_OVERLAY);
+                }
+                c.pose.popPose();
             }
-            c.pose.translate(0.0F, 1.0F, 0.0F);
         }
-        c.pose.popPose();
     }
 
     /** The disco door: a wall of floating glass cubes lit to the music; opening, they fly apart and shrink away. */
     private void disco(Ctx c, float ease, float t) {
         MusicReactor.tick();
         float bass = MusicReactor.bass(), loud = MusicReactor.music();
-        for (int row = 0; row < 6; row++) {
-            for (int col = 0; col < 3; col++) {
-                int id = row * 3 + col;
-                float x = (col - 1) * 0.3F, y = 0.18F + row * 0.33F;
-                float wob = Mth.sin(t * 0.06F + id * 1.3F) * 0.02F;
-                float dirx = col - 1 == 0 ? (id % 2 == 0 ? -0.6F : 0.6F) : (col - 1) * 1.0F;
-                float diry = (row - 2.5F) * 0.25F;
-                float size = 0.12F * (1.0F - ease) + 0.02F * (1.0F + bass) * (1.0F - ease);
+        // 3 to a block across and up (by itself: 3 by 6 in its 1 by 2), filling a hole edge to edge
+        int cols = c.w * 3, rows = c.h * 3;
+        float sx = (float) c.w / cols, sy = (float) c.h / rows;
+        if (!c.fill) {
+            rows = 6;
+            sx = 0.3F;
+            sy = 0.33F;
+        }
+        float half = c.fill ? Math.min(sx, sy) * 0.44F : 0.12F;
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                float x = c.fill ? c.x0 + (col + 0.5F) * sx : (col - 1) * 0.3F, y = c.fill ? c.y0 + (row + 0.5F) * sy : 0.18F + row * 0.33F;
+                if (c.fill && !c.has((int) Math.floor(x - c.x0), (int) Math.floor(y - c.y0))) {
+                    continue;
+                }
+                int id = row * cols + col;
+                float wob = Mth.sin(t * 0.06F + id * 1.3F) * (c.fill ? 0.01F : 0.02F);
+                float across = (x - c.cx()) / Math.max(0.5F, c.w / 2.0F);
+                float dirx = Math.abs(across) < 0.2F ? (id % 2 == 0 ? -0.6F : 0.6F) : Math.signum(across) * (0.6F + Math.abs(across) * 0.5F);
+                float diry = (y - c.cy()) / Math.max(1.0F, c.h / 2.0F) * 0.6F;
+                float size = half * (1.0F - ease) + half * 0.17F * (1.0F + bass) * (1.0F - ease);
                 if (size < 0.005F) {
                     continue;
                 }
                 c.pose.pushPose();
                 c.pose.translate(x + dirx * ease * 0.9F, y + wob + diry * ease, 0.0F);
-                c.pose.mulPose(Axis.YP.rotationDegrees(t * 1.5F + id * 20.0F + ease * 180.0F));
-                c.pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 0.03F + id) * 15.0F));
+                c.pose.mulPose(Axis.YP.rotationDegrees((c.fill ? 0.0F : t * 1.5F + id * 20.0F) + ease * 180.0F));
+                c.pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 0.03F + id) * (c.fill ? 6.0F : 15.0F)));
                 cube(c, size, DISCO, bass, loud, id);
                 c.pose.popPose();
             }
+        }
+        if (c.fill && ease < 0.999F) {
+            cells(c, Types.CLEAR, -0.17F, HAZE, 0.8F * (1.0F - ease), (t * 0.002F) % 1.0F, 1.0F, c.seed);
+            cells(c, Types.CLEAR, 0.17F, HAZE, 0.5F * (1.0F - ease), (t * 0.002F + 0.5F) % 1.0F, 1.0F, c.seed + 7);
         }
     }
 
@@ -436,7 +574,8 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
     private void vines(Ctx c, ShaderDoorBlockEntity be, float a, Level level, BlockPos pos, Direction front, float partialTick) {
         Direction right = front.getCounterClockWise();
         // who's near it, in its own frame of reference (x across, from y0 to y1, z out)
-        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(1.2, 0.5, 1.2).expandTowards(0, 1, 0));
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(1.2 + c.w, 0.5, 1.2 + c.w).expandTowards(0, c.y0 + c.h - 1, 0)
+                .expandTowards(0, c.y0, 0));
         float[][] bodies = new float[near.size()][];
         for (int i = 0; i < near.size(); i++) {
             LivingEntity e = near.get(i);
@@ -447,11 +586,12 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         }
         VertexConsumer vc = c.buffers.getBuffer(Types.SOLID);
         PoseStack.Pose m = c.pose.last();
-        int strands = 9, segs = 10;
-        float top = 1.92F, w = 0.075F;
+        int strands = 9 * c.w, segs = 5 + 5 * c.h / 2;
+        float top = c.fill ? c.y0 + c.h - 0.02F : 1.92F, w = 0.075F, edge = c.fill ? 0.06F : POST;
+        float l = c.x0, rgt = c.x0 + c.w, mid = c.cx(), halfW = c.w / 2.0F;
         for (int s = 0; s < strands; s++) {
-            float x = -0.5F + POST + (s + 0.5F) / strands * (1.0F - 2.0F * POST);
-            float len = top - 0.04F - 0.18F * (float) Math.abs(Math.sin(s * 2.3F + c.seed));
+            float x = l + edge + (s + 0.5F) / strands * (c.w - 2.0F * edge);
+            float len = top - c.y0 - 0.04F - 0.18F * (float) Math.abs(Math.sin(s * 2.3F + c.seed));
             float sway = Mth.sin((level.getGameTime() + partialTick) * 0.05F + s * 1.7F) * 0.015F;
             float[] xs = new float[segs + 1];
             float[] ys = new float[segs + 1];
@@ -470,10 +610,11 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
                     }
                 }
                 // tied back: gathered to its side, held at 0.8 up
-                float side = Math.signum(x) * 0.43F;
-                float tie = a * (y < 0.8F ? Mth.clamp(1.0F - (0.8F - y) * 1.2F, 0.3F, 1.0F) : Mth.clamp((top - y) / (top - 0.8F), 0.0F, 1.0F));
+                float side = mid + Math.signum(x - mid) * (halfW - 0.07F);
+                float tieAt = c.y0 + 0.8F;
+                float tie = a * (y < tieAt ? Mth.clamp(1.0F - (tieAt - y) * 1.2F, 0.3F, 1.0F) : Mth.clamp((top - y) / (top - tieAt), 0.0F, 1.0F));
                 px = Mth.lerp(tie, px, side + (x - side) * 0.12F);
-                xs[k] = Mth.clamp(px, -0.5F + 0.04F, 0.5F - 0.04F);
+                xs[k] = Mth.clamp(px, l + 0.04F, rgt - 0.04F);
                 ys[k] = y;
             }
             for (int k = 0; k < segs; k++) {
@@ -656,12 +797,22 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         int a = Math.round(day * 255);
         VertexConsumer vc = c.buffers.getBuffer(RoomWindowRenderer.Types.GLASS);
         Matrix4f m = c.pose.last().pose();
-        // (the door's face is 0.8 of the room's units to a block: its 2 blocks the room's whole height, standing on its floor)
-        float in = 0.1F;
-        float[][] corners = {{-0.5F + in, in}, {0.5F - in, in}, {0.5F - in, 2.0F - in}, {-0.5F + in, 2.0F - in}};
-        for (float[] k : corners) {
-            float u = k[0] + 0.5F, v = k[1];
-            vc.addVertex(m, k[0], k[1], 0.0F).setColor(seed, room + 16, b, a).setUv(0.1F + 0.8F * u, -0.35F + 0.8F * v);
+        // (the room's face 0.8 of its units to a block of a 1 by 2 door: its whole height, standing on its floor - stretched to fill a
+        // bigger hole, each of its blocks a quad of its own)
+        float in = c.fill ? 0.0F : 0.1F;
+        for (int j = 0; j < c.h; j++) {
+            for (int i = 0; i < c.w; i++) {
+                if (!c.has(i, j)) {
+                    continue;
+                }
+                float xa = Math.max(c.x0 + i, c.x0 + in), xb = Math.min(c.x0 + i + 1, c.x0 + c.w - in);
+                float ya = Math.max(c.y0 + j, c.y0 + in), yb = Math.min(c.y0 + j + 1, c.y0 + c.h - in);
+                float[][] corners = {{xa, ya}, {xb, ya}, {xb, yb}, {xa, yb}};
+                for (float[] k : corners) {
+                    float u = (k[0] - c.x0) / c.w, v = (k[1] - c.y0) / c.h * 2.0F;
+                    vc.addVertex(m, k[0], k[1], 0.0F).setColor(seed, room + 16, b, a).setUv(0.1F + 0.8F * u, -0.35F + 0.8F * v);
+                }
+            }
         }
     }
 

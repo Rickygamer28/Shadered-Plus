@@ -139,6 +139,133 @@ public class ShaderDoorBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        if (!level.isClientSide) {
+            fit(level, pos, state);
+        }
+    }
+
+    // ---- stretched across the hole it's in ----
+
+    /** The biggest hole a door stretches across: blocks wide and tall, and blocks in all. */
+    public static final int MAX_FIT = 8, MAX_CELLS = 64;
+
+    /**
+     * Just placed: if it's in a hole - the empty blocks round it, across the way it faces, closed in all round, at most 8 by 8 -
+     * it stretches across all of it, putting a door field in each of the hole's other blocks. (In the open, it stands by itself.)
+     */
+    private void fit(Level level, BlockPos lower, BlockState state) {
+        if (!(level.getBlockEntity(lower) instanceof ShaderDoorBlockEntity door)) {
+            return;
+        }
+        Direction right = state.getValue(FACING).getCounterClockWise();
+        java.util.Set<Long> in = new java.util.HashSet<>();
+        java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+        in.add(key(0, 0));
+        in.add(key(0, 1));
+        todo.add(new int[] {0, 0});
+        todo.add(new int[] {0, 1});
+        int minX = 0, maxX = 0, minY = 0, maxY = 1;
+        while (!todo.isEmpty()) {
+            int[] at = todo.poll();
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int x = at[0] + d[0], y = at[1] + d[1];
+                if (in.contains(key(x, y)) || !empty(level, lower.relative(right, x).above(y))) {
+                    continue;
+                }
+                in.add(key(x, y));
+                todo.add(new int[] {x, y});
+                minX = Math.min(minX, x);
+                maxX = Math.max(maxX, x);
+                minY = Math.min(minY, y);
+                maxY = Math.max(maxY, y);
+                if (in.size() > MAX_CELLS || maxX - minX >= MAX_FIT || maxY - minY >= MAX_FIT) {
+                    return; // (not closed in - out in the open: it stands by itself)
+                }
+            }
+        }
+        long mask = 0L;
+        for (long k : in) {
+            int x = (int) (k >> 32), y = (int) k;
+            mask |= 1L << (x - minX + 8 * (y - minY));
+        }
+        door.setFit(maxX - minX + 1, maxY - minY + 1, minX, minY, mask);
+        BlockState field = field(state);
+        for (long k : in) {
+            int x = (int) (k >> 32), y = (int) k;
+            if (x == 0 && (y == 0 || y == 1)) {
+                continue;
+            }
+            BlockPos p = lower.relative(right, x).above(y);
+            level.setBlock(p, field, Block.UPDATE_ALL);
+            if (level.getBlockEntity(p) instanceof DoorFieldBlockEntity f) {
+                f.setDoor(lower);
+            }
+        }
+    }
+
+    /** Stretches the door there across the hole it's in (as placing it does). */
+    public static void fitAt(Level level, BlockPos lower) {
+        BlockState state = level.getBlockState(lower);
+        if (state.getBlock() instanceof ShaderDoorBlock door && state.getValue(HALF) == DoubleBlockHalf.LOWER) {
+            door.fit(level, lower, state);
+        }
+    }
+
+    private static long key(int x, int y) {
+        return (long) x << 32 | y & 0xFFFFFFFFL;
+    }
+
+    private static boolean empty(Level level, BlockPos p) {
+        if (level.isOutsideBuildHeight(p)) {
+            return false;
+        }
+        BlockState s = level.getBlockState(p);
+        return (s.isAir() || s.canBeReplaced()) && s.getFluidState().isEmpty();
+    }
+
+    /** What its door fields are, for this state of it. */
+    private BlockState field(BlockState state) {
+        boolean portal = state.hasProperty(PortalDoorBlock.COLOR);
+        BlockState f = (portal ? ModBlocks.PORTAL_DOOR_FIELD.get() : ModBlocks.DOOR_FIELD.get()).defaultBlockState();
+        f = f.setValue(DoorFieldBlock.FACING, state.getValue(FACING)).setValue(DoorFieldBlock.OPEN, state.getValue(OPEN))
+                .setValue(DoorFieldBlock.SOLID, kind.passable() ? DoorFieldBlock.Solid.NONE : kind == Kind.PAINTED ? DoorFieldBlock.Solid.FULL : DoorFieldBlock.Solid.SLAB);
+        return portal ? f.setValue(PortalDoorFieldBlock.COLOR, state.getValue(PortalDoorBlock.COLOR)) : f;
+    }
+
+    /** Its door fields: open or shut (and coloured) with it. */
+    private void syncFields(Level level, BlockPos lower, BlockState state) {
+        if (!(level.getBlockEntity(lower) instanceof ShaderDoorBlockEntity door) || !door.fitted()) {
+            return;
+        }
+        BlockState want = field(state);
+        for (BlockPos p : door.cells(state.getValue(FACING))) {
+            BlockState s = level.getBlockState(p);
+            if (s.getBlock() instanceof DoorFieldBlock && s != want && s.is(want.getBlock())) {
+                level.setBlock(p, want, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!level.isClientSide && old.is(this) && old != state && state.getValue(HALF) == DoubleBlockHalf.LOWER) {
+            syncFields(level, pos, state);
+        }
+    }
+
+    /** Gone: its door fields go with it. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
+        if (!level.isClientSide && !now.is(this) && state.getValue(HALF) == DoubleBlockHalf.LOWER
+                && level.getBlockEntity(pos) instanceof ShaderDoorBlockEntity door && door.fitted()) {
+            for (BlockPos p : door.cells(state.getValue(FACING))) {
+                if (level.getBlockState(p).getBlock() instanceof DoorFieldBlock) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        }
+        super.onRemove(state, level, pos, now, moving);
     }
 
     @Override
@@ -230,9 +357,29 @@ public class ShaderDoorBlock extends BaseEntityBlock {
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
-        BlockPos other = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
-        boolean powered = level.hasNeighborSignal(pos) || level.hasNeighborSignal(other);
-        if (!defaultBlockState().is(block) && powered != state.getValue(POWERED)) {
+        if (!defaultBlockState().is(block)) {
+            checkPower(level, pos);
+        }
+    }
+
+    /** Powered (on any of its blocks, door fields too): open; not: shut. */
+    void checkPower(Level level, BlockPos at) {
+        BlockState state = level.getBlockState(at);
+        if (!state.is(this)) {
+            return;
+        }
+        BlockPos pos = at;
+        BlockPos lower = lower(pos, state);
+        boolean powered = level.hasNeighborSignal(lower) || level.hasNeighborSignal(lower.above());
+        if (!powered && level.getBlockEntity(lower) instanceof ShaderDoorBlockEntity door && door.fitted()) {
+            for (BlockPos p : door.cells(state.getValue(FACING))) {
+                if (level.getBlockState(p).getBlock() instanceof DoorFieldBlock && level.hasNeighborSignal(p)) {
+                    powered = true;
+                    break;
+                }
+            }
+        }
+        if (powered != state.getValue(POWERED)) {
             if (powered != state.getValue(OPEN)) {
                 playSound(null, level, pos, powered);
                 level.gameEvent(null, powered ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
@@ -414,9 +561,14 @@ public class ShaderDoorBlock extends BaseEntityBlock {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        inside(state, level, pos, entity);
+    }
+
+    /** Something in one of its blocks (this state: its own, or a door field's). */
+    void inside(BlockState state, Level level, BlockPos pos, Entity entity) {
         switch (kind) {
             case CAT -> {
-                if (!level.isClientSide && entity instanceof OiiaCatEntity && state.getValue(HALF) == DoubleBlockHalf.LOWER && !state.getValue(OPEN)
+                if (!level.isClientSide && entity instanceof OiiaCatEntity && state.hasProperty(HALF) && state.getValue(HALF) == DoubleBlockHalf.LOWER && !state.getValue(OPEN)
                         && level.getGameTime() % 8 == 0) {
                     level.blockEvent(pos, this, 1, 0);
                     level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.4F, 1.5F);

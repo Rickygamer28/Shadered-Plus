@@ -24,6 +24,10 @@ public class ShaderDoorBlockEntity extends BlockEntity {
     @Nullable
     private BlockState look;
     private boolean locked;
+    /** The hole it's stretched across (0 wide: none - it stands by itself, 1 by 2): its size, where its bottom left is from the door
+     * (blocks to the door's right, as you look at its front, and up), and which of its blocks are in the hole (bit x + 8 y). */
+    private int fitW, fitH, fitX, fitY;
+    private long fitMask;
 
     /** Client only: how far open it's drawn (0 shut .. 1 open), what it was last, when it last opened / a cat came through (game ticks). */
     public float anim = -1.0F;
@@ -49,6 +53,55 @@ public class ShaderDoorBlockEntity extends BlockEntity {
     @Nullable
     public BlockState look() {
         return look;
+    }
+
+    public boolean fitted() {
+        return fitW > 0;
+    }
+
+    public int fitW() {
+        return fitted() ? fitW : 1;
+    }
+
+    public int fitH() {
+        return fitted() ? fitH : 2;
+    }
+
+    public int fitX() {
+        return fitted() ? fitX : 0;
+    }
+
+    public int fitY() {
+        return fitted() ? fitY : 0;
+    }
+
+    /** Which blocks of the hole are in it: bit x + 8 y. */
+    public long fitMask() {
+        return fitted() ? fitMask : 1L | 1L << 8;
+    }
+
+    public void setFit(int w, int h, int x, int y, long mask) {
+        fitW = w;
+        fitH = h;
+        fitX = x;
+        fitY = y;
+        fitMask = mask;
+        changed();
+    }
+
+    /** Where each of the hole's blocks is (the door's own two too). */
+    public java.util.List<BlockPos> cells(net.minecraft.core.Direction front) {
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        net.minecraft.core.Direction right = front.getCounterClockWise();
+        long mask = fitMask();
+        for (int j = 0; j < fitH(); j++) {
+            for (int i = 0; i < fitW(); i++) {
+                if ((mask >>> (i + 8 * j) & 1L) != 0) {
+                    out.add(worldPosition.relative(right, fitX() + i).above(fitY() + j));
+                }
+            }
+        }
+        return out;
     }
 
     public boolean locked() {
@@ -93,6 +146,10 @@ public class ShaderDoorBlockEntity extends BlockEntity {
         if (locked) {
             tag.putBoolean("locked", true);
         }
+        if (fitW > 0) {
+            tag.putIntArray("fit", new int[] {fitW, fitH, fitX, fitY});
+            tag.putLong("fitMask", fitMask);
+        }
     }
 
     @Override
@@ -104,6 +161,16 @@ public class ShaderDoorBlockEntity extends BlockEntity {
             look = null;
         }
         locked = tag.getBoolean("locked");
+        int[] fit = tag.getIntArray("fit");
+        if (fit.length == 4) {
+            fitW = fit[0];
+            fitH = fit[1];
+            fitX = fit[2];
+            fitY = fit[3];
+            fitMask = tag.getLong("fitMask");
+        } else {
+            fitW = 0;
+        }
     }
 
     @Override

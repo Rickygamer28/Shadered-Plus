@@ -30,6 +30,8 @@ flat in int mode;
 flat in float seed;
 flat in float open;
 flat in float since;
+flat in vec2 size;
+flat in float filled;
 
 out vec4 fragColor;
 
@@ -148,7 +150,7 @@ float arch(vec2 p, float w) {
 
 // ---- 1: starfall ----
 vec3 stars(vec2 p, float t, out float a) {
-    vec3 col = mix(vec3(0.12, 0.05, 0.28), vec3(0.02, 0.04, 0.14), clamp(p.y * 0.5, 0.0, 1.0));
+    vec3 col = mix(vec3(0.12, 0.05, 0.28), vec3(0.02, 0.04, 0.14), clamp(p.y / size.y, 0.0, 1.0));
     col += vec3(0.1, 0.05, 0.16) * fbm(p * 2.5 + vec2(0.0, t * 0.004));
     a = 0.85;
     // stars streaming down it, each a short streak
@@ -184,6 +186,12 @@ void main() {
     vec3 v = normalize(fromEye);
     vec3 col = vec3(0.0);
     float alpha = 1.0;
+    // the hole it fills (by itself: 1 by 2): uv's in blocks from its bottom left; N, where in it as if it were 1 by 2; edgeB,
+    // blocks in from its edge
+    vec2 S = size;
+    bool fill = filled > 0.5;
+    vec2 N = uv / S * vec2(1.0, 2.0);
+    float edgeB = min(min(uv.x, S.x - uv.x), min(uv.y, S.y - uv.y));
 
     if (mode == 0) {
         col = frameLit(info.g, uv) * lit + frameGlow(info.g, uv, t);
@@ -191,8 +199,8 @@ void main() {
             col += vec3(0.35) * glint(n, v, 24.0) * lit;
         }
     } else if (mode == 1) {
-        float wob = 0.015 * sin(uv.y * 9.0 + t * 0.05);
-        float in_ = arch(uv + vec2(wob, 0.0), 0.46 * (1.0 - open * 0.5));
+        float wob = 0.015 * sin(N.y * 9.0 + t * 0.05);
+        float in_ = fill ? edgeB + 0.2 : arch(N + vec2(wob, 0.0), 0.46 * (1.0 - open * 0.5));
         if (in_ < -0.12) {
             discard;
         }
@@ -212,14 +220,14 @@ void main() {
         }
     } else if (mode == 2) {
         // the tear: widest in its middle, pointed at its ends, jagged, its middle line wandering
-        float k = clamp(uv.y / 2.0, 0.0, 1.0);
+        float k = clamp(N.y / 2.0, 0.0, 1.0);
         float mid = 0.5 + 0.06 * sin(k * 11.0 + seed) + 0.03 * sin(k * 27.0 - seed);
-        float w = 0.4 * pow(max(sin(k * 3.14159), 0.0), 0.65) * (1.0 + 0.3 * (noise(vec2(k * 14.0, t * 0.03)) - 0.5)) * (1.0 + open * 0.25);
-        float d = abs(uv.x - mid) - w; // (< 0 inside)
-        if (d > 0.12) {
+        float w = 0.4 * pow(max(sin(k * 3.14159), 0.0), 0.65) * (1.0 + 0.3 * (noise(vec2(k * 14.0, t * 0.03)) - 0.5)) * (1.0 + open * 0.25) * (fill ? 1.15 : 1.0);
+        float d = abs(N.x - mid) - w; // (< 0 inside)
+        if (d > 0.12 && !fill) {
             discard;
         }
-        vec2 c = vec2(uv.x - mid, uv.y - 1.0);
+        vec2 c = vec2(N.x - mid, N.y - 1.0);
         float r = length(c * vec2(1.0, 0.5));
         float ang = atan(c.y, c.x);
         float swirl = fbm(vec2(ang * 1.6 + r * 6.0 - t * 0.035, r * 4.0 - t * 0.02) + seed);
@@ -231,17 +239,31 @@ void main() {
             col += vec3(1.0, 0.85, 1.0) * smoothstep(0.12, 0.0, length(fract(q) - 0.5)) * 0.6;
         }
         float inner = 1.0 - open;
-        float crackle = 0.5 + 0.5 * noise(vec2(uv.y * 30.0, t * 0.4));
+        float crackle = 0.5 + 0.5 * noise(vec2(N.y * 30.0, t * 0.4));
         float edge = smoothstep(0.035, 0.0, abs(d));
         float halo = d > 0.0 ? smoothstep(0.12, 0.0, d) : 0.0;
         if (d < 0.0) {
             alpha = 0.95 * inner;
             col = mix(col, vec3(1.0, 0.8, 1.0) * 2.0, edge);
             alpha = max(alpha, edge * (0.6 + 0.4 * crackle) * (1.0 - open * 0.6));
+            if (fill) {
+                // (in a hole: the air round the tear rippling, faintly purple)
+                float rip = fbm(vec2(N.x * 4.0 + 0.3 * sin(N.y * 6.0 + t * 0.03), N.y * 3.0 - t * 0.01) + seed);
+                vec3 hc = mix(vec3(0.2, 0.06, 0.38), vec3(0.62, 0.3, 0.92), rip);
+                col = mix(hc, col, clamp(alpha * 1.6, 0.0, 1.0));
+                alpha = max(alpha, (0.2 + 0.2 * rip) * (1.0 - open));
+            }
         } else {
             col = vec3(0.85, 0.4, 1.0) * (1.0 + crackle);
             alpha = halo * 0.6 * (1.0 - open * 0.6);
             alpha = max(alpha, edge * (0.6 + 0.4 * crackle) * (1.0 - open * 0.6));
+            if (fill) {
+                // (in a hole: the air round the tear rippling, faintly purple)
+                float rip = fbm(vec2(N.x * 4.0 + 0.3 * sin(N.y * 6.0 + t * 0.03), N.y * 3.0 - t * 0.01) + seed);
+                vec3 hc = mix(vec3(0.2, 0.06, 0.38), vec3(0.62, 0.3, 0.92), rip);
+                col = mix(hc, col, clamp(alpha * 1.6, 0.0, 1.0));
+                alpha = max(alpha, (0.2 + 0.2 * rip) * (1.0 - open));
+            }
         }
         if (alpha < 0.01) {
             discard;
@@ -256,15 +278,17 @@ void main() {
         float line = smoothstep(0.78, 0.9, edge);
         float wave = 0.5 + 0.5 * sin(uv.y * 6.0 - t * 0.12 + uv.x * 3.0);
         float flare = step(0.92, hash(cellId + floor(t / 9.0))) * (1.0 - edge);
-        float band = smoothstep(0.12, 0.0, abs(fract(uv.y * 0.5 - t * 0.004) * 2.4 - 1.2));
+        float band = smoothstep(0.12, 0.0, abs(fract(N.y * 0.5 - t * 0.004) * 2.4 - 1.2));
         float flick = 0.85 + 0.15 * noise(vec2(t * 0.2, seed));
         vec3 tint = vec3(info.g, info.b, 1.0);
         col = tint * (0.35 + 1.4 * line + 0.35 * wave + 1.2 * flare + 0.8 * band) * flick;
-        float side = min(uv.x, 1.0 - uv.x);
+        float side = min(N.x, 1.0 - N.x);
         float arc = smoothstep(0.02, 0.0, abs(side - 0.05 * noise(vec2(uv.y * 20.0, t * 0.5)))) * step(0.6, noise(vec2(uv.y * 3.0, t * 0.3)));
         col += vec3(0.8, 0.95, 1.0) * arc * 2.0;
         alpha = (0.26 + 0.55 * line + 0.12 * wave + 0.4 * flare + 0.25 * band + arc) * (1.0 - open);
-        alpha *= smoothstep(0.0, 0.15, uv.y) * smoothstep(2.0, 1.85, uv.y); // (fading out top and bottom: held between its pylons)
+        if (!fill) {
+            alpha *= smoothstep(0.0, 0.15, uv.y) * smoothstep(2.0, 1.85, uv.y); // (fading out top and bottom: held between its crystals)
+        }
         alpha *= 0.75 + 0.25 * pow(1.0 - abs(dot(v, n)), 2.0);
         if (alpha < 0.01) {
             discard;
@@ -274,7 +298,7 @@ void main() {
         float fall = t * 0.09;
         float wav = 0.03 * sin(uv.y * 7.0 + fall * 0.5) + 0.02 * sin(uv.y * 17.0 - fall);
         float width = 0.42 - 0.12 * smoothstep(1.4, 2.0, uv.y); // (narrower up near its spring)
-        float side = width - abs(uv.x - 0.5 + wav);
+        float side = fill ? edgeB + 0.1 : width - abs(uv.x - 0.5 + wav);
         if (side < 0.0) {
             discard;
         }
@@ -285,8 +309,8 @@ void main() {
         col = mix(col, vec3(0.95, 0.97, 1.0), foam);
         col *= max(lit, 0.25);
         col += vec3(1.0) * glints * 0.8 * max(lit, 0.3);
-        alpha = (0.55 + 0.25 * streak + 0.2 * foam) * smoothstep(0.0, 0.06, side) * smoothstep(2.0, 1.9, uv.y);
-        if (uv.y > 2.0 * (1.0 - open) + 0.02 * noise(vec2(uv.x * 12.0, t))) {
+        alpha = (0.55 + 0.25 * streak + 0.2 * foam) * smoothstep(0.0, 0.06, side) * (fill ? 1.0 : smoothstep(2.0, 1.9, uv.y));
+        if (uv.y > S.y * (1.0 - open) + 0.02 * noise(vec2(uv.x * 12.0, t))) {
             discard;
         }
     } else if (mode == 5) {
@@ -303,11 +327,11 @@ void main() {
         col = mix(col, vec3(0.85, 0.88, 0.95) * lit, smoothstep(0.06, 0.0, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)))); // (its silvered edges)
     } else if (mode == 6) {
         // the hologram: a little game, in pixels, hanging in the air
-        ivec2 px = ivec2(floor(uv * vec2(24.0, 24.0)));
+        ivec2 px = ivec2(floor(N * vec2(24.0, 24.0)));
         float hp = hash(vec2(px) + seed);
         // (its pixelly edge, and falling apart as it opens)
         float e = edgeOf((vec2(px) + 0.5) / 24.0);
-        if (e < 0.02 + 0.05 * hp || hp < open * 1.15 - 0.1) {
+        if (!fill && e < 0.02 + 0.05 * hp || hp < open * 1.15 - 0.1) {
             discard;
         }
         col = vec3(0.02, 0.05, 0.12);
@@ -322,17 +346,17 @@ void main() {
         if (px.y <= 2) col = vec3(0.15, 0.1, 0.45) * (0.6 + 0.4 * float((px.x + int(t / 6.0)) % 4 < 2));
         float s = since / 25.0;
         if (s < 1.0) {
-            col = mix(col, hue(uv.y * 0.5 - s), smoothstep(0.3, 0.0, abs(uv.y / 2.0 - s)) * 0.9);
+            col = mix(col, hue(N.y * 0.5 - s), smoothstep(0.3, 0.0, abs(N.y / 2.0 - s)) * 0.9);
         }
         if (info.g > 0.5 && px.y >= 40 && px.y <= 46 && px.x >= 9 && px.x <= 14) { // (locked: a little red padlock)
             bool body = px.y <= 43;
             bool shackle = !body && (px.x == 10 || px.x == 13 || px.y == 46);
             if (body || shackle) col = vec3(1.0, 0.15, 0.15);
         }
-        col *= 0.8 + 0.2 * step(0.5, fract(uv.y * 48.0 - t * 0.05)); // (scan lines rolling)
+        col *= 0.8 + 0.2 * step(0.5, fract(N.y * 48.0 - t * 0.05)); // (scan lines rolling)
         col *= 0.9 + 0.1 * noise(vec2(t * 0.5, 1.0)); // (flicker)
         col += vec3(0.1, 0.25, 0.5) * 0.3;
-        alpha = 0.88 - 0.1 * step(0.97, noise(vec2(uv.y * 3.0, t * 0.7)));
+        alpha = 0.88 - 0.1 * step(0.97, noise(vec2(N.y * 3.0, t * 0.7)));
     } else if (mode == 7) {
         
         float r = length(uv);
@@ -426,17 +450,19 @@ void main() {
         float shimmer = 0.5 + 0.5 * sin(uv.y * 14.0 + flow * 3.0 + uv.x * 4.0);
         col = mix(vec3(0.62, 0.8, 0.95), vec3(1.0), streak * 0.8 + mist * 0.6) * max(lit, 0.45);
         alpha = (0.16 + 0.08 * shimmer + 0.5 * streak + 0.55 * mist) * (1.0 - open);
-        alpha *= smoothstep(0.0, 0.12, min(uv.x, 1.0 - uv.x)) * smoothstep(2.0, 1.75, uv.y);
+        if (!fill) {
+            alpha *= smoothstep(0.0, 0.12, min(uv.x, 1.0 - uv.x)) * smoothstep(2.0, 1.75, uv.y);
+        }
         if (alpha < 0.01) {
             discard;
         }
     } else if (mode == 10) {
         vec3 c = dye(int(seed + 0.5));
-        float in_ = arch(uv, 0.47);
+        float in_ = fill ? edgeB + 0.2 : arch(N, 0.47);
         if (in_ < -0.1) {
             discard;
         }
-        vec2 cc = uv - vec2(0.5, 1.0);
+        vec2 cc = N - vec2(0.5, 1.0);
         float r = length(cc * vec2(1.0, 0.55));
         float ang = atan(cc.y, cc.x);
         float swirl = fbm(vec2(ang * 2.0 - r * 6.0 + t * 0.03, r * 5.0 - t * 0.02) + seed);
@@ -503,24 +529,25 @@ void main() {
     
     } else if (mode == 14) {
         // a cat's shape: its head (round, two ears) on a rounded body
-        vec2 head = uv - vec2(0.5, 1.5);
+        vec2 head = N - vec2(0.5, 1.5);
         float dh = 0.36 - length(head * vec2(1.0, 1.15));
         float ears = 0.0;
         for (int i = 0; i < 2; i++) {
             float sx = i == 0 ? -1.0 : 1.0;
-            vec2 e = uv - vec2(0.5 + sx * 0.24, 1.86);
+            vec2 e = N - vec2(0.5 + sx * 0.24, 1.86);
             float tri = min(0.12 - abs(e.x) * 1.2 - e.y * 0.55, e.y + 0.16); // (a little triangle, pointing up)
             ears = max(ears, tri);
         }
-        vec2 bq = vec2(abs(uv.x - 0.5), max(uv.y - 1.05, 0.0)); // (its shoulders rounded off)
-        float body = min(0.36 - length(vec2(bq.x, bq.y * 1.2)), uv.y);
-        body = max(body, min(min(0.3 - abs(uv.x - 0.5), uv.y), 1.2 - uv.y));
-        float in_ = max(max(dh, ears), body);
+        vec2 bq = vec2(abs(N.x - 0.5), max(N.y - 1.05, 0.0)); // (its shoulders rounded off)
+        float body = min(0.36 - length(vec2(bq.x, bq.y * 1.2)), N.y);
+        body = max(body, min(min(0.3 - abs(N.x - 0.5), N.y), 1.2 - N.y));
+        float catIn = max(max(dh, ears), body);
+        float in_ = fill ? edgeB + 0.2 : catIn;
         if (in_ < -0.08) {
             discard;
         }
-        float k = uv.y / 2.0;
-        col = mix(vec3(0.95, 0.45, 0.75), vec3(0.55, 0.35, 1.0), k) * (0.8 + 0.3 * fbm(uv * 3.0 + t * 0.004));
+        float k = N.y / 2.0;
+        col = mix(vec3(0.95, 0.45, 0.75), vec3(0.55, 0.35, 1.0), k) * (0.8 + 0.3 * fbm(N * 3.0 + t * 0.004));
         // paw prints drifting up it
         vec2 q = vec2(uv.x * 3.0, uv.y * 3.0 - t * 0.008);
         vec2 cell = floor(q), f = fract(q) - 0.5;
@@ -537,11 +564,14 @@ void main() {
         // eyes, blinking now and then
         float blink = step(0.06, fract(t / 90.0 + seed * 0.1));
         for (int i = 0; i < 2; i++) {
-            vec2 e = (uv - vec2(0.5 + (i == 0 ? -0.13 : 0.13), 1.55)) * vec2(1.0, blink > 0.5 ? 1.0 : 6.0);
+            vec2 e = (N - vec2(0.5 + (i == 0 ? -0.13 : 0.13), 1.55)) * vec2(1.0, blink > 0.5 ? 1.0 : 6.0);
             col = mix(col, vec3(1.0, 0.95, 0.5) * 1.6, smoothstep(0.065, 0.05, length(e)));
             col = mix(col, vec3(0.1, 0.05, 0.15), smoothstep(0.03, 0.02, length(e * vec2(1.8, 1.0))) * blink);
         }
-        float rim = smoothstep(0.03, -0.01, in_);
+        if (fill && catIn < 0.0) {
+            col *= 0.55; // (in a hole: the cat's shape lit up in it)
+        }
+        float rim = fill ? smoothstep(0.025, 0.0, abs(catIn)) : smoothstep(0.03, -0.01, in_);
         col = mix(col, vec3(1.0, 0.85, 1.0) * 1.6, rim);
         alpha = (in_ > 0.0 ? 0.85 : smoothstep(-0.08, 0.0, in_) * 0.7) * (1.0 - open);
         if (alpha < 0.01) {
@@ -563,6 +593,25 @@ void main() {
         col = mix(hue(info.b), vec3(1.0), fade * fade * 0.6) * 1.5;
         alpha = fade * fade * info.g * (0.75 + 0.25 * sin(t * 0.08 + uv.y * 3.0));
         if (alpha < 0.01) {
+            discard;
+        }
+    }
+    if (mode == 17 || mode == 18) {
+        // a faint haze filling a hole round something (g: how strong, b: its colour's hue); 18: round an iris's ring (uv 0 .. 3)
+        if (mode == 18 && length(uv - vec2(1.5)) < 1.42) {
+            discard;
+        }
+        float f = fbm(vec2(uv.x * 1.5 + t * 0.004, uv.y * 1.5 - t * 0.006) + seed);
+        vec3 c = hue(info.b);
+        col = mix(c * 0.5, c * 1.2 + 0.2, f);
+        vec2 q = uv * 6.0 + vec2(0.0, -t * 0.01);
+        float sp = step(0.93, hash(floor(q) + seed)) * smoothstep(0.15, 0.0, length(fract(q) - 0.5)) * (0.5 + 0.5 * sin(t * 0.15 + hash(floor(q)) * 40.0));
+        col += vec3(1.0) * sp;
+        alpha = (0.1 + 0.15 * f + sp * 0.8) * info.g * (mode == 18 ? 1.0 : 1.0 - open);
+        if (mode == 18) {
+            alpha *= smoothstep(1.42, 1.6, length(uv - vec2(1.5)));
+        }
+        if (alpha < 0.005) {
             discard;
         }
     }

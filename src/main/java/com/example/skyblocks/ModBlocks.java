@@ -708,6 +708,14 @@ public final class ModBlocks {
     public static final DeferredBlock<PortalDoorBlock> PORTAL_DOOR = BLOCKS.registerBlock("portal_door", PortalDoorBlock::new,
             BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(ShaderDoorBlock.OPEN) ? 10 : 4)
                     .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE));
+    /** The rest of a door stretched across a hole (no item: the door puts them there). */
+    public static final DeferredBlock<DoorFieldBlock> DOOR_FIELD = BLOCKS.registerBlock("door_field", DoorFieldBlock::new,
+            BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.AMETHYST).noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK)
+                    .isValidSpawn((st, l, p, e) -> false).isRedstoneConductor((st, l, p) -> false).isSuffocating((st, l, p) -> false).isViewBlocking((st, l, p) -> false));
+    public static final DeferredBlock<PortalDoorFieldBlock> PORTAL_DOOR_FIELD = BLOCKS.registerBlock("portal_door_field", PortalDoorFieldBlock::new,
+            BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.AMETHYST).noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK)
+                    .lightLevel(st -> st.getValue(DoorFieldBlock.OPEN) ? 10 : 4)
+                    .isValidSpawn((st, l, p, e) -> false).isRedstoneConductor((st, l, p) -> false).isSuffocating((st, l, p) -> false).isViewBlocking((st, l, p) -> false));
     public static final DeferredBlock<BigDoorBlock> BLAST_DOOR = BLOCKS.registerBlock("blast_door", p -> new BigDoorBlock(p, BigDoorBlock.Kind.BLAST),
             BlockBehaviour.Properties.of().strength(5.0F, 1200.0F).sound(SoundType.NETHERITE_BLOCK).noOcclusion().requiresCorrectToolForDrops()
                     .pushReaction(PushReaction.BLOCK).mapColor(net.minecraft.world.level.material.MapColor.METAL));

@@ -23,6 +23,8 @@ flat out int mode;
 flat out float seed;
 flat out float open;
 flat out float since;
+flat out vec2 size;
+flat out float filled;
 
 // where the eye really is, view bobbing included (Minecraft puts the bob in ProjMat): from the camera, the world's way
 // round
@@ -40,5 +42,11 @@ void main() {
     mode = UV1.x;
     seed = float(UV1.y);
     open = float(UV2.x) / 1000.0;
-    since = float(UV2.y);
+    // (UV2.y: ticks since it opened, 0 .. 250, and the hole it fills: 251 times (its width - 1, its height - 1 times 8, and 64 if it
+    // fills one - in a wall - rather than standing by itself))
+    int packed = UV2.y;
+    since = float(packed % 251);
+    int s = packed / 251;
+    size = vec2(float(s % 8 + 1), float(s / 8 % 8 + 1));
+    filled = s >= 64 ? 1.0 : 0.0;
 }
