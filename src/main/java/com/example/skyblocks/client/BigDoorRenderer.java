@@ -64,8 +64,8 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         }
         be.clientTick = now;
         float a = be.clientA;
-        float ease = a * a * (3.0F - 2.0F * a);
         boolean moving = a > 0.001F && a < 0.999F;
+        float ease = a * a * (3.0F - 2.0F * a);
         BlockPos pos = be.getBlockPos();
         Direction front = state.getValue(BigDoorBlock.FACING);
         float lit0 = ShaderDoorRenderer.lit(level, pos.above()), lit1 = ShaderDoorRenderer.lit(level, pos.above(2));
@@ -75,7 +75,7 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         pose.mulPose(Axis.YP.rotationDegrees(-front.toYRot()));
         ShaderDoorRenderer.Ctx c = new ShaderDoorRenderer.Ctx(pose, buffers, lit0, lit1, seed, Math.round(a * 1000), 0, light);
         if (block.kind() == BigDoorBlock.Kind.IRIS) {
-            iris(c, a);
+            iris(c, a, moving);
         } else {
             blast(c, ease, moving, level.getGameTime() + partialTick);
             if (moving && level.random.nextInt(3) == 0) {
@@ -92,16 +92,17 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
 
     // ---- the iris door ----
 
-    private static void iris(ShaderDoorRenderer.Ctx c, float a) {
+    private static void iris(ShaderDoorRenderer.Ctx c, float a, boolean moving) {
         VertexConsumer vc = c.buffers().getBuffer(ShaderDoorRenderer.Types.SOLID);
-        Matrix4f m = c.pose().last().pose();
+        PoseStack.Pose m = c.pose().last();
         float h = 0.12F;
+        float g = moving ? 1.0F : 0.0F;
         for (float z : new float[] {h, -h}) {
             boolean back = z < 0;
-            put(vc, m, -1.5F, 0.0F, z, back ? 1.5F : -1.5F, -1.5F, c.lit(0), 0, ShaderDoorRenderer.IRIS, c);
-            put(vc, m, 1.5F, 0.0F, z, back ? -1.5F : 1.5F, -1.5F, c.lit(0), 0, ShaderDoorRenderer.IRIS, c);
-            put(vc, m, 1.5F, 3.0F, z, back ? -1.5F : 1.5F, 1.5F, c.lit(2), 0, ShaderDoorRenderer.IRIS, c);
-            put(vc, m, -1.5F, 3.0F, z, back ? 1.5F : -1.5F, 1.5F, c.lit(2), 0, ShaderDoorRenderer.IRIS, c);
+            put(vc, m, -1.5F, 0.0F, z, back ? 1.5F : -1.5F, -1.5F, c.lit(0), g, ShaderDoorRenderer.IRIS, c, z);
+            put(vc, m, 1.5F, 0.0F, z, back ? -1.5F : 1.5F, -1.5F, c.lit(0), g, ShaderDoorRenderer.IRIS, c, z);
+            put(vc, m, 1.5F, 3.0F, z, back ? -1.5F : 1.5F, 1.5F, c.lit(2), g, ShaderDoorRenderer.IRIS, c, z);
+            put(vc, m, -1.5F, 3.0F, z, back ? 1.5F : -1.5F, 1.5F, c.lit(2), g, ShaderDoorRenderer.IRIS, c, z);
         }
         // its plate's edges
         ShaderDoorRenderer.box(c, -1.5F, -1.48F, 0.0F, 3.0F, h * 2.0F, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
@@ -110,8 +111,9 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         ShaderDoorRenderer.box(c, -1.5F, 1.5F, 0.0F, 0.02F, h * 2.0F, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
     }
 
-    private static void put(VertexConsumer vc, Matrix4f m, float x, float y, float z, float u, float v, float lit, float g, int mode, ShaderDoorRenderer.Ctx c) {
-        vc.addVertex(m, x, y, z).setColor(lit, g, 0.0F, 1.0F).setUv(u, v).setUv1(mode, c.seed()).setUv2(c.open(), c.since()).setNormal(0.0F, 1.0F, 0.0F);
+    private static void put(VertexConsumer vc, PoseStack.Pose m, float x, float y, float z, float u, float v, float lit, float g, int mode, ShaderDoorRenderer.Ctx c,
+                            float face) {
+        vc.addVertex(m, x, y, z).setColor(lit, g, 0.0F, 1.0F).setUv(u, v).setUv1(mode, c.seed()).setUv2(c.open(), c.since()).setNormal(m, 0.0F, 0.0F, face >= 0 ? 1.0F : -1.0F);
     }
 
     // ---- the blast door ----
@@ -128,7 +130,7 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         for (float side : new float[] {-1.0F, 1.0F}) {
             float x = side * (1.5F - RIM / 2.0F);
             for (float z : new float[] {d / 2.0F + 0.002F, -d / 2.0F - 0.002F}) {
-                ShaderDoorRenderer.lamp(c, x - 0.07F, x + 0.07F, 2.62F, 2.82F, z, flash);
+                ShaderDoorRenderer.lamp(c, x - 0.07F, x + 0.07F, 2.62F, 2.82F, z, flash, 0.06F);
             }
         }
         // the two halves: split along the line from its bottom left to its top right, sliding apart along it
@@ -155,7 +157,7 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
             return;
         }
         VertexConsumer vc = c.buffers().getBuffer(ShaderDoorRenderer.Types.SOLID);
-        Matrix4f m = c.pose().last().pose();
+        PoseStack.Pose m = c.pose().last();
         float h = 0.18F;
         // faces: a fan of quads (the last corner doubled when a triangle's left)
         for (float z : new float[] {h, -h}) {
@@ -163,7 +165,7 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
                 float[] p0 = poly.get(0), p1 = poly.get(i), p2 = poly.get(i + 1), p3 = poly.get(Math.min(i + 2, poly.size() - 1));
                 float[][] q = z > 0 ? new float[][] {p0, p1, p2, p3} : new float[][] {p3, p2, p1, p0};
                 for (float[] p : q) {
-                    put(vc, m, p[0], p[1], z, p[2], p[3], c.lit(p[1]), which, ShaderDoorRenderer.BLAST, c);
+                    put(vc, m, p[0], p[1], z, p[2], p[3], c.lit(p[1]), which, ShaderDoorRenderer.BLAST, c, z);
                 }
             }
         }
@@ -174,10 +176,11 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
             if (len < 1.0e-4F) {
                 continue;
             }
-            vc.addVertex(m, p[0], p[1], -h).setColor(c.lit(p[1]), ShaderDoorRenderer.STEEL, 0.0F, 1.0F).setUv(0, 0).setUv1(ShaderDoorRenderer.FRAME, c.seed()).setUv2(c.open(), 0).setNormal(0, 1, 0);
-            vc.addVertex(m, q[0], q[1], -h).setColor(c.lit(q[1]), ShaderDoorRenderer.STEEL, 0.0F, 1.0F).setUv(len, 0).setUv1(ShaderDoorRenderer.FRAME, c.seed()).setUv2(c.open(), 0).setNormal(0, 1, 0);
-            vc.addVertex(m, q[0], q[1], h).setColor(c.lit(q[1]), ShaderDoorRenderer.STEEL, 0.0F, 1.0F).setUv(len, 0.3F).setUv1(ShaderDoorRenderer.FRAME, c.seed()).setUv2(c.open(), 0).setNormal(0, 1, 0);
-            vc.addVertex(m, p[0], p[1], h).setColor(c.lit(p[1]), ShaderDoorRenderer.STEEL, 0.0F, 1.0F).setUv(0, 0.3F).setUv1(ShaderDoorRenderer.FRAME, c.seed()).setUv2(c.open(), 0).setNormal(0, 1, 0);
+            float nx = (q[1] - p[1]) / len, ny = -(q[0] - p[0]) / len; // (out of it: its corners go round anticlockwise)
+            ShaderDoorRenderer.fx(vc, m, p[0], p[1], -h, 0, 0, c.lit(p[1]), ShaderDoorRenderer.STEEL, 0, 1, ShaderDoorRenderer.FRAME, c.seed(), c.open(), 0, nx, ny, 0);
+            ShaderDoorRenderer.fx(vc, m, q[0], q[1], -h, len, 0, c.lit(q[1]), ShaderDoorRenderer.STEEL, 0, 1, ShaderDoorRenderer.FRAME, c.seed(), c.open(), 0, nx, ny, 0);
+            ShaderDoorRenderer.fx(vc, m, q[0], q[1], h, len, 0.36F, c.lit(q[1]), ShaderDoorRenderer.STEEL, 0, 1, ShaderDoorRenderer.FRAME, c.seed(), c.open(), 0, nx, ny, 0);
+            ShaderDoorRenderer.fx(vc, m, p[0], p[1], h, 0, 0.36F, c.lit(p[1]), ShaderDoorRenderer.STEEL, 0, 1, ShaderDoorRenderer.FRAME, c.seed(), c.open(), 0, nx, ny, 0);
         }
     }
 

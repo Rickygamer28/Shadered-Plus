@@ -136,6 +136,11 @@ void main() {
         fragColor = vec4(frameCol * bevel * (0.18 + 0.82 * max(outside, 0.15)), 1.0);
         return;
     }
+    if (doorish == 1 && (abs(uv.x - 0.5) < 0.028 || abs(uv.y - 0.41) < 0.028 || abs(uv.y - 0.85) < 0.028)) {
+        // (a door's glazing bars: one up its middle, two across, as its frame has them)
+        fragColor = vec4(vec3(0.44, 0.3, 0.18) * (0.18 + 0.82 * max(outside, 0.15)), 1.0);
+        return;
+    }
     if (d.z <= 1.0e-3) {
         fragColor = vec4(sky, 1.0);
         return;

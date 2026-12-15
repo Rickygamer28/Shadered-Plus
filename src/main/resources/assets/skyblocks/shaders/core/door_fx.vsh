@@ -2,7 +2,8 @@
 
 // Shadered+'s doors (client/ShaderDoorRenderer, client/BigDoorRenderer). Position: from the camera; UV0: where on the
 // face (in blocks); Color: r how lit, g and b two numbers of its own, a how see-through; UV1: x which look (mode), y a
-// seed; UV2: x how far open (0 .. 1000), y ticks since it last opened (0 .. 10000).
+// seed; UV2: x how far open (0 .. 1000), y ticks since it last opened (0 .. 10000); Normal: which way the face looks
+// (shaded as blocks are: lit from above, darker on its sides and under).
 
 in vec3 Position;
 in vec4 Color;
@@ -17,6 +18,7 @@ uniform mat4 ProjMat;
 out vec2 uv;
 out vec4 info;
 out vec3 fromEye;
+out vec3 nrm;
 flat out int mode;
 flat out float seed;
 flat out float open;
@@ -34,6 +36,7 @@ void main() {
     uv = UV0;
     info = Color;
     fromEye = Position - sbEye();
+    nrm = Normal; // (the world's way round: block entities' poses have no turn of the camera's in them)
     mode = UV1.x;
     seed = float(UV1.y);
     open = float(UV2.x) / 1000.0;

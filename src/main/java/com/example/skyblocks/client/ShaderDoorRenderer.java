@@ -84,9 +84,9 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
     }
 
     static final int FRAME = 0, STARFALL = 1, RIFT = 2, ENERGY = 3, WATERFALL = 4, DISCO = 5, ARCADE = 6, IRIS = 7, BLAST = 8, AIRLOCK = 9,
-            PORTAL = 10, GLASS = 11, VINE = 12, LIGHT = 13;
+            PORTAL = 10, GLASS = 11, VINE = 12, LIGHT = 13, PAW = 14;
     /** Frame styles (door_fx mode 0's g). */
-    static final float STEEL = 0.0F, STONE = 0.33F, WOOD = 0.6F, BRASS = 0.9F;
+    static final float STEEL = 0.0F, HAZARD = 0.2F, STONE = 0.33F, RUNE = 0.45F, WOOD = 0.6F, BRASS = 0.9F;
     private static final float T = 3.0F / 16.0F, POST = 2.0F / 16.0F;
 
     public ShaderDoorRenderer(BlockEntityRendererProvider.Context context) {}
@@ -150,10 +150,16 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         switch (kind.motion) {
             case SWING -> swing(c, be, kind, state, left, ease, level, pos, front, partialTick);
             case SLIDE -> {
-                frameAround(c, STEEL);
+                frameAround(c, HAZARD);
+                float w0 = -0.5F + POST, w1 = 0.5F - POST, w = w1 - w0, slide = ease * w * 0.5F;
+                float status = open ? 1.0F : 0.0F;
                 pose.pushPose();
-                pose.translate((left ? -1.0F : 1.0F) * ease * (1.0F - 2.0F * POST), 0.0F, 0.0F);
-                box(c, -0.5F + POST, 0.5F - POST, 0.0F, 2.0F - POST, 2.0F / 16.0F, AIRLOCK, STEEL, open ? 1.0F : 0.0F, 0.0F);
+                pose.translate(-slide, 0.0F, 0.0F);
+                box(c, w0, w0 + w * 0.56F, 0.0F, 2.0F - POST, 2.0F / 16.0F, AIRLOCK, STEEL, status, 0.0F, c.seed, 0.0F, 0.56F, false);
+                pose.popPose();
+                pose.pushPose();
+                pose.translate(slide, 0.0F, 0.0F);
+                box(c, w0 + w * 0.44F, w1, 0.0F, 2.0F - POST, 2.0F / 16.0F, AIRLOCK, STEEL, status, 1.0F, c.seed, 0.44F, 1.0F, false);
                 pose.popPose();
             }
             case FIELD -> field(c, be, kind, open, a, level, pos, front, partialTick);
@@ -198,8 +204,8 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
                 box(c, x0, x1, 0.0F, 2.0F, T, ARCADE, STEEL, 0.0F, 0.0F);
                 if (be.locked()) { // (a little red lamp: locked to its cabinets' champions)
                     float mx = (x0 + x1) / 2.0F;
-                    lamp(c, mx - 0.05F, mx + 0.05F, 1.82F, 1.9F, T / 2.0F + 0.002F, 1.0F);
-                    lamp(c, mx - 0.05F, mx + 0.05F, 1.82F, 1.9F, -T / 2.0F - 0.002F, 1.0F);
+                    lamp(c, mx - 0.05F, mx + 0.05F, 1.82F, 1.9F, T / 2.0F + 0.002F, 1.0F, 0.0F);
+                    lamp(c, mx - 0.05F, mx + 0.05F, 1.82F, 1.9F, -T / 2.0F - 0.002F, 1.0F, 0.0F);
                 }
             }
             case PORTAL -> box(c, x0, x1, 0.0F, 2.0F, T, PORTAL, STONE, 0.0F, 0.0F,
@@ -224,8 +230,19 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
                     blockPanel(c, x0, x1, look == null ? Blocks.BIRCH_PLANKS.defaultBlockState() : look, level, pos);
                 }
             }
-            case CAT -> catPanel(c, be, x0, x1, level);
+            case CAT -> {
+                catPanel(c, be, x0, x1, level);
+                float mx = (x0 + x1) / 2.0F;
+                decal(c, mx - 0.13F, mx + 0.13F, 1.42F, 1.75F, T / 2.0F + 0.004F, PAW, 0.0F, 0.0F);
+                decal(c, mx + 0.13F, mx - 0.13F, 1.42F, 1.75F, -T / 2.0F - 0.004F, PAW, 0.0F, 0.0F);
+            }
             default -> box(c, x0, x1, 0.0F, 2.0F, T, FRAME, WOOD, 0.0F, 0.0F);
+        }
+        if (kind != ShaderDoorBlock.Kind.ARCADE && kind != ShaderDoorBlock.Kind.DISCO) {
+            // its handle: a brass knob on each side, at the side away from its hinge
+            float kx = left ? x1 - 0.13F : x0 + 0.13F;
+            box(c, kx - 0.035F, kx + 0.035F, 0.93F, 1.05F, T + 0.09F, FRAME, BRASS, 0.0F, 0.0F);
+            box(c, kx - 0.06F, kx + 0.06F, 0.955F, 1.025F, T + 0.11F, FRAME, BRASS, 0.0F, 0.0F);
         }
         pose.popPose();
     }
@@ -237,7 +254,7 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         float in0 = -0.5F + POST, in1 = 0.5F - POST, top = 2.0F - POST;
         switch (kind) {
             case RIFT -> {
-                frameAround(c, STONE);
+                frameAround(c, RUNE);
                 if (a < 0.999F) {
                     fieldQuad(c, Types.CLEAR, in0, in1, 0.0F, top, RIFT, 0.0F, 0.0F, 1.0F);
                 }
@@ -245,8 +262,8 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
             case ENERGY -> {
                 frameAround(c, STEEL);
                 // (its emitters glowing along the posts while it's on)
-                lamp(c, in0 - 0.02F, in0, 0.1F, top - 0.1F, POST + 0.001F, 1.0F - a);
-                lamp(c, in1, in1 + 0.02F, 0.1F, top - 0.1F, POST + 0.001F, 1.0F - a);
+                lamp(c, in0 - 0.02F, in0, 0.1F, top - 0.1F, POST + 0.001F, 1.0F - a, 0.52F);
+                lamp(c, in1, in1 + 0.02F, 0.1F, top - 0.1F, POST + 0.001F, 1.0F - a, 0.52F);
                 if (a < 0.999F) {
                     fieldQuad(c, Types.CLEAR, in0, in1, 0.0F, top, ENERGY, 0.35F, 0.85F, 1.0F);
                 }
@@ -298,7 +315,7 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
             bodies[i] = new float[] {ex, (float) at.y, (float) at.y + e.getBbHeight(), ez, e.getBbWidth() * 0.5F + 0.18F};
         }
         VertexConsumer vc = c.buffers.getBuffer(Types.SOLID);
-        Matrix4f m = c.pose.last().pose();
+        PoseStack.Pose m = c.pose.last();
         int strands = 9, segs = 10;
         float top = 2.0F - POST, w = 0.075F;
         for (int s = 0; s < strands; s++) {
@@ -330,19 +347,19 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
             }
             for (int k = 0; k < segs; k++) {
                 float v0 = (top - ys[k]) / 1.0F, v1 = (top - ys[k + 1]) / 1.0F;
-                fx(vc, m, xs[k] - w, ys[k], 0.0F, 0.0F, v0, c.lit(ys[k]), 0, 0, 1, VINE, c.seed + s, c.open, c.since);
-                fx(vc, m, xs[k] + w, ys[k], 0.0F, 1.0F, v0, c.lit(ys[k]), 0, 0, 1, VINE, c.seed + s, c.open, c.since);
-                fx(vc, m, xs[k + 1] + w, ys[k + 1], 0.0F, 1.0F, v1, c.lit(ys[k + 1]), 0, 0, 1, VINE, c.seed + s, c.open, c.since);
-                fx(vc, m, xs[k + 1] - w, ys[k + 1], 0.0F, 0.0F, v1, c.lit(ys[k + 1]), 0, 0, 1, VINE, c.seed + s, c.open, c.since);
+                fx(vc, m, xs[k] - w, ys[k], 0.0F, 0.0F, v0, c.lit(ys[k]), 0, 0, 1, VINE, c.seed + s, c.open, c.since, 0, 0, 1);
+                fx(vc, m, xs[k] + w, ys[k], 0.0F, 1.0F, v0, c.lit(ys[k]), 0, 0, 1, VINE, c.seed + s, c.open, c.since, 0, 0, 1);
+                fx(vc, m, xs[k + 1] + w, ys[k + 1], 0.0F, 1.0F, v1, c.lit(ys[k + 1]), 0, 0, 1, VINE, c.seed + s, c.open, c.since, 0, 0, 1);
+                fx(vc, m, xs[k + 1] - w, ys[k + 1], 0.0F, 0.0F, v1, c.lit(ys[k + 1]), 0, 0, 1, VINE, c.seed + s, c.open, c.since, 0, 0, 1);
             }
         }
     }
 
     // ---- pieces ----
 
-    private static void fx(VertexConsumer vc, Matrix4f m, float x, float y, float z, float u, float v, float lit, float g, float b, float a, int mode,
-                           int seed, int open, int since) {
-        vc.addVertex(m, x, y, z).setColor(lit, g, b, a).setUv(u, v).setUv1(mode, seed).setUv2(open, since).setNormal(0.0F, 1.0F, 0.0F);
+    static void fx(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, float lit, float g, float b, float a, int mode,
+                   int seed, int open, int since, float nx, float ny, float nz) {
+        vc.addVertex(p, x, y, z).setColor(lit, g, b, a).setUv(u, v).setUv1(mode, seed).setUv2(open, since).setNormal(p, nx, ny, nz);
     }
 
     /** A box: its faces (z +- depth/2) in this look (uv across 0 .. 1 from its left, as you look at its front, and up), its sides in the frame's. */
@@ -351,60 +368,81 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
     }
 
     static void box(Ctx c, float x0, float x1, float y0, float y1, float depth, int mode, float frameStyle, float g, float b, int seed) {
+        box(c, x0, x1, y0, y1, depth, mode, frameStyle, g, b, seed, 0.0F, 1.0F, true);
+    }
+
+    /** A box whose faces' u runs from u0 to u1 (its back mirrored, so it's the same way round from behind, or not). */
+    static void box(Ctx c, float x0, float x1, float y0, float y1, float depth, int mode, float frameStyle, float g, float b, int seed, float ua, float ub,
+                    boolean mirror) {
         VertexConsumer vc = c.buffers.getBuffer(Types.SOLID);
-        Matrix4f m = c.pose.last().pose();
+        PoseStack.Pose p = c.pose.last();
         float h = depth / 2.0F;
-        float w = x1 - x0;
         float l0 = c.lit(y0), l1 = c.lit(y1);
         float g0 = mode == FRAME ? frameStyle : g;
+        int o = c.open, t = c.since;
         // front (z +h): u from x0; back (z -h): mirrored, so it's the same way round from behind
-        fx(vc, m, x0, y0, h, 0, y0, l0, g0, b, 1, mode, seed, c.open, c.since);
-        fx(vc, m, x1, y0, h, 1, y0, l0, g0, b, 1, mode, seed, c.open, c.since);
-        fx(vc, m, x1, y1, h, 1, y1, l1, g0, b, 1, mode, seed, c.open, c.since);
-        fx(vc, m, x0, y1, h, 0, y1, l1, g0, b, 1, mode, seed, c.open, c.since);
-        fx(vc, m, x1, y0, -h, 0, y0, l0, g0, b, 1, mode, seed, c.open, c.since);
-        fx(vc, m, x0, y0, -h, 1, y0, l0, g0, b, 1, mode, seed, c.open, c.since);
-        fx(vc, m, x0, y1, -h, 1, y1, l1, g0, b, 1, mode, seed, c.open, c.since);
-        fx(vc, m, x1, y1, -h, 0, y1, l1, g0, b, 1, mode, seed, c.open, c.since);
-        // its sides, top and bottom (the frame's look)
+        float bx0 = mirror ? 1 - ua : ua, bx1 = mirror ? 1 - ub : ub;
+        fx(vc, p, x0, y0, h, ua, y0, l0, g0, b, 1, mode, seed, o, t, 0, 0, 1);
+        fx(vc, p, x1, y0, h, ub, y0, l0, g0, b, 1, mode, seed, o, t, 0, 0, 1);
+        fx(vc, p, x1, y1, h, ub, y1, l1, g0, b, 1, mode, seed, o, t, 0, 0, 1);
+        fx(vc, p, x0, y1, h, ua, y1, l1, g0, b, 1, mode, seed, o, t, 0, 0, 1);
+        fx(vc, p, x1, y0, -h, bx1, y0, l0, g0, b, 1, mode, seed, o, t, 0, 0, -1);
+        fx(vc, p, x0, y0, -h, bx0, y0, l0, g0, b, 1, mode, seed, o, t, 0, 0, -1);
+        fx(vc, p, x0, y1, -h, bx0, y1, l1, g0, b, 1, mode, seed, o, t, 0, 0, -1);
+        fx(vc, p, x1, y1, -h, bx1, y1, l1, g0, b, 1, mode, seed, o, t, 0, 0, -1);
+        // its sides, top and bottom (the frame's look; uv in blocks along them)
         int f = FRAME;
-        fx(vc, m, x0, y0, -h, 0, y0, l0, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x0, y0, h, depth, y0, l0, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x0, y1, h, depth, y1, l1, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x0, y1, -h, 0, y1, l1, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x1, y0, h, 0, y0, l0, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x1, y0, -h, depth, y0, l0, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x1, y1, -h, depth, y1, l1, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x1, y1, h, 0, y1, l1, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x0, y1, -h, 0, 0, l1, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x0, y1, h, 0, depth, l1, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x1, y1, h, w, depth, l1, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x1, y1, -h, w, 0, l1, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x0, y0, h, 0, 0, l0, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x0, y0, -h, 0, depth, l0, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x1, y0, -h, w, depth, l0, frameStyle, 0, 1, f, seed, c.open, c.since);
-        fx(vc, m, x1, y0, h, w, 0, l0, frameStyle, 0, 1, f, seed, c.open, c.since);
+        float fs = frameStyle;
+        fx(vc, p, x0, y0, -h, 0, y0, l0, fs, 0, 1, f, seed, o, t, -1, 0, 0);
+        fx(vc, p, x0, y0, h, depth, y0, l0, fs, 0, 1, f, seed, o, t, -1, 0, 0);
+        fx(vc, p, x0, y1, h, depth, y1, l1, fs, 0, 1, f, seed, o, t, -1, 0, 0);
+        fx(vc, p, x0, y1, -h, 0, y1, l1, fs, 0, 1, f, seed, o, t, -1, 0, 0);
+        fx(vc, p, x1, y0, h, 0, y0, l0, fs, 0, 1, f, seed, o, t, 1, 0, 0);
+        fx(vc, p, x1, y0, -h, depth, y0, l0, fs, 0, 1, f, seed, o, t, 1, 0, 0);
+        fx(vc, p, x1, y1, -h, depth, y1, l1, fs, 0, 1, f, seed, o, t, 1, 0, 0);
+        fx(vc, p, x1, y1, h, 0, y1, l1, fs, 0, 1, f, seed, o, t, 1, 0, 0);
+        fx(vc, p, x0, y1, -h, x0, 0, l1, fs, 0, 1, f, seed, o, t, 0, 1, 0);
+        fx(vc, p, x0, y1, h, x0, depth, l1, fs, 0, 1, f, seed, o, t, 0, 1, 0);
+        fx(vc, p, x1, y1, h, x1, depth, l1, fs, 0, 1, f, seed, o, t, 0, 1, 0);
+        fx(vc, p, x1, y1, -h, x1, 0, l1, fs, 0, 1, f, seed, o, t, 0, 1, 0);
+        fx(vc, p, x0, y0, h, x0, 0, l0, fs, 0, 1, f, seed, o, t, 0, -1, 0);
+        fx(vc, p, x0, y0, -h, x0, depth, l0, fs, 0, 1, f, seed, o, t, 0, -1, 0);
+        fx(vc, p, x1, y0, -h, x1, depth, l0, fs, 0, 1, f, seed, o, t, 0, -1, 0);
+        fx(vc, p, x1, y0, h, x1, 0, l0, fs, 0, 1, f, seed, o, t, 0, -1, 0);
     }
 
     /** A flat thing across the doorway (z 0), both ways round: uv across 0 .. 1, up 0 .. 2. */
     private static void fieldQuad(Ctx c, RenderType type, float x0, float x1, float y0, float y1, int mode, float g, float b, float a) {
         VertexConsumer vc = c.buffers.getBuffer(type);
-        Matrix4f m = c.pose.last().pose();
-        float sx = 1.0F / (x1 - x0), sy = 2.0F / (y1 - y0);
-        fx(vc, m, x0, y0, 0, 0, 0, c.lit(y0), g, b, a, mode, c.seed, c.open, c.since);
-        fx(vc, m, x1, y0, 0, (x1 - x0) * sx, 0, c.lit(y0), g, b, a, mode, c.seed, c.open, c.since);
-        fx(vc, m, x1, y1, 0, (x1 - x0) * sx, (y1 - y0) * sy, c.lit(y1), g, b, a, mode, c.seed, c.open, c.since);
-        fx(vc, m, x0, y1, 0, 0, (y1 - y0) * sy, c.lit(y1), g, b, a, mode, c.seed, c.open, c.since);
+        PoseStack.Pose p = c.pose.last();
+        float sy = 2.0F / (y1 - y0);
+        fx(vc, p, x0, y0, 0, 0, 0, c.lit(y0), g, b, a, mode, c.seed, c.open, c.since, 0, 0, 1);
+        fx(vc, p, x1, y0, 0, 1, 0, c.lit(y0), g, b, a, mode, c.seed, c.open, c.since, 0, 0, 1);
+        fx(vc, p, x1, y1, 0, 1, (y1 - y0) * sy, c.lit(y1), g, b, a, mode, c.seed, c.open, c.since, 0, 0, 1);
+        fx(vc, p, x0, y1, 0, 0, (y1 - y0) * sy, c.lit(y1), g, b, a, mode, c.seed, c.open, c.since, 0, 0, 1);
     }
 
-    /** A little lamp on a face (z), lit this much (0 .. 1). */
-    static void lamp(Ctx c, float x0, float x1, float y0, float y1, float z, float on) {
+    /** A little lamp on a face (z, facing out of it), lit this much (0 .. 1), its colour a hue (0 .. 1). */
+    static void lamp(Ctx c, float x0, float x1, float y0, float y1, float z, float on, float hue) {
         VertexConsumer vc = c.buffers.getBuffer(Types.SOLID);
-        Matrix4f m = c.pose.last().pose();
-        fx(vc, m, x0, y0, z, 0, 0, c.lit(y0), on, 0, 1, LIGHT, c.seed, c.open, c.since);
-        fx(vc, m, x1, y0, z, 1, 0, c.lit(y0), on, 0, 1, LIGHT, c.seed, c.open, c.since);
-        fx(vc, m, x1, y1, z, 1, 1, c.lit(y1), on, 0, 1, LIGHT, c.seed, c.open, c.since);
-        fx(vc, m, x0, y1, z, 0, 1, c.lit(y1), on, 0, 1, LIGHT, c.seed, c.open, c.since);
+        PoseStack.Pose p = c.pose.last();
+        float nz = z >= 0 ? 1 : -1;
+        fx(vc, p, x0, y0, z, 0, 0, c.lit(y0), on, hue, 1, LIGHT, c.seed, c.open, c.since, 0, 0, nz);
+        fx(vc, p, x1, y0, z, 1, 0, c.lit(y0), on, hue, 1, LIGHT, c.seed, c.open, c.since, 0, 0, nz);
+        fx(vc, p, x1, y1, z, 1, 1, c.lit(y1), on, hue, 1, LIGHT, c.seed, c.open, c.since, 0, 0, nz);
+        fx(vc, p, x0, y1, z, 0, 1, c.lit(y1), on, hue, 1, LIGHT, c.seed, c.open, c.since, 0, 0, nz);
+    }
+
+    /** A flat thing on a face (z, facing out of it): uv 0 .. 1 over it. */
+    static void decal(Ctx c, float x0, float x1, float y0, float y1, float z, int mode, float g, float b) {
+        VertexConsumer vc = c.buffers.getBuffer(Types.SOLID);
+        PoseStack.Pose p = c.pose.last();
+        float nz = z >= 0 ? 1 : -1;
+        float ua = nz > 0 ? 0 : 1, ub = 1 - ua;
+        fx(vc, p, x0, y0, z, ua, 0, c.lit(y0), g, b, 1, mode, c.seed, c.open, c.since, 0, 0, nz);
+        fx(vc, p, x1, y0, z, ub, 0, c.lit(y0), g, b, 1, mode, c.seed, c.open, c.since, 0, 0, nz);
+        fx(vc, p, x1, y1, z, ub, 1, c.lit(y1), g, b, 1, mode, c.seed, c.open, c.since, 0, 0, nz);
+        fx(vc, p, x0, y1, z, ua, 1, c.lit(y1), g, b, 1, mode, c.seed, c.open, c.since, 0, 0, nz);
     }
 
     /** A sky on both faces of the panel (inside its border). */
@@ -445,6 +483,14 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
             int light = c.light;
             spriteQuad(vc, p, sprite, x0, y0, h, x1, y1, h, 0, 0, 1, r, g, b, light, false);
             spriteQuad(vc, p, sprite, x1, y0, -h, x0, y1, -h, 0, 0, -1, r, g, b, light, false);
+        }
+        // its sunk panels: the same picture, darker, inside a border
+        int dr = r * 3 / 4, dg = g * 3 / 4, db = b * 3 / 4;
+        float m = 0.14F;
+        float[][] panels = {{0.12F, 0.92F}, {1.08F, 1.88F}};
+        for (float[] pn : panels) {
+            spriteQuad(vc, p, sprite, x0 + m, pn[0], h + 0.002F, x1 - m, pn[1], h + 0.002F, 0, 0, 1, dr, dg, db, c.light, false);
+            spriteQuad(vc, p, sprite, x1 - m, pn[0], -h - 0.002F, x0 + m, pn[1], -h - 0.002F, 0, 0, -1, dr, dg, db, c.light, false);
         }
         // its edges, the same picture
         spriteEdge(vc, p, sprite, x0, x1, h, r, g, b, c.light);
