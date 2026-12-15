@@ -72,6 +72,15 @@
     "skyblocks:gaming_monitor",
     "skyblocks:gaming_pc",
     "skyblocks:gaming_keyboard",
-    "skyblocks:record_lathe"
+    "skyblocks:record_lathe",
+    "skyblocks:rift_door",
+    "skyblocks:portal_door",
+    "skyblocks:energy_door",
+    "skyblocks:airlock_door",
+    "skyblocks:disco_door",
+    "skyblocks:arcade_door",
+    "skyblocks:waterfall_door",
+    "skyblocks:blast_door",
+    "skyblocks:iris_door"
   ]
 }

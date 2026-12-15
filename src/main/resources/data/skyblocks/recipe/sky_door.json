@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "XYX",
+    "YDY",
+    "XYX"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "Y": {
+      "item": "minecraft:glass_pane"
+    },
+    "D": {
+      "tag": "minecraft:wooden_doors"
+    }
+  },
+  "result": {
+    "id": "skyblocks:sky_door",
+    "count": 1
+  }
+}
