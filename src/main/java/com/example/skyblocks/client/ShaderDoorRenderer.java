@@ -341,7 +341,7 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         if (c.fill) {
             // (in a hole: the whole of it, shrinking to its middle as it opens)
             float mx = c.cx(), my = c.cy();
-            float[] q = new float[c.w * c.h * 4 * 5];
+            float[] q = new float[c.w * c.h * 2 * 4 * 5]; // (each quad both ways round)
             int n = 0;
             for (int j = 0; j < c.h; j++) {
                 for (int i = 0; i < c.w; i++) {
@@ -456,7 +456,7 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
                 c.pose.translate(c.x0 + i, c.y0 + j - drop, -0.5F);
                 if (sky != null) {
                     Matrix4f m = c.pose.last().pose();
-                    float[] q = new float[6 * 4 * 5];
+                    float[] q = new float[5 * 2 * 4 * 5];
                     int n = 0;
                     float e = 0.001F;
                     n = SkyQuads.quad(q, n, at(m, -e, -e, -e), at(m, 1 + e, -e, -e), at(m, 1 + e, 1 + e, -e), at(m, -e, 1 + e, -e));
