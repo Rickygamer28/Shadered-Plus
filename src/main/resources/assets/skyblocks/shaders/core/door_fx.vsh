@@ -44,9 +44,9 @@ void main() {
     open = float(UV2.x) / 1000.0;
     // (UV2.y: ticks since it opened, 0 .. 250, and the hole it fills: 251 times (its width - 1, its height - 1 times 8, and 64 if it
     // fills one - in a wall - rather than standing by itself))
-    int packed = UV2.y;
-    since = float(packed % 251);
-    int s = packed / 251;
+    int pk = UV2.y;
+    since = float(pk % 251);
+    int s = pk / 251;
     size = vec2(float(s % 8 + 1), float(s / 8 % 8 + 1));
     filled = s >= 64 ? 1.0 : 0.0;
 }
