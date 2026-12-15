@@ -29,7 +29,6 @@ import org.joml.Matrix4f;
  * (shaders/core/door_fx mode 7 does its blades).
  */
 public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
-    private static final float RIM = 0.2F;
 
     public BigDoorRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -104,38 +103,24 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
             put(vc, m, 1.5F, 3.0F, z, back ? -1.5F : 1.5F, 1.5F, c.lit(2), g, ShaderDoorRenderer.IRIS, c, z);
             put(vc, m, -1.5F, 3.0F, z, back ? 1.5F : -1.5F, 1.5F, c.lit(2), g, ShaderDoorRenderer.IRIS, c, z);
         }
-        // its plate's edges
-        ShaderDoorRenderer.box(c, -1.5F, -1.48F, 0.0F, 3.0F, h * 2.0F, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
-        ShaderDoorRenderer.box(c, 1.48F, 1.5F, 0.0F, 3.0F, h * 2.0F, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
-        ShaderDoorRenderer.box(c, -1.5F, 1.5F, 2.98F, 3.0F, h * 2.0F, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
-        ShaderDoorRenderer.box(c, -1.5F, 1.5F, 0.0F, 0.02F, h * 2.0F, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
     }
 
     private static void put(VertexConsumer vc, PoseStack.Pose m, float x, float y, float z, float u, float v, float lit, float g, int mode, ShaderDoorRenderer.Ctx c,
                             float face) {
-        vc.addVertex(m, x, y, z).setColor(lit, g, 0.0F, 1.0F).setUv(u, v).setUv1(mode, c.seed()).setUv2(c.open(), c.since()).setNormal(m, 0.0F, 0.0F, face >= 0 ? 1.0F : -1.0F);
+        put(vc, m, x, y, z, u, v, lit, g, 0.0F, mode, c, face);
+    }
+
+    private static void put(VertexConsumer vc, PoseStack.Pose m, float x, float y, float z, float u, float v, float lit, float g, float b, int mode,
+                            ShaderDoorRenderer.Ctx c, float face) {
+        vc.addVertex(m, x, y, z).setColor(lit, g, b, 1.0F).setUv(u, v).setUv1(mode, c.seed()).setUv2(c.open(), c.since()).setNormal(m, 0.0F, 0.0F, face >= 0 ? 1.0F : -1.0F);
     }
 
     // ---- the blast door ----
 
     private static void blast(ShaderDoorRenderer.Ctx c, float ease, boolean moving, float t) {
-        // the frame: a heavy rim round it, deeper than the halves
-        float d = 0.6F;
-        ShaderDoorRenderer.box(c, -1.5F, -1.5F + RIM, 0.0F, 3.0F, d, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
-        ShaderDoorRenderer.box(c, 1.5F - RIM, 1.5F, 0.0F, 3.0F, d, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
-        ShaderDoorRenderer.box(c, -1.5F + RIM, 1.5F - RIM, 3.0F - RIM, 3.0F, d, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
-        ShaderDoorRenderer.box(c, -1.5F + RIM, 1.5F - RIM, 0.0F, RIM, d, ShaderDoorRenderer.FRAME, ShaderDoorRenderer.STEEL, 0.0F, 0.0F);
-        // its warning lamps (top corners, both sides), flashing while it moves
-        float flash = moving ? (Mth.sin(t * 0.6F) > 0.0F ? 1.0F : 0.15F) : 0.12F;
-        for (float side : new float[] {-1.0F, 1.0F}) {
-            float x = side * (1.5F - RIM / 2.0F);
-            for (float z : new float[] {d / 2.0F + 0.002F, -d / 2.0F - 0.002F}) {
-                ShaderDoorRenderer.lamp(c, x - 0.07F, x + 0.07F, 2.62F, 2.82F, z, flash, 0.06F);
-            }
-        }
         // the two halves: split along the line from its bottom left to its top right, sliding apart along it
         float slide = ease * 2.0F;
-        float in0 = -1.5F + RIM, in1 = 1.5F - RIM, b0 = RIM, b1 = 3.0F - RIM;
+        float in0 = -1.5F, in1 = 1.5F, b0 = 0.0F, b1 = 3.0F;
         // (in door coordinates: x from its left 0 .. 3, y 0 .. 3; the split is y = x)
         float[][] upperLeft = {{0, 0}, {3, 3}, {0, 3}};
         float[][] lowerRight = {{0, 0}, {3, 0}, {3, 3}};
@@ -143,7 +128,7 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         half(c, lowerRight, slide * 0.7071F, -slide * 0.7071F, 1.0F, in0, in1, b0, b1);
     }
 
-    /** One half: its triangle moved (dx, dy), cut to the opening (what's gone into the frame not drawn), faces, and the edges it has. */
+    /** One half: its triangle moved (dx, dy), cut to its 3 by 3 (what's slid out of that burnt away), faces, and the edges it has. */
     private static void half(ShaderDoorRenderer.Ctx c, float[][] tri, float dx, float dy, float which, float in0, float in1, float b0, float b1) {
         List<float[]> poly = new ArrayList<>();
         for (float[] p : tri) {
@@ -165,7 +150,8 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
                 float[] p0 = poly.get(0), p1 = poly.get(i), p2 = poly.get(i + 1), p3 = poly.get(Math.min(i + 2, poly.size() - 1));
                 float[][] q = z > 0 ? new float[][] {p0, p1, p2, p3} : new float[][] {p3, p2, p1, p0};
                 for (float[] p : q) {
-                    put(vc, m, p[0], p[1], z, p[2], p[3], c.lit(p[1]), which, ShaderDoorRenderer.BLAST, c, z);
+                    float edge = Math.min(Math.min(p[0] - in0, in1 - p[0]), Math.min(p[1] - b0, b1 - p[1]));
+                    put(vc, m, p[0], p[1], z, p[2], p[3], c.lit(p[1]), which, Math.max(edge, 0.0F) / 3.0F, ShaderDoorRenderer.BLAST, c, z);
                 }
             }
         }
@@ -173,8 +159,8 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         for (int i = 0; i < poly.size(); i++) {
             float[] p = poly.get(i), q = poly.get((i + 1) % poly.size());
             float len = (float) Math.hypot(q[0] - p[0], q[1] - p[1]);
-            if (len < 1.0e-4F) {
-                continue;
+            if (len < 1.0e-4F || dx != 0.0F && onCut(p, q, in0, in1, b0, b1)) {
+                continue; // (where it's burnt away: no side)
             }
             float nx = (q[1] - p[1]) / len, ny = -(q[0] - p[0]) / len; // (out of it: its corners go round anticlockwise)
             ShaderDoorRenderer.fx(vc, m, p[0], p[1], -h, 0, 0, c.lit(p[1]), ShaderDoorRenderer.STEEL, 0, 1, ShaderDoorRenderer.FRAME, c.seed(), c.open(), 0, nx, ny, 0);
@@ -182,6 +168,12 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
             ShaderDoorRenderer.fx(vc, m, q[0], q[1], h, len, 0.36F, c.lit(q[1]), ShaderDoorRenderer.STEEL, 0, 1, ShaderDoorRenderer.FRAME, c.seed(), c.open(), 0, nx, ny, 0);
             ShaderDoorRenderer.fx(vc, m, p[0], p[1], h, 0, 0.36F, c.lit(p[1]), ShaderDoorRenderer.STEEL, 0, 1, ShaderDoorRenderer.FRAME, c.seed(), c.open(), 0, nx, ny, 0);
         }
+    }
+
+    private static boolean onCut(float[] p, float[] q, float in0, float in1, float b0, float b1) {
+        float e = 1.0e-3F;
+        return Math.abs(p[0] - in0) < e && Math.abs(q[0] - in0) < e || Math.abs(p[0] - in1) < e && Math.abs(q[0] - in1) < e
+                || Math.abs(p[1] - b0) < e && Math.abs(q[1] - b0) < e || Math.abs(p[1] - b1) < e && Math.abs(q[1] - b1) < e;
     }
 
     /** Sutherland-Hodgman: a polygon (x, y, u, v) cut by a line along one axis, keeping the side above (keepAbove) or below the limit. */

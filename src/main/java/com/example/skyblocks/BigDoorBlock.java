@@ -221,14 +221,9 @@ public class BigDoorBlock extends BaseEntityBlock {
         return state.getValue(FACING).getAxis() == Direction.Axis.Z ? SLAB_Z : SLAB_X;
     }
 
-    /** Open: what's still in the way - nothing of the blast door; the iris door's corners (its round frame). */
+    /** Shut, a wall down its middle; open, nothing (no frame: it hangs in the air). */
     private VoxelShape solid(BlockState state) {
-        if (!state.getValue(OPEN)) {
-            return slab(state);
-        }
-        int part = state.getValue(PART);
-        boolean corner = part == 0 || part == 2 || part == 6 || part == 8;
-        return kind == Kind.IRIS && corner ? slab(state) : Shapes.empty();
+        return state.getValue(OPEN) ? Shapes.empty() : slab(state);
     }
 
     @Override

@@ -83,8 +83,8 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         }
     }
 
-    static final int FRAME = 0, STARFALL = 1, RIFT = 2, ENERGY = 3, WATERFALL = 4, DISCO = 5, ARCADE = 6, IRIS = 7, BLAST = 8, AIRLOCK = 9,
-            PORTAL = 10, GLASS = 11, VINE = 12, LIGHT = 13, PAW = 14;
+    static final int FRAME = 0, STARFALL = 1, RIFT = 2, ENERGY = 3, WATERFALL = 4, DISCO = 5, ARCADE = 6, IRIS = 7, BLAST = 8,
+            AIR = 9, PORTAL = 10, RIM = 11, VINE = 12, LIGHT = 13, CAT = 14, SPRING = 15, AURA = 16;
     /** Frame styles (door_fx mode 0's g). */
     static final float STEEL = 0.0F, HAZARD = 0.2F, STONE = 0.33F, RUNE = 0.45F, WOOD = 0.6F, BRASS = 0.9F;
     private static final float T = 3.0F / 16.0F, POST = 2.0F / 16.0F;
@@ -147,23 +147,7 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         pose.translate(0.5F, 0.0F, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(-front.toYRot()));
         Ctx c = new Ctx(pose, buffers, litLow, litHigh, seed, Math.round(a * 1000), since, light);
-        switch (kind.motion) {
-            case SWING -> swing(c, be, kind, state, left, ease, level, pos, front, partialTick);
-            case SLIDE -> {
-                frameAround(c, HAZARD);
-                float w0 = -0.5F + POST, w1 = 0.5F - POST, w = w1 - w0, slide = ease * w * 0.5F;
-                float status = open ? 1.0F : 0.0F;
-                pose.pushPose();
-                pose.translate(-slide, 0.0F, 0.0F);
-                box(c, w0, w0 + w * 0.56F, 0.0F, 2.0F - POST, 2.0F / 16.0F, AIRLOCK, STEEL, status, 0.0F, c.seed, 0.0F, 0.56F, false);
-                pose.popPose();
-                pose.pushPose();
-                pose.translate(slide, 0.0F, 0.0F);
-                box(c, w0 + w * 0.44F, w1, 0.0F, 2.0F - POST, 2.0F / 16.0F, AIRLOCK, STEEL, status, 1.0F, c.seed, 0.44F, 1.0F, false);
-                pose.popPose();
-            }
-            case FIELD -> field(c, be, kind, open, a, level, pos, front, partialTick);
-        }
+        effect(c, be, kind, state, open, a, ease, level, pos, front, partialTick);
         pose.popPose();
     }
 
@@ -181,108 +165,63 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         }
     }
 
-    // ---- a swinging door ----
+    // ---- each door: something hanging in the air ----
 
-    private void swing(Ctx c, ShaderDoorBlockEntity be, ShaderDoorBlock.Kind kind, BlockState state, boolean left, float ease, Level level, BlockPos pos,
-                       Direction front, float partialTick) {
-        PoseStack pose = c.pose;
-        float s = left ? 1.0F : -1.0F;
-        float hx = left ? -0.5F : 0.5F;
-        float len = 1.0F - T / 2.0F;
-        pose.pushPose();
-        pose.translate(hx + s * T / 2.0F, 0.0F, 0.5F - T / 2.0F);
-        pose.mulPose(Axis.YP.rotationDegrees(s * 90.0F * ease));
-        // the panel from the hinge out along x (s), its faces at z +- T/2; drawn as if from x0 (its left edge as you look at it) to x1
-        float x0 = left ? 0.0F : -len, x1 = left ? len : 0.0F;
+    private void effect(Ctx c, ShaderDoorBlockEntity be, ShaderDoorBlock.Kind kind, BlockState state, boolean open, float a, float ease, Level level,
+                        BlockPos pos, Direction front, float partialTick) {
+        float t = level.getGameTime() + partialTick;
+        float bob = Mth.sin(t * 0.05F + c.seed) * 0.015F;
         switch (kind) {
-            case STARFALL -> box(c, x0, x1, 0.0F, 2.0F, T, STARFALL, WOOD, 0.0F, 0.0F);
-            case DISCO -> {
-                MusicReactor.tick();
-                box(c, x0, x1, 0.0F, 2.0F, T, DISCO, STEEL, MusicReactor.bass(), MusicReactor.music());
-            }
-            case ARCADE -> {
-                box(c, x0, x1, 0.0F, 2.0F, T, ARCADE, STEEL, 0.0F, 0.0F);
-                if (be.locked()) { // (a little red lamp: locked to its cabinets' champions)
-                    float mx = (x0 + x1) / 2.0F;
-                    lamp(c, mx - 0.05F, mx + 0.05F, 1.82F, 1.9F, T / 2.0F + 0.002F, 1.0F, 0.0F);
-                    lamp(c, mx - 0.05F, mx + 0.05F, 1.82F, 1.9F, -T / 2.0F - 0.002F, 1.0F, 0.0F);
-                }
-            }
-            case PORTAL -> box(c, x0, x1, 0.0F, 2.0F, T, PORTAL, STONE, 0.0F, 0.0F,
-                    state.getValue(PortalDoorBlock.COLOR).getId());
-            case ELSEWHERE -> {
-                box(c, x0, x1, 0.0F, 2.0F, T, GLASS, WOOD, 0.0F, 0.0F);
-                if (ease < 0.01F) {
-                    room(c, x0, x1, level, pos, front, partialTick);
-                }
-            }
-            case SKY, PAINTED -> {
-                SkyblockType sky = be.sky();
-                BlockState look = be.look();
-                if (kind == ShaderDoorBlock.Kind.SKY && sky == null) {
-                    sky = defaultSky();
-                }
-                if (sky != null) {
-                    float b = 0.1F;
-                    box(c, x0, x1, 0.0F, 2.0F, T, FRAME, kind == ShaderDoorBlock.Kind.SKY ? BRASS : WOOD, 0.0F, 0.0F);
-                    skyFaces(c, x0 + b, x1 - b, b, 2.0F - b, T / 2.0F + 0.003F, sky);
-                } else {
-                    blockPanel(c, x0, x1, look == null ? Blocks.BIRCH_PLANKS.defaultBlockState() : look, level, pos);
-                }
-            }
-            case CAT -> {
-                catPanel(c, be, x0, x1, level);
-                float mx = (x0 + x1) / 2.0F;
-                decal(c, mx - 0.13F, mx + 0.13F, 1.42F, 1.75F, T / 2.0F + 0.004F, PAW, 0.0F, 0.0F);
-                decal(c, mx + 0.13F, mx - 0.13F, 1.42F, 1.75F, -T / 2.0F - 0.004F, PAW, 0.0F, 0.0F);
-            }
-            default -> box(c, x0, x1, 0.0F, 2.0F, T, FRAME, WOOD, 0.0F, 0.0F);
-        }
-        if (kind != ShaderDoorBlock.Kind.ARCADE && kind != ShaderDoorBlock.Kind.DISCO) {
-            // its handle: a brass knob on each side, at the side away from its hinge
-            float kx = left ? x1 - 0.13F : x0 + 0.13F;
-            box(c, kx - 0.035F, kx + 0.035F, 0.93F, 1.05F, T + 0.09F, FRAME, BRASS, 0.0F, 0.0F);
-            box(c, kx - 0.06F, kx + 0.06F, 0.955F, 1.025F, T + 0.11F, FRAME, BRASS, 0.0F, 0.0F);
-        }
-        pose.popPose();
-    }
-
-    // ---- a frame with something in it ----
-
-    private void field(Ctx c, ShaderDoorBlockEntity be, ShaderDoorBlock.Kind kind, boolean open, float a, Level level, BlockPos pos, Direction front,
-                       float partialTick) {
-        float in0 = -0.5F + POST, in1 = 0.5F - POST, top = 2.0F - POST;
-        switch (kind) {
+            case SKY -> skyVeil(c, be, ease, bob);
             case RIFT -> {
-                frameAround(c, RUNE);
-                if (a < 0.999F) {
-                    fieldQuad(c, Types.CLEAR, in0, in1, 0.0F, top, RIFT, 0.0F, 0.0F, 1.0F);
+                fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.0F, RIFT, 0.0F, 0.0F, 1.0F);
+                if (a < 0.999F && level.random.nextInt(6) == 0) {
+                    Vec3 w = world(pos, front, (level.random.nextFloat() - 0.5F) * 0.4F, 0.4F + level.random.nextFloat() * 1.2F, 0.0F);
+                    level.addParticle(ParticleTypes.REVERSE_PORTAL, w.x, w.y, w.z, 0.0, 0.0, 0.0);
                 }
             }
+            case STARFALL -> fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, STARFALL, 0.0F, 0.0F, 1.0F);
+            case ELSEWHERE -> elsewhere(c, ease, level, pos, front, partialTick);
+            case PORTAL -> fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.5F + 0.006F, PORTAL, 0.0F, 0.0F, 1.0F,
+                    state.getValue(PortalDoorBlock.COLOR).getId());
+            case PAINTED -> hidden(c, be, ease, level, pos);
             case ENERGY -> {
-                frameAround(c, STEEL);
-                // (its emitters glowing along the posts while it's on)
-                lamp(c, in0 - 0.02F, in0, 0.1F, top - 0.1F, POST + 0.001F, 1.0F - a, 0.52F);
-                lamp(c, in1, in1 + 0.02F, 0.1F, top - 0.1F, POST + 0.001F, 1.0F - a, 0.52F);
+                float on = 1.0F - a;
+                for (float sx : new float[] {-0.42F, 0.42F}) {
+                    for (float y : new float[] {0.1F, 1.9F}) {
+                        crystal(c, sx, y + bob, 0.07F, t * 2.0F + sx * 50.0F, 0.52F, 0.3F + 0.7F * on);
+                    }
+                }
                 if (a < 0.999F) {
-                    fieldQuad(c, Types.CLEAR, in0, in1, 0.0F, top, ENERGY, 0.35F, 0.85F, 1.0F);
+                    fieldQuad(c, Types.CLEAR, -0.42F, 0.42F, 0.1F, 1.9F, 0.0F, ENERGY, 0.35F, 0.85F, 1.0F);
                 }
             }
-            case WATERFALL -> {
-                frameAround(c, STONE);
+            case AIRLOCK -> {
                 if (a < 0.999F) {
-                    fieldQuad(c, Types.CLEAR, in0, in1, 0.0F, top, WATERFALL, 0.0F, 0.0F, 1.0F);
+                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.0F, AIR, 0.0F, 0.0F, 1.0F);
+                    if (level.random.nextInt(5) == 0) {
+                        Vec3 w = world(pos, front, level.random.nextFloat() - 0.5F, 0.05F, (level.random.nextFloat() - 0.5F) * 0.3F);
+                        level.addParticle(ParticleTypes.CLOUD, w.x, w.y, w.z, 0.0, 0.01, 0.0);
+                    }
+                }
+            }
+            case DISCO -> disco(c, ease, t);
+            case CAT -> fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, CAT, 0.0F, 0.0F, 1.0F);
+            case ARCADE -> fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, bob, 2.0F + bob, 0.0F, ARCADE, be.locked() ? 1.0F : 0.0F, 0.0F, 1.0F);
+            case WATERFALL -> {
+                if (a < 0.999F) {
+                    fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.0F, WATERFALL, 0.0F, 0.0F, 1.0F);
+                    disc(c, 0.0F, 1.93F, 0.27F, 0.01F, SPRING);
                     if (!open && level.random.nextInt(4) == 0) {
-                        Vec3 w = world(pos, front, level.random.nextFloat() - 0.5F, 0.05F, (level.random.nextFloat() - 0.5F) * 0.2F);
+                        Vec3 w = world(pos, front, (level.random.nextFloat() - 0.5F) * 0.7F, 0.05F, (level.random.nextFloat() - 0.5F) * 0.2F);
                         level.addParticle(ParticleTypes.SPLASH, w.x, w.y, w.z, 0.0, 0.05, 0.0);
                     }
                 }
             }
             case VINE -> {
-                box(c, -0.5F, 0.5F, top, 2.0F, POST * 2.0F, FRAME, WOOD, 0.0F, 0.0F);
+                root(c, t);
                 vines(c, be, a, level, pos, front, partialTick);
             }
-            default -> {}
         }
     }
 
@@ -293,14 +232,206 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
                 pos.getZ() + 0.5 + right.getStepZ() * x + front.getStepZ() * z);
     }
 
-    /** The door's posts and lintel. */
-    private void frameAround(Ctx c, float style) {
-        float d = 2.0F / 16.0F * 2.0F;
-        box(c, -0.5F, -0.5F + POST, 0.0F, 2.0F, d, FRAME, style, 0.0F, 0.0F);
-        box(c, 0.5F - POST, 0.5F, 0.0F, 2.0F, d, FRAME, style, 0.0F, 0.0F);
-        box(c, -0.5F + POST, 0.5F - POST, 2.0F - POST, 2.0F, d, FRAME, style, 0.0F, 0.0F);
+    /** The sky veil: an arch of sky hanging in the air, a soft glow round it; opening, it shrinks away to nothing. */
+    private static void skyVeil(Ctx c, ShaderDoorBlockEntity be, float ease, float bob) {
+        SkyblockType sky = be.sky() != null ? be.sky() : defaultSky();
+        float s = 1.0F - ease;
+        if (s < 0.01F) {
+            return;
+        }
+        Matrix4f m = c.pose.last().pose();
+        int strips = 18;
+        float hw = 0.44F;
+        float[] quads = new float[strips * 2 * 4 * 5];
+        int n = 0;
+        for (int i = 0; i < strips; i++) {
+            float xa = -hw + 2 * hw * i / strips, xb = -hw + 2 * hw * (i + 1) / strips;
+            float ya = archTop(xa, hw), yb = archTop(xb, hw);
+            n = SkyQuads.quad(quads, n, at(m, xa * s, 1.0F + (0.04F - 1.0F) * s + bob, 0), at(m, xb * s, 1.0F + (0.04F - 1.0F) * s + bob, 0),
+                    at(m, xb * s, 1.0F + (yb - 1.0F) * s + bob, 0), at(m, xa * s, 1.0F + (ya - 1.0F) * s + bob, 0));
+        }
+        SkyQuads.draw(sky, quads, n, c.buffers);
+        // its glow, all round its edge
+        VertexConsumer vc = c.buffers.getBuffer(Types.CLEAR);
+        PoseStack.Pose p = c.pose.last();
+        int steps = 40;
+        float[][] pts = new float[steps + 1][];
+        for (int i = 0; i <= steps; i++) {
+            pts[i] = outline(i / (float) steps, hw);
+        }
+        float glow = 0.9F * s;
+        for (int i = 0; i < steps; i++) {
+            float[] a = pts[i], b = pts[i + 1];
+            float nx0 = a[2], ny0 = a[3], nx1 = b[2], ny1 = b[3];
+            float r = 0.16F;
+            for (float z : new float[] {0.003F, -0.003F}) {
+                fx(vc, p, a[0] * s, 1.0F + (a[1] - 1.0F) * s + bob, z, 0, 0, 1, glow, 0.72F, 1, AURA, c.seed, c.open, c.since, 0, 0, 1);
+                fx(vc, p, b[0] * s, 1.0F + (b[1] - 1.0F) * s + bob, z, 0, 0, 1, glow, 0.72F, 1, AURA, c.seed, c.open, c.since, 0, 0, 1);
+                fx(vc, p, (b[0] + nx1 * r) * s, 1.0F + (b[1] + ny1 * r - 1.0F) * s + bob, z, 1, 0, 1, glow, 0.72F, 1, AURA, c.seed, c.open, c.since, 0, 0, 1);
+                fx(vc, p, (a[0] + nx0 * r) * s, 1.0F + (a[1] + ny0 * r - 1.0F) * s + bob, z, 1, 0, 1, glow, 0.72F, 1, AURA, c.seed, c.open, c.since, 0, 0, 1);
+            }
+        }
     }
 
+    /** The top of the arch at x (half width hw): straight sides up to 1.5, a rounded top. */
+    private static float archTop(float x, float hw) {
+        float k = Math.min(1.0F, Math.abs(x) / hw);
+        return 1.5F + 0.46F * (float) Math.sqrt(Math.max(0.0F, 1.0F - k * k));
+    }
+
+    /** A point round the arch's edge (k 0 .. 1: up its left side, over its top, down its right, along its foot): x, y and the way out. */
+    private static float[] outline(float k, float hw) {
+        float base = 0.04F;
+        float side = 1.5F - base, top = (float) Math.PI * hw, foot = 2 * hw;
+        float total = 2 * side + top + foot, d = k * total;
+        if (d < side) {
+            return new float[] {-hw, base + d, -1, 0};
+        }
+        d -= side;
+        if (d < top) {
+            float ang = (float) Math.PI - d / top * (float) Math.PI;
+            float x = Mth.cos(ang) * hw, y = 1.5F + Mth.sin(ang) * 0.46F;
+            float nx = Mth.cos(ang), ny = Mth.sin(ang);
+            return new float[] {x, y, nx, ny};
+        }
+        d -= top;
+        if (d < side) {
+            return new float[] {hw, 1.5F - d, 1, 0};
+        }
+        d -= side;
+        return new float[] {hw - d, base, 0, -1};
+    }
+
+    /** The elsewhere door: a hole in the air with a room seen through it, its edge shimmering; opening, it folds away to nothing. */
+    private static void elsewhere(Ctx c, float ease, Level level, BlockPos pos, Direction front, float partialTick) {
+        float s = 1.0F - ease;
+        if (s < 0.01F) {
+            return;
+        }
+        c.pose.pushPose();
+        c.pose.translate(0.0F, 1.0F, 0.0F);
+        c.pose.scale(s, s, 1.0F);
+        c.pose.translate(0.0F, -1.0F, 0.0F);
+        room(c, level, pos, front, partialTick);
+        fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, 0.002F, RIM, 0.0F, 0.0F, 1.0F);
+        fieldQuad(c, Types.CLEAR, -0.5F, 0.5F, 0.0F, 2.0F, -0.002F, RIM, 0.0F, 0.0F, 1.0F);
+        c.pose.popPose();
+    }
+
+    /** The hidden door: two blocks of whatever it's made to look like (or of a sky); opening, they sink into the ground. */
+    private static void hidden(Ctx c, ShaderDoorBlockEntity be, float ease, Level level, BlockPos pos) {
+        float drop = ease * 2.02F;
+        if (drop >= 2.0F) {
+            return;
+        }
+        SkyblockType sky = be.sky();
+        BlockState look = be.look() == null ? Blocks.STONE_BRICKS.defaultBlockState() : be.look();
+        c.pose.pushPose();
+        c.pose.translate(-0.5F, -drop, -0.5F);
+        for (int i = 0; i < 2; i++) {
+            if (i - drop < -1.0F) {
+                c.pose.translate(0.0F, 1.0F, 0.0F);
+                continue; // (sunk out of sight)
+            }
+            if (sky != null) {
+                Matrix4f m = c.pose.last().pose();
+                float[] q = new float[6 * 2 * 4 * 5];
+                int n = 0;
+                float e = 0.001F;
+                n = SkyQuads.quad(q, n, at(m, -e, -e, -e), at(m, 1 + e, -e, -e), at(m, 1 + e, 1 + e, -e), at(m, -e, 1 + e, -e));
+                n = SkyQuads.quad(q, n, at(m, -e, -e, 1 + e), at(m, 1 + e, -e, 1 + e), at(m, 1 + e, 1 + e, 1 + e), at(m, -e, 1 + e, 1 + e));
+                n = SkyQuads.quad(q, n, at(m, -e, -e, -e), at(m, -e, -e, 1 + e), at(m, -e, 1 + e, 1 + e), at(m, -e, 1 + e, -e));
+                n = SkyQuads.quad(q, n, at(m, 1 + e, -e, -e), at(m, 1 + e, -e, 1 + e), at(m, 1 + e, 1 + e, 1 + e), at(m, 1 + e, 1 + e, -e));
+                n = SkyQuads.quad(q, n, at(m, -e, 1 + e, -e), at(m, 1 + e, 1 + e, -e), at(m, 1 + e, 1 + e, 1 + e), at(m, -e, 1 + e, 1 + e));
+                SkyQuads.draw(sky, q, n, c.buffers);
+            } else {
+                int light = LevelRenderer.getLightColor(level, pos.above(i));
+                Minecraft.getInstance().getBlockRenderer().renderSingleBlock(look, c.pose, c.buffers, light, OverlayTexture.NO_OVERLAY);
+            }
+            c.pose.translate(0.0F, 1.0F, 0.0F);
+        }
+        c.pose.popPose();
+    }
+
+    /** The disco door: a wall of floating glass cubes lit to the music; opening, they fly apart and shrink away. */
+    private void disco(Ctx c, float ease, float t) {
+        MusicReactor.tick();
+        float bass = MusicReactor.bass(), loud = MusicReactor.music();
+        for (int row = 0; row < 6; row++) {
+            for (int col = 0; col < 3; col++) {
+                int id = row * 3 + col;
+                float x = (col - 1) * 0.3F, y = 0.18F + row * 0.33F;
+                float wob = Mth.sin(t * 0.06F + id * 1.3F) * 0.02F;
+                float dirx = col - 1 == 0 ? (id % 2 == 0 ? -0.6F : 0.6F) : (col - 1) * 1.0F;
+                float diry = (row - 2.5F) * 0.25F;
+                float size = 0.12F * (1.0F - ease) + 0.02F * (1.0F + bass) * (1.0F - ease);
+                if (size < 0.005F) {
+                    continue;
+                }
+                c.pose.pushPose();
+                c.pose.translate(x + dirx * ease * 0.9F, y + wob + diry * ease, 0.0F);
+                c.pose.mulPose(Axis.YP.rotationDegrees(t * 1.5F + id * 20.0F + ease * 180.0F));
+                c.pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 0.03F + id) * 15.0F));
+                cube(c, size, DISCO, bass, loud, id);
+                c.pose.popPose();
+            }
+        }
+    }
+
+    /** A cube (half size h) round the origin, every face in this look (uv 0 .. 1 on each). */
+    private static void cube(Ctx c, float h, int mode, float g, float b, int seed) {
+        VertexConsumer vc = c.buffers.getBuffer(Types.SOLID);
+        PoseStack.Pose p = c.pose.last();
+        float l = c.lit(1.0F);
+        float[][] f = {{0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}};
+        for (float[] nn : f) {
+            // two axes across the face
+            float[] u = nn[1] != 0 ? new float[] {1, 0, 0} : new float[] {nn[2], 0, -nn[0]};
+            float[] w = nn[1] != 0 ? new float[] {0, 0, nn[1]} : new float[] {0, 1, 0};
+            float[][] k = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+            for (float[] kk : k) {
+                float x = (nn[0] + u[0] * kk[0] + w[0] * kk[1]) * h, y = (nn[1] + u[1] * kk[0] + w[1] * kk[1]) * h, z = (nn[2] + u[2] * kk[0] + w[2] * kk[1]) * h;
+                fx(vc, p, x, y, z, (kk[0] + 1) / 2, (kk[1] + 1) / 2, l, g, b, 1, mode, seed, c.open, c.since, nn[0], nn[1], nn[2]);
+            }
+        }
+    }
+
+    /** A little glowing crystal (an energy door's emitter): a turning cube standing on its point. */
+    private static void crystal(Ctx c, float x, float y, float h, float spin, float hue, float on) {
+        c.pose.pushPose();
+        c.pose.translate(x, y, 0.0F);
+        c.pose.mulPose(Axis.YP.rotationDegrees(spin));
+        c.pose.mulPose(Axis.ZP.rotationDegrees(45.0F));
+        c.pose.mulPose(Axis.XP.rotationDegrees(35.0F));
+        cube(c, h, LIGHT, on, hue, 0);
+        c.pose.popPose();
+    }
+
+    /** A disc facing out of the door (both ways), radius r, at (x, y). */
+    private static void disc(Ctx c, float x, float y, float r, float z, int mode) {
+        VertexConsumer vc = c.buffers.getBuffer(Types.CLEAR);
+        PoseStack.Pose p = c.pose.last();
+        float l = c.lit(y);
+        for (float zz : new float[] {z, -z}) {
+            fx(vc, p, x - r, y - r, zz, -1, -1, l, 0, 0, 1, mode, c.seed, c.open, c.since, 0, 0, 1);
+            fx(vc, p, x + r, y - r, zz, 1, -1, l, 0, 0, 1, mode, c.seed, c.open, c.since, 0, 0, 1);
+            fx(vc, p, x + r, y + r, zz, 1, 1, l, 0, 0, 1, mode, c.seed, c.open, c.since, 0, 0, 1);
+            fx(vc, p, x - r, y + r, zz, -1, 1, l, 0, 0, 1, mode, c.seed, c.open, c.since, 0, 0, 1);
+        }
+    }
+
+    /** The vine curtain's root: a gnarled branch hanging in the air, the vines growing from it. */
+    private static void root(Ctx c, float t) {
+        float[][] parts = {{-0.52F, -0.12F, 1.93F, 8.0F}, {-0.16F, 0.2F, 1.96F, -5.0F}, {0.16F, 0.52F, 1.92F, 10.0F}};
+        for (float[] r : parts) {
+            c.pose.pushPose();
+            c.pose.translate((r[0] + r[1]) / 2.0F, r[2], 0.0F);
+            c.pose.mulPose(Axis.ZP.rotationDegrees(r[3] + Mth.sin(t * 0.02F + r[0] * 5.0F) * 1.5F));
+            float w = (r[1] - r[0]) / 2.0F + 0.03F;
+            box(c, -w, w, -0.045F, 0.045F, 0.1F, FRAME, WOOD, 0.0F, 0.0F);
+            c.pose.popPose();
+        }
+    }
     /** The vine curtain: strands from the lintel, parting round whoever's walking through, tied back to the sides when it's open. */
     private void vines(Ctx c, ShaderDoorBlockEntity be, float a, Level level, BlockPos pos, Direction front, float partialTick) {
         Direction right = front.getCounterClockWise();
@@ -317,7 +448,7 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         VertexConsumer vc = c.buffers.getBuffer(Types.SOLID);
         PoseStack.Pose m = c.pose.last();
         int strands = 9, segs = 10;
-        float top = 2.0F - POST, w = 0.075F;
+        float top = 1.92F, w = 0.075F;
         for (int s = 0; s < strands; s++) {
             float x = -0.5F + POST + (s + 0.5F) / strands * (1.0F - 2.0F * POST);
             float len = top - 0.04F - 0.18F * (float) Math.abs(Math.sin(s * 2.3F + c.seed));
@@ -412,14 +543,17 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
     }
 
     /** A flat thing across the doorway (z 0), both ways round: uv across 0 .. 1, up 0 .. 2. */
-    private static void fieldQuad(Ctx c, RenderType type, float x0, float x1, float y0, float y1, int mode, float g, float b, float a) {
+    private static void fieldQuad(Ctx c, RenderType type, float x0, float x1, float y0, float y1, float z, int mode, float g, float b, float a) {
+        fieldQuad(c, type, x0, x1, y0, y1, z, mode, g, b, a, c.seed);
+    }
+
+    private static void fieldQuad(Ctx c, RenderType type, float x0, float x1, float y0, float y1, float z, int mode, float g, float b, float a, int seed) {
         VertexConsumer vc = c.buffers.getBuffer(type);
         PoseStack.Pose p = c.pose.last();
-        float sy = 2.0F / (y1 - y0);
-        fx(vc, p, x0, y0, 0, 0, 0, c.lit(y0), g, b, a, mode, c.seed, c.open, c.since, 0, 0, 1);
-        fx(vc, p, x1, y0, 0, 1, 0, c.lit(y0), g, b, a, mode, c.seed, c.open, c.since, 0, 0, 1);
-        fx(vc, p, x1, y1, 0, 1, (y1 - y0) * sy, c.lit(y1), g, b, a, mode, c.seed, c.open, c.since, 0, 0, 1);
-        fx(vc, p, x0, y1, 0, 0, (y1 - y0) * sy, c.lit(y1), g, b, a, mode, c.seed, c.open, c.since, 0, 0, 1);
+        fx(vc, p, x0, y0, z, 0, 0, c.lit(y0), g, b, a, mode, seed, c.open, c.since, 0, 0, 1);
+        fx(vc, p, x1, y0, z, 1, 0, c.lit(y0), g, b, a, mode, seed, c.open, c.since, 0, 0, 1);
+        fx(vc, p, x1, y1, z, 1, 2, c.lit(y1), g, b, a, mode, seed, c.open, c.since, 0, 0, 1);
+        fx(vc, p, x0, y1, z, 0, 2, c.lit(y1), g, b, a, mode, seed, c.open, c.since, 0, 0, 1);
     }
 
     /** A little lamp on a face (z, facing out of it), lit this much (0 .. 1), its colour a hue (0 .. 1). */
@@ -469,33 +603,6 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         }
     }
 
-    /** The painted door: a block's picture (its particle picture) on its faces, a square a block. */
-    private static void blockPanel(Ctx c, float x0, float x1, BlockState look, Level level, BlockPos pos) {
-        Minecraft mc = Minecraft.getInstance();
-        TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModel(look).getParticleIcon(ModelData.EMPTY);
-        int tint = mc.getBlockColors().getColor(look, level, pos, 0);
-        int r = tint == -1 ? 255 : tint >> 16 & 255, g = tint == -1 ? 255 : tint >> 8 & 255, b = tint == -1 ? 255 : tint & 255;
-        VertexConsumer vc = c.buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
-        PoseStack.Pose p = c.pose.last();
-        float h = T / 2.0F;
-        for (int half = 0; half < 2; half++) {
-            float y0 = half, y1 = half + 1;
-            int light = c.light;
-            spriteQuad(vc, p, sprite, x0, y0, h, x1, y1, h, 0, 0, 1, r, g, b, light, false);
-            spriteQuad(vc, p, sprite, x1, y0, -h, x0, y1, -h, 0, 0, -1, r, g, b, light, false);
-        }
-        // its sunk panels: the same picture, darker, inside a border
-        int dr = r * 3 / 4, dg = g * 3 / 4, db = b * 3 / 4;
-        float m = 0.14F;
-        float[][] panels = {{0.12F, 0.92F}, {1.08F, 1.88F}};
-        for (float[] pn : panels) {
-            spriteQuad(vc, p, sprite, x0 + m, pn[0], h + 0.002F, x1 - m, pn[1], h + 0.002F, 0, 0, 1, dr, dg, db, c.light, false);
-            spriteQuad(vc, p, sprite, x1 - m, pn[0], -h - 0.002F, x0 + m, pn[1], -h - 0.002F, 0, 0, -1, dr, dg, db, c.light, false);
-        }
-        // its edges, the same picture
-        spriteEdge(vc, p, sprite, x0, x1, h, r, g, b, c.light);
-    }
-
     /** A quad of a sprite from (xa, ya, za) to (xb, yb, zb) - flat in z - facing (nx, ny, nz); u across from xa. */
     private static void spriteQuad(VertexConsumer vc, PoseStack.Pose p, TextureAtlasSprite s, float xa, float ya, float za, float xb, float yb, float zb,
                                    float nx, float ny, float nz, int r, int g, int b, int light, boolean flipV) {
@@ -534,41 +641,8 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ResourceLocation.withDefaultNamespace(name));
     }
 
-    /** The cat door: a spruce door with a little flap at its foot, swinging as a cat comes through. */
-    private static void catPanel(Ctx c, ShaderDoorBlockEntity be, float x0, float x1, Level level) {
-        VertexConsumer vc = c.buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
-        PoseStack.Pose p = c.pose.last();
-        float h = T / 2.0F;
-        TextureAtlasSprite bottom = sprite("block/spruce_door_bottom"), top = sprite("block/spruce_door_top"), flap = sprite("block/stripped_spruce_log");
-        int light = c.light;
-        spriteQuad(vc, p, bottom, x0, 0, h, x1, 1, h, 0, 0, 1, 255, 255, 255, light, false);
-        spriteQuad(vc, p, top, x0, 1, h, x1, 2, h, 0, 0, 1, 255, 255, 255, light, false);
-        spriteQuad(vc, p, bottom, x1, 0, -h, x0, 1, -h, 0, 0, -1, 255, 255, 255, light, false);
-        spriteQuad(vc, p, top, x1, 1, -h, x0, 2, -h, 0, 0, -1, 255, 255, 255, light, false);
-        spriteEdge(vc, p, sprite("block/spruce_planks"), x0, x1, h, 200, 200, 200, light);
-        // the flap: its dark opening, and the flap hanging in it from its top edge, swung by a cat going through
-        float mx = (x0 + x1) / 2.0F, fw = 0.2F, fy0 = 0.06F, fy1 = 0.42F;
-        float ago = (level.getGameTime() - be.flapAt) / 20.0F;
-        float swing = ago < 1.5F ? Mth.sin(ago * 9.0F) * 55.0F * (1.0F - ago / 1.5F) : 0.0F;
-        TextureAtlasSprite dark = sprite("block/black_concrete");
-        for (float face : new float[] {1.0F, -1.0F}) {
-            float z = face * (h + 0.002F);
-            spriteQuad(vc, p, dark, face > 0 ? mx - fw - 0.02F : mx + fw + 0.02F, fy0 - 0.02F, z, face > 0 ? mx + fw + 0.02F : mx - fw - 0.02F, fy1 + 0.02F, z, 0, 0, face,
-                    255, 255, 255, light, false);
-        }
-        c.pose.pushPose();
-        c.pose.translate(0.0F, fy1, 0.0F);
-        c.pose.mulPose(Axis.XP.rotationDegrees(swing));
-        PoseStack.Pose fp = c.pose.last();
-        for (float face : new float[] {1.0F, -1.0F}) {
-            float z = face * (h + 0.006F);
-            spriteQuad(vc, fp, flap, face > 0 ? mx - fw : mx + fw, fy0 - fy1, z, face > 0 ? mx + fw : mx - fw, 0.0F, z, 0, 0, face, 230, 210, 190, light, false);
-        }
-        c.pose.popPose();
-    }
-
-    /** The elsewhere door's room behind its glass (the room window's shader, a door's way: no frame, no bars). */
-    private static void room(Ctx c, float x0, float x1, Level level, BlockPos pos, Direction front, float partialTick) {
+    /** The elsewhere door's room (the room window's shader, a door's way: no frame, no bars), in its hole: inset 0.1 all round. */
+    private static void room(Ctx c, Level level, BlockPos pos, Direction front, float partialTick) {
         if (RoomWindowRenderer.shader == null) {
             return;
         }
@@ -582,13 +656,12 @@ public class ShaderDoorRenderer implements BlockEntityRenderer<ShaderDoorBlockEn
         int a = Math.round(day * 255);
         VertexConsumer vc = c.buffers.getBuffer(RoomWindowRenderer.Types.GLASS);
         Matrix4f m = c.pose.last().pose();
-        float z = T / 2.0F + 0.0015F, in = 0.1F;
         // (the door's face is 0.8 of the room's units to a block: its 2 blocks the room's whole height, standing on its floor)
-        float[][] corners = {{x0 + in, in}, {x1 - in, in}, {x1 - in, 2.0F - in}, {x0 + in, 2.0F - in}};
-        float w = x1 - x0;
+        float in = 0.1F;
+        float[][] corners = {{-0.5F + in, in}, {0.5F - in, in}, {0.5F - in, 2.0F - in}, {-0.5F + in, 2.0F - in}};
         for (float[] k : corners) {
-            float u = (k[0] - x0) / w, v = k[1];
-            vc.addVertex(m, k[0], k[1], z).setColor(seed, room + 16, b, a).setUv(0.1F + 0.8F * u, -0.35F + 0.8F * v);
+            float u = k[0] + 0.5F, v = k[1];
+            vc.addVertex(m, k[0], k[1], 0.0F).setColor(seed, room + 16, b, a).setUv(0.1F + 0.8F * u, -0.35F + 0.8F * v);
         }
     }
 

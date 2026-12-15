@@ -1,23 +1,24 @@
 #version 150
 
-// Shadered+'s doors, one look each (mode):
-//  0 frame       - g picks it: steel (plates, rivets), hazard steel (stripes), stone, rune stone (glowing cracks), wood
-//                  (planks, grain), brass (engraved scrolls, a thread of light through them)
-//  1 starfall    - a night of drifting, twinkling stars, constellations; a shooting star across it each time it opens
-//  2 rift        - a swirling surface full of specks of light that tears open from its middle, edges crackling
-//  3 energy      - a shimmering field of hexagons, cells flaring, a scan band rolling up it; gone when it opens
-//  4 waterfall   - a sheet of falling water, glinting, foaming at its foot; opened, the last of it falls away
-//  5 disco       - glass tiles changing to the music (g bass, b how loud), glinting, sparkling
-//  6 arcade      - a little screen: pixel creatures dancing, scan lines, a glow round it; a rainbow sweep as it opens
-//  7 iris        - round blades turning open like a camera's shutter; lights round its ring, chasing while it moves (g)
-//  8 blast       - heavy worn plating, bolts, hazard stripes along where its halves meet
-//  9 airlock     - a half of a sliding door (b: 0 left, 1 right): ribbed plating, a round window, interlocking teeth
-//                  where the halves meet, a status strip (g: red .. green)
-// 10 portal      - dark stone, veins of light moving in it, glowing runes in its dye's colour (seed: the dye)
-// 11 glass       - a wooden frame and bars round dark glass, a glint across it
-// 12 vine        - a hanging strand of leaves and glowing berries
-// 13 light       - a glowing lamp (g: how lit, b: its colour's hue)
-// 14 paw         - a little brass plaque with a paw print on it
+// Shadered+'s doors - not doors in frames: things hanging in the air that you walk through once they're open (open:
+// 0 shut .. 1 open). One look each (mode):
+//  0 frame    - steel, hazard steel, stone, rune stone, wood or brass (g), for the solid bits
+//  1 starfall - an arch of night with stars streaming down it, twinkling; opening, it scatters into sparks
+//  2 rift     - a jagged tear hanging in the air, swirling inside, its edges crackling; opening, the swirl drains away
+//  3 energy   - a field of hexagons between two pylons, cells flaring, a scan band rolling up it; gone when it opens
+//  4 waterfall- a sheet of water pouring from a spring in the air; opened, the last of it falls away
+//  5 disco    - one of the disco door's floating glass cubes (seed: which), lit to the music (g bass, b how loud)
+//  6 arcade   - a hologram of a little game, flickering; opening, it falls apart pixel by pixel
+//  7 iris     - a round shutter hanging in the air, blades turning open; lights round its ring, chasing as it moves (g)
+//  8 blast    - heavy plating, bolts, hazard stripes; sliding out of the doorway it burns away (b: how far from its edge)
+//  9 air      - a rushing curtain of wind and mist; opened, it stops
+// 10 portal   - an arch of swirling light in its dye's colour (seed), runes in it; opening, it parts from its middle
+// 11 rim      - the shimmering edge of the hole in the air the elsewhere door's room is seen through
+// 12 vine     - a hanging strand of leaves and glowing berries
+// 13 light    - a glowing lamp (g: how lit, b: its colour's hue)
+// 14 cat      - a cat-shaped arch (a cat's head and ears on top) of soft light, paw prints drifting up it
+// 15 spring   - a ripple of water hanging in the air, where the waterfall comes from
+// 16 aura     - a soft glow round something (u: 0 at its edge .. 1 out; g: how bright, b: its colour's hue)
 
 uniform float GameTime;
 
@@ -116,59 +117,6 @@ vec3 frameGlow(float style, vec2 p, float t) {
     return vec3(0.0);
 }
 
-// ---- 1: starfall ----
-vec3 starfall(vec2 p, float t) {
-    vec3 col = mix(vec3(0.14, 0.05, 0.26), vec3(0.02, 0.03, 0.1), clamp(p.y * 0.5, 0.0, 1.0));
-    col += vec3(0.1, 0.05, 0.16) * fbm(p * 2.5 + vec2(t * 0.002, 0.0));
-    col += vec3(0.03, 0.12, 0.12) * smoothstep(0.5, 0.9, fbm(p * vec2(1.5, 4.0) - vec2(0.0, t * 0.003))); // (a faint aurora)
-    for (int layer = 0; layer < 2; layer++) {
-        float sc = layer == 0 ? 9.0 : 16.0;
-        vec2 q = (p + vec2(t * (layer == 0 ? 0.0015 : 0.003), -t * 0.001)) * sc;
-        vec2 cell = floor(q), f = fract(q) - 0.5;
-        float h = hash(cell + float(layer) * 17.0 + seed);
-        if (h > 0.72) {
-            vec2 o = vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5;
-            vec2 d2 = f - o * 0.6;
-            float d = length(d2);
-            float tw = 0.6 + 0.4 * sin(t * (0.05 + h * 0.1) + h * 40.0);
-            float b = smoothstep(0.08, 0.0, d) * tw + smoothstep(0.3, 0.0, d) * 0.15 * tw;
-            if (h > 0.96 && layer == 0) { // (a bright one, with a cross of light)
-                b += (smoothstep(0.02, 0.0, abs(d2.x)) + smoothstep(0.02, 0.0, abs(d2.y))) * smoothstep(0.45, 0.0, d) * tw;
-            }
-            col += mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.85, 0.6), hash(cell + 1.3)) * b * (layer == 0 ? 1.0 : 0.6);
-        }
-    }
-    // a constellation: five stars joined by faint lines, turning slowly
-    vec2 c0 = vec2(0.5, 1.25);
-    float ang = t * 0.0008 + seed;
-    vec2 prev = vec2(0.0);
-    for (int i = 0; i < 5; i++) {
-        float a = ang + float(i) * 1.3 + hash(vec2(float(i), seed)) * 0.6;
-        vec2 s = c0 + vec2(cos(a), sin(a) * 1.4) * (0.16 + 0.12 * hash(vec2(seed, float(i))));
-        col += vec3(0.85, 0.9, 1.0) * smoothstep(0.025, 0.0, length(p - s)) * 1.2;
-        if (i > 0) {
-            vec2 ab = s - prev, ap = p - prev;
-            float k = clamp(dot(ap, ab) / dot(ab, ab), 0.0, 1.0);
-            col += vec3(0.4, 0.55, 0.9) * smoothstep(0.006, 0.0, length(ap - ab * k)) * 0.45;
-        }
-        prev = s;
-    }
-    // the shooting star: from the top corner down across it, in the first second and a half after it opens
-    float s = since / 30.0;
-    if (s < 1.4) {
-        vec2 head = mix(vec2(1.15, 2.2), vec2(-0.2, 0.35), s);
-        vec2 dir = normalize(vec2(-1.35, -1.85));
-        vec2 rel = p - head;
-        float along = dot(rel, -dir), across = abs(dot(rel, vec2(-dir.y, dir.x)));
-        if (along > 0.0 && along < 0.9) {
-            float fade = (1.0 - along / 0.9);
-            col += mix(vec3(0.6, 0.8, 1.0), vec3(1.0), fade) * smoothstep(0.02 * fade + 0.004, 0.0, across) * fade * 1.6;
-        }
-        col += vec3(1.0) * smoothstep(0.06, 0.0, length(rel)) * 1.3;
-    }
-    return col;
-}
-
 // ---- 6: the arcade screen's creatures, 8 by 8 (a row a byte) ----
 float sprite(int which, int frame, ivec2 px) {
     if (px.x < 0 || px.y < 0 || px.x > 7 || px.y > 7) {
@@ -185,15 +133,51 @@ float sprite(int which, int frame, ivec2 px) {
     return float((rows[7 - px.y] >> (7 - px.x)) & 1);
 }
 
+
 // distance from a panel's edge (u 0 .. 1, v 0 .. 2)
 float edgeOf(vec2 p) {
     return min(min(p.x, 1.0 - p.x), min(p.y, 2.0 - p.y));
 }
 
+// how far inside an arch (a doorway's shape with a round top) a point is: > 0 inside, in blocks
+float arch(vec2 p, float w) {
+    float side = w - abs(p.x - 0.5);
+    float top = p.y < 1.5 ? 2.0 : w - length(vec2(p.x - 0.5, (p.y - 1.5) * w / 0.48));
+    return min(min(side, top), p.y);
+}
+
+// ---- 1: starfall ----
+vec3 stars(vec2 p, float t, out float a) {
+    vec3 col = mix(vec3(0.12, 0.05, 0.28), vec3(0.02, 0.04, 0.14), clamp(p.y * 0.5, 0.0, 1.0));
+    col += vec3(0.1, 0.05, 0.16) * fbm(p * 2.5 + vec2(0.0, t * 0.004));
+    a = 0.85;
+    // stars streaming down it, each a short streak
+    for (int layer = 0; layer < 3; layer++) {
+        float sc = 6.0 + float(layer) * 5.0;
+        float speed = 0.01 + 0.008 * float(layer);
+        vec2 q = vec2(p.x * sc, p.y * sc * 0.5 + t * speed * sc);
+        vec2 cell = floor(q), f = fract(q);
+        float h = hash(cell + float(layer) * 13.0 + seed);
+        if (h > 0.8) {
+            float x = 0.2 + 0.6 * hash(cell + 2.0);
+            float streak = smoothstep(0.06, 0.0, abs(f.x - x)) * smoothstep(0.0, 0.9, f.y) * step(f.y, 0.95);
+            float head = smoothstep(0.12, 0.0, length(vec2(f.x - x, (f.y - 0.95) * 0.5)));
+            col += mix(vec3(0.6, 0.75, 1.0), vec3(1.0, 0.9, 0.7), hash(cell)) * (streak * 0.5 + head * 1.4) / (1.0 + float(layer) * 0.5);
+        }
+    }
+    // still stars, twinkling
+    vec2 q = p * 14.0;
+    vec2 cell = floor(q);
+    if (hash(cell + seed * 3.0) > 0.86) {
+        float d = length(fract(q) - 0.5);
+        col += vec3(0.9, 0.95, 1.0) * smoothstep(0.1, 0.0, d) * (0.5 + 0.5 * sin(t * 0.12 + hash(cell) * 30.0));
+    }
+    return col;
+}
+
 void main() {
     float t = GameTime * 24000.0;
     vec3 n = normalize(nrm);
-    // shaded the way blocks are: full from above, less on the sides (east-west less than north-south), half underneath
     float shade = n.y > 0.0 ? mix(mix(0.6, 0.8, n.z * n.z / max(n.x * n.x + n.z * n.z, 1e-4)), 1.0, n.y * n.y)
             : mix(mix(0.6, 0.8, n.z * n.z / max(n.x * n.x + n.z * n.z, 1e-4)), 0.5, n.y * n.y);
     float lit = info.r * shade;
@@ -204,43 +188,63 @@ void main() {
     if (mode == 0) {
         col = frameLit(info.g, uv) * lit + frameGlow(info.g, uv, t);
         if (info.g >= 0.75 || info.g < 0.1) {
-            col += vec3(0.35) * glint(n, v, 24.0) * lit; // (metal catches the light)
+            col += vec3(0.35) * glint(n, v, 24.0) * lit;
         }
     } else if (mode == 1) {
-        col = starfall(uv, t);
-        float edge = edgeOf(uv);
-        if (edge < 0.085) {
-            col = frameLit(0.6, uv) * lit;
-        } else if (edge < 0.105) {
-            col = vec3(0.75, 0.78, 0.86) * (0.4 + 0.6 * lit) + vec3(0.2, 0.25, 0.4) * (0.5 + 0.5 * sin(t * 0.05 + uv.y * 3.0));
+        float wob = 0.015 * sin(uv.y * 9.0 + t * 0.05);
+        float in_ = arch(uv + vec2(wob, 0.0), 0.46 * (1.0 - open * 0.5));
+        if (in_ < -0.12) {
+            discard;
+        }
+        float a;
+        col = stars(uv, t, a);
+        // its edge: a glow of starlight, sparking as it opens
+        float rim = smoothstep(0.0, -0.12, in_);
+        col = mix(col, vec3(0.55, 0.65, 1.0) * 1.4, smoothstep(0.05, -0.01, in_));
+        alpha = in_ > 0.0 ? a * (1.0 - open) : (1.0 - rim) * 0.8 * (1.0 - open * 0.7);
+        if (open > 0.0) {
+            float spark = step(1.0 - open * 0.6, hash(floor(uv * 40.0) + floor(t / 2.0)));
+            col += vec3(1.0, 0.9, 0.7) * spark * 2.0;
+            alpha = max(alpha, spark * (1.0 - open) * 1.5);
+        }
+        if (alpha < 0.01) {
+            discard;
         }
     } else if (mode == 2) {
-        vec2 c = uv - vec2(0.5, 1.0);
-        float r = length(c * vec2(1.0, 0.55));
-        float a = atan(c.y, c.x);
-        float swirl = fbm(vec2(a * 1.6 + r * 5.0 - t * 0.03, r * 4.0 - t * 0.02) + seed);
-        col = mix(vec3(0.16, 0.02, 0.3), vec3(0.75, 0.2, 0.95), swirl);
-        col = mix(col, vec3(0.2, 0.85, 1.0), smoothstep(0.62, 0.9, swirl) * 0.7);
-        col += vec3(1.0, 0.9, 1.0) * smoothstep(0.12, 0.0, r) * 0.6;
-        // specks of light, drawn round into the middle
-        vec2 q = vec2(a / TAU * 24.0, r * 10.0 + t * 0.02);
-        vec2 cell = floor(q);
-        if (hash(cell + seed) > 0.85) {
-            col += vec3(1.0, 0.85, 1.0) * smoothstep(0.18, 0.0, length(fract(q) - 0.5)) * (0.6 + 0.4 * sin(t * 0.2 + cell.x));
+        // the tear: widest in its middle, pointed at its ends, jagged, its middle line wandering
+        float k = clamp(uv.y / 2.0, 0.0, 1.0);
+        float mid = 0.5 + 0.06 * sin(k * 11.0 + seed) + 0.03 * sin(k * 27.0 - seed);
+        float w = 0.4 * pow(max(sin(k * 3.14159), 0.0), 0.65) * (1.0 + 0.3 * (noise(vec2(k * 14.0, t * 0.03)) - 0.5)) * (1.0 + open * 0.25);
+        float d = abs(uv.x - mid) - w; // (< 0 inside)
+        if (d > 0.12) {
+            discard;
         }
-        // glowing where it meets its frame
-        col += vec3(0.85, 0.4, 1.0) * smoothstep(0.08, 0.0, min(uv.x, 1.0 - uv.x)) * 0.8;
-        alpha = 0.94;
-        if (open > 0.0) {
-            float h = 1.0 - pow(clamp(abs(uv.y - 1.0), 0.0, 1.0), 2.0) * (1.0 - open);
-            float w = open * 0.62 * h * (1.0 + 0.35 * (noise(vec2(uv.y * 9.0, t * 0.05)) - 0.5));
-            float d = abs(uv.x - 0.5) - w;
-            if (d < 0.0) {
-                discard;
-            }
-            float crackle = 0.5 + 0.5 * noise(vec2(uv.y * 30.0, t * 0.4));
-            col += vec3(1.0, 0.75, 1.0) * smoothstep(0.07, 0.0, d) * (1.5 + crackle);
-            alpha *= 1.0 - smoothstep(0.85, 1.0, open);
+        vec2 c = vec2(uv.x - mid, uv.y - 1.0);
+        float r = length(c * vec2(1.0, 0.5));
+        float ang = atan(c.y, c.x);
+        float swirl = fbm(vec2(ang * 1.6 + r * 6.0 - t * 0.035, r * 4.0 - t * 0.02) + seed);
+        col = mix(vec3(0.14, 0.02, 0.3), vec3(0.78, 0.22, 0.98), swirl);
+        col = mix(col, vec3(0.2, 0.85, 1.0), smoothstep(0.62, 0.9, swirl) * 0.7);
+        col += vec3(1.0, 0.9, 1.0) * smoothstep(0.1, 0.0, r) * 0.7;
+        vec2 q = vec2(ang / TAU * 24.0, r * 10.0 + t * 0.02);
+        if (hash(floor(q) + seed) > 0.85) {
+            col += vec3(1.0, 0.85, 1.0) * smoothstep(0.18, 0.0, length(fract(q) - 0.5));
+        }
+        float inner = 1.0 - open;
+        float crackle = 0.5 + 0.5 * noise(vec2(uv.y * 30.0, t * 0.4));
+        float edge = smoothstep(0.035, 0.0, abs(d));
+        float halo = d > 0.0 ? smoothstep(0.12, 0.0, d) : 0.0;
+        if (d < 0.0) {
+            alpha = 0.95 * inner;
+            col = mix(col, vec3(1.0, 0.8, 1.0) * 2.0, edge);
+            alpha = max(alpha, edge * (0.6 + 0.4 * crackle) * (1.0 - open * 0.6));
+        } else {
+            col = vec3(0.85, 0.4, 1.0) * (1.0 + crackle);
+            alpha = halo * 0.6 * (1.0 - open * 0.6);
+            alpha = max(alpha, edge * (0.6 + 0.4 * crackle) * (1.0 - open * 0.6));
+        }
+        if (alpha < 0.01) {
+            discard;
         }
     } else if (mode == 3) {
         vec2 p = uv * vec2(7.0, 7.0);
@@ -252,15 +256,15 @@ void main() {
         float line = smoothstep(0.78, 0.9, edge);
         float wave = 0.5 + 0.5 * sin(uv.y * 6.0 - t * 0.12 + uv.x * 3.0);
         float flare = step(0.92, hash(cellId + floor(t / 9.0))) * (1.0 - edge);
-        float band = smoothstep(0.12, 0.0, abs(fract(uv.y * 0.5 - t * 0.004) * 2.4 - 1.2)); // (a scan band rolling up it)
+        float band = smoothstep(0.12, 0.0, abs(fract(uv.y * 0.5 - t * 0.004) * 2.4 - 1.2));
         float flick = 0.85 + 0.15 * noise(vec2(t * 0.2, seed));
         vec3 tint = vec3(info.g, info.b, 1.0);
         col = tint * (0.35 + 1.4 * line + 0.35 * wave + 1.2 * flare + 0.8 * band) * flick;
-        // arcs crackling off its sides
         float side = min(uv.x, 1.0 - uv.x);
         float arc = smoothstep(0.02, 0.0, abs(side - 0.05 * noise(vec2(uv.y * 20.0, t * 0.5)))) * step(0.6, noise(vec2(uv.y * 3.0, t * 0.3)));
         col += vec3(0.8, 0.95, 1.0) * arc * 2.0;
         alpha = (0.26 + 0.55 * line + 0.12 * wave + 0.4 * flare + 0.25 * band + arc) * (1.0 - open);
+        alpha *= smoothstep(0.0, 0.15, uv.y) * smoothstep(2.0, 1.85, uv.y); // (fading out top and bottom: held between its pylons)
         alpha *= 0.75 + 0.25 * pow(1.0 - abs(dot(v, n)), 2.0);
         if (alpha < 0.01) {
             discard;
@@ -268,38 +272,45 @@ void main() {
         alpha = min(alpha, 1.0);
     } else if (mode == 4) {
         float fall = t * 0.09;
+        float wav = 0.03 * sin(uv.y * 7.0 + fall * 0.5) + 0.02 * sin(uv.y * 17.0 - fall);
+        float width = 0.42 - 0.12 * smoothstep(1.4, 2.0, uv.y); // (narrower up near its spring)
+        float side = width - abs(uv.x - 0.5 + wav);
+        if (side < 0.0) {
+            discard;
+        }
         float streak = noise(vec2(uv.x * 16.0 + seed, uv.y * 2.2 + fall)) * 0.6 + noise(vec2(uv.x * 40.0, uv.y * 5.0 + fall * 1.7)) * 0.4;
         col = mix(vec3(0.14, 0.36, 0.6), vec3(0.6, 0.82, 0.96), smoothstep(0.45, 0.85, streak));
         float glints = step(0.985, hash(floor(vec2(uv.x * 30.0, uv.y * 8.0 + fall * 2.0))));
         float foam = smoothstep(0.35, 0.0, uv.y) * (0.6 + 0.4 * noise(vec2(uv.x * 20.0, t * 0.15)));
         col = mix(col, vec3(0.95, 0.97, 1.0), foam);
-        col = mix(col, vec3(0.85, 0.93, 1.0), smoothstep(1.9, 2.0, uv.y) * 0.6);
-        col *= lit;
+        col *= max(lit, 0.25);
         col += vec3(1.0) * glints * 0.8 * max(lit, 0.3);
-        alpha = 0.62 + 0.25 * streak + 0.13 * foam;
+        alpha = (0.55 + 0.25 * streak + 0.2 * foam) * smoothstep(0.0, 0.06, side) * smoothstep(2.0, 1.9, uv.y);
         if (uv.y > 2.0 * (1.0 - open) + 0.02 * noise(vec2(uv.x * 12.0, t))) {
             discard;
         }
     } else if (mode == 5) {
-        vec2 q = uv * vec2(3.0, 3.0);
-        vec2 cell = floor(q), f = fract(q);
         float bass = info.g, loud = info.b;
-        float step_ = floor(t / (loud > 0.05 ? 5.0 : 14.0));
-        float pick = hash(cell + vec2(step_, seed));
-        vec3 c = hue(pick + t * 0.0015);
-        float wave = 0.5 + 0.5 * sin(t * 0.08 + cell.x * 1.1 + cell.y * 1.7);
-        float glow = 0.35 + 0.65 * (loud > 0.05 ? bass * step(0.3, pick) + loud * 0.4 : wave);
-        float grout = smoothstep(0.0, 0.06, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-        col = mix(vec3(0.05) * lit, c * (0.25 + 1.2 * glow), grout);
-        col += vec3(1.0) * smoothstep(0.12, 0.0, length(f - vec2(0.25, 0.78))) * 0.35 * grout; // (each tile's glassy glint)
-        float sparkle = step(0.97, hash(cell + floor(t / 3.0)));
-        col += vec3(1.0) * sparkle * smoothstep(0.2, 0.0, length(f - 0.5)) * 1.2;
-        if (edgeOf(uv) < 0.06) {
-            col = frameLit(0.0, uv) * lit;
-        }
+        float step_ = floor(t / (loud > 0.05 ? 5.0 : 18.0));
+        vec3 c = hue(hash(vec2(seed, step_)) + t * 0.0015);
+        float wave = 0.5 + 0.5 * sin(t * 0.08 + seed * 1.7);
+        float glow = 0.4 + 0.6 * (loud > 0.05 ? bass * step(0.3, hash(vec2(seed, step_ + 1.0))) + loud * 0.4 : wave);
+        vec2 f = uv;
+        float bevel = smoothstep(0.0, 0.12, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+        col = c * (0.3 + 1.3 * glow) * (0.7 + 0.3 * bevel);
+        col += vec3(1.0) * smoothstep(0.18, 0.0, length(f - vec2(0.28, 0.75))) * 0.45;
+        col += vec3(0.5) * glint(n, v, 30.0);
+        col = mix(col, vec3(0.85, 0.88, 0.95) * lit, smoothstep(0.06, 0.0, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)))); // (its silvered edges)
     } else if (mode == 6) {
+        // the hologram: a little game, in pixels, hanging in the air
         ivec2 px = ivec2(floor(uv * vec2(24.0, 24.0)));
-        col = vec3(0.02, 0.02, 0.05);
+        float hp = hash(vec2(px) + seed);
+        // (its pixelly edge, and falling apart as it opens)
+        float e = edgeOf((vec2(px) + 0.5) / 24.0);
+        if (e < 0.02 + 0.05 * hp || hp < open * 1.15 - 0.1) {
+            discard;
+        }
+        col = vec3(0.02, 0.05, 0.12);
         int frame_ = int(mod(floor(t / 10.0), 2.0));
         float bob = floor(2.0 * sin(t * 0.05));
         for (int i = 0; i < 3; i++) {
@@ -313,17 +324,23 @@ void main() {
         if (s < 1.0) {
             col = mix(col, hue(uv.y * 0.5 - s), smoothstep(0.3, 0.0, abs(uv.y / 2.0 - s)) * 0.9);
         }
-        col *= 0.85 + 0.15 * step(0.5, fract(uv.y * 48.0));
-        float edge = edgeOf(uv);
-        col *= smoothstep(0.08, 0.2, edge) * 0.4 + 0.6; // (the screen's corners darker, as an old tube's)
-        col += vec3(0.15, 0.25, 0.6) * smoothstep(0.2, 0.08, edge) * (0.5 + 0.5 * sin(t * 0.1)); // (its glow)
-        if (edge < 0.08) {
-            col = mix(vec3(0.85, 0.1, 0.2), vec3(0.15, 0.25, 0.9), step(1.0, uv.y)) * lit + vec3(0.25) * glint(n, v, 16.0) * lit;
+        if (info.g > 0.5 && px.y >= 40 && px.y <= 46 && px.x >= 9 && px.x <= 14) { // (locked: a little red padlock)
+            bool body = px.y <= 43;
+            bool shackle = !body && (px.x == 10 || px.x == 13 || px.y == 46);
+            if (body || shackle) col = vec3(1.0, 0.15, 0.15);
         }
+        col *= 0.8 + 0.2 * step(0.5, fract(uv.y * 48.0 - t * 0.05)); // (scan lines rolling)
+        col *= 0.9 + 0.1 * noise(vec2(t * 0.5, 1.0)); // (flicker)
+        col += vec3(0.1, 0.25, 0.5) * 0.3;
+        alpha = 0.88 - 0.1 * step(0.97, noise(vec2(uv.y * 3.0, t * 0.7)));
     } else if (mode == 7) {
+        
         float r = length(uv);
         float a = atan(uv.y, uv.x);
         float ring = 1.34;
+        if (r > 1.5) {
+            discard; // (a ring hanging in the air: nothing round it)
+        }
         if (r > ring) {
             col = frameLit(0.0, uv * 0.7) * 0.85;
             float bolt = smoothstep(0.05, 0.03, length(vec2(r - ring - 0.08, (fract(a / TAU * 12.0) - 0.5) * r * TAU / 12.0)));
@@ -367,7 +384,9 @@ void main() {
                 col = mix(col, vec3(1.0, 0.45, 0.1), smoothstep(0.05, 0.03, r));
             }
         }
+    
     } else if (mode == 8) {
+        
         vec2 p = uv;
         float seam = abs(p.y - p.x) / 1.41421;
         vec2 plate = fract(p * vec2(1.333, 1.333));
@@ -388,67 +407,74 @@ void main() {
         col *= smoothstep(0.0, 0.05, seam) * 0.6 + 0.4;
         col *= lit;
         col += vec3(0.25) * glint(n, v, 18.0) * lit;
+        // where it's sliding out of the doorway: burning away into the air, glowing
+        float out_ = info.b * 3.0;
+        if (open > 0.001) {
+            if (out_ < 0.05 * hash(floor(uv * 24.0))) {
+                discard;
+            }
+            col += vec3(1.0, 0.45, 0.1) * smoothstep(0.18, 0.0, out_) * 1.8;
+        }
+    
     } else if (mode == 9) {
-        vec2 p = uv;
-        // (where the halves meet: interlocking teeth)
-        float zig = 0.045 * (abs(fract(p.y * 2.5) - 0.5) * 4.0 - 1.0);
-        float meet = p.x - (0.5 + zig);
-        if (info.b < 0.5 ? meet > 0.0 : meet < 0.0) {
+        // wind: pale streaks rushing down and across it, mist rolling at its foot
+        float flow = t * 0.12;
+        float s1 = noise(vec2(uv.x * 9.0 - uv.y * 2.0 + seed, uv.y * 1.5 + flow));
+        float s2 = noise(vec2(uv.x * 23.0 + uv.y * 3.0, uv.y * 4.0 + flow * 1.6));
+        float streak = smoothstep(0.55, 0.9, s1 * 0.6 + s2 * 0.4);
+        float mist = smoothstep(0.6, 0.0, uv.y) * fbm(vec2(uv.x * 4.0 - t * 0.01, uv.y * 3.0 + t * 0.005));
+        col = mix(vec3(0.75, 0.88, 0.95), vec3(1.0), streak) * max(lit, 0.35);
+        alpha = (0.1 + 0.45 * streak + 0.6 * mist) * (1.0 - open);
+        alpha *= smoothstep(0.0, 0.08, min(uv.x, 1.0 - uv.x)) * smoothstep(2.0, 1.8, uv.y);
+        if (alpha < 0.01) {
             discard;
         }
-        col = vec3(0.6, 0.62, 0.65);
-        col *= 0.9 + 0.1 * step(0.5, fract(p.y * 8.0));
-        col *= 1.0 - 0.35 * smoothstep(0.03, 0.0, abs(fract(p.y * 8.0) - 0.5) - 0.46);
-        // hazard stripes along the meeting edge
-        if (abs(meet) < 0.06) {
-            col = mix(vec3(0.95, 0.72, 0.08), vec3(0.1), step(0.5, fract((p.y + p.x) * 7.0)));
-        }
-        // a round window in each half: dark glass, a glint across it
-        vec2 wc = vec2(info.b < 0.5 ? 0.26 : 0.74, 1.45);
-        float w = length((p - wc) * vec2(1.0, 1.15));
-        if (w < 0.15) {
-            col = mix(vec3(0.05, 0.09, 0.12), vec3(0.2, 0.32, 0.38), smoothstep(0.15, 0.0, w) * 0.5);
-            col += vec3(0.5) * smoothstep(0.025, 0.0, abs((p.x - wc.x) + (p.y - wc.y) * 0.8 - 0.04)) * step(w, 0.12);
-        } else if (w < 0.18) {
-            col = vec3(0.3, 0.31, 0.33);
-        }
-        col *= lit;
-        col += vec3(0.25) * glint(n, v, 20.0) * lit;
-        // its status strip, lit (red shut, green open), a light running along it
-        float strip = step(0.92, p.y) * step(p.y, 0.98) * step(0.1, p.x) * step(p.x, 0.9);
-        float run = 0.6 + 0.4 * smoothstep(0.1, 0.0, abs(fract(p.x - t * 0.02) - 0.5));
-        col = mix(col, mix(vec3(1.0, 0.15, 0.1), vec3(0.2, 1.0, 0.35), info.g) * run * 1.3, strip);
     } else if (mode == 10) {
         vec3 c = dye(int(seed + 0.5));
-        float nn = fbm(uv * 6.0);
-        col = mix(vec3(0.05, 0.04, 0.07), vec3(0.13, 0.11, 0.17), nn) * lit;
-        // veins of light moving in the stone
-        float vein = smoothstep(0.025, 0.0, abs(fbm(uv * 3.0 + vec2(0.0, t * 0.004)) - 0.5));
-        col += c * vein * (0.4 + 0.3 * sin(t * 0.05 + uv.y * 3.0));
-        vec2 g = uv * vec2(5.0, 5.0);
-        vec2 cell = floor(g), f = fract(g) - 0.5;
+        float in_ = arch(uv, 0.47);
+        if (in_ < -0.1) {
+            discard;
+        }
+        vec2 cc = uv - vec2(0.5, 1.0);
+        float r = length(cc * vec2(1.0, 0.55));
+        float ang = atan(cc.y, cc.x);
+        float swirl = fbm(vec2(ang * 2.0 - r * 6.0 + t * 0.03, r * 5.0 - t * 0.02) + seed);
+        col = c * (0.4 + 1.2 * swirl) + vec3(1.0) * smoothstep(0.12, 0.0, r) * 0.6;
+        // runes turning round it
+        vec2 rq = vec2((ang + t * 0.004) / TAU * 18.0, r * 6.0);
+        vec2 cell = floor(rq), f = fract(rq) - 0.5;
         float h = hash(cell + 4.0);
         float rune = 0.0;
-        if (h > 0.35 && uv.x > 0.12 && uv.x < 0.88 && uv.y > 0.12 && uv.y < 1.88) {
-            vec2 dir = h > 0.7 ? vec2(1.0, 0.0) : h > 0.5 ? vec2(0.0, 1.0) : normalize(vec2(1.0, 1.0));
-            float d = abs(dot(f, vec2(-dir.y, dir.x)));
-            rune = smoothstep(0.06, 0.0, d) * step(abs(dot(f, dir)), 0.3);
-            rune = max(rune, smoothstep(0.05, 0.0, abs(length(f) - 0.28)) * step(0.85, h));
+        if (h > 0.55) {
+            vec2 dir = h > 0.8 ? vec2(1.0, 0.0) : normalize(vec2(1.0, 1.0));
+            rune = smoothstep(0.08, 0.0, abs(dot(f, vec2(-dir.y, dir.x)))) * step(abs(dot(f, dir)), 0.3);
         }
-        float pulse = 0.65 + 0.35 * sin(t * 0.07 + cell.x * 1.3 + cell.y * 0.7);
-        col += c * rune * pulse * 1.5;
-        float edge = edgeOf(uv);
-        col = mix(col, c, smoothstep(0.03, 0.0, abs(edge - 0.06)) * pulse);
+        col += vec3(1.0) * rune * 0.8;
+        float rim = smoothstep(0.04, -0.01, in_);
+        col = mix(col, c * 2.0 + 0.3, rim);
+        alpha = in_ > 0.0 ? 0.9 : smoothstep(-0.1, 0.0, in_) * 0.8;
+        // opening: parting from its middle, leaving its glowing edge
+        float gap = open * 1.25;
+        if (in_ > 0.04 && r < gap) {
+            discard;
+        }
+        col += c * smoothstep(0.08, 0.0, abs(r - gap)) * 1.5 * step(0.001, open);
     } else if (mode == 11) {
-        float edge = edgeOf(uv);
-        bool wood = edge < 0.1 || abs(uv.x - 0.5) < 0.035 || abs(uv.y - 0.95) < 0.035 || abs(uv.y - 1.5) < 0.035;
-        if (wood) {
-            col = frameLit(0.6, uv) * lit;
-        } else {
-            col = vec3(0.08, 0.11, 0.14) * (0.5 + 0.5 * lit);
-            col += vec3(0.25, 0.3, 0.35) * smoothstep(0.035, 0.0, abs(uv.x + uv.y * 0.5 - 0.9 + dot(v, vec3(0.3, 0.0, 0.3)))) * lit;
+        // a wispy, shimmering edge round the hole (uv: 0 .. 1 across, 0 .. 2 up; the hole inset by 0.1)
+        vec2 p = uv;
+        float d = edgeOf(p) - 0.1; // (< 0 outside the hole)
+        if (d > 0.02) {
+            discard;
+        }
+        float wisp = fbm(vec2(p.x * 6.0 + p.y * 2.0, p.y * 6.0 - t * 0.02) + seed);
+        float glow = smoothstep(-0.1 * (0.6 + wisp), 0.0, d);
+        col = mix(vec3(0.55, 0.4, 0.95), vec3(1.0, 0.95, 0.85), smoothstep(-0.03, 0.02, d));
+        alpha = glow * (0.5 + 0.5 * wisp);
+        if (alpha < 0.01) {
+            discard;
         }
     } else if (mode == 12) {
+        
         float y = uv.y * 5.0;
         float cell = floor(y);
         float f = fract(y) - 0.5;
@@ -467,27 +493,75 @@ void main() {
         col *= 0.75 + 0.25 * smoothstep(-0.5, 0.5, lp.y);
         col += vec3(0.15, 0.6, 0.35) * smoothstep(0.08, 0.0, abs(lp.x)) * leaf * 0.6;
         col = mix(col, vec3(1.0, 0.72, 0.25) * (1.1 + 0.3 * sin(t * 0.1 + cell)), berry);
+    
     } else if (mode == 13) {
+        
         vec3 c = hue(info.b);
         float hot = smoothstep(0.7, 0.0, length(uv - 0.5) * 1.4);
         col = mix(c * 0.15 * lit, mix(c, vec3(1.0), hot * 0.6) * 1.7, info.g);
+    
     } else if (mode == 14) {
-        // a brass plaque, a paw print stamped into it
-        vec2 p = (uv - 0.5) * vec2(1.0, 1.25);
-        if (length(p) > 0.5) {
+        // a cat's shape: its head (round, two ears) on a rounded body
+        vec2 head = uv - vec2(0.5, 1.5);
+        float dh = 0.36 - length(head * vec2(1.0, 1.15));
+        float ears = 0.0;
+        for (int i = 0; i < 2; i++) {
+            float sx = i == 0 ? -1.0 : 1.0;
+            vec2 e = uv - vec2(0.5 + sx * 0.24, 1.86);
+            float tri = min(0.12 - abs(e.x) * 1.2 - e.y * 0.55, e.y + 0.16); // (a little triangle, pointing up)
+            ears = max(ears, tri);
+        }
+        float body = min(0.42 - abs(uv.x - 0.5), min(1.35 - uv.y, uv.y));
+        body = min(body, 0.42 - length(vec2(max(abs(uv.x - 0.5) - 0.02, 0.0), max(uv.y - 1.0, 0.0) * 0.0)));
+        float in_ = max(max(dh, ears), body);
+        if (in_ < -0.08) {
             discard;
         }
-        col = vec3(0.8, 0.62, 0.28) * (0.85 + 0.15 * noise(uv * 20.0));
-        float pad = smoothstep(0.02, 0.0, length((p - vec2(0.0, -0.08)) * vec2(1.0, 1.25)) - 0.17);
-        float toes = 0.0;
-        for (int i = 0; i < 4; i++) {
-            float a = -0.95 + float(i) * 0.63;
-            toes = max(toes, smoothstep(0.02, 0.0, length(p - vec2(sin(a) * 0.25, 0.12 + cos(a) * 0.12)) - 0.07));
+        float k = uv.y / 2.0;
+        col = mix(vec3(0.95, 0.45, 0.75), vec3(0.55, 0.35, 1.0), k) * (0.8 + 0.3 * fbm(uv * 3.0 + t * 0.004));
+        // paw prints drifting up it
+        vec2 q = vec2(uv.x * 3.0, uv.y * 3.0 - t * 0.008);
+        vec2 cell = floor(q), f = fract(q) - 0.5;
+        if (hash(cell + 9.0) > 0.45) {
+            f.x += (hash(cell) - 0.5) * 0.3;
+            float pad = smoothstep(0.02, 0.0, length(f * vec2(1.0, 1.25) + vec2(0.0, 0.08)) - 0.13);
+            float toes = 0.0;
+            for (int i = 0; i < 4; i++) {
+                float a = -0.95 + float(i) * 0.63;
+                toes = max(toes, smoothstep(0.02, 0.0, length(f - vec2(sin(a) * 0.2, 0.1 + cos(a) * 0.1)) - 0.055));
+            }
+            col += vec3(1.0, 0.9, 1.0) * max(pad, toes) * 0.7;
         }
-        col *= 1.0 - 0.55 * max(pad, toes);
-        col *= lit;
-        col += vec3(0.4, 0.3, 0.15) * glint(n, v, 14.0) * lit;
-        col *= 1.0 - 0.3 * smoothstep(0.42, 0.5, length(p));
+        // eyes, blinking now and then
+        float blink = step(0.06, fract(t / 90.0 + seed * 0.1));
+        for (int i = 0; i < 2; i++) {
+            vec2 e = (uv - vec2(0.5 + (i == 0 ? -0.13 : 0.13), 1.55)) * vec2(1.0, blink > 0.5 ? 1.0 : 6.0);
+            col = mix(col, vec3(1.0, 0.95, 0.5) * 1.6, smoothstep(0.055, 0.04, length(e)));
+        }
+        float rim = smoothstep(0.03, -0.01, in_);
+        col = mix(col, vec3(1.0, 0.85, 1.0) * 1.6, rim);
+        alpha = (in_ > 0.0 ? 0.85 : smoothstep(-0.08, 0.0, in_) * 0.7) * (1.0 - open);
+        if (alpha < 0.01) {
+            discard;
+        }
+    } else if (mode == 15) {
+        float r = length(uv);
+        if (r > 1.0) {
+            discard;
+        }
+        float ring = 0.5 + 0.5 * sin(r * 22.0 - t * 0.25);
+        col = mix(vec3(0.3, 0.6, 0.9), vec3(0.85, 0.97, 1.0), ring * (1.0 - r)) + vec3(1.0) * smoothstep(0.25, 0.0, r) * 0.6;
+        alpha = smoothstep(1.0, 0.6, r) * (0.5 + 0.4 * ring) * (1.0 - open);
+        if (alpha < 0.01) {
+            discard;
+        }
+    } else if (mode == 16) {
+        float fade = 1.0 - clamp(uv.x, 0.0, 1.0);
+        col = mix(hue(info.b), vec3(1.0), fade * fade * 0.6) * 1.5;
+        alpha = fade * fade * info.g * (0.75 + 0.25 * sin(t * 0.08 + uv.y * 3.0));
+        if (alpha < 0.01) {
+            discard;
+        }
     }
     fragColor = vec4(col, alpha * info.a);
 }

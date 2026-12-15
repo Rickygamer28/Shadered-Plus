@@ -363,50 +363,26 @@ public class ShaderDoorBlock extends BaseEntityBlock {
 
     // ---- shapes ----
 
-    private static final VoxelShape[] FRONT = new VoxelShape[4], SIDE_L = new VoxelShape[4], SIDE_R = new VoxelShape[4], MIDDLE = new VoxelShape[4],
-            POSTS = new VoxelShape[4];
+    private static final VoxelShape[] MIDDLE = new VoxelShape[4];
 
     static {
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            int i = d.get2DDataValue();
-            // (front: the 3 pixels against its front face)
-            FRONT[i] = switch (d) {
-                case SOUTH -> box(0, 0, 13, 16, 16, 16);
-                case NORTH -> box(0, 0, 0, 16, 16, 3);
-                case EAST -> box(13, 0, 0, 16, 16, 16);
-                default -> box(0, 0, 0, 3, 16, 16);
-            };
-            MIDDLE[i] = d.getAxis() == Direction.Axis.Z ? box(0, 0, 6.5, 16, 16, 9.5) : box(6.5, 0, 0, 9.5, 16, 16);
-            POSTS[i] = d.getAxis() == Direction.Axis.Z ? Shapes.or(box(0, 0, 6, 2, 16, 10), box(14, 0, 6, 16, 16, 10))
-                    : Shapes.or(box(6, 0, 0, 10, 16, 2), box(6, 0, 14, 10, 16, 16));
-            // (swung open: the 3 pixels against the side its hinge is on - left or right as you look at its front)
-            SIDE_L[i] = side(d.getClockWise());
-            SIDE_R[i] = side(d.getCounterClockWise());
+            MIDDLE[d.get2DDataValue()] = d.getAxis() == Direction.Axis.Z ? box(0, 0, 6.5, 16, 16, 9.5) : box(6.5, 0, 0, 9.5, 16, 16);
         }
     }
 
-    private static VoxelShape side(Direction d) {
-        return switch (d) {
-            case SOUTH -> box(0, 0, 13, 16, 16, 16);
-            case NORTH -> box(0, 0, 0, 16, 16, 3);
-            case EAST -> box(13, 0, 0, 16, 16, 16);
-            default -> box(0, 0, 0, 3, 16, 16);
-        };
-    }
-
+    /** What you bump into: shut, a thin wall down its middle (the hidden door: whole blocks); open, nothing. */
     private VoxelShape solid(BlockState state) {
-        int i = state.getValue(FACING).get2DDataValue();
-        boolean open = state.getValue(OPEN);
-        return switch (kind.motion) {
-            case SWING -> !open ? FRONT[i] : state.getValue(HINGE) == DoorHingeSide.LEFT ? SIDE_L[i] : SIDE_R[i];
-            case SLIDE -> open ? POSTS[i] : MIDDLE[i];
-            case FIELD -> open || kind.passable() ? POSTS[i] : Shapes.or(MIDDLE[i], POSTS[i]);
-        };
+        if (state.getValue(OPEN) || kind.passable()) {
+            return Shapes.empty();
+        }
+        return kind == Kind.PAINTED ? Shapes.block() : MIDDLE[state.getValue(FACING).get2DDataValue()];
     }
 
+    /** What you aim at (to open it, or break it): always there. */
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return solid(state);
+        return kind == Kind.PAINTED && !state.getValue(OPEN) ? Shapes.block() : MIDDLE[state.getValue(FACING).get2DDataValue()];
     }
 
     @Override
