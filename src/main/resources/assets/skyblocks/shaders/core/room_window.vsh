@@ -20,6 +20,7 @@ out vec3 viewDir;
 out vec2 uv;
 flat out float seed;
 flat out int kind;
+flat out int doorish;
 flat out float lights;
 flat out float day;
 
@@ -43,7 +44,9 @@ void main() {
     viewDir = vec3(dot(rel, across), rel.y, dot(rel, -n));
     uv = UV0;
     seed = Color.r * 255.0;
-    kind = int(Color.g * 255.0 + 0.5);
+    int k = int(Color.g * 255.0 + 0.5);
+    kind = k & 15;
+    doorish = k >= 16 ? 1 : 0; // (+16: an elsewhere door's glass - no frame, no bars: client/ShaderDoorRenderer)
     lights = (b & 4) != 0 ? 1.0 : 0.0;
     day = Color.a;
 }

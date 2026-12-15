@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GPG",
+    "GDG",
+    "GGG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "P": {
+      "item": "minecraft:painting"
+    },
+    "D": {
+      "item": "minecraft:oak_door"
+    }
+  },
+  "result": {
+    "item": "skyblocks:elsewhere_door",
+    "count": 1
+  }
+}

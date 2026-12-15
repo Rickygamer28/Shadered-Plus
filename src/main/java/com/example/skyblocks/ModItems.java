@@ -262,5 +262,22 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> TINT_FILTER = ITEMS.registerSimpleBlockItem("tint_filter", ModBlocks.TINT_FILTER);
     public static final DeferredItem<BlockItem> SHADER_LIGHT = ITEMS.registerSimpleBlockItem("shader_light", ModBlocks.SHADER_LIGHT);
 
+    // ---- doors ----
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> SKY_DOOR = ITEMS.registerItem("sky_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.SKY_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> RIFT_DOOR = ITEMS.registerItem("rift_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.RIFT_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> STARFALL_DOOR = ITEMS.registerItem("starfall_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.STARFALL_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> ELSEWHERE_DOOR = ITEMS.registerItem("elsewhere_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.ELSEWHERE_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> PAINTED_DOOR = ITEMS.registerItem("painted_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.PAINTED_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> ENERGY_DOOR = ITEMS.registerItem("energy_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.ENERGY_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> AIRLOCK_DOOR = ITEMS.registerItem("airlock_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.AIRLOCK_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> DISCO_DOOR = ITEMS.registerItem("disco_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.DISCO_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> CAT_DOOR = ITEMS.registerItem("cat_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.CAT_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> ARCADE_DOOR = ITEMS.registerItem("arcade_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.ARCADE_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> WATERFALL_DOOR = ITEMS.registerItem("waterfall_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.WATERFALL_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> VINE_CURTAIN = ITEMS.registerItem("vine_curtain", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.VINE_CURTAIN.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> PORTAL_DOOR = ITEMS.registerItem("portal_door", p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.PORTAL_DOOR.get(), p), new Item.Properties());
+    public static final DeferredItem<BlockItem> BLAST_DOOR = ITEMS.registerSimpleBlockItem("blast_door", ModBlocks.BLAST_DOOR);
+    public static final DeferredItem<BlockItem> IRIS_DOOR = ITEMS.registerSimpleBlockItem("iris_door", ModBlocks.IRIS_DOOR);
+
     private ModItems() {}
 }

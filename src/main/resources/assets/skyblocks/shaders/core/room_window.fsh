@@ -11,6 +11,7 @@ in vec3 viewDir;
 in vec2 uv;
 flat in float seed;
 flat in int kind;
+flat in int doorish;
 flat in float lights;
 flat in float day;
 
@@ -126,8 +127,8 @@ void main() {
     // ---- the frame round the glass, and the bars across it ----
     float fw = 0.065;
     vec3 frameCol = h1(k * 1.7) < 0.5 ? vec3(0.92, 0.91, 0.88) : h1(k * 2.3) < 0.5 ? vec3(0.36, 0.24, 0.15) : vec3(0.13, 0.13, 0.14);
-    bool frame = uv.x < fw || uv.x > 1.0 - fw || uv.y < fw * 1.5 || uv.y > 1.0 - fw;
-    bool bars = abs(uv.x - 0.5) < 0.018 || abs(uv.y - 0.62) < 0.018;
+    bool frame = doorish == 0 && (uv.x < fw || uv.x > 1.0 - fw || uv.y < fw * 1.5 || uv.y > 1.0 - fw);
+    bool bars = doorish == 0 && (abs(uv.x - 0.5) < 0.018 || abs(uv.y - 0.62) < 0.018);
     float outside = day;
     vec3 sky = mix(vec3(0.02, 0.03, 0.07), vec3(0.55, 0.68, 0.86), outside);
     if (frame || bars) {

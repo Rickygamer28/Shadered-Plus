@@ -668,5 +668,56 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.GLASS).lightLevel(s -> s.getValue(ShaderLightBlock.LEVEL))
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_BLUE));
 
+    // ---- doors (ShaderDoorBlock, PortalDoorBlock, BigDoorBlock) ----
+    public static final DeferredBlock<ShaderDoorBlock> SKY_DOOR = BLOCKS.registerBlock("sky_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.SKY),
+            BlockBehaviour.Properties.of().strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 6)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE));
+    public static final DeferredBlock<ShaderDoorBlock> RIFT_DOOR = BLOCKS.registerBlock("rift_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.RIFT),
+            BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 8)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE));
+    public static final DeferredBlock<ShaderDoorBlock> STARFALL_DOOR = BLOCKS.registerBlock("starfall_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.STARFALL),
+            BlockBehaviour.Properties.of().strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 5)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLUE));
+    public static final DeferredBlock<ShaderDoorBlock> ELSEWHERE_DOOR = BLOCKS.registerBlock("elsewhere_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.ELSEWHERE),
+            BlockBehaviour.Properties.of().strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.WOOD));
+    public static final DeferredBlock<ShaderDoorBlock> PAINTED_DOOR = BLOCKS.registerBlock("painted_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.PAINTED),
+            BlockBehaviour.Properties.of().strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.WOOD));
+    public static final DeferredBlock<ShaderDoorBlock> ENERGY_DOOR = BLOCKS.registerBlock("energy_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.ENERGY),
+            BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> s.getValue(ShaderDoorBlock.OPEN) ? 2 : 9)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.COLOR_CYAN));
+    public static final DeferredBlock<ShaderDoorBlock> AIRLOCK_DOOR = BLOCKS.registerBlock("airlock_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.AIRLOCK),
+            BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 3)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.METAL));
+    public static final DeferredBlock<ShaderDoorBlock> DISCO_DOOR = BLOCKS.registerBlock("disco_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.DISCO),
+            BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 7)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.COLOR_MAGENTA));
+    public static final DeferredBlock<ShaderDoorBlock> CAT_DOOR = BLOCKS.registerBlock("cat_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.CAT),
+            BlockBehaviour.Properties.of().strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.PODZOL));
+    public static final DeferredBlock<ShaderDoorBlock> ARCADE_DOOR = BLOCKS.registerBlock("arcade_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.ARCADE),
+            BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 5)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK));
+    public static final DeferredBlock<ShaderDoorBlock> WATERFALL_DOOR = BLOCKS.registerBlock("waterfall_door", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.WATERFALL),
+            BlockBehaviour.Properties.of().strength(1.0F, 2.0F).sound(SoundType.STONE).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.WATER));
+    public static final DeferredBlock<ShaderDoorBlock> VINE_CURTAIN = BLOCKS.registerBlock("vine_curtain", p -> new ShaderDoorBlock(p, ShaderDoorBlock.Kind.VINE),
+            BlockBehaviour.Properties.of().strength(1.0F, 2.0F).sound(SoundType.CAVE_VINES).noOcclusion().lightLevel(s -> 7)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.PLANT));
+    public static final DeferredBlock<PortalDoorBlock> PORTAL_DOOR = BLOCKS.registerBlock("portal_door", PortalDoorBlock::new,
+            BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(ShaderDoorBlock.OPEN) ? 10 : 4)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE));
+    public static final DeferredBlock<BigDoorBlock> BLAST_DOOR = BLOCKS.registerBlock("blast_door", p -> new BigDoorBlock(p, BigDoorBlock.Kind.BLAST),
+            BlockBehaviour.Properties.of().strength(5.0F, 1200.0F).sound(SoundType.NETHERITE_BLOCK).noOcclusion().requiresCorrectToolForDrops()
+                    .pushReaction(PushReaction.BLOCK).mapColor(net.minecraft.world.level.material.MapColor.METAL));
+    public static final DeferredBlock<BigDoorBlock> IRIS_DOOR = BLOCKS.registerBlock("iris_door", p -> new BigDoorBlock(p, BigDoorBlock.Kind.IRIS),
+            BlockBehaviour.Properties.of().strength(5.0F, 1200.0F).sound(SoundType.NETHERITE_BLOCK).noOcclusion().requiresCorrectToolForDrops()
+                    .pushReaction(PushReaction.BLOCK).mapColor(net.minecraft.world.level.material.MapColor.METAL));
+    /** Every one-block-wide door (their block entity type). */
+    public static DeferredBlock<?>[] doors() {
+        return new DeferredBlock<?>[] {SKY_DOOR, RIFT_DOOR, STARFALL_DOOR, ELSEWHERE_DOOR, PAINTED_DOOR, ENERGY_DOOR, AIRLOCK_DOOR, DISCO_DOOR, CAT_DOOR, ARCADE_DOOR, WATERFALL_DOOR, VINE_CURTAIN, PORTAL_DOOR};
+    }
+
     private ModBlocks() {}
 }
