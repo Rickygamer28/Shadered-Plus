@@ -213,11 +213,5 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<PhotoFrameBlockEntity>> PHOTO_FRAME = TYPES.register("photo_frame",
             () -> BlockEntityType.Builder.of(PhotoFrameBlockEntity::new, ModBlocks.PHOTO_FRAME.get()).build(null));
 
-    public static final Supplier<BlockEntityType<ShaderDoorBlockEntity>> SHADER_DOOR = TYPES.register("shader_door",
-            () -> BlockEntityType.Builder.of(ShaderDoorBlockEntity::new, java.util.Arrays.stream(ModBlocks.doors()).map(b -> (net.minecraft.world.level.block.Block) b.get())
-                    .toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
-    public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> BIG_DOOR = TYPES.register("big_door",
-            () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.BIG_DOOR.get(), p, st), ModBlocks.BLAST_DOOR.get(), ModBlocks.IRIS_DOOR.get()).build(null));
-
     private ModBlockEntities() {}
 }

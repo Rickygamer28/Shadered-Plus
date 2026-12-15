@@ -45,7 +45,7 @@ public final class PortalMirrors {
     public record Portal(Set<BlockPos> blocks, BlockPos min, Direction facing, DyeColor colour, Vec3 origin) {}
 
     public static boolean isPortal(BlockState state) {
-        return state.getBlock() instanceof PortalMirrorBlock || state.getBlock() instanceof PortalDoorBlock && PortalDoorBlock.portalNow(state);
+        return state.getBlock() instanceof PortalMirrorBlock;
     }
 
     /** The plane of a block's front, along its facing's axis. */
