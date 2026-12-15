@@ -227,8 +227,8 @@ void main() {
         col = mix(col, vec3(0.2, 0.85, 1.0), smoothstep(0.62, 0.9, swirl) * 0.7);
         col += vec3(1.0, 0.9, 1.0) * smoothstep(0.1, 0.0, r) * 0.7;
         vec2 q = vec2(ang / TAU * 24.0, r * 10.0 + t * 0.02);
-        if (hash(floor(q) + seed) > 0.85) {
-            col += vec3(1.0, 0.85, 1.0) * smoothstep(0.18, 0.0, length(fract(q) - 0.5));
+        if (hash(floor(q) + seed) > 0.93) {
+            col += vec3(1.0, 0.85, 1.0) * smoothstep(0.12, 0.0, length(fract(q) - 0.5)) * 0.6;
         }
         float inner = 1.0 - open;
         float crackle = 0.5 + 0.5 * noise(vec2(uv.y * 30.0, t * 0.4));
@@ -338,7 +338,7 @@ void main() {
         float r = length(uv);
         float a = atan(uv.y, uv.x);
         float ring = 1.34;
-        if (r > 1.5) {
+        if (r > 1.47) {
             discard; // (a ring hanging in the air: nothing round it)
         }
         if (r > ring) {
@@ -417,15 +417,16 @@ void main() {
         }
     
     } else if (mode == 9) {
-        // wind: pale streaks rushing down and across it, mist rolling at its foot
-        float flow = t * 0.12;
-        float s1 = noise(vec2(uv.x * 9.0 - uv.y * 2.0 + seed, uv.y * 1.5 + flow));
-        float s2 = noise(vec2(uv.x * 23.0 + uv.y * 3.0, uv.y * 4.0 + flow * 1.6));
-        float streak = smoothstep(0.55, 0.9, s1 * 0.6 + s2 * 0.4);
-        float mist = smoothstep(0.6, 0.0, uv.y) * fbm(vec2(uv.x * 4.0 - t * 0.01, uv.y * 3.0 + t * 0.005));
-        col = mix(vec3(0.75, 0.88, 0.95), vec3(1.0), streak) * max(lit, 0.35);
-        alpha = (0.1 + 0.45 * streak + 0.6 * mist) * (1.0 - open);
-        alpha *= smoothstep(0.0, 0.08, min(uv.x, 1.0 - uv.x)) * smoothstep(2.0, 1.8, uv.y);
+        // wind: long pale streaks rushing down it, a blue-white haze, mist rolling at its foot
+        float flow = t * 0.15;
+        float s1 = noise(vec2(uv.x * 12.0 + seed, uv.y * 0.7 + flow));
+        float s2 = noise(vec2(uv.x * 31.0 - seed, uv.y * 1.3 + flow * 1.7));
+        float streak = smoothstep(0.5, 0.9, s1 * 0.55 + s2 * 0.45);
+        float mist = smoothstep(0.7, 0.0, uv.y) * smoothstep(0.25, 0.75, fbm(vec2(uv.x * 3.0 - t * 0.01, uv.y * 2.5 + t * 0.006)));
+        float shimmer = 0.5 + 0.5 * sin(uv.y * 14.0 + flow * 3.0 + uv.x * 4.0);
+        col = mix(vec3(0.62, 0.8, 0.95), vec3(1.0), streak * 0.8 + mist * 0.6) * max(lit, 0.45);
+        alpha = (0.16 + 0.08 * shimmer + 0.5 * streak + 0.55 * mist) * (1.0 - open);
+        alpha *= smoothstep(0.0, 0.12, min(uv.x, 1.0 - uv.x)) * smoothstep(2.0, 1.75, uv.y);
         if (alpha < 0.01) {
             discard;
         }
@@ -511,8 +512,9 @@ void main() {
             float tri = min(0.12 - abs(e.x) * 1.2 - e.y * 0.55, e.y + 0.16); // (a little triangle, pointing up)
             ears = max(ears, tri);
         }
-        float body = min(0.42 - abs(uv.x - 0.5), min(1.35 - uv.y, uv.y));
-        body = min(body, 0.42 - length(vec2(max(abs(uv.x - 0.5) - 0.02, 0.0), max(uv.y - 1.0, 0.0) * 0.0)));
+        vec2 bq = vec2(abs(uv.x - 0.5), max(uv.y - 1.05, 0.0)); // (its shoulders rounded off)
+        float body = min(0.36 - length(vec2(bq.x, bq.y * 1.2)), uv.y);
+        body = max(body, min(min(0.3 - abs(uv.x - 0.5), uv.y), 1.2 - uv.y));
         float in_ = max(max(dh, ears), body);
         if (in_ < -0.08) {
             discard;
@@ -536,7 +538,8 @@ void main() {
         float blink = step(0.06, fract(t / 90.0 + seed * 0.1));
         for (int i = 0; i < 2; i++) {
             vec2 e = (uv - vec2(0.5 + (i == 0 ? -0.13 : 0.13), 1.55)) * vec2(1.0, blink > 0.5 ? 1.0 : 6.0);
-            col = mix(col, vec3(1.0, 0.95, 0.5) * 1.6, smoothstep(0.055, 0.04, length(e)));
+            col = mix(col, vec3(1.0, 0.95, 0.5) * 1.6, smoothstep(0.065, 0.05, length(e)));
+            col = mix(col, vec3(0.1, 0.05, 0.15), smoothstep(0.03, 0.02, length(e * vec2(1.8, 1.0))) * blink);
         }
         float rim = smoothstep(0.03, -0.01, in_);
         col = mix(col, vec3(1.0, 0.85, 1.0) * 1.6, rim);

@@ -119,7 +119,7 @@ public class BigDoorRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
 
     private static void blast(ShaderDoorRenderer.Ctx c, float ease, boolean moving, float t) {
         // the two halves: split along the line from its bottom left to its top right, sliding apart along it
-        float slide = ease * 2.0F;
+        float slide = ease * 2.2F; // (3 / sqrt 2 and a little: all the way out of its 3x3)
         float in0 = -1.5F, in1 = 1.5F, b0 = 0.0F, b1 = 3.0F;
         // (in door coordinates: x from its left 0 .. 3, y 0 .. 3; the split is y = x)
         float[][] upperLeft = {{0, 0}, {3, 3}, {0, 3}};
