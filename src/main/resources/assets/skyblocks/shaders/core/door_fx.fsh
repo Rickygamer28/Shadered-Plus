@@ -251,7 +251,7 @@ void main() {
                 float rip = fbm(vec2(N.x * 4.0 + 0.3 * sin(N.y * 6.0 + t * 0.03), N.y * 3.0 - t * 0.01) + seed);
                 vec3 hc = mix(vec3(0.2, 0.06, 0.38), vec3(0.62, 0.3, 0.92), rip);
                 col = mix(hc, col, clamp(alpha * 1.6, 0.0, 1.0));
-                alpha = max(alpha, (0.2 + 0.2 * rip) * (1.0 - open));
+                alpha = max(alpha, (0.4 + 0.25 * rip) * (1.0 - open));
             }
         } else {
             col = vec3(0.85, 0.4, 1.0) * (1.0 + crackle);
@@ -449,7 +449,7 @@ void main() {
         float mist = smoothstep(0.7, 0.0, uv.y) * smoothstep(0.25, 0.75, fbm(vec2(uv.x * 3.0 - t * 0.01, uv.y * 2.5 + t * 0.006)));
         float shimmer = 0.5 + 0.5 * sin(uv.y * 14.0 + flow * 3.0 + uv.x * 4.0);
         col = mix(vec3(0.62, 0.8, 0.95), vec3(1.0), streak * 0.8 + mist * 0.6) * max(lit, 0.45);
-        alpha = (0.16 + 0.08 * shimmer + 0.5 * streak + 0.55 * mist) * (1.0 - open);
+        alpha = ((fill ? 0.3 : 0.16) + 0.08 * shimmer + 0.5 * streak + 0.55 * mist) * (1.0 - open);
         if (!fill) {
             alpha *= smoothstep(0.0, 0.12, min(uv.x, 1.0 - uv.x)) * smoothstep(2.0, 1.75, uv.y);
         }
@@ -531,7 +531,7 @@ void main() {
         // a cat's shape: its head (round, two ears) on a rounded body
         vec2 head = N - vec2(0.5, 1.5);
         float dh = 0.36 - length(head * vec2(1.0, 1.15));
-        float ears = 0.0;
+        float ears = -1.0;
         for (int i = 0; i < 2; i++) {
             float sx = i == 0 ? -1.0 : 1.0;
             vec2 e = N - vec2(0.5 + sx * 0.24, 1.86);
