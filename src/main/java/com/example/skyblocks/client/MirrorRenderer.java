@@ -1805,7 +1805,7 @@ public final class MirrorRenderer {
         if (state.is(ModBlocks.ROUND_MIRROR.get())) return 1;
         if (state.is(ModBlocks.CRACKED_MIRROR.get())) return 2;
         if (state.is(ModBlocks.VANITY_MIRROR.get())) return 3;
-        if (com.example.skyblocks.PortalMirrors.isPortal(state)) return PORTAL_KIND; // (a portal mirror, or an open portal door)
+        if (state.is(ModBlocks.PORTAL_MIRROR.get())) return PORTAL_KIND;
         return -1;
     }
 

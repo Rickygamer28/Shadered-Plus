@@ -31,8 +31,7 @@ public final class GuideChapters {
     @SuppressWarnings("unchecked")
     public static List<ItemStack> newest() {
         List<ItemStack> list = new ArrayList<>();
-        for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.SKY_DOOR, ModItems.STARFALL_DOOR, ModItems.RIFT_DOOR, ModItems.ELSEWHERE_DOOR, ModItems.PORTAL_DOOR, ModItems.PAINTED_DOOR, ModItems.BLAST_DOOR, ModItems.IRIS_DOOR, ModItems.ENERGY_DOOR, ModItems.AIRLOCK_DOOR, ModItems.DISCO_DOOR, ModItems.CAT_DOOR, ModItems.ARCADE_DOOR, ModItems.WATERFALL_DOOR, ModItems.VINE_CURTAIN,
-                ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON,
+        for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON,
                 ModItems.SKY_FOUNTAIN, ModItems.WATER_FOUNTAIN, ModItems.PLANET_GLOBE, ModItems.AURORA_CURTAIN, ModItems.SKY_CRYSTAL, ModItems.HEAT_WAND,
                 ModItems.ZEN_SAND, ModItems.ZEN_RAKE, ModItems.ZEN_STONE, ModItems.BONSAI, ModItems.HOT_SPRING,
                 ModItems.OIIA_CAT_SPAWN_EGG, ModItems.CAMERA, ModItems.PHOTO, ModItems.SMALL_PHOTO_FRAME, ModItems.MEDIUM_PHOTO_FRAME,
@@ -88,7 +87,6 @@ public final class GuideChapters {
         out.add(of("keepsakes", ModItems.CAMERA, ModItems.PHOTO, ModItems.SMALL_PHOTO_FRAME, ModItems.MEDIUM_PHOTO_FRAME, ModItems.LARGE_PHOTO_FRAME));
         out.add(of("infusion", ModItems.INFUSION_ALTAR));
         out.add(of("illusions", ModItems.SKY_WAND, ModItems.RIFT_KNIFE, ModItems.BOTTOMLESS_PIT, ModItems.ROOM_WINDOW, ModItems.MOON_JAR, ModItems.SUN_JAR, ModItems.SPIN_PAD, ModItems.TIME_CRYSTAL, ModItems.ELEVATOR_BASE, ModItems.ELEVATOR_PANEL, ModItems.ELEVATOR_SENSOR, ModItems.HOURGLASS, ModItems.MAGIC_CHALK, ModItems.SONAR, ModItems.ECHO_FIELD, ModItems.PHASE_BLOCK));
-        out.add(of("doors", ModItems.SKY_DOOR, ModItems.STARFALL_DOOR, ModItems.RIFT_DOOR, ModItems.ELSEWHERE_DOOR, ModItems.PORTAL_DOOR, ModItems.PAINTED_DOOR, ModItems.BLAST_DOOR, ModItems.IRIS_DOOR, ModItems.ENERGY_DOOR, ModItems.AIRLOCK_DOOR, ModItems.DISCO_DOOR, ModItems.CAT_DOOR, ModItems.ARCADE_DOOR, ModItems.WATERFALL_DOOR, ModItems.VINE_CURTAIN));
         out.add(of("filters", ModItems.INVERTED_FILTER, ModItems.POSTERIZE_FILTER, ModItems.GRAYSCALE_FILTER, ModItems.CHROMATIC_ABERRATION_FILTER, ModItems.BLUEPRINT_FILTER,
                 ModItems.GAME_BOY_FILTER, ModItems.PIXEL_FILTER, ModItems.CROSS_STITCH_FILTER, ModItems.RED_FILTER, ModItems.SCREEN_FILTER, ModItems.TINT_FILTER, ModItems.SHADER_LIGHT));
         out.add(of("cat", ModItems.OIIA_CAT_SPAWN_EGG, ModItems.OIIA_CAT, ModItems.CAT_BED, ModItems.CAT_BOWL, ModItems.SCRATCHING_POST, ModItems.CAT_TREE,
