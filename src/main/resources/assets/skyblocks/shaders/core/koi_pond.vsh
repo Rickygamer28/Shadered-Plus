@@ -20,6 +20,13 @@ out vec4 vColor;
 out vec3 vpos;
 flat out ivec2 vShape;
 
+// where the eye really is, view bobbing included (Minecraft puts the bob in ProjMat): from the camera, the world's way
+// round - rays through the surface start there, or what's seen behind it sways with each step
+vec3 sbEye(mat4 mv) {
+    vec4 e = inverse(ProjMat * mv) * vec4(0.0, 0.0, 1.0, 0.0);
+    return abs(e.w) > 1e-6 ? e.xyz / e.w : (inverse(mv) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+}
+
 void main() {
     vec3 Pos = (inverse(ViewRot) * vec4(Position, 1.0)).xyz;
     mat4 MVm = ModelViewMat * ViewRot;
@@ -29,5 +36,5 @@ void main() {
     vpos = Pos;
     gl_Position = ProjMat * MVm * vec4(Pos, 1.0);
     mat4 iv = inverse(MVm);
-    wray = ProjMat[2][3] < -0.5 ? Pos - (iv * vec4(0.0, 0.0, 0.0, 1.0)).xyz : (iv * vec4(0.0, 0.0, -1.0, 0.0)).xyz;
+    wray = ProjMat[2][3] < -0.5 ? Pos - sbEye(MVm) : (iv * vec4(0.0, 0.0, -1.0, 0.0)).xyz;
 }

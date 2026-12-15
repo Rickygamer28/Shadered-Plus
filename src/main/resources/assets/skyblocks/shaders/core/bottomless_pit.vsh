@@ -25,11 +25,18 @@ flat out ivec2 spriteAt;
 flat out int spriteSize;
 flat out float bright;
 
+// where the eye really is, view bobbing included (Minecraft puts the bob in ProjMat): from the camera, the world's way
+// round - rays through the surface start there, or what's seen behind it sways with each step
+vec3 sbEye() {
+    vec4 e = inverse(ProjMat * MV121) * vec4(0.0, 0.0, 1.0, 0.0);
+    return abs(e.w) > 1e-6 ? e.xyz / e.w : (inverse(MV121) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+}
+
 void main() {
     Pos121 = (inverse(ViewRot) * vec4(Position, 1.0)).xyz;
     MV121 = ModelViewMat * ViewRot;
     gl_Position = ProjMat * MV121 * vec4(Pos121, 1.0);
-    eyeDir = Pos121;
+    eyeDir = Pos121 - sbEye();
     local = UV0;
     rect = floor(Color * 255.0 + 0.5) - 128.0;
     spriteAt = UV1;
