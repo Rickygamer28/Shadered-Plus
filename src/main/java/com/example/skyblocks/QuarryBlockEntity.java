@@ -75,6 +75,38 @@ public class QuarryBlockEntity extends BlockEntity {
             setChanged();
         }
     };
+    /** What it's dug, as hoppers and pipes see it: taken out, nothing put in. */
+    public final IItemHandler output = new IItemHandler() {
+        @Override
+        public int getSlots() {
+            return buffer.getSlots();
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return buffer.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return stack;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return buffer.extractItem(slot, amount, simulate);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return buffer.getSlotLimit(slot);
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return false;
+        }
+    };
     public final ItemStackHandler upgrades = new ItemStackHandler(4) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -329,7 +361,7 @@ public class QuarryBlockEntity extends BlockEntity {
             }
             if (has(QuarryUpgradeItem.Kind.CHUNK_LOADER) && !chunk.equals(forced)) force(level, chunk);
             BlockState s = level.getBlockState(p);
-            if (diggable(level, p, s)) {
+            if (diggable(level, p, s) && allowed(level, p, s)) {
                 if (!room()) {
                     if (status != FULL) {
                         status = FULL;
@@ -363,6 +395,15 @@ public class QuarryBlockEntity extends BlockEntity {
                 setChanged();
             }
         }
+    }
+
+    private static final com.mojang.authlib.GameProfile DIGGER = new com.mojang.authlib.GameProfile(
+            java.util.UUID.fromString("5b1c2f0e-7a51-4d1e-9c3e-51ad0e4e0a17"), "[Shadered Quarry]");
+
+    /** Allowed to break it here (a protection or land-claim mod can say no): asked as a stand-in player. */
+    private boolean allowed(ServerLevel level, BlockPos p, BlockState s) {
+        var digger = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, DIGGER);
+        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, p, s, digger)).isCanceled();
     }
 
     private boolean diggable(Level level, BlockPos p, BlockState s) {
@@ -470,10 +511,24 @@ public class QuarryBlockEntity extends BlockEntity {
         forced = null;
     }
 
+    private boolean unloading;
+
+    @Override
+    public void onChunkUnloaded() {
+        unloading = true; // (the world closing, or its chunk let go: what it keeps loaded stays so - see QuarryChunks)
+        super.onChunkUnloaded();
+    }
+
     @Override
     public void setRemoved() {
-        unforce();
+        if (!unloading) unforce(); // (broken: lets go)
         super.setRemoved();
+    }
+
+    @Override
+    public void clearRemoved() {
+        unloading = false;
+        super.clearRemoved();
     }
 
     // ---- the ore radar ----
@@ -553,6 +608,7 @@ public class QuarryBlockEntity extends BlockEntity {
         tag.putLong("mined", mined);
         tag.putString("sky", sky);
         tag.putInt("burn", burnLeft);
+        if (forced != null) tag.putLong("forced", forced.toLong());
         ListTag r = new ListTag();
         int n = 0;
         for (Map.Entry<String, Integer> e : radar.entrySet()) {
@@ -595,6 +651,7 @@ public class QuarryBlockEntity extends BlockEntity {
         mined = tag.getLong("mined");
         sky = tag.getString("sky");
         burnLeft = tag.getInt("burn");
+        forced = tag.contains("forced") ? new ChunkPos(tag.getLong("forced")) : null;
         radar.clear();
         for (var t : tag.getList("radar", 10)) {
             CompoundTag c = (CompoundTag) t;

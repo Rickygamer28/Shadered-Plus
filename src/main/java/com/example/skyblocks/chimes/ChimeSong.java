@@ -73,6 +73,7 @@ public final class ChimeSong {
                 int d = varint(b, at);
                 if (d < 0) return null;
                 last += d;
+                if (last < 0 || last > 3_600_000) return null; // (an hour at most - and no overflow)
                 t[i] = last;
                 p[i] = b[at[0]++];
                 v[i] = b[at[0]++];

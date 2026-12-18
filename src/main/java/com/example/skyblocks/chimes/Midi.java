@@ -19,11 +19,13 @@ public final class Midi {
         int[] at = {8};
         int format = u16(b, at), tracks = u16(b, at), division = u16(b, at);
         at[0] = 8 + be32(b, 4);
+        if (at[0] < 8 || division == 0) throw new Exception("not a MIDI file it can read");
         boolean smpte = (division & 0x8000) != 0;
         double msPerTickSmpte = 0;
         if (smpte) {
             int fps = 256 - ((division >> 8) & 0xFF);
             int perFrame = division & 0xFF;
+            if (perFrame == 0 || fps <= 0) throw new Exception("not a MIDI file it can read");
             msPerTickSmpte = 1000.0 / (fps * perFrame);
         }
         // every event of every track: its tick, and what it is (tempo: -1, a note: pitch, velocity)
@@ -33,11 +35,13 @@ public final class Midi {
             if (b[at[0]] != 'M' || b[at[0] + 1] != 'T' || b[at[0] + 2] != 'r' || b[at[0] + 3] != 'k') {
                 // (some other chunk: skipped)
                 int len = be32(b, at[0] + 4);
+                if (len < 0) throw new Exception("not a MIDI file it can read");
                 at[0] += 8 + len;
                 tr--;
                 continue;
             }
             int len = be32(b, at[0] + 4);
+            if (len < 0) throw new Exception("not a MIDI file it can read");
             int p = at[0] + 8, end = Math.min(b.length, p + len);
             at[0] = p + len;
             long tick = 0;

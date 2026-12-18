@@ -49,7 +49,13 @@ public class QuarryMenu extends AbstractContainerMenu {
         for (int i = 0; i < 4; i++) addSlot(new SlotItemHandler(up, i, UPGRADES_X + (i % 2) * 18, UPGRADES_Y + (i / 2) * 18));
         addSlot(new SlotItemHandler(fuel, 0, FUEL_X, FUEL_Y));
         for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 9; c++) addSlot(new SlotItemHandler(buffer, c + r * 9, BUFFER_X + c * 18, BUFFER_Y + r * 18));
+            // (what it's dug: taken out, not put in)
+            for (int c = 0; c < 9; c++) addSlot(new SlotItemHandler(buffer, c + r * 9, BUFFER_X + c * 18, BUFFER_Y + r * 18) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return false;
+                }
+            });
         }
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 9; c++) addSlot(new Slot(inventory, c + r * 9 + 9, INVENTORY_X + c * 18, INVENTORY_Y + r * 18));

@@ -136,7 +136,7 @@ public class SkyBlocksMod {
                 (be, side) -> be.handler);
         // (the quarry: what it's dug taken out by hoppers and pipes)
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.QUARRY.get(),
-                (be, side) -> be.buffer);
+                (be, side) -> be.output);
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.CONTAINMENT_FRAME.get(),
                 (be, side) -> be.handler());
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SPECIAL_FRAME.get(),
