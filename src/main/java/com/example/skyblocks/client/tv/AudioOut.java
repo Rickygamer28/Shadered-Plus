@@ -105,11 +105,19 @@ final class AudioOut {
         return s;
     }
 
+    /** Heard right where the listener is (your own pocket player): no direction, so never muffled as you turn. */
+    boolean atListener;
+
     private void place0(double x, double y, double z, float range, float gain) {
         if (!ready()) {
             return;
         }
-        AL10.alSource3f(source, AL10.AL_POSITION, (float) x, (float) y, (float) z);
+        AL10.alSourcei(source, AL10.AL_SOURCE_RELATIVE, atListener ? AL10.AL_TRUE : AL10.AL_FALSE);
+        if (atListener) {
+            AL10.alSource3f(source, AL10.AL_POSITION, 0.0F, 0.0F, 0.0F);
+        } else {
+            AL10.alSource3f(source, AL10.AL_POSITION, (float) x, (float) y, (float) z);
+        }
         AL10.alSourcef(source, AL10.AL_MAX_DISTANCE, range);
         AL10.alSourcef(source, AL10.AL_GAIN, gain);
     }

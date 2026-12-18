@@ -22,6 +22,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class NowPlaying {
     /** Who's joined whose party (member: host). */
     private static final Map<UUID, UUID> PARTY = new HashMap<>();
+    /** Seconds in a row a party member couldn't follow (too far, elsewhere, no pocket player at hand) - a party ends only after a while
+     * of that, not at a moment's hiccup (a pocket player being moved, a teleport, the host reloading a chunk). */
+    private static final Map<UUID, Integer> LOST = new HashMap<>();
+    private static final int LOST_FOR = 80; // (20 seconds, checked 4 times a second)
     /** What each was last told (they're told again only when it changes - and every other second, so they know it holds). */
     private static final Map<UUID, List<NowPlayingPayload.Entry>> TOLD = new HashMap<>();
 
@@ -32,6 +36,9 @@ public final class NowPlaying {
     static java.util.List<ItemStack> carried(ServerPlayer p) {
         java.util.List<ItemStack> all = new ArrayList<>(CuriosCompat.stacks(p));
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) all.add(p.getInventory().getItem(i));
+        // (and what's held on the mouse in an open inventory - moved from one slot to another, or into a curio slot: still
+        // theirs, not gone)
+        if (p.containerMenu != null && !p.containerMenu.getCarried().isEmpty()) all.add(p.containerMenu.getCarried());
         return all;
     }
 
@@ -62,6 +69,7 @@ public final class NowPlaying {
 
     public static void leave(ServerPlayer member) {
         PARTY.remove(member.getUUID());
+        LOST.remove(member.getUUID());
         PARTY.values().removeIf(h -> h.equals(member.getUUID())); // (a host leaving: their party's over)
         PARTY.entrySet().removeIf(e -> e.getValue().equals(member.getUUID()));
     }
@@ -79,9 +87,20 @@ public final class NowPlaying {
     private static void follow(MinecraftServer server) {
         PARTY.entrySet().removeIf(e -> {
             ServerPlayer member = server.getPlayerList().getPlayer(e.getKey()), host = server.getPlayerList().getPlayer(e.getValue());
-            if (member == null || host == null || member.level() != host.level() || member.distanceToSqr(host) > 128 * 128) return true;
-            ItemStack h = pocket(host), m = pocket(member);
-            if (h.isEmpty() || m.isEmpty()) return true;
+            if (member == null) {
+                LOST.remove(e.getKey());
+                return true; // (left the game)
+            }
+            ItemStack h = host == null ? ItemStack.EMPTY : pocket(host), m = pocket(member);
+            if (host == null || member.level() != host.level() || member.distanceToSqr(host) > 128 * 128 || h.isEmpty() || m.isEmpty()) {
+                int n = LOST.merge(e.getKey(), 1, Integer::sum);
+                if (n >= LOST_FOR) {
+                    LOST.remove(e.getKey());
+                    return true;
+                }
+                return false; // (for now: kept, in case it's only a moment)
+            }
+            LOST.remove(e.getKey());
             TabletState hs = h.getOrDefault(ModComponents.TABLET.get(), TabletState.EMPTY), ms = m.getOrDefault(ModComponents.TABLET.get(), TabletState.EMPTY);
             TabletState want = new TabletState(ms.id().getMostSignificantBits() == 0 && ms.id().getLeastSignificantBits() == 0 ? UUID.randomUUID() : ms.id(),
                     hs.source(), hs.chosenBy(), hs.start(), hs.paused(), hs.at(), ms.volume(), hs.loop(), hs.item(), hs.shuffle(), hs.shuffleSeed(), hs.shuffleFirst());
@@ -93,7 +112,7 @@ public final class NowPlaying {
     @SubscribeEvent
     public static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        if (server.getTickCount() % 20 != 0) return;
+        if (server.getTickCount() % 5 != 0) return; // (4 times a second: a song starting reaches those near at once, not up to a second late)
         follow(server);
         List<ServerPlayer> all = server.getPlayerList().getPlayers();
         if (TOLD.size() > all.size()) {
@@ -109,6 +128,11 @@ public final class NowPlaying {
                 if (!PocketPlayerItem.handheld(st)) continue;
                 TabletState t = st.get(ModComponents.TABLET.get());
                 if (t == null || t.id().getMostSignificantBits() == 0 && t.id().getLeastSignificantBits() == 0) continue;
+                long now = p.level().getGameTime();
+                if (t.waiting() && (now - t.start() > TabletState.WAIT || now < t.start()) && !isMember(p)) {
+                    // (chosen, but never loaded by its holder - it starts anyway)
+                    st.set(ModComponents.TABLET.get(), t = t.apply(TelevisionPayload.READY, "", 0, now, p.getGameProfile().getName(), p.getRandom()));
+                }
                 if (!ids.add(t.id())) {
                     st.set(ModComponents.TABLET.get(), new TabletState(UUID.randomUUID(), t.source(), t.chosenBy(), t.start(), t.paused(), t.at(), t.volume(),
                             t.loop(), t.item(), t.shuffle(), t.shuffleSeed(), t.shuffleFirst()));
@@ -124,7 +148,7 @@ public final class NowPlaying {
                 boolean near = p.level() == to.level() && p.distanceToSqr(to) < 64 * 64;
                 TabletState st = playing.get(p.getUUID());
                 UUID host = PARTY.get(p.getUUID());
-                if (near && (st != null || PARTY.containsValue(p.getUUID()))) {
+                if (near && (st != null || PARTY.containsValue(p.getUUID()) || PARTY.containsKey(p.getUUID()))) {
                     list.add(new NowPlayingPayload.Entry(p.getUUID(), p.getGameProfile().getName(), st == null ? TabletState.EMPTY : st,
                             host == null ? new UUID(0, 0) : host));
                 }

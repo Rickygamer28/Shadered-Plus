@@ -79,6 +79,8 @@ public final class VideoPlayer {
 
     /** Only its sound (a turntable's): no picture read. */
     volatile boolean soundOnly;
+    /** Played right where you hear (your own handheld or pocket player): no direction to it. */
+    volatile boolean atListener;
 
     VideoPlayer(String name) {
         this.name = name;
@@ -160,6 +162,8 @@ public final class VideoPlayer {
 
     /** Started from its very start (and the clock set back to it) if we chose it moments ago; else from where it is. */
     private boolean fresh;
+    /** Told it's loaded (READY) for the song now waiting. */
+    private boolean readySent;
     private long freshSentAt;
     /** Where its clock was when we asked for it to be set back (ms). */
     private long freshFrom;
@@ -422,6 +426,16 @@ public final class VideoPlayer {
             return;
         }
         loadingSince = 0;
+        // (chosen, and waiting for us to have it loaded: we have - it starts, for everyone at once, a moment from now)
+        if (be.paused() && be.position(partialTick) < 0) {
+            if (!readySent) {
+                readySent = true;
+                SkyBlocksMod.LOGGER.info("Shadered+ television {}: loaded - ready to start", name);
+                sender.send(com.example.skyblocks.TelevisionPayload.READY, "", 0);
+            }
+        } else {
+            readySent = false;
+        }
         // (just chosen by us, and loaded from its very start: everyone's clock set back to its start now - till then,
         // held there - so no one misses its first seconds to the loading)
         if (fresh) {
@@ -481,6 +495,7 @@ public final class VideoPlayer {
         boolean pause = be.paused() || mc.isPaused() || ended || fresh || early;
         // the sound: in the world, its volume the television's times the game's jukebox volume
         float gain = be.volume() / 100.0F * mc.options.getSoundSourceVolume(SoundSource.RECORDS);
+        audio.atListener = atListener;
         audio.place(centre.x, centre.y, centre.z, range, gain);
         if (audio.speakers(speakers, gain) && hasSoundNow()) {
             seekWhy(be.position(partialTick) * 1000L, "speakers changed", clockForLog()); // (speakers came or went: everything queued again, from where it is)

@@ -14,8 +14,13 @@ import net.minecraft.util.RandomSource;
  */
 public record TabletState(UUID id, String source, String chosenBy, long start, boolean paused, long at, int volume, boolean loop, int item,
                           boolean shuffle, long shuffleSeed, int shuffleFirst) {
-    /** How long after it's chosen a song starts (ticks): time to load it. */
-    public static final long LEAD = 20;
+    /** How long a song chosen waits for its holder to have it loaded before it starts anyway (ticks). */
+    public static final long WAIT = 200;
+
+    /** Waiting to start: chosen, not yet loaded by its holder (start: when it was chosen). */
+    public boolean waiting() {
+        return paused && at < 0 && !source.isEmpty();
+    }
     public static final TabletState EMPTY = new TabletState(new UUID(0, 0), "", "", 0, false, 0, 70, true, 0, false, 0, 0);
 
     public static final com.mojang.serialization.Codec<TabletState> CODEC = CompoundTag.CODEC.xmap(TabletState::load, TabletState::save);
@@ -59,8 +64,9 @@ public record TabletState(UUID id, String source, String chosenBy, long start, b
                 String s = text.trim();
                 // (its start a moment from now: time to load it - so it starts for everyone at once, from its very start,
                 // with nothing set back after)
-                yield new TabletState(i, s.length() > TelevisionBlockEntity.MAX_SOURCE ? s.substring(0, TelevisionBlockEntity.MAX_SOURCE) : s, by, now + LEAD,
-                        false, 0, volume, loop, 0, shuffle, shuffleSeed, shuffleFirst);
+                // (waiting - paused, its time -1 - till its holder has it loaded: READY; or, failing that, for at most WAIT)
+                yield new TabletState(i, s.length() > TelevisionBlockEntity.MAX_SOURCE ? s.substring(0, TelevisionBlockEntity.MAX_SOURCE) : s, by, now,
+                        true, -1, volume, loop, 0, shuffle, shuffleSeed, shuffleFirst);
             }
             case TelevisionPayload.PLAY -> !paused ? this : new TabletState(i, source, chosenBy, now - at / 50, false, at, volume, loop, item, shuffle,
                     shuffleSeed, shuffleFirst);
@@ -77,7 +83,9 @@ public record TabletState(UUID id, String source, String chosenBy, long start, b
             case TelevisionPayload.LOOP -> new TabletState(i, source, chosenBy, start, paused, at, volume, value != 0, item, shuffle, shuffleSeed,
                     shuffleFirst);
             case TelevisionPayload.GOTO -> (int) (value >> 32) != item || source.isEmpty() ? this
-                    : new TabletState(i, source, chosenBy, now, false, 0, volume, loop, Math.max(0, Math.min(100_000, (int) value)), shuffle, shuffleSeed, shuffleFirst);
+                    : new TabletState(i, source, chosenBy, now, true, -1, volume, loop, Math.max(0, Math.min(100_000, (int) value)), shuffle, shuffleSeed, shuffleFirst);
+            case TelevisionPayload.READY -> !waiting() ? this
+                    : new TabletState(i, source, chosenBy, now + TelevisionBlockEntity.READY_LEAD, false, 0, volume, loop, item, shuffle, shuffleSeed, shuffleFirst);
             case TelevisionPayload.SHUFFLE -> {
                 int newItem;
                 try {

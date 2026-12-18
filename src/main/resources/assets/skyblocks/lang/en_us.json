@@ -1552,5 +1552,9 @@
   "tooltip.skyblocks.pocket_player": "Music in your pocket: its song's words float round you as they're sung. Right-click: its window (find songs, lyrics style, party). Dye it any colour",
   "guide.skyblocks.pocket_player": "Music in your pocket. Right-click it to open its window: paste a YouTube, YouTube Music or Spotify link (a song, album or playlist), or press Find songs to search. It keeps playing wherever it is in your inventory, and everyone near you hears it from you. As the song plays, its words float in the world round you, in time with the singing - press Lyrics style to choose how: Floating (in front of you, old lines drifting up), Karaoke (a panel that fills in as it's sung), Spiral (the words circling you), Stage (big over your head) or On screen; the letters (pixel, bold, slanted, smooth, rounded, sporty, classic, elegant, typewriter or the enchanting table's), how each line comes in (fade, pop, typewriter, wave, slide, bounce), the colours (the song's, rainbow, white, or your own), the size, how far and how high, and the timing, with a preview playing as you change them. Press Party to see who near you is playing what: join someone's and your pocket player plays the same song, in step with theirs, and you all see its words. Dye it in a crafting grid to change its colour.",
   "curios.identifier.pocket_player": "Pocket Player",
-  "curios.modifiers.pocket_player": "When worn as a Pocket Player:"
+  "curios.modifiers.pocket_player": "When worn as a Pocket Player:",
+  "key.categories.skyblocks": "Shadered+",
+  "key.skyblocks.pocket_player": "Open Pocket Player",
+  "button.skyblocks.pocket_player": "Pocket Player",
+  "message.skyblocks.no_pocket_player": "You're not carrying a Pocket Player"
 }

@@ -13,7 +13,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /** Television window -> server: what to play, play/pause, stop, go to, volume, repeat. */
 public record TelevisionPayload(BlockPos pos, int action, String text, long value) implements CustomPacketPayload {
     public static final int CHOOSE = 0, PLAY = 1, PAUSE = 2, STOP = 3, SEEK = 4, VOLUME = 5, LOOP = 6, GOTO = 7, SHUFFLE = 8,
-            CHANNEL_SAVE = 9, CHANNEL_PLAY = 10, CHANNEL_STEP = 11, QUEUE_ADD = 12, QUEUE_NEXT = 13, QUEUE_CLEAR = 14, QUEUE_REMOVE = 15, CAST = 16, PROJECTION = 17, PROJECTION_LIFT = 18;
+            CHANNEL_SAVE = 9, CHANNEL_PLAY = 10, CHANNEL_STEP = 11, QUEUE_ADD = 12, QUEUE_NEXT = 13, QUEUE_CLEAR = 14, QUEUE_REMOVE = 15, CAST = 16, PROJECTION = 17, PROJECTION_LIFT = 18,
+            /** Loaded, ready to start: a song chosen waits (paused, its time -1) till one who will hear it has it loaded - then it starts for everyone at once. */
+            READY = 19;
 
     /** GOTO's value: from one of its playlist's videos to another. */
     public static long fromTo(int from, int to) {
@@ -36,7 +38,7 @@ public record TelevisionPayload(BlockPos pos, int action, String text, long valu
 
     /** How far away it may be asked from: the end of a video (asked by anyone watching), with a remote, or close by. */
     private static double reach(int action, Player player) {
-        if (action == GOTO || action == QUEUE_NEXT) return 96;
+        if (action == GOTO || action == QUEUE_NEXT || action == READY) return 96;
         return player.getMainHandItem().is(ModItems.REMOTE.get()) || player.getOffhandItem().is(ModItems.REMOTE.get()) ? 48 : 24;
     }
 
@@ -59,6 +61,7 @@ public record TelevisionPayload(BlockPos pos, int action, String text, long valu
                 case VOLUME -> tv.setVolume((int) p.value());
                 case LOOP -> tv.setLoop(p.value() != 0);
                 case GOTO -> tv.goTo((int) (p.value() >> 32), (int) p.value());
+                case READY -> tv.ready();
                 case CHANNEL_SAVE -> tv.saveChannel((int) p.value(), p.text().trim());
                 case CHANNEL_PLAY -> tv.playChannel((int) p.value(), player.getGameProfile().getName());
                 case CHANNEL_STEP -> tv.stepChannel((int) p.value(), player.getGameProfile().getName());

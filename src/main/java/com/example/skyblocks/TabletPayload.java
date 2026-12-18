@@ -52,7 +52,8 @@ public record TabletPayload(int hand, int action, String text, long value) imple
                 }
                 return;
             }
-            if ((p.action() == TelevisionPayload.GOTO || p.action() == TelevisionPayload.SEEK) && stack.is(ModItems.POCKET_PLAYER.get())
+            if ((p.action() == TelevisionPayload.GOTO || p.action() == TelevisionPayload.SEEK || p.action() == TelevisionPayload.READY)
+                    && stack.is(ModItems.POCKET_PLAYER.get())
                     && player instanceof net.minecraft.server.level.ServerPlayer member && NowPlaying.isMember(member)) {
                 // (a party member's own player asking on - a video it couldn't play, one that ended - or seeking for
                 // itself: the host's player decides; taken, it'd only be put back to the host's a moment later and

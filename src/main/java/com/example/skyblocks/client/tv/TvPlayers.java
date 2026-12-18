@@ -131,7 +131,11 @@ public final class TvPlayers {
                 int slot = h >= slots ? com.example.skyblocks.CuriosCompat.FIRST + (h - slots) : h;
                 VideoPlayer.Sender send = mine ? (a, t, v) -> PacketDistributor.sendToServer(new TabletPayload(slot, a, t, v)) : (a, t, v) -> { };
                 try {
-                    p.update(s.view(mc.level), send, e.getEyePosition(pt).add(0, -0.3, 0), 16.0F, pt);
+                    // (your own: from right where you hear - else, a little below your head, it was behind you looking up and
+                    // in front looking down, and sounded muffled or clear as you turned; others': from them)
+                    p.atListener = mine;
+                    Vec3 from = mine ? cam : e.getEyePosition(pt).add(0, -0.3, 0);
+                    p.update(s.view(mc.level), send, from, 16.0F, pt);
                 } catch (Throwable ex) {
                     SkyBlocksMod.LOGGER.error("Shadered+ tablet: playing failed", ex);
                     FAILED.put(s.id(), System.currentTimeMillis());

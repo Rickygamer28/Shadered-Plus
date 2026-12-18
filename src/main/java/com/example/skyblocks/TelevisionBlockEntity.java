@@ -230,8 +230,35 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         paused = false;
         pausedAt = 0;
         startTick = level == null ? 0 : level.getGameTime();
+        waitToLoad();
         changed();
     }
+
+    /**
+     * Something new chosen: held at its start (paused, its time -1) till someone watching has it loaded (READY) - then it
+     * starts a moment later for everyone at once, from its very start. (It used to start at once: whoever took longer to
+     * load came in late and was pulled back or along - the song rubberbanding at its start.) Not a turntable: its arm's
+     * lead-in is its wait.
+     */
+    private void waitToLoad() {
+        if (!early) {
+            paused = true;
+            pausedAt = -1;
+        }
+    }
+
+    /** Loaded by someone watching: it starts, a moment from now (time for the others' word of it to come). */
+    public void ready() {
+        if (paused && pausedAt < 0 && !source.isEmpty()) {
+            paused = false;
+            pausedAt = 0;
+            startTick = (level == null ? 0 : level.getGameTime()) + READY_LEAD;
+            changed();
+        }
+    }
+
+    /** From loaded to playing (ticks). */
+    public static final long READY_LEAD = 6;
 
     public boolean shuffle() {
         return shuffle;
@@ -296,6 +323,7 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         paused = false;
         pausedAt = 0;
         startTick = level == null ? 0 : level.getGameTime();
+        waitToLoad();
         changed();
     }
 

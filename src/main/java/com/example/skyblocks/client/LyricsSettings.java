@@ -51,7 +51,8 @@ public final class LyricsSettings {
         GLITCH("Glitch", "skyblocks:lyrics_glitch", false, false), ARCADE("Arcade", "skyblocks:lyrics_arcade", false, false),
         TERMINAL("Terminal", "skyblocks:lyrics_terminal", false, false), ROYAL("Royal", "skyblocks:lyrics_royal", false, false),
         GOTHIC("Gothic", "skyblocks:lyrics_gothic", false, false), HORROR("Horror", "skyblocks:lyrics_horror", false, false),
-        ROUGH("Rough", "skyblocks:lyrics_rough", false, false), ENCHANTED("Enchanted", "minecraft:alt", false, false);
+        ROUGH("Rough", "skyblocks:lyrics_rough", false, false), ENCHANTED("Enchanted", "minecraft:alt", false, false),
+        RETRON("Retron 2000", "skyblocks:lyrics_retron", false, false);
 
         public final String label;
         public final net.minecraft.network.chat.Style style;
