@@ -20,6 +20,12 @@ public class ShaderLightBlockEntity extends BlockEntity {
         super(ModBlockEntities.SHADER_LIGHT.get(), pos, state);
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && level.isClientSide) com.example.skyblocks.client.ShaderLightRenderer.loaded(this);
+    }
+
     public int colour() {
         return colour;
     }

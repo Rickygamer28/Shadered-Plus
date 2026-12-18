@@ -62,6 +62,17 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
     }
 
     private static final List<Light> LIGHTS = new ArrayList<>();
+    /**
+     * The shader lights loaded here. Their light is gathered from this list each frame - not from their block entity
+     * renderers, which the game only calls once the chunk round a new one has been rebuilt (a moment after it's placed;
+     * and one broken shone on till then) and not at all for a chunk it thinks is out of sight (a lamp just off the screen
+     * whose light reaches onto it).
+     */
+    private static final java.util.Set<ShaderLightBlockEntity> LOADED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    public static void loaded(ShaderLightBlockEntity be) {
+        LOADED.add(be);
+    }
     private static boolean queued;
 
     @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
@@ -70,9 +81,29 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
 
         @SubscribeEvent
         public static void onStage(RenderLevelStageEvent event) {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
+            if (MirrorRenderer.isRenderingReflection()) return;
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
                 LIGHTS.clear();
                 queued = false;
+            } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && !LOADED.isEmpty()) {
+                Minecraft mc = Minecraft.getInstance();
+                net.minecraft.world.phys.Vec3 cam = event.getCamera().getPosition();
+                PoseStack pose = event.getPoseStack();
+                for (java.util.Iterator<ShaderLightBlockEntity> it = LOADED.iterator(); it.hasNext(); ) {
+                    ShaderLightBlockEntity be = it.next();
+                    if (be.isRemoved() || be.getLevel() != mc.level) {
+                        it.remove();
+                        continue;
+                    }
+                    net.minecraft.core.BlockPos p = be.getBlockPos();
+                    if (p.distToCenterSqr(cam) > 80 * 80) continue;
+                    int reach = be.getBlockState().hasProperty(ShaderLightBlock.LEVEL) ? be.getBlockState().getValue(ShaderLightBlock.LEVEL) : 12;
+                    if (reach <= 0 || !event.getFrustum().isVisible(new AABB(p).inflate(reach))) continue;
+                    pose.pushPose();
+                    pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
+                    add(pose, 0.5F, 0.5F, 0.5F, reach, be.colour());
+                    pose.popPose();
+                }
             }
         }
     }
@@ -81,8 +112,8 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
 
     @Override
     public void render(ShaderLightBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        int reach = be.getBlockState().hasProperty(ShaderLightBlock.LEVEL) ? be.getBlockState().getValue(ShaderLightBlock.LEVEL) : 12;
-        add(pose, 0.5F, 0.5F, 0.5F, reach, be.colour());
+        // (its light: gathered from the loaded ones each frame - see LOADED; here only made sure it's on that list)
+        LOADED.add(be);
     }
 
     /**
