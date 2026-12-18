@@ -194,7 +194,13 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
                 if (be.clientDrawnFrame == frame || !event.getFrustum().isVisible(be.shaft())) {
                     continue;
                 }
-                mc.getBlockEntityRenderDispatcher().render(be, pt, event.getPoseStack(), buffers);
+                net.minecraft.core.BlockPos at = be.getBlockPos();
+                net.minecraft.world.phys.Vec3 cam = event.getCamera().getPosition();
+                PoseStack pose = event.getPoseStack();
+                pose.pushPose();
+                pose.translate(at.getX() - cam.x, at.getY() - cam.y, at.getZ() - cam.z);
+                mc.getBlockEntityRenderDispatcher().render(be, pt, pose, buffers);
+                pose.popPose();
                 drew = true;
             }
             if (drew) {
