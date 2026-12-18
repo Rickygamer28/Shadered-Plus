@@ -668,5 +668,27 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.GLASS).lightLevel(s -> s.getValue(ShaderLightBlock.LEVEL))
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_BLUE));
 
+    public static final DeferredBlock<CloudBlock> CLOUD = BLOCKS.registerBlock("cloud", p -> new CloudBlock(p, CloudBlock.Kind.PLAIN),
+            BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.WOOL).noOcclusion().jumpFactor(1.35F).speedFactor(0.9F)
+                    .isValidSpawn((st, l, ps, e) -> false).isRedstoneConductor((st, l, ps) -> false).isSuffocating((st, l, ps) -> false)
+                    .isViewBlocking((st, l, ps) -> false).mapColor(net.minecraft.world.level.material.MapColor.SNOW));
+    public static final DeferredBlock<CloudBlock> RAIN_CLOUD = BLOCKS.registerBlock("rain_cloud", p -> new CloudBlock(p, CloudBlock.Kind.RAIN),
+            BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.WOOL).noOcclusion().jumpFactor(1.35F).speedFactor(0.9F)
+                    .isValidSpawn((st, l, ps, e) -> false).isRedstoneConductor((st, l, ps) -> false).isSuffocating((st, l, ps) -> false)
+                    .isViewBlocking((st, l, ps) -> false).mapColor(net.minecraft.world.level.material.MapColor.SNOW));
+    public static final DeferredBlock<CloudBlock> SNOW_CLOUD = BLOCKS.registerBlock("snow_cloud", p -> new CloudBlock(p, CloudBlock.Kind.SNOW),
+            BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.WOOL).noOcclusion().jumpFactor(1.35F).speedFactor(0.9F)
+                    .isValidSpawn((st, l, ps, e) -> false).isRedstoneConductor((st, l, ps) -> false).isSuffocating((st, l, ps) -> false)
+                    .isViewBlocking((st, l, ps) -> false).mapColor(net.minecraft.world.level.material.MapColor.SNOW));
+    public static final DeferredBlock<CloudBlock> STORM_CLOUD = BLOCKS.registerBlock("storm_cloud", p -> new CloudBlock(p, CloudBlock.Kind.STORM),
+            BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.WOOL).noOcclusion().jumpFactor(1.35F).speedFactor(0.9F).lightLevel(s -> s.getValue(CloudBlock.FLASH) ? 9 : 0)
+                    .isValidSpawn((st, l, ps, e) -> false).isRedstoneConductor((st, l, ps) -> false).isSuffocating((st, l, ps) -> false)
+                    .isViewBlocking((st, l, ps) -> false).mapColor(net.minecraft.world.level.material.MapColor.SNOW));
+
+    /** Wind chimes, playing the wind or any song (WindChimesBlock, client/WindChimesRenderer). */
+    public static final DeferredBlock<WindChimesBlock> WIND_CHIMES = BLOCKS.registerBlock("wind_chimes", WindChimesBlock::new,
+            BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.CHAIN).noOcclusion().pushReaction(PushReaction.DESTROY)
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL));
+
     private ModBlocks() {}
 }

@@ -31,7 +31,7 @@ public final class GuideChapters {
     @SuppressWarnings("unchecked")
     public static List<ItemStack> newest() {
         List<ItemStack> list = new ArrayList<>();
-        for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON,
+        for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.WIND_CHIMES, ModItems.CLOUD, ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON,
                 ModItems.SKY_FOUNTAIN, ModItems.WATER_FOUNTAIN, ModItems.PLANET_GLOBE, ModItems.AURORA_CURTAIN, ModItems.SKY_CRYSTAL, ModItems.HEAT_WAND,
                 ModItems.ZEN_SAND, ModItems.ZEN_RAKE, ModItems.ZEN_STONE, ModItems.BONSAI, ModItems.HOT_SPRING,
                 ModItems.OIIA_CAT_SPAWN_EGG, ModItems.CAMERA, ModItems.PHOTO, ModItems.SMALL_PHOTO_FRAME, ModItems.MEDIUM_PHOTO_FRAME,
@@ -62,9 +62,10 @@ public final class GuideChapters {
                 ModItems.GALAXY_PROJECTOR, ModItems.WEATHER_GLOBE, ModItems.NEON_TUBE, ModItems.GEODE_LAMP, ModItems.SKY_LANTERN, ModItems.SKY_CLOCK, ModItems.PRISM, ModItems.FERROFLUID,
                 ModItems.AURORA_CURTAIN));
         out.add(of("music", ModItems.DISCO_BALL, ModItems.DANCE_FLOOR, ModItems.LASER_PROJECTOR, ModItems.FOG_MACHINE, ModItems.SPEAKER,
-                ModItems.MUSIC_VISUALIZER, ModItems.MUSIC_BOX, ModItems.ARCADE, ModItems.BIG_SCREEN, ModItems.TELEVISION, ModItems.GAMING_MONITOR, ModItems.GAMING_PC, ModItems.GAMING_KEYBOARD, ModItems.GAMING_CHAIR, ModItems.BLANK_RECORD, ModItems.RECORD_LATHE, ModItems.TURNTABLE, ModItems.RECORD_CRATE, ModItems.TABLET, ModItems.POCKET_PLAYER, ModItems.REMOTE, ModItems.PROJECTOR, ModItems.TV_STAND, ModItems.TV_WALL_MOUNT, ModItems.BEAT_LAMP, ModItems.CLAW_MACHINE, ModItems.STAGE, ModItems.SPOTLIGHT, ModItems.BEAM_LIGHT));
+                ModItems.MUSIC_VISUALIZER, ModItems.MUSIC_BOX, ModItems.WIND_CHIMES, ModItems.ARCADE, ModItems.BIG_SCREEN, ModItems.TELEVISION, ModItems.GAMING_MONITOR, ModItems.GAMING_PC, ModItems.GAMING_KEYBOARD, ModItems.GAMING_CHAIR, ModItems.BLANK_RECORD, ModItems.RECORD_LATHE, ModItems.TURNTABLE, ModItems.RECORD_CRATE, ModItems.TABLET, ModItems.POCKET_PLAYER, ModItems.REMOTE, ModItems.PROJECTOR, ModItems.TV_STAND, ModItems.TV_WALL_MOUNT, ModItems.BEAT_LAMP, ModItems.CLAW_MACHINE, ModItems.STAGE, ModItems.SPOTLIGHT, ModItems.BEAM_LIGHT));
         out.add(of("fire_water", ModItems.BRICK_HEARTH, ModItems.FIRE_TORNADO, ModItems.MAGMA_BASIN, ModItems.WATER_CAUSTICS,
-                ModItems.RAIN_GLASS, ModItems.WATERFALL, ModItems.WATER_FOUNTAIN, ModItems.HEAT_WAND));
+                ModItems.RAIN_GLASS, ModItems.WATERFALL, ModItems.WATER_FOUNTAIN, ModItems.HEAT_WAND, ModItems.CLOUD, ModItems.RAIN_CLOUD,
+                ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD));
         out.add(of("aquariums", ModItems.AQUARIUM, ModItems.OCEAN_AQUARIUM, ModItems.DEEP_SEA_AQUARIUM, ModItems.REEF_AQUARIUM,
                 ModItems.JUNGLE_AQUARIUM, ModItems.VANILLA_AQUARIUM, ModItems.VANILLA_OCEAN_AQUARIUM, ModItems.AQUARIUM_STAND,
                 ModItems.AQUARIUM_LID, ModItems.FISHBOWL, ModItems.TALL_TANK, ModItems.SLIM_TANK, ModItems.JELLYFISH_TANK, ModItems.TERRARIUM));

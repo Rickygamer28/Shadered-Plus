@@ -262,5 +262,12 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> TINT_FILTER = ITEMS.registerSimpleBlockItem("tint_filter", ModBlocks.TINT_FILTER);
     public static final DeferredItem<BlockItem> SHADER_LIGHT = ITEMS.registerSimpleBlockItem("shader_light", ModBlocks.SHADER_LIGHT);
 
+    public static final DeferredItem<BlockItem> CLOUD = ITEMS.registerSimpleBlockItem("cloud", ModBlocks.CLOUD);
+    public static final DeferredItem<BlockItem> RAIN_CLOUD = ITEMS.registerSimpleBlockItem("rain_cloud", ModBlocks.RAIN_CLOUD);
+    public static final DeferredItem<BlockItem> SNOW_CLOUD = ITEMS.registerSimpleBlockItem("snow_cloud", ModBlocks.SNOW_CLOUD);
+    public static final DeferredItem<BlockItem> STORM_CLOUD = ITEMS.registerSimpleBlockItem("storm_cloud", ModBlocks.STORM_CLOUD);
+
+    public static final DeferredItem<BlockItem> WIND_CHIMES = ITEMS.registerSimpleBlockItem("wind_chimes", ModBlocks.WIND_CHIMES);
+
     private ModItems() {}
 }

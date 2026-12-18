@@ -78,6 +78,10 @@ public final class ClientAccess {
         }
     }
 
+    public static void openWindChimes(net.minecraft.core.BlockPos pos) {
+        Minecraft.getInstance().setScreen(new WindChimesScreen(pos));
+    }
+
     public static void openShaderPaint(net.minecraft.core.BlockPos pos) {
         Minecraft.getInstance().setScreen(new ShaderPaintScreen(pos));
     }

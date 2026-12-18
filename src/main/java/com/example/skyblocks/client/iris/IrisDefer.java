@@ -97,7 +97,8 @@ public final class IrisDefer {
                 || be instanceof com.example.skyblocks.HourglassBlockEntity
                 || be.getBlockState().getBlock() instanceof com.example.skyblocks.PrismBlock
                 || be.getBlockState().getBlock() instanceof com.example.skyblocks.PhaseBlock
-                || be instanceof com.example.skyblocks.ChalkRuneBlockEntity;
+                || be instanceof com.example.skyblocks.ChalkRuneBlockEntity
+                || be.getBlockState().getBlock() instanceof com.example.skyblocks.CloudBlock;
     }
 
     /**

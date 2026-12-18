@@ -180,6 +180,7 @@ public class SkyBlocksMod {
                 .playToServer(TabletPayload.TYPE, TabletPayload.STREAM_CODEC, TabletPayload::handle)
                 .playToServer(LathePayload.TYPE, LathePayload.STREAM_CODEC, LathePayload::handle)
                 .playToServer(PartyPayload.TYPE, PartyPayload.STREAM_CODEC, PartyPayload::handle)
+                .playToServer(WindChimesPayload.TYPE, WindChimesPayload.STREAM_CODEC, WindChimesPayload::handle)
                 .playToClient(NowPlayingPayload.TYPE, NowPlayingPayload.STREAM_CODEC, NowPlayingPayload::handle)
                 .playToServer(ShaderPaintPayload.TYPE, ShaderPaintPayload.STREAM_CODEC, ShaderPaintPayload::handle)
                 .playToServer(EffectBlockPayload.TYPE, EffectBlockPayload.STREAM_CODEC, EffectBlockPayload::handle)

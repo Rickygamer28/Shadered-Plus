@@ -213,5 +213,12 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<PhotoFrameBlockEntity>> PHOTO_FRAME = TYPES.register("photo_frame",
             () -> BlockEntityType.Builder.of(PhotoFrameBlockEntity::new, ModBlocks.PHOTO_FRAME.get()).build(null));
 
+    public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> CLOUD = TYPES.register("cloud",
+            () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.CLOUD.get(), p, st), ModBlocks.CLOUD.get(),
+                    ModBlocks.RAIN_CLOUD.get(), ModBlocks.SNOW_CLOUD.get(), ModBlocks.STORM_CLOUD.get()).build(null));
+
+    public static final Supplier<BlockEntityType<WindChimesBlockEntity>> WIND_CHIMES = TYPES.register("wind_chimes",
+            () -> BlockEntityType.Builder.of(WindChimesBlockEntity::new, ModBlocks.WIND_CHIMES.get()).build(null));
+
     private ModBlockEntities() {}
 }

@@ -27,6 +27,7 @@ public class ShaderedJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new StructureCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new AcceleratorCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new StarForgeCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new CloudCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -34,6 +35,7 @@ public class ShaderedJeiPlugin implements IModPlugin {
         registration.addRecipes(STRUCTURES, Structures.everySize());
         registration.addRecipes(AcceleratorCategory.TYPE, AcceleratorCategory.pages());
         registration.addRecipes(StarForgeCategory.TYPE, StarForgeCategory.pages());
+        registration.addRecipes(CloudCategory.TYPE, CloudCategory.pages());
         // (the crafting recipes made in code, written out for each sky)
         registration.addRecipes(mezz.jei.api.constants.RecipeTypes.CRAFTING, SkyCraftingExamples.all());
     }
@@ -62,6 +64,9 @@ public class ShaderedJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModItems.PARTICLE_ACCELERATOR.get()), AcceleratorCategory.TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModItems.ACCELERATOR_FRAME.get()), AcceleratorCategory.TYPE);
         registration.addRecipeCatalyst(new ItemStack(ModItems.STAR_FORGE.get()), StarForgeCategory.TYPE);
+        for (var cloud : new net.minecraft.world.level.ItemLike[] {ModItems.CLOUD.get(), ModItems.RAIN_CLOUD.get(), ModItems.SNOW_CLOUD.get(), ModItems.STORM_CLOUD.get()}) {
+            registration.addRecipeCatalyst(new ItemStack(cloud), CloudCategory.TYPE);
+        }
         registration.addRecipeCatalyst(new ItemStack(ModItems.CRAFTING_FRAME.get()), mezz.jei.api.constants.RecipeTypes.CRAFTING);
         registration.addRecipeCatalyst(new ItemStack(ModItems.FORGE_FRAME.get()), StarForgeCategory.TYPE);
     }
