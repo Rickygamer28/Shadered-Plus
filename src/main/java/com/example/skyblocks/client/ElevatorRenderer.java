@@ -148,10 +148,68 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
         return be.clientWalls;
     }
 
+    // ---- drawn even when the game leaves its base out ----
+
+    /** The elevators loaded here (their bases). */
+    private static final java.util.Set<ElevatorBaseBlockEntity> LOADED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static long frame;
+
+    public static void loaded(ElevatorBaseBlockEntity be) {
+        LOADED.add(be);
+    }
+
+    /**
+     * An elevator whose base the game didn't draw this frame - its base out of sight, or in a part of the world it
+     * skipped (as some performance mods do) - while its shaft is in sight: drawn now. (Its cabin, up the shaft, stood
+     * still - not drawn moving - till you looked at its base.)
+     */
+    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT)
+    public static final class Always {
+        private Always() {}
+
+        @net.neoforged.bus.api.SubscribeEvent
+        public static void onStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+            if (MirrorRenderer.isRenderingReflection()) {
+                return;
+            }
+            if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
+                frame++;
+                return;
+            }
+            if (event.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+                return;
+            }
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.level == null || LOADED.isEmpty()) {
+                return;
+            }
+            MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+            float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            boolean drew = false;
+            for (ElevatorBaseBlockEntity be : new java.util.ArrayList<>(LOADED)) {
+                if (be.isRemoved() || be.getLevel() != mc.level) {
+                    LOADED.remove(be);
+                    continue;
+                }
+                if (be.clientDrawnFrame == frame || !event.getFrustum().isVisible(be.shaft())) {
+                    continue;
+                }
+                mc.getBlockEntityRenderDispatcher().render(be, pt, event.getPoseStack(), buffers);
+                drew = true;
+            }
+            if (drew) {
+                buffers.endLastBatch();
+            }
+        }
+    }
+
     @Override
     public void render(ElevatorBaseBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (cabinShader == null || shaftShader == null || buttonShader == null) {
             return;
+        }
+        if (!MirrorRenderer.isRenderingReflection()) {
+            be.clientDrawnFrame = frame;
         }
         ElevatorCabinEntity cabin = cabin(be);
         BlockPos b = be.getBlockPos();

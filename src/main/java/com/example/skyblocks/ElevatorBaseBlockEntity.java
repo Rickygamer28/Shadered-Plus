@@ -54,6 +54,17 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
     /** Its floors to be found again (a call panel put up or taken down by it): at once, rather than at the next look. */
     private boolean floorsChanged = true;
 
+    /** (client) The frame it was last drawn in (ElevatorRenderer: drawn anyway when the game left it out). */
+    public long clientDrawnFrame = -1;
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && level.isClientSide) {
+            com.example.skyblocks.client.ElevatorRenderer.loaded(this);
+        }
+    }
+
     /** (client) Its cabin, as last found. */
     @Nullable
     public ElevatorCabinEntity clientCabin;
