@@ -106,9 +106,16 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         int w = Math.max(vp[2], 1), h = Math.max(vp[3], 1);
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        // (the same depth format as what's being drawn into - with a stencil or not - or its depth can't be copied)
+        boolean stencil = draw != 0 && GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_STENCIL_ATTACHMENT,
+                GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) != GL11.GL_NONE;
+        if (depth != null && depth.isStencilEnabled() != stencil) {
+            depth.destroyBuffers();
+            depth = null;
+        }
         if (depth == null) {
             depth = new TextureTarget(w, h, true, Minecraft.ON_OSX);
-            depth.enableStencil(); // (the screen's depth format, for copying it)
+            if (stencil) depth.enableStencil();
         } else if (depth.width != w || depth.height != h) {
             depth.resize(w, h, Minecraft.ON_OSX);
         }
