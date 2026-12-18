@@ -105,6 +105,9 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         if (com.example.skyblocks.client.iris.IrisDefer.defer(q, partialTick, pose, buffers)) return;
         BlockPos o = q.getBlockPos();
         BlockPos a = q.cornerA(), b = q.cornerB();
+        // (its gantry and pylons lit by the light over it - the light the game gives a block entity is inside its own
+        // block, dark in a solid one: they were drawn black)
+        light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, o.above());
         // (the area, from the quarry: its min corner, its far corner + 1, its top)
         float x0 = a.getX() - o.getX(), z0 = a.getZ() - o.getZ(), x1 = b.getX() + 1 - o.getX(), z1 = b.getZ() + 1 - o.getZ();
         float top = 1.0F, layer = q.layer() - o.getY();

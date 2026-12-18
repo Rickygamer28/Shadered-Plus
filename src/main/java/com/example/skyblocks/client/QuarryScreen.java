@@ -47,7 +47,7 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         skin = addRenderableWidget(MachineUi.button(x + 64, y + 50, 64, 16, Component.literal(""), b -> press(1), () -> 0xFFB98CFF));
         show = addRenderableWidget(MachineUi.button(x + 132, y + 50, 38, 16, Component.literal(""), b -> press(2), () -> 0xFF34405A));
         // (the ore radar's list: on its own screen)
-        ores = addRenderableWidget(MachineUi.button(x + QuarryMenu.UPGRADES_X, y + 78, 92, 16, Component.literal("Ores..."), b -> {
+        ores = addRenderableWidget(MachineUi.button(x + QuarryMenu.UPGRADES_X, y + 82, 92, 16, Component.literal("Ores..."), b -> {
             QuarryBlockEntity qq = menu.quarry();
             if (qq != null && minecraft != null) minecraft.setScreen(new QuarryOresScreen(this, qq));
         }, () -> 0xFFFFC870));
@@ -114,8 +114,8 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         g.drawString(font, "Wide", x + 8, y + 20, MachineUi.DIM, false);
         g.drawString(font, "Long", x + 52, y + 20, MachineUi.DIM, false);
         g.drawString(font, "Deep (0: all)", x + 96, y + 20, MachineUi.DIM, false);
-        g.drawString(font, "Upgrades", QuarryMenu.UPGRADES_X + x - 1, y + 12, MachineUi.DIM, false);
-        g.drawString(font, "Fuel", QuarryMenu.FUEL_X + x - 1, y + 12, MachineUi.DIM, false);
+        g.drawString(font, "Upgrades", QuarryMenu.UPGRADES_X + x - 1, y + 20, MachineUi.DIM, false);
+        g.drawString(font, "Fuel", QuarryMenu.FUEL_X + x - 1, y + 20, MachineUi.DIM, false);
         if (q == null) return;
         int sy = y + 70;
         int st = Math.max(0, Math.min(STATUS.length - 1, q.status()));
@@ -127,7 +127,7 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         g.drawString(font, MachineUi.fit(font, String.format("%.1f blocks a second", perSecond) + energy, 176), x + 8, sy + 22, MachineUi.DIM, false);
         // the ore radar: how many left, in all (each ore's own count: its screen, from the button below)
         if (q.has(QuarryUpgradeItem.Kind.ORE_RADAR)) {
-            int rx = x + QuarryMenu.UPGRADES_X, ry = y + 66;
+            int rx = x + QuarryMenu.UPGRADES_X, ry = y + 70;
             Map<String, Integer> r = q.radar();
             int left = 0;
             for (int n : r.values()) left += n;

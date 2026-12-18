@@ -21,7 +21,7 @@ public class QuarryMenu extends AbstractContainerMenu {
     public static final DeferredHolder<MenuType<?>, MenuType<QuarryMenu>> TYPE = SingularityMenu.MENUS.register("quarry",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create((id, inv, buf) -> new QuarryMenu(id, inv, buf.readBlockPos())));
     /** (Laid out wide, not tall: what it's dug beside your inventory - the screen fits on a small window.) */
-    public static final int W = 348, UPGRADES = 6, UPGRADES_X = 190, UPGRADES_Y = 22, FUEL_X = 264, FUEL_Y = 22, BUFFER_X = 8, BUFFER_Y = 116,
+    public static final int W = 348, UPGRADES = 6, UPGRADES_X = 190, UPGRADES_Y = 30, FUEL_X = 264, FUEL_Y = 30, BUFFER_X = 8, BUFFER_Y = 116,
             INVENTORY_X = 178, INVENTORY_Y = 116, H = INVENTORY_Y + 80;
     /** Slots: 6 upgrades, fuel, 27 dug, then yours. */
     public static final int OWN = UPGRADES + 1 + 27;
