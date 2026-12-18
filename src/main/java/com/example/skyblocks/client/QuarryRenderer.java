@@ -122,7 +122,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         switch (q.skin()) {
             case QuarryBlockEntity.LASER -> laser(q, pose, buffers, glow, eye, x0, z0, x1, z1, top, cx, cz, layer, t, light);
             case QuarryBlockEntity.SINGULARITY -> singularity(q, pose, buffers, x0, z0, x1, z1, top, t, partialTick);
-            case QuarryBlockEntity.SKY_HOLE -> skyHole(q, pose, buffers, glow, eye, x0, z0, x1, z1, top, layer);
+            case QuarryBlockEntity.SKY_HOLE -> skyHole(q, pose, buffers, glow, eye, x0, z0, x1, z1, top, layer, t);
             case QuarryBlockEntity.SCANNER -> scanner(q, pose, buffers, glow, eye, x0, z0, x1, z1, top, layer, t, light);
             default -> {}
         }
@@ -132,6 +132,13 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
 
     private void laser(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, VertexConsumer glow, Vec3 eye, float x0, float z0, float x1, float z1,
                        float top, float cx, float cz, float layer, float t, int light) {
+        // what it's cut: melting down into the floor, glowing
+        for (long[] e : mined(q)) {
+            float age = t - e[1];
+            if (age < 0 || age > 14) continue;
+            float k = age / 14.0F;
+            drawBlock(q, pose, buffers, e, 0.0F, 0.0F, 0.0F, 1.0F - k * 0.2F, 1.0F - k, 0.0F, 0.0F);
+        }
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         TextureAtlasSprite iron = sprite("block/iron_block"), dark = sprite("block/polished_blackstone"), lamp = sprite("block/redstone_lamp_on");
         float h = top + 3.0F, r = 0.18F;
@@ -162,6 +169,46 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         }
         // what it melts: glowing pixels rising off each block
         pixelsRising(q, pose.last().pose(), glow, eye, t);
+    }
+
+    /** What it dug lately (a copy: the list's filled from the network thread's events). */
+    private static List<long[]> mined(QuarryBlockEntity q) {
+        synchronized (q.clientMined) {
+            return new java.util.ArrayList<>(q.clientMined);
+        }
+    }
+
+    /**
+     * A block it dug, drawn where it was (moved by dx, dy, dz; its width and height scaled about its foot's middle; turned
+     * about y and x), full bright.
+     */
+    private static void drawBlock(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, long[] e, float dx, float dy, float dz, float w, float h,
+                                  float yaw, float pitch) {
+        BlockState s = Block.stateById((int) e[2]);
+        if (s.isAir() || w <= 0.01F || h <= 0.01F || s.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return;
+        BlockPos p = BlockPos.of(e[0]), o = q.getBlockPos();
+        pose.pushPose();
+        pose.translate(p.getX() - o.getX() + 0.5F + dx, p.getY() - o.getY() + dy, p.getZ() - o.getZ() + 0.5F + dz);
+        if (yaw != 0 || pitch != 0) {
+            pose.translate(0.0F, 0.5F * h, 0.0F);
+            pose.mulPose(Axis.YP.rotationDegrees(yaw));
+            pose.mulPose(Axis.XP.rotationDegrees(pitch));
+            pose.translate(0.0F, -0.5F * h, 0.0F);
+        }
+        pose.scale(w, h, w);
+        pose.translate(-0.5F, 0.0F, -0.5F);
+        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(s, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+
+    /** A block's edges, glowing: x, y, z its lowest corner. */
+    private static void wireCube(VertexConsumer vc, Matrix4f m, Vec3 eye, float x, float y, float z, float[] c, float a) {
+        float[][] p = new float[8][];
+        for (int i = 0; i < 8; i++) p[i] = new float[] {x + (i & 1), y + (i >> 1 & 1), z + (i >> 2 & 1)};
+        int[][] edges = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+        for (int[] ed : edges) {
+            beam(vc, m, eye, p[ed[0]][0], p[ed[0]][1], p[ed[0]][2], p[ed[1]][0], p[ed[1]][1], p[ed[1]][2], 0.05F, OUTLINE, c, a);
+        }
     }
 
     private void pixelsRising(QuarryBlockEntity q, Matrix4f m, VertexConsumer glow, Vec3 eye, float t) {
@@ -205,7 +252,13 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
                 float ang = ease * 6.0F + e[0] % 7;
                 float rad = (1.0F - ease) * 1.8F;
                 float x = Mth.lerp(ease, sx, ex) + Mth.cos(ang) * rad * ease, y = Mth.lerp(ease * ease, sy, ey), z = Mth.lerp(ease, sz, ez) + Mth.sin(ang) * rad * ease;
-                float size = 0.5F * (1.0F - ease * 0.9F);
+                // (a moment first shaking in place, as it's pulled loose)
+                if (age < 5) {
+                    x = sx + (rnd(e[0], (int) age) - 0.5F) * 0.12F;
+                    y = sy + age * 0.03F;
+                    z = sz + (rnd(e[0], (int) age + 7) - 0.5F) * 0.12F;
+                }
+                float size = 1.0F - ease * 0.94F; // (the block itself at first, torn out whole, shrinking as it falls in)
                 pose.pushPose();
                 pose.translate(x, y, z);
                 pose.mulPose(Axis.YP.rotationDegrees(age * 18.0F));
@@ -224,18 +277,40 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
     }
 
     private void skyHole(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, VertexConsumer glow, Vec3 eye, float x0, float z0, float x1, float z1,
-                         float top, float layer) {
+                         float top, float layer, float t) {
         SkyblockType sky = q.sky() != null ? q.sky() : defaultSky();
         Matrix4f m = pose.last().pose();
-        // (under the layer being dug: where it's dug, the sky shows through)
-        float y = layer;
+        // (on the floor of the layer being dug - inside the blocks not dug yet, so hidden by them: where it's dug, the sky
+        // shows through instead of the ground under it)
+        float y = layer + 0.01F;
         if (q.layer() < q.getBlockPos().getY() || q.mined() > 0) {
             float[] d = new float[2 * 4 * 5];
             int n = SkyQuads.quad(d, 0, at(m, x0, y, z0), at(m, x1, y, z0), at(m, x1, y, z1), at(m, x0, y, z1));
             SkyQuads.draw(sky, d, n, buffers);
         }
         float[] c = {0.75F, 0.45F, 1.0F};
-        rect(buffers.getBuffer(Types.GLOW), m, eye, x0, z0, x1, z1, top + 0.01F, RIM, c, 0.6F, 0.3F);
+        // what it digs: lifted out of the ground, drifting up and away into the sky, turning slowly and shrinking
+        List<long[]> mined = mined(q);
+        for (long[] e : mined) {
+            float age = t - e[1];
+            if (age < 0 || age > 50) continue;
+            float k = age / 50.0F, rise = k * k * 7.0F + k * 0.6F;
+            float drift = (rnd(e[0], 3) - 0.5F) * 1.5F * k;
+            drawBlock(q, pose, buffers, e, drift, rise, (rnd(e[0], 5) - 0.5F) * 1.5F * k, 1.0F - k, 1.0F - k, age * 3.0F, age * 1.7F);
+        }
+        VertexConsumer glow2 = buffers.getBuffer(Types.GLOW);
+        for (long[] e : mined) {
+            float age = t - e[1];
+            if (age < 0 || age > 50) continue;
+            float k = age / 50.0F;
+            BlockPos p = BlockPos.of(e[0]);
+            float bx = p.getX() - q.getBlockPos().getX() + 0.5F + (rnd(e[0], 3) - 0.5F) * 1.5F * k;
+            float by = p.getY() - q.getBlockPos().getY() + 0.5F + k * k * 7.0F + k * 0.6F;
+            float bz = p.getZ() - q.getBlockPos().getZ() + 0.5F + (rnd(e[0], 5) - 0.5F) * 1.5F * k;
+            // (a soft light round it, as it goes)
+            pixel(glow2, m, eye, bx, by, bz, 1.2F * (1.0F - k), c, 0.35F * (1.0F - k));
+        }
+        rect(glow2, m, eye, x0, z0, x1, z1, top + 0.01F, RIM, c, 0.45F, 0.1F);
     }
 
     private void scanner(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, VertexConsumer glow, Vec3 eye, float x0, float z0, float x1, float z1,
@@ -252,6 +327,33 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         glow = buffers.getBuffer(Types.GLOW);
         for (float[] p : new float[][] {{x0, z0}, {x1, z0}, {x0, z1}, {x1, z1}}) {
             pixel(glow, m, eye, p[0], top + 1.58F, p[1], 0.7F, c, 0.8F);
+        }
+        // what it digs: scanned away - the block thinning out into a glowing wire cube, its bits beamed up to the nearest
+        // pylon
+        List<long[]> mined = mined(q);
+        float now = t;
+        for (long[] e : mined) {
+            float age = now - e[1];
+            if (age < 0 || age > 10) continue;
+            float k = age / 10.0F;
+            drawBlock(q, pose, buffers, e, 0.0F, 0.0F, 0.0F, 1.0F - k, 1.0F - k, 0.0F, 0.0F);
+        }
+        glow = buffers.getBuffer(Types.GLOW);
+        for (long[] e : mined) {
+            float age = now - e[1];
+            if (age < 0 || age > 26) continue;
+            float k = age / 26.0F, fade = 1.0F - k;
+            BlockPos p = BlockPos.of(e[0]);
+            float bx = p.getX() - q.getBlockPos().getX(), by = p.getY() - q.getBlockPos().getY(), bz = p.getZ() - q.getBlockPos().getZ();
+            wireCube(glow, m, eye, bx, by, bz, c, fade * 0.9F);
+            // (its bits, beamed up to the nearest pylon's lamp)
+            float px = bx + 0.5F < (x0 + x1) / 2 ? x0 : x1, pz = bz + 0.5F < (z0 + z1) / 2 ? z0 : z1, py = top + 1.58F;
+            for (int i = 0; i < 4; i++) {
+                float kk = Mth.clamp(k * 1.6F - i * 0.12F, 0.0F, 1.0F);
+                if (kk <= 0 || kk >= 1) continue;
+                float sx = bx + 0.2F + rnd(e[0], i) * 0.6F, sy = by + 0.2F + rnd(e[0], i + 9) * 0.6F, sz = bz + 0.2F + rnd(e[0], i + 17) * 0.6F;
+                pixel(glow, m, eye, Mth.lerp(kk, sx, px), Mth.lerp(kk * kk, sy, py), Mth.lerp(kk, sz, pz), 0.14F, c, 1.0F - kk * 0.5F);
+            }
         }
         if (!q.running()) return;
         // the scan plane, sweeping down through the layer being dug

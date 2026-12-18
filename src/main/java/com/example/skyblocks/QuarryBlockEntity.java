@@ -107,7 +107,7 @@ public class QuarryBlockEntity extends BlockEntity {
             return false;
         }
     };
-    public final ItemStackHandler upgrades = new ItemStackHandler(4) {
+    public final ItemStackHandler upgrades = new ItemStackHandler(QuarryMenu.UPGRADES) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             return stack.getItem() instanceof QuarryUpgradeItem;
@@ -483,7 +483,9 @@ public class QuarryBlockEntity extends BlockEntity {
             }
             return true;
         }
-        return super.triggerEvent(id, param);
+        // (the server: true, or the game doesn't send the event on to those near - the drill head never moved, nothing
+        // flew off what was dug)
+        return id == 1 || id == 2 || super.triggerEvent(id, param);
     }
 
     /** Where it's digging now (the next block): client and server. */
@@ -679,7 +681,7 @@ public class QuarryBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         loadCommon(tag);
         if (tag.contains("buffer")) buffer.deserializeNBT(registries, tag.getCompound("buffer"));
-        if (tag.contains("upgrades")) upgrades.deserializeNBT(registries, tag.getCompound("upgrades"));
+        if (tag.contains("upgrades")) readUpgrades(registries, tag.getCompound("upgrades"));
         if (tag.contains("fuel")) fuel.deserializeNBT(registries, tag.getCompound("fuel"));
     }
 
@@ -695,7 +697,18 @@ public class QuarryBlockEntity extends BlockEntity {
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
         loadCommon(tag);
-        if (tag.contains("upgrades")) upgrades.deserializeNBT(registries, tag.getCompound("upgrades"));
+        if (tag.contains("upgrades")) readUpgrades(registries, tag.getCompound("upgrades"));
+    }
+
+    /** Its upgrades read back - kept at six slots (one saved with four - before it had six - keeps its four, and gets two more). */
+    private void readUpgrades(HolderLookup.Provider registries, CompoundTag tag) {
+        upgrades.deserializeNBT(registries, tag);
+        if (upgrades.getSlots() < QuarryMenu.UPGRADES) {
+            List<ItemStack> had = new ArrayList<>();
+            for (int i = 0; i < upgrades.getSlots(); i++) had.add(upgrades.getStackInSlot(i).copy());
+            upgrades.setSize(QuarryMenu.UPGRADES);
+            for (int i = 0; i < had.size(); i++) upgrades.setStackInSlot(i, had.get(i));
+        }
     }
 
     @Override

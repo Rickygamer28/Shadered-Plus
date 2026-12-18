@@ -20,10 +20,11 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 public class QuarryMenu extends AbstractContainerMenu {
     public static final DeferredHolder<MenuType<?>, MenuType<QuarryMenu>> TYPE = SingularityMenu.MENUS.register("quarry",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create((id, inv, buf) -> new QuarryMenu(id, inv, buf.readBlockPos())));
-    public static final int W = 256, UPGRADES_X = 176, UPGRADES_Y = 22, FUEL_X = 236, FUEL_Y = 22, BUFFER_X = 48, BUFFER_Y = 112, INVENTORY_X = 48,
-            INVENTORY_Y = 176, H = INVENTORY_Y + 82;
-    /** Slots: 4 upgrades, fuel, 27 dug, then yours. */
-    public static final int OWN = 32;
+    /** (Laid out wide, not tall: what it's dug beside your inventory - the screen fits on a small window.) */
+    public static final int W = 348, UPGRADES = 6, UPGRADES_X = 190, UPGRADES_Y = 22, FUEL_X = 264, FUEL_Y = 22, BUFFER_X = 8, BUFFER_Y = 116,
+            INVENTORY_X = 178, INVENTORY_Y = 116, H = INVENTORY_Y + 80;
+    /** Slots: 6 upgrades, fuel, 27 dug, then yours. */
+    public static final int OWN = UPGRADES + 1 + 27;
 
     public final BlockPos pos;
     private final Player player;
@@ -33,7 +34,7 @@ public class QuarryMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.player = inventory.player;
         QuarryBlockEntity q = player.level().getBlockEntity(pos) instanceof QuarryBlockEntity b ? b : null;
-        IItemHandler up = q != null ? q.upgrades : new ItemStackHandler(4) {
+        IItemHandler up = q != null ? q.upgrades : new ItemStackHandler(UPGRADES) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
                 return stack.getItem() instanceof QuarryUpgradeItem;
@@ -46,7 +47,7 @@ public class QuarryMenu extends AbstractContainerMenu {
             }
         };
         IItemHandler buffer = q != null ? q.buffer : new ItemStackHandler(27);
-        for (int i = 0; i < 4; i++) addSlot(new SlotItemHandler(up, i, UPGRADES_X + (i % 2) * 18, UPGRADES_Y + (i / 2) * 18));
+        for (int i = 0; i < UPGRADES; i++) addSlot(new SlotItemHandler(up, i, UPGRADES_X + (i % 3) * 18, UPGRADES_Y + (i / 3) * 18));
         addSlot(new SlotItemHandler(fuel, 0, FUEL_X, FUEL_Y));
         for (int r = 0; r < 3; r++) {
             // (what it's dug: taken out, not put in)
@@ -97,9 +98,9 @@ public class QuarryMenu extends AbstractContainerMenu {
         if (index < OWN) {
             if (!moveItemStackTo(stack, OWN, slots.size(), true)) return ItemStack.EMPTY;
         } else if (stack.getItem() instanceof QuarryUpgradeItem) {
-            if (!moveItemStackTo(stack, 0, 4, false)) return ItemStack.EMPTY;
+            if (!moveItemStackTo(stack, 0, UPGRADES, false)) return ItemStack.EMPTY;
         } else if (stack.getBurnTime(RecipeType.SMELTING) > 0) {
-            if (!moveItemStackTo(stack, 4, 5, false)) return ItemStack.EMPTY;
+            if (!moveItemStackTo(stack, UPGRADES, UPGRADES + 1, false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;
         }
