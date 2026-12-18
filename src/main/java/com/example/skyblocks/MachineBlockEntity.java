@@ -149,6 +149,28 @@ public abstract class MachineBlockEntity extends BlockEntity {
         return frames;
     }
 
+    /** Its frames drawn plain (formed, lit - but not as girders, corners and panels): chosen in its screen. */
+    private boolean plainFrames;
+
+    public boolean plainFrames() {
+        return plainFrames;
+    }
+
+    /** Its frames plain or not: those it has now shaped again. */
+    public void togglePlainFrames() {
+        plainFrames = !plainFrames;
+        if (level != null && !level.isClientSide && size > 0) {
+            for (BlockPos p : frames) link(p, true);
+        }
+        setChanged();
+        sync();
+    }
+
+    /** A frame of its, formed, drawn plain: the formed block (lit), not its part of the whole. */
+    protected BlockState plainFrame(BlockPos frame, BlockState s) {
+        return s.setValue(FramePart.PART, FramePart.NONE).setValue(FramePart.QUAD, 0);
+    }
+
     public void relinkSoon() {
         relink = true;
     }
@@ -242,8 +264,9 @@ public abstract class MachineBlockEntity extends BlockEntity {
         } else {
             return;
         }
-        BlockState next = s.setValue(MachineFrameBlock.FORMED, formed).setValue(MachineFrameBlock.HIDDEN, formed && hiddenWhenFormed(p));
+        BlockState next = s.setValue(MachineFrameBlock.FORMED, formed).setValue(MachineFrameBlock.HIDDEN, formed && !plainFrames && hiddenWhenFormed(p));
         next = formed ? shapeFrame(p, next) : next.setValue(FramePart.PART, FramePart.NONE).setValue(FramePart.QUAD, 0).setValue(MachineFrameBlock.GLOW, 0);
+        if (formed && plainFrames) next = plainFrame(p, next);
         if (next != s) {
             level.setBlock(p, next, Block.UPDATE_CLIENTS);
         }
@@ -324,6 +347,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("size", size);
+        tag.putBoolean("plainFrames", plainFrames);
         tag.putInt("energy", energy.getEnergyStored());
         tag.put("items", items.serializeNBT(registries));
         saveMore(tag, registries);
@@ -333,6 +357,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         size = tag.getInt("size");
+        plainFrames = tag.getBoolean("plainFrames");
         energy.setCapacity(capacityFor(Math.max(1, size)));
         energy.set(tag.getInt("energy"));
         if (tag.contains("items")) {

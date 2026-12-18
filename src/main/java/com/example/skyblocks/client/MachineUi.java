@@ -95,6 +95,22 @@ public final class MachineUi {
     }
 
     /** A flat button in the machine's colour: the chosen one (not pressable: it's what's on) filled with its colour. */
+    /**
+     * A formed structure's "Frames: Custom / Plain" button: just over its panel's top right corner (under the panel, if
+     * there's no room over it). Its label and whether it's shown: {@link #frames}.
+     */
+    public static Button framesButton(int left, int top, int w, int h, int screenH, Button.OnPress press, IntSupplier accent) {
+        int bw = 92, y = top >= 16 ? top - 15 : Math.min(screenH - 14, top + h + 2);
+        Button b = button(left + w - bw, y, bw, 13, Component.empty(), press, accent);
+        b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.frames.tip")));
+        return b;
+    }
+
+    public static void frames(Button b, boolean formed, boolean plain) {
+        b.visible = formed;
+        b.setMessage(Component.translatable(plain ? "screen.skyblocks.frames.plain" : "screen.skyblocks.frames.custom"));
+    }
+
     public static Button button(int x, int y, int w, int h, Component message, Button.OnPress press, IntSupplier accent) {
         return new Flat(x, y, w, h, message, press, accent);
     }

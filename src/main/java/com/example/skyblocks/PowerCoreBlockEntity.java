@@ -37,6 +37,13 @@ public class PowerCoreBlockEntity extends BlockEntity {
     private boolean legacyPush;
     /** Its core chamber: how many blocks across (0: none). */
     private int chamber;
+    /** Its frames drawn plain (formed, lit - but not as girders, corners and panels): chosen in its screen. */
+    private boolean plainFrames;
+
+    public boolean plainFrames() {
+        return plainFrames;
+    }
+
     private int lastSignal = -1;
     private boolean relink, syncPending;
     /** What each block it's linked to is set to (only those not off); saved. */
@@ -100,6 +107,12 @@ public class PowerCoreBlockEntity extends BlockEntity {
 
     public void nextSkin() {
         setSkin(skin + 1);
+    }
+
+    public void togglePlainFrames() {
+        plainFrames = !plainFrames;
+        if (chamber > 0 && level != null && !level.isClientSide) setFrames(chamber, true);
+        changed(true);
     }
 
     public void setSkin(int skin) {
@@ -258,7 +271,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
                         continue;
                     }
                     // (formed, it's drawn as its part of the whole: a corner, an edge, a face)
-                    BlockState next = FramePart.shape(s.setValue(CoreFrameBlock.FORMED, formed), dx, dy, dz, r, formed);
+                    BlockState next = FramePart.shape(s.setValue(CoreFrameBlock.FORMED, formed), dx, dy, dz, r, formed && !plainFrames);
                     if (next != s) {
                         level.setBlock(p, next, Block.UPDATE_CLIENTS);
                     }
@@ -468,6 +481,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
     private void save(CompoundTag tag) {
         tag.putLong("energy", energy);
         tag.putInt("skin", skin);
+        tag.putBoolean("plainFrames", plainFrames);
         net.minecraft.nbt.ListTag set = new net.minecraft.nbt.ListTag();
         for (var e : modes.entrySet()) {
             CompoundTag t = new CompoundTag();
@@ -484,6 +498,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         energy = Math.max(0, tag.getLong("energy"));
         skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
+        plainFrames = tag.getBoolean("plainFrames");
         legacyPush = tag.getBoolean("push");
         modes.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("links", net.minecraft.nbt.Tag.TAG_COMPOUND)) {

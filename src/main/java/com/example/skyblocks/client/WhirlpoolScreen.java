@@ -30,7 +30,7 @@ public class WhirlpoolScreen extends Screen {
     private final BlockPos pos;
     private int left, top, scroll;
     private EditBox tagBox;
-    private Button drainButton, viewButton, skinButton, orderButton;
+    private Button drainButton, viewButton, skinButton, orderButton, framesButton;
     /** (A row's move arrows: up at ARROW_X, down beside it; ARROW wide.) */
     private static final int ARROW = 10;
     /** (Where the void filter's chips were drawn, to click: x, y, w, and what each is.) */
@@ -68,6 +68,8 @@ public class WhirlpoolScreen extends Screen {
         orderButton = addRenderableWidget(MachineUi.button(left + W - 8 - 92, top + 46 + ROWS * ROW - 1, 92, 12, Component.empty(),
                 b -> send(WhirlpoolPayload.ORDER, ""), () -> ACCENT));
         orderButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.whirlpool.order_tip")));
+        framesButton = addRenderableWidget(MachineUi.framesButton(left, top, W, H, height, b -> send(WhirlpoolPayload.FRAMES, ""), () -> ACCENT));
+        framesButton.visible = false;
         tagBox = addRenderableWidget(new EditBox(font, left + 12, top + 172, W - 82, 10, Component.translatable("screen.skyblocks.whirlpool.tag")));
         tagBox.setBordered(false);
         tagBox.setMaxLength(120);
@@ -95,6 +97,7 @@ public class WhirlpoolScreen extends Screen {
                 Component.translatable("screen.skyblocks.whirlpool.skin." + WhirlpoolBlockEntity.SKINS[Math.floorMod(be.skin(), WhirlpoolBlockEntity.SKINS.length)])));
         skinButton.active = !be.still();
         ((MachineUi.Flat) orderButton).lit = be.ownOrder();
+        MachineUi.frames(framesButton, be.tank() > 0, be.plainFrames());
         orderButton.setMessage(Component.translatable(be.ownOrder() ? "screen.skyblocks.whirlpool.order_list" : "screen.skyblocks.whirlpool.order_weight"));
     }
 

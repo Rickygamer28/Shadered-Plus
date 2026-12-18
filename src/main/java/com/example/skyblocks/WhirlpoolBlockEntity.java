@@ -72,6 +72,13 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     public static final String[] SKINS = {"whirlpool", "planet", "bubbles", "helix"};
     /** Its containment tank: how many blocks across (0: none). */
     private int tank;
+    /** Its frames drawn plain (formed, lit - but not as girders, corners and panels): chosen in its screen. */
+    private boolean plainFrames;
+
+    public boolean plainFrames() {
+        return plainFrames;
+    }
+
     private long total;
     private int lastSignal = -1;
     /** (Server: a tank frame was put down near it; changes not yet sent to the client.) */
@@ -141,6 +148,12 @@ public class WhirlpoolBlockEntity extends BlockEntity {
         if (index < 0 || index >= entries.size() || to < 0 || to >= entries.size()) return;
         java.util.Collections.swap(entries, index, to);
         ownOrder = true;
+        changed(true);
+    }
+
+    public void togglePlainFrames() {
+        plainFrames = !plainFrames;
+        if (tank > 0 && level != null && !level.isClientSide) setFrames(tank, true);
         changed(true);
     }
 
@@ -401,7 +414,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
                         continue;
                     }
                     // (formed, it's drawn as its part of the whole: a corner, an edge, a face)
-                    BlockState next = FramePart.shape(s.setValue(TankFrameBlock.FORMED, formed), dx, dy, dz, r, formed);
+                    BlockState next = FramePart.shape(s.setValue(TankFrameBlock.FORMED, formed), dx, dy, dz, r, formed && !plainFrames);
                     if (next != s) {
                         level.setBlock(p, next, Block.UPDATE_CLIENTS);
                     }
@@ -558,6 +571,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
         tag.putBoolean("drain", drain);
         tag.putBoolean("still", still);
         tag.putBoolean("ownOrder", ownOrder);
+        tag.putBoolean("plainFrames", plainFrames);
         tag.putInt("skin", skin);
         tag.putInt("tank", tank);
     }
@@ -612,6 +626,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
         drain = tag.getBoolean("drain");
         still = tag.getBoolean("still");
         ownOrder = tag.getBoolean("ownOrder");
+        plainFrames = tag.getBoolean("plainFrames");
         skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
         tank = tag.getInt("tank");
     }

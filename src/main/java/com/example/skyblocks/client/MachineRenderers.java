@@ -94,7 +94,7 @@ public final class MachineRenderers {
             float s = Mth.clamp(be.clientSpeed, 0.0F, 1.0F);
             float per = Mth.TWO_PI * r;
             be.clientTrack = (be.clientTrack + dt * (1.0F + 8.0F * s + 50.0F * s * s)) % per;
-            tube(be, pose, buffers, r, s);
+            if (!be.plainFrames()) tube(be, pose, buffers, r, s); // (its frames plain: no tube over them)
             // cables along the floor from the detector out to its four junction boxes
             VertexConsumer metal = buffers.getBuffer(RenderType.entityCutoutNoCull(METAL));
             PoseStack.Pose mp = pose.last();

@@ -96,6 +96,10 @@ public class MachineMenu extends AbstractContainerMenu {
             w.setMode(id);
             return true;
         }
+        if (m != null && id == 20) {
+            m.togglePlainFrames();
+            return true;
+        }
         if (m instanceof StarForgeBlockEntity f && id == 10) {
             f.toggleMode();
             return true;

@@ -64,6 +64,8 @@ public class PowerCoreScreen extends Screen {
         return be != null ? ACCENT[Math.floorMod(be.skin(), ACCENT.length)] : ACCENT[0];
     }
 
+    private net.minecraft.client.gui.components.Button framesButton;
+
     @Override
     protected void init() {
         left = (width - W) / 2;
@@ -76,6 +78,9 @@ public class PowerCoreScreen extends Screen {
                     b -> PacketDistributor.sendToServer(new PowerCorePayload(pos, PowerCorePayload.SKIN, skin)), this::accent));
         }
         linksButton = (MachineUi.Flat) addRenderableWidget(MachineUi.button(left + 8, top + 124, W - 16, 14, Component.empty(), b -> view(true), this::accent));
+        framesButton = addRenderableWidget(MachineUi.framesButton(left, top, W, H, height,
+                b -> PacketDistributor.sendToServer(new PowerCorePayload(pos, PowerCorePayload.FRAMES, 0)), this::accent));
+        framesButton.visible = false;
         backButton = addRenderableWidget(MachineUi.button(left + 8, top + H - 20, 60, 14, Component.translatable("screen.skyblocks.power_core.back"),
                 b -> view(false), this::accent));
         view(linksView);
@@ -120,6 +125,7 @@ public class PowerCoreScreen extends Screen {
             give += l.mode() == PowerCoreBlockEntity.GIVE ? 1 : 0;
         }
         linksButton.lit = take + give > 0;
+        MachineUi.frames(framesButton, be.chamber() > 0, be.plainFrames());
         linksButton.setMessage(take + give > 0 ? Component.translatable("screen.skyblocks.power_core.links_summary", take, give)
                 : Component.translatable("screen.skyblocks.power_core.links_none"));
     }

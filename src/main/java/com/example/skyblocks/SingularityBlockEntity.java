@@ -68,6 +68,13 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
     public static final String[] SKINS = {"black_hole", "dyson", "tesseract", "galaxy"};
     /** The containment chamber round it: how many blocks across (0: none). */
     private int chamber;
+    /** Its frames drawn plain (formed, lit - but not as girders, corners and panels): chosen in its screen. */
+    private boolean plainFrames;
+
+    public boolean plainFrames() {
+        return plainFrames;
+    }
+
     private int colour = 0x9A6BFF;
     private long total;
     /** Changes since the menus last saw it (server), for sending them the new contents. */
@@ -213,7 +220,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
                         continue;
                     }
                     // (formed, it's drawn as its part of the whole: a corner, an edge, a face)
-                    BlockState next = FramePart.shape(s.setValue(ContainmentFrameBlock.FORMED, formed), dx, dy, dz, r, formed);
+                    BlockState next = FramePart.shape(s.setValue(ContainmentFrameBlock.FORMED, formed), dx, dy, dz, r, formed && !plainFrames);
                     if (next != s) {
                         level.setBlock(p, next, Block.UPDATE_CLIENTS);
                     }
@@ -453,6 +460,12 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         changed(true);
     }
 
+    public void togglePlainFrames() {
+        plainFrames = !plainFrames;
+        if (chamber > 0 && level != null && !level.isClientSide) setFrames(chamber, true);
+        changed(true);
+    }
+
     public void toggleVacuum() {
         vacuum = !vacuum;
         changed(true);
@@ -606,6 +619,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         tag.putInt("colour", colour);
         tag.putInt("skin", skin);
         tag.putInt("chamber", chamber);
+        tag.putBoolean("plainFrames", plainFrames);
     }
 
     @Override
@@ -656,6 +670,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
             }
         }
         vacuum = tag.getBoolean("vacuum");
+        plainFrames = tag.getBoolean("plainFrames");
         skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
         chamber = tag.getInt("chamber");
         if (tag.contains("colour")) {

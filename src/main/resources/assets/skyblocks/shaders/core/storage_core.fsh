@@ -11,7 +11,8 @@
 //                  swelling as it fills;
 //  4 bubbles:      bubbles of each fluid, sized by how much, more as it fills, the fluid sloshing inside, bobbing;
 //  5 fluid helix:  a strand for each fluid twisting round the others, joined by rungs, bubbles rising in them,
-//                  four to a helix (more helices for more fluids), from a swirling pool - climbing as it fills.
+//                  four to a helix (more helices for more fluids), from a swirling pool - climbing as it fills
+//                  (from half its height).
 // C0 .. C9: colours (rgb) and shares (a) - the dye's colour first for the singularity's own; Info.x how many, Info.y
 // which glow (a bit each).
 
@@ -747,7 +748,9 @@ float fluidDetail(int i, vec2 uv) {
 
 vec4 helix(vec3 ro, vec3 rd, float t0, float t1, float t) {
     int n = count();
-    float bottom = -0.86, top = -0.86 + 1.72 * max(full, 0.1);
+    // (its foot just over the floor plate of its frame; tall enough at least to show every strand a full turn, and
+    // climbing higher as it fills)
+    float bottom = -0.8, top = -0.8 + 1.66 * (0.45 + 0.55 * clamp(full, 0.0, 1.0));
     float R = ringR(n);
     float tt = t0;
     vec3 L = normalize(vec3(0.5, 0.8, 0.4));

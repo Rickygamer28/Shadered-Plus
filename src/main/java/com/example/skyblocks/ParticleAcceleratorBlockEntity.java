@@ -196,6 +196,12 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
         return frame.getX() != worldPosition.getX() && frame.getZ() != worldPosition.getZ();
     }
 
+    /** Plain, the ring's frames show as frame blocks (FACE_Y: its plain look) - the four ports as ports. */
+    @Override
+    protected BlockState plainFrame(BlockPos frame, BlockState s) {
+        return s.setValue(FramePart.PART, hiddenWhenFormed(frame) ? FramePart.FACE_Y : FramePart.NONE).setValue(FramePart.QUAD, 0);
+    }
+
     /** Whether a frame's one of its four ports (due north, east, south or west). */
     public boolean isPort(BlockPos frame) {
         return frame.getX() == worldPosition.getX() || frame.getZ() == worldPosition.getZ();

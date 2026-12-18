@@ -55,8 +55,12 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             forgePower = addRenderableWidget(MachineUi.button(leftPos + imageWidth - 110, topPos + 2, 48, 14, Component.empty(), b -> press(11), this::accent));
             forgeMode = addRenderableWidget(MachineUi.button(leftPos + imageWidth - 60, topPos + 2, 56, 14, Component.empty(), b -> press(10), this::accent));
         }
+        framesButton = addRenderableWidget(MachineUi.framesButton(leftPos, topPos, imageWidth, imageHeight, height, b -> press(20), this::accent));
+        framesButton.visible = false;
         labels();
     }
+
+    private net.minecraft.client.gui.components.Button framesButton;
 
     private void press(int id) {
         if (minecraft != null && minecraft.gameMode != null) {
@@ -66,6 +70,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     private void labels() {
         MachineBlockEntity m = menu.machine();
+        if (framesButton != null) {
+            // (the weather machine's frames have no look of their own to turn off)
+            MachineUi.frames(framesButton, m != null && m.size() > 0 && !(m instanceof WeatherMachineBlockEntity), m != null && m.plainFrames());
+        }
         if (m instanceof WeatherMachineBlockEntity w) {
             for (int i = 0; i < 4; i++) {
                 if (modes[i] != null) {

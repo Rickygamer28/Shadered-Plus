@@ -75,8 +75,13 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
         addRenderableWidget(tagBox);
         addTagButton = addRenderableWidget(MachineUi.button(leftPos + GRID_X + 128, topPos + TAG_Y, 34, 14,
                 Component.translatable("gui.skyblocks.singularity.add_tag"), b -> addTag(), () -> RED));
+        framesButton = addRenderableWidget(MachineUi.framesButton(leftPos, topPos, imageWidth, imageHeight, height,
+                b -> send(SingularityMenu.FRAMES, ItemStack.EMPTY, 0), () -> ACCENT));
+        framesButton.visible = false;
         setFilterView(filterView);
     }
+
+    private net.minecraft.client.gui.components.Button framesButton;
 
     private void setFilterView(boolean on) {
         filterView = on;
@@ -190,6 +195,7 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
         if (minecraft != null && minecraft.level != null && minecraft.level.getBlockEntity(menu.pos) instanceof com.example.skyblocks.SingularityBlockEntity be) {
             String skin = com.example.skyblocks.SingularityBlockEntity.SKINS[Math.floorMod(be.skin(), com.example.skyblocks.SingularityBlockEntity.SKINS.length)];
             skinButton.setMessage(Component.translatable("gui.skyblocks.singularity.skin." + skin));
+            MachineUi.frames(framesButton, be.chamber() > 0, be.plainFrames());
             skinButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("gui.skyblocks.singularity.skin",
                     Component.translatable("gui.skyblocks.singularity.skin." + skin))));
         }
