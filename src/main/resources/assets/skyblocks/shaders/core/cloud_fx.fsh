@@ -42,7 +42,7 @@ void main() {
     // the face itself nearly solid; further out, only the thicker fluff, its wisps
     // (towards an outside edge - info.a: 0 at it - thinner: the outline rounded and wispy)
     float edge = info.a;
-    float th = (shell == 0 ? 0.18 : shell == 1 ? 0.42 : 0.55) + (1.0 - edge) * 0.32;
+    float th = (shell == 0 ? 0.18 : shell == 1 ? 0.46 : 0.6) + (1.0 - edge) * 0.32;
     float a = smoothstep(th, th + 0.16, d);
     if (shell == 0) {
         a = max(a, 0.82 * smoothstep(0.0, 0.55, edge));
@@ -67,5 +67,5 @@ void main() {
         float glow = max(flash, flick) * smoothstep(0.25, 0.7, d);
         col += vec3(0.75, 0.82, 1.0) * glow * 1.4;
     }
-    fragColor = vec4(col, a * (shell == 0 ? 0.92 : 0.85));
+    fragColor = vec4(col, a * (shell == 0 ? 0.92 : 0.72));
 }

@@ -132,7 +132,7 @@ public final class Transcriber {
                     int vel = (int) (45 + 82 * Math.min(1.0, strength));
                     int ms = (int) Math.round((t * HOP + N / 2.0) * 1000.0 / RATE);
                     for (int i = 0; i < picked.length; i++) {
-                        out.add(new int[] {ms, picked[i], i == 0 ? vel : Math.max(30, (int) (vel * 0.7))});
+                        out.add(new int[] {ms, picked[i], i == 0 ? vel : Math.max(25, (int) (vel * 0.55))});
                     }
                     lastMelody = picked[0];
                     cand = -1;
@@ -193,7 +193,7 @@ public final class Transcriber {
         if (sum[m] < 2.4 * mean) return new int[0]; // (nothing stands out: a drum, a noise)
         List<Integer> chosen = new ArrayList<>();
         chosen.add(m);
-        for (int k = 0; k < 2; k++) {
+        for (int k = 0; k < 1; k++) {
             int best = -1;
             for (int n = LO + 1; n < HI; n++) {
                 if (!rose[n] || sum[n] < sum[n - 1] || sum[n] < sum[n + 1]) continue; // (a peak, come in here)

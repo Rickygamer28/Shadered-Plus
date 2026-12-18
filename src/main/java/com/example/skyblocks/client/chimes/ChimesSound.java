@@ -49,8 +49,8 @@ public final class ChimesSound {
     }
 
     /** The tube a note rings on (0: the longest, lowest .. TUBES - 1). */
-    public static int tube(int pitch) {
-        int p = ChimeSynth.fold(pitch);
+    public static int tube(int folded) {
+        int p = folded;
         return Math.max(0, Math.min(WindChimesBlock.TUBES - 1, Math.round((p - ChimeSynth.LOW) / (float) (ChimeSynth.HIGH - ChimeSynth.LOW) * (WindChimesBlock.TUBES - 1))));
     }
 
@@ -130,11 +130,13 @@ public final class ChimesSound {
                 double want = now + queuedMs;
                 if (!song || songRevision != be.revision() || Math.abs(madeMs - want) > 300) {
                     // (started, changed, or drifted: on from where everyone is)
+                    if (!song || songRevision != be.revision()) synth.fit(s);
                     song = true;
                     songRevision = be.revision();
                     madeMs = Math.max(0, want);
                 }
             } else {
+                if (song) synth.fit(null);
                 song = false;
             }
             long nowNs = System.nanoTime();
@@ -203,8 +205,9 @@ public final class ChimesSound {
         }
 
         void strike(int pitch, int velocity, long nowNs, double inMs) {
-            synth.strike(pitch, velocity);
-            if (hits.size() < 256) hits.add(new long[] {nowNs + (long) (inMs * 1_000_000L), tube(pitch), velocity});
+            if (synth.strike(pitch, velocity) && hits.size() < 256) {
+                hits.add(new long[] {nowNs + (long) (inMs * 1_000_000L), tube(synth.fold(pitch)), velocity});
+            }
         }
     }
 
