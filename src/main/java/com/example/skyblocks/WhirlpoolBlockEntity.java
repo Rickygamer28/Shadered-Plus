@@ -65,6 +65,8 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     private boolean drain;
     /** Shown as a plain tank of what it holds, not a whirlpool (its look only). */
     private boolean still;
+    /** Its fluids shown in its looks in the order of its list (moved about in its screen), not by how heavy each is. */
+    private boolean ownOrder;
     /** Its look (SKINS): the whirlpool, or a skin (client/StorageSkins). */
     private int skin;
     public static final String[] SKINS = {"whirlpool", "planet", "bubbles", "helix"};
@@ -121,6 +123,24 @@ public class WhirlpoolBlockEntity extends BlockEntity {
 
     public void cycleSkin() {
         skin = (skin + 1) % SKINS.length;
+        changed(true);
+    }
+
+    public boolean ownOrder() {
+        return ownOrder;
+    }
+
+    public void toggleOwnOrder() {
+        ownOrder = !ownOrder;
+        changed(true);
+    }
+
+    /** A fluid moved up (-1) or down (+1) its list - shown in that order from then on. */
+    public void move(int index, int dir) {
+        int to = index + dir;
+        if (index < 0 || index >= entries.size() || to < 0 || to >= entries.size()) return;
+        java.util.Collections.swap(entries, index, to);
+        ownOrder = true;
         changed(true);
     }
 
@@ -537,6 +557,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
         tag.put("voidTags", tags);
         tag.putBoolean("drain", drain);
         tag.putBoolean("still", still);
+        tag.putBoolean("ownOrder", ownOrder);
         tag.putInt("skin", skin);
         tag.putInt("tank", tank);
     }
@@ -590,6 +611,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
         }
         drain = tag.getBoolean("drain");
         still = tag.getBoolean("still");
+        ownOrder = tag.getBoolean("ownOrder");
         skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
         tank = tag.getInt("tank");
     }
@@ -610,7 +632,7 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     /** Itself as an item, keeping what it holds. */
     public ItemStack asItem(HolderLookup.Provider registries) {
         ItemStack stack = new ItemStack(ModItems.WHIRLPOOL.get());
-        if (!entries.isEmpty() || !voided.isEmpty() || !voidTags.isEmpty() || drain || still) {
+        if (!entries.isEmpty() || !voided.isEmpty() || !voidTags.isEmpty() || drain || still || ownOrder) {
             CompoundTag tag = saveWithoutMetadata(registries);
             tag.remove("tank");
             net.minecraft.world.item.BlockItem.setBlockEntityData(stack, ModBlockEntities.WHIRLPOOL.get(), tag);

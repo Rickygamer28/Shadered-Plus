@@ -81,6 +81,7 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         for (WhirlpoolBlockEntity.Entry e : be.entries()) {
             looks.add(look(e.fluid, e.amount, be.total()));
         }
+        ownOrder = be.ownOrder();
         float full = be.fullness();
         be.shownFull = be.shownFull < 0 ? full : be.shownFull + (full - be.shownFull) * 0.05F;
 
@@ -98,7 +99,9 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
             for (int i = 0; i < order.length; i++) {
                 order[i] = i;
             }
-            java.util.Arrays.sort(order, (a, b) -> Integer.compare(looks.get(a).density(), looks.get(b).density()));
+            if (!be.ownOrder()) { // (as listed: the top of the list first - on top, the first strand)
+                java.util.Arrays.sort(order, (a, b) -> Integer.compare(looks.get(a).density(), looks.get(b).density()));
+            }
             for (int i = 0; i < n; i++) {
                 int k = order[i];
                 rgb[i] = StorageSkins.fluidColour(be.entries().get(k).fluid);
@@ -130,6 +133,9 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     // ---- alone: the vortex ----
 
     // ---- the whirlpool shader: the funnel's fluids flowing round and down it, their bands stirred into each other ----
+
+    /** (The whirlpool being drawn shows its fluids in its list's order - WhirlpoolBlockEntity.ownOrder.) */
+    private static boolean ownOrder;
 
     static ShaderInstance shader;
     /** (This whirlpool's bands, for the shader: their pictures' rectangles, tints, where each ends; how many.) */
@@ -209,7 +215,7 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     private static void vortexWith(List<Look> looks, float rim, float depth, float top, PoseStack poseStack, VertexConsumer v, int light, float t) {
         // bands from the rim inwards: the most first
         List<Look> bands = new ArrayList<>(looks);
-        bands.sort((a, b) -> Float.compare(b.share, a.share));
+        if (!ownOrder) bands.sort((a, b) -> Float.compare(b.share, a.share)); // (as listed: the top of the list outermost)
         if (bands.size() > 6) {
             bands = bands.subList(0, 6);
         }
@@ -284,7 +290,7 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     /** This whirlpool's fluids, for the shader: the most first (outermost), at most six. */
     private static List<Look> bands(List<Look> looks) {
         List<Look> bands = new ArrayList<>(looks);
-        bands.sort((a, b) -> Float.compare(b.share, a.share));
+        if (!ownOrder) bands.sort((a, b) -> Float.compare(b.share, a.share)); // (as listed: the top of the list outermost)
         if (bands.size() > 6) {
             bands = bands.subList(0, 6);
         }
@@ -383,6 +389,9 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         }
         // (liquids first, heaviest first - from the bottom up; then the gases, lightest first - from the top down)
         java.util.Arrays.sort(order, (a, b) -> {
+            if (be.ownOrder()) {
+                return Integer.compare(b, a); // (as listed: the top of the list on top - the bottom of it at the bottom)
+            }
             Look la = looks.get(a), lb = looks.get(b);
             if (la.gas != lb.gas) {
                 return la.gas ? 1 : -1;
@@ -702,8 +711,15 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         for (Look l : looks) {
             (l.gas ? gases : liquids).add(l);
         }
-        liquids.sort((a, b) -> Integer.compare(b.density, a.density));
-        gases.sort((a, b) -> Integer.compare(a.density, b.density));
+        if (be.ownOrder()) {
+            // (as listed: the top of the list on top, all of them settled as liquids)
+            liquids.clear();
+            gases.clear();
+            for (int i = looks.size() - 1; i >= 0; i--) liquids.add(looks.get(i));
+        } else {
+            liquids.sort((a, b) -> Integer.compare(b.density, a.density));
+            gases.sort((a, b) -> Integer.compare(a.density, b.density));
+        }
         float liquidShare = 0;
         for (Look l : liquids) {
             liquidShare += l.share;

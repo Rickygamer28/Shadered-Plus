@@ -30,7 +30,9 @@ public class WhirlpoolScreen extends Screen {
     private final BlockPos pos;
     private int left, top, scroll;
     private EditBox tagBox;
-    private Button drainButton, viewButton, skinButton;
+    private Button drainButton, viewButton, skinButton, orderButton;
+    /** (A row's move arrows: up at ARROW_X, down beside it; ARROW wide.) */
+    private static final int ARROW = 10;
     /** (Where the void filter's chips were drawn, to click: x, y, w, and what each is.) */
     private final List<int[]> chipBoxes = new ArrayList<>();
     private final List<String[]> chipWhat = new ArrayList<>();
@@ -63,6 +65,9 @@ public class WhirlpoolScreen extends Screen {
                 () -> ACCENT));
         skinButton = addRenderableWidget(MachineUi.button(left + 8 + 2 * (bw + 4), top + H - 20, bw, 14, Component.empty(), b -> send(WhirlpoolPayload.SKIN, ""),
                 () -> ACCENT));
+        orderButton = addRenderableWidget(MachineUi.button(left + W - 8 - 92, top + 46 + ROWS * ROW - 1, 92, 12, Component.empty(),
+                b -> send(WhirlpoolPayload.ORDER, ""), () -> ACCENT));
+        orderButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.whirlpool.order_tip")));
         tagBox = addRenderableWidget(new EditBox(font, left + 12, top + 172, W - 82, 10, Component.translatable("screen.skyblocks.whirlpool.tag")));
         tagBox.setBordered(false);
         tagBox.setMaxLength(120);
@@ -89,6 +94,8 @@ public class WhirlpoolScreen extends Screen {
         skinButton.setMessage(Component.translatable("screen.skyblocks.whirlpool.skin",
                 Component.translatable("screen.skyblocks.whirlpool.skin." + WhirlpoolBlockEntity.SKINS[Math.floorMod(be.skin(), WhirlpoolBlockEntity.SKINS.length)])));
         skinButton.active = !be.still();
+        ((MachineUi.Flat) orderButton).lit = be.ownOrder();
+        orderButton.setMessage(Component.translatable(be.ownOrder() ? "screen.skyblocks.whirlpool.order_list" : "screen.skyblocks.whirlpool.order_weight"));
     }
 
     @Override
@@ -121,19 +128,30 @@ public class WhirlpoolScreen extends Screen {
             drawFluid(g, e.fluid, left + 10, y + 1);
             boolean voided = be.voids(e.fluid);
             String amount = WhirlpoolBlock.buckets(e.amount) + " / " + WhirlpoolBlock.buckets(be.capacity());
-            int room = W - 52 - font.width(amount) - (voided ? 40 : 0);
+            int arrows = 2 * ARROW + 4;
+            int room = W - 52 - arrows - font.width(amount) - (voided ? 40 : 0);
             g.drawString(font, MachineUi.fit(font, e.fluid.getHoverName().getString(), room), left + 31, y + 5, voided ? MachineUi.BAD : MachineUi.TEXT, false);
-            g.drawString(font, amount, left + W - 12 - font.width(amount), y + 5, MachineUi.DIM, false);
+            g.drawString(font, amount, left + W - 12 - arrows - font.width(amount), y + 5, MachineUi.DIM, false);
             if (voided) {
                 Component v = Component.translatable("screen.skyblocks.whirlpool.void");
-                g.drawString(font, v, left + W - 18 - font.width(amount) - font.width(v), y + 5, 0xFFFF6A6A, false);
+                g.drawString(font, v, left + W - 18 - arrows - font.width(amount) - font.width(v), y + 5, 0xFFFF6A6A, false);
+            }
+            // (its place in the order its looks show them: up, down)
+            for (int a = 0; a < 2; a++) {
+                int ax = arrowX(a);
+                boolean can = a == 0 ? scroll + i > 0 : scroll + i < list.size() - 1;
+                boolean over = can && mouseX >= ax && mouseX < ax + ARROW && mouseY >= y + 2 && mouseY < y + ROW - 4;
+                g.fill(ax, y + 2, ax + ARROW, y + ROW - 4, over ? 0xFF34405A : 0xFF222C3E);
+                g.drawCenteredString(font, a == 0 ? "\u25B2" : "\u25BC", ax + ARROW / 2, y + 5, can ? (over ? MachineUi.TEXT : MachineUi.DIM) : 0xFF3A4558);
             }
         }
+        int pageW = 0;
         if (list.size() > ROWS) {
             String page = (scroll + 1) + "-" + Math.min(list.size(), scroll + ROWS) + " / " + list.size();
-            g.drawString(font, page, left + W - 8 - font.width(page), y0 + ROWS * ROW + 1, MachineUi.FAINT, false);
+            pageW = font.width(page) + 6;
+            g.drawString(font, page, left + W - 8 - 92 - pageW, y0 + ROWS * ROW + 1, MachineUi.FAINT, false);
         }
-        g.drawString(font, MachineUi.fit(font, Component.translatable("screen.skyblocks.whirlpool.hint").getString(), list.size() > ROWS ? W - 70 : W - 16), left + 8,
+        g.drawString(font, MachineUi.fit(font, Component.translatable("screen.skyblocks.whirlpool.hint").getString(), W - 16 - 96 - pageW), left + 8,
                 y0 + ROWS * ROW + 1,
                 MachineUi.FAINT, false);
         // the void filter: fluids and tags, click to take out
@@ -199,6 +217,20 @@ public class WhirlpoolScreen extends Screen {
             List<WhirlpoolBlockEntity.Entry> list = be.entries();
             for (int i = 0; i < ROWS && scroll + i < list.size(); i++) {
                 int y = y0 + i * ROW;
+                for (int a = 0; a < 2; a++) {
+                    int ax = arrowX(a);
+                    if (mouseX >= ax && mouseX < ax + ARROW && mouseY >= y && mouseY < y + ROW - 2) {
+                        int dir = a == 0 ? -1 : 1, at = scroll + i;
+                        if (at + dir >= 0 && at + dir < list.size()) {
+                            send(WhirlpoolPayload.MOVE, at + "," + dir);
+                            // (the list follows the row moved, if it goes off it)
+                            if (at + dir < scroll) scroll--;
+                            else if (at + dir >= scroll + ROWS) scroll++;
+                            playClick();
+                        }
+                        return true;
+                    }
+                }
                 if (mouseX >= left + 6 && mouseX < left + W - 6 && mouseY >= y && mouseY < y + ROW - 2) {
                     send(WhirlpoolPayload.VOID_FLUID, BuiltInRegistries.FLUID.getKey(list.get(scroll + i).fluid.getFluid()).toString());
                     playClick();
@@ -216,6 +248,10 @@ public class WhirlpoolScreen extends Screen {
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private int arrowX(int a) {
+        return left + W - 10 - 2 * ARROW - 2 + a * (ARROW + 2);
     }
 
     private void playClick() {

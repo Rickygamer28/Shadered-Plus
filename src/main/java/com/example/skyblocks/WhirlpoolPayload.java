@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * as a whirlpool or as a plain tank.
  */
 public record WhirlpoolPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
-    public static final int DRAIN = 0, VOID_FLUID = 1, VOID_TAG = 2, STILL = 3, SKIN = 4;
+    public static final int DRAIN = 0, VOID_FLUID = 1, VOID_TAG = 2, STILL = 3, SKIN = 4, MOVE = 5, ORDER = 6;
     public static final Type<WhirlpoolPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "whirlpool_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, WhirlpoolPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
@@ -46,6 +46,15 @@ public record WhirlpoolPayload(BlockPos pos, int action, String text) implements
                 case VOID_TAG -> be.toggleVoidTag(payload.text);
                 case STILL -> be.toggleStill();
                 case SKIN -> be.cycleSkin();
+                case MOVE -> {
+                    // ("index,direction": a fluid up or down its list)
+                    String[] parts = payload.text.split(",");
+                    try {
+                        if (parts.length == 2) be.move(Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()) < 0 ? -1 : 1);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                case ORDER -> be.toggleOwnOrder();
                 default -> {}
             }
         });
