@@ -6,6 +6,7 @@ in vec3 world;
 in vec4 info;
 in vec3 nrm;
 flat in int kind;
+flat in float flash;
 flat in int shell;
 
 out vec4 fragColor;
@@ -39,10 +40,12 @@ void main() {
     vec3 p = world * 1.15 + vec3(t * 0.012, t * 0.004, t * 0.007);
     float d = fluff(p + 0.35 * vec3(cnoise(p * 0.5 + t * 0.003), 0.0, cnoise(p * 0.5 - t * 0.002)));
     // the face itself nearly solid; further out, only the thicker fluff, its wisps
-    float th = shell == 0 ? 0.18 : shell == 1 ? 0.42 : 0.55;
+    // (towards an outside edge - info.a: 0 at it - thinner: the outline rounded and wispy)
+    float edge = info.a;
+    float th = (shell == 0 ? 0.18 : shell == 1 ? 0.42 : 0.55) + (1.0 - edge) * 0.32;
     float a = smoothstep(th, th + 0.16, d);
     if (shell == 0) {
-        a = max(a, 0.82);
+        a = max(a, 0.82 * smoothstep(0.0, 0.55, edge));
     }
     if (a < 0.01) {
         discard;
@@ -61,7 +64,7 @@ void main() {
     if (kind == 3) {
         // a storm cloud: lightning inside - its flash, and little flickers now and then
         float flick = step(0.985, hash3(floor(world * 0.5) + floor(t / 3.0))) * 0.7;
-        float glow = max(info.a, flick) * smoothstep(0.25, 0.7, d);
+        float glow = max(flash, flick) * smoothstep(0.25, 0.7, d);
         col += vec3(0.75, 0.82, 1.0) * glow * 1.4;
     }
     fragColor = vec4(col, a * (shell == 0 ? 0.92 : 0.85));

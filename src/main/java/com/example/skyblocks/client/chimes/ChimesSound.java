@@ -35,6 +35,9 @@ public final class ChimesSound {
     private static final double FAR = 40.0;
     private static final int CHUNK = 2048, AHEAD = 6, AL_DISTANCE_MODEL = 0xD000, AL_LINEAR_DISTANCE = 0xD003;
 
+    /** No sound to be had (no device, or the game's sound restarting): tried again after this (ms). */
+    private static long noSoundUntil;
+
     private ChimesSound() {}
 
     public static void loaded(WindChimesBlockEntity be) {
@@ -219,6 +222,9 @@ public final class ChimesSound {
             if (be.isRemoved() || be.getLevel() != mc.level || be.getBlockPos().getCenter().distanceToSqr(me) > FAR * FAR) continue;
             PLAYERS.computeIfAbsent(be.getBlockPos(), k -> new Player(be));
         }
+        if (System.currentTimeMillis() < noSoundUntil) {
+            return;
+        }
         for (Iterator<Map.Entry<BlockPos, Player>> it = PLAYERS.entrySet().iterator(); it.hasNext(); ) {
             Player p = it.next().getValue();
             if (p.be.isRemoved() || p.be.getLevel() != mc.level || !LOADED.contains(p.be) || p.be.getBlockPos().getCenter().distanceToSqr(me) > (FAR + 4) * (FAR + 4)) {
@@ -229,9 +235,16 @@ public final class ChimesSound {
             try {
                 p.frame(mc, pt);
             } catch (Throwable e) {
-                SkyBlocksMod.LOGGER.warn("Shadered+ wind chimes: sound failed", e);
-                p.release();
+                if (noSoundUntil == 0) {
+                    SkyBlocksMod.LOGGER.warn("Shadered+ wind chimes: no sound for now ({})", e.toString());
+                }
+                noSoundUntil = System.currentTimeMillis() + 5000;
+                try {
+                    p.release();
+                } catch (Throwable ignored) {
+                }
                 it.remove();
+                return;
             }
         }
     }

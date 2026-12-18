@@ -93,6 +93,8 @@ public class CloudRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
         float rain = Mth.clamp(level.getRainLevel(partialTick) + 0.5F * level.getThunderLevel(partialTick), 0.0F, 1.0F);
         float flash = block.kind() == CloudBlock.Kind.STORM && state.getValue(CloudBlock.FLASH) ? 1.0F : 0.0F;
         int kind = block.kind().ordinal();
+        // (how much daylight: 1 at noon .. 0 at night - this game's own sky, not the server's)
+        float day = level instanceof net.minecraft.client.multiplayer.ClientLevel cl2 ? Mth.clamp((cl2.getSkyDarken(partialTick) - 0.2F) / 0.8F, 0.0F, 1.0F) : 1.0F;
         VertexConsumer vc = buffers.getBuffer(Types.CLOUD);
         PoseStack.Pose p = pose.last();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -100,35 +102,47 @@ public class CloudRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             if (cloud(level, m.setWithOffset(pos, d))) {
                 continue; // (against another cloud: inside the cloud)
             }
-            float lit = lit(level, m);
+            float lit = lit(level, m, day);
             // the face's two directions across it, and whether the cloud goes on past each of its four edges
             Direction du = d.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
             Direction dv = d.getAxis() == Direction.Axis.Y ? Direction.SOUTH : Direction.UP;
             boolean uMinus = cloud(level, m.setWithOffset(pos, du.getOpposite())), uPlus = cloud(level, m.setWithOffset(pos, du));
             boolean vMinus = cloud(level, m.setWithOffset(pos, dv.getOpposite())), vPlus = cloud(level, m.setWithOffset(pos, dv));
+            // the face in 4 by 4 pieces: each corner told how far it is from an edge where the cloud ends (0 there), so the
+            // fluff thins out towards its outside edges - a rounded, wispy outline, not a block's
             for (int shell = 0; shell < 3; shell++) {
                 float o = shell * SHELL;
-                // (pushed out from the face; widened past an edge where the cloud ends there, so the shells meet at its corners)
                 float u0 = uMinus ? 0.0F : -o, u1 = uPlus ? 1.0F : 1.0F + o, v0 = vMinus ? 0.0F : -o, v1 = vPlus ? 1.0F : 1.0F + o;
-                float[][] corners = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
-                for (float[] c : corners) {
-                    float x = 0.5F + d.getStepX() * (0.5F + o) + du.getStepX() * (c[0] - 0.5F) + dv.getStepX() * (c[1] - 0.5F);
-                    float y = 0.5F + d.getStepY() * (0.5F + o) + du.getStepY() * (c[0] - 0.5F) + dv.getStepY() * (c[1] - 0.5F);
-                    float z = 0.5F + d.getStepZ() * (0.5F + o) + du.getStepZ() * (c[0] - 0.5F) + dv.getStepZ() * (c[1] - 0.5F);
-                    vc.addVertex(p, x, y, z).setColor(lit, sunset, rain, flash)
-                            .setUv(pos.getX() + x, pos.getZ() + z)
-                            .setUv1(kind, shell)
-                            .setUv2(Math.round((pos.getY() + y) * 64.0F), 0)
-                            .setNormal(p, d.getStepX(), d.getStepY(), d.getStepZ());
+                for (int i = 0; i < 4; i++) {
+                    for (int j = 0; j < 4; j++) {
+                        float[][] corners = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
+                        for (float[] g : corners) {
+                            float cu = Mth.lerp(g[0] / 4.0F, u0, u1), cv = Mth.lerp(g[1] / 4.0F, v0, v1);
+                            float edge = 1.0F;
+                            if (!uMinus) edge = Math.min(edge, (cu - u0) * 2.5F);
+                            if (!uPlus) edge = Math.min(edge, (u1 - cu) * 2.5F);
+                            if (!vMinus) edge = Math.min(edge, (cv - v0) * 2.5F);
+                            if (!vPlus) edge = Math.min(edge, (v1 - cv) * 2.5F);
+                            edge = Mth.clamp(edge, 0.0F, 1.0F);
+                            float x = 0.5F + d.getStepX() * (0.5F + o) + du.getStepX() * (cu - 0.5F) + dv.getStepX() * (cv - 0.5F);
+                            float y = 0.5F + d.getStepY() * (0.5F + o) + du.getStepY() * (cu - 0.5F) + dv.getStepY() * (cv - 0.5F);
+                            float z = 0.5F + d.getStepZ() * (0.5F + o) + du.getStepZ() * (cu - 0.5F) + dv.getStepZ() * (cv - 0.5F);
+                            vc.addVertex(p, x, y, z).setColor(lit, sunset, rain, edge)
+                                    .setUv(pos.getX() + x, pos.getZ() + z)
+                                    .setUv1(kind + (flash > 0 ? 4 : 0), shell)
+                                    .setUv2(Math.round((pos.getY() + y) * 64.0F), 0)
+                                    .setNormal(p, d.getStepX(), d.getStepY(), d.getStepZ());
+                        }
+                    }
                 }
             }
         }
     }
 
     /** How lit a spot is (0.07 .. 1): its sky light (darker at night) or its block light. */
-    private static float lit(Level level, BlockPos pos) {
+    private static float lit(Level level, BlockPos pos, float day) {
         int packed = LevelRenderer.getLightColor(level, pos);
-        float sky = LightTexture.sky(packed) * Math.max(0.12F, 1.0F - level.getSkyDarken() / 11.0F);
+        float sky = LightTexture.sky(packed) * Math.max(0.1F, day);
         return Mth.clamp(Math.max(LightTexture.block(packed), sky) / 15.0F, 0.07F, 1.0F);
     }
 }
