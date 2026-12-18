@@ -220,5 +220,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<WindChimesBlockEntity>> WIND_CHIMES = TYPES.register("wind_chimes",
             () -> BlockEntityType.Builder.of(WindChimesBlockEntity::new, ModBlocks.WIND_CHIMES.get()).build(null));
 
+    public static final Supplier<BlockEntityType<QuarryBlockEntity>> QUARRY = TYPES.register("quarry",
+            () -> BlockEntityType.Builder.of(QuarryBlockEntity::new, ModBlocks.QUARRY.get()).build(null));
+
     private ModBlockEntities() {}
 }

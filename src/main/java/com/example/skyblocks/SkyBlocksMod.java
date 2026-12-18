@@ -133,6 +133,9 @@ public class SkyBlocksMod {
     private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SINGULARITY.get(),
                 (be, side) -> be.handler);
+        // (the quarry: what it's dug taken out by hoppers and pipes)
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.QUARRY.get(),
+                (be, side) -> be.buffer);
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.CONTAINMENT_FRAME.get(),
                 (be, side) -> be.handler());
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SPECIAL_FRAME.get(),
@@ -181,6 +184,7 @@ public class SkyBlocksMod {
                 .playToServer(LathePayload.TYPE, LathePayload.STREAM_CODEC, LathePayload::handle)
                 .playToServer(PartyPayload.TYPE, PartyPayload.STREAM_CODEC, PartyPayload::handle)
                 .playToServer(WindChimesPayload.TYPE, WindChimesPayload.STREAM_CODEC, WindChimesPayload::handle)
+                .playToServer(QuarryPayload.TYPE, QuarryPayload.STREAM_CODEC, QuarryPayload::handle)
                 .playToClient(NowPlayingPayload.TYPE, NowPlayingPayload.STREAM_CODEC, NowPlayingPayload::handle)
                 .playToServer(ShaderPaintPayload.TYPE, ShaderPaintPayload.STREAM_CODEC, ShaderPaintPayload::handle)
                 .playToServer(EffectBlockPayload.TYPE, EffectBlockPayload.STREAM_CODEC, EffectBlockPayload::handle)

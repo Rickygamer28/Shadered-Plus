@@ -31,7 +31,8 @@ public final class GuideChapters {
     @SuppressWarnings("unchecked")
     public static List<ItemStack> newest() {
         List<ItemStack> list = new ArrayList<>();
-        for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.WIND_CHIMES, ModItems.CLOUD, ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON,
+        for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH, ModItems.QUARRY_CHUNK_LOADER,
+                ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.WIND_CHIMES, ModItems.CLOUD, ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON,
                 ModItems.SKY_FOUNTAIN, ModItems.WATER_FOUNTAIN, ModItems.PLANET_GLOBE, ModItems.AURORA_CURTAIN, ModItems.SKY_CRYSTAL, ModItems.HEAT_WAND,
                 ModItems.ZEN_SAND, ModItems.ZEN_RAKE, ModItems.ZEN_STONE, ModItems.BONSAI, ModItems.HOT_SPRING,
                 ModItems.OIIA_CAT_SPAWN_EGG, ModItems.CAMERA, ModItems.PHOTO, ModItems.SMALL_PHOTO_FRAME, ModItems.MEDIUM_PHOTO_FRAME,
@@ -74,7 +75,8 @@ public final class GuideChapters {
         out.add(of("space", ModItems.ORRERY, ModItems.PLANETARIUM, ModItems.BLACK_HOLE, ModItems.BIG_BLACK_HOLE, ModItems.SINGULARITY,
                 ModItems.CONTAINMENT_FRAME, ModItems.PORT_FRAME, ModItems.DISPLAY_FRAME, ModItems.MONITOR_FRAME, ModItems.REDSTONE_FRAME, ModItems.CRAFTING_FRAME,
                 ModItems.WHIRLPOOL, ModItems.TANK_FRAME, ModItems.TANK_GLASS, ModItems.POWER_CORE, ModItems.CORE_FRAME, ModItems.PLANET_GLOBE));
-        out.add(of("machines", ModItems.STAR_FORGE, ModItems.FORGE_FRAME, ModItems.STAR_GOLD_INGOT, ModItems.NEBULA_STEEL_INGOT,
+        out.add(of("machines", ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH, ModItems.QUARRY_CHUNK_LOADER,
+                ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.STAR_FORGE, ModItems.FORGE_FRAME, ModItems.STAR_GOLD_INGOT, ModItems.NEBULA_STEEL_INGOT,
                 ModItems.PARTICLE_ACCELERATOR, ModItems.ACCELERATOR_FRAME, ModItems.WEATHER_MACHINE, ModItems.WEATHER_MAST));
         out.add(of("mirrors", ModItems.MIRROR, ModItems.ROUND_MIRROR, ModItems.CRACKED_MIRROR, ModItems.VANITY_MIRROR,
                 ModItems.INFINITY_MIRROR, ModItems.INFINITY_CUBE, ModItems.PORTAL_MIRROR, ModItems.LIGHT_BRIDGE_EMITTER, ModItems.LIGHT_BRIDGE_BENDER, ModItems.TELEPORT_PAD));

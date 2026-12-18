@@ -51,6 +51,7 @@ public final class ClientSetup {
     public static void registerScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         event.register(com.example.skyblocks.SingularityMenu.TYPE.get(), SingularityScreen::new);
         event.register(com.example.skyblocks.SpinPadMenu.TYPE.get(), SpinPadScreen::new);
+        event.register(com.example.skyblocks.QuarryMenu.TYPE.get(), QuarryScreen::new);
         event.register(com.example.skyblocks.MachineMenu.TYPE.get(), MachineScreen::new);
     }
 
@@ -123,6 +124,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.GEODE_LAMP.get(), GeodeLampRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLOUD.get(), CloudRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WIND_CHIMES.get(), WindChimesRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.QUARRY.get(), QuarryRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.INFUSION_ALTAR.get(), InfusionAltarRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SKY_LANTERN.get(), SkyLanternRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CAT_WINDOW_PERCH.get(), CatWindowPerchRenderer::new);

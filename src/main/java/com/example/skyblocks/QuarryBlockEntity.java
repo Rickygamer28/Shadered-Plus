@@ -1,0 +1,639 @@
+package com.example.skyblocks;
+
+import com.noodlegamer76.shadered.client.util.SkyblockType;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+/**
+ * The quarry: digs out the area in front of it (as wide, as long and as deep as you set - to the bottom of the world if
+ * you like), a layer at a time from its own level down, and puts what it digs into a container beside it (or its own
+ * slots, stopping when they're full). Upgrades in its slots: speed (up to 3), fortune or silk touch, a chunk loader (it
+ * digs with nobody near), an ore radar (what's left to find), quiet, and energy (fuel, or a redstone signal, makes it
+ * much faster). Four looks (client/QuarryRenderer): a laser bore, a singularity, a sky hole, a scanner.
+ */
+public class QuarryBlockEntity extends BlockEntity {
+    public static final int MAX_SIZE = 4096, SKINS = 4;
+    public static final int LASER = 0, SINGULARITY = 1, SKY_HOLE = 2, SCANNER = 3;
+    /** What it's doing (shown). */
+    public static final int IDLE = 0, RUNNING = 1, DONE = 2, FULL = 3, WAITING = 4;
+
+    private int width = 16, length = 16, depth = 0, skin = LASER;
+    private boolean running, showArea = true;
+    private int status = IDLE;
+    /** Where it's got to: the layer (y), and the place in it (i along its length, j across). */
+    private int cy = Integer.MIN_VALUE, ci, cj;
+    private long mined;
+    private double progress;
+    private int burnLeft;
+    private String sky = "";
+    /** The ore radar's last count of what's left (block id: how many), and how far its count has got (0 .. 1). */
+    private final Map<String, Integer> radar = new LinkedHashMap<>();
+    private final Map<String, Integer> radarCounting = new HashMap<>();
+    private long radarAt;
+    private float radarDone;
+    @Nullable
+    private ChunkPos forced;
+
+    public final ItemStackHandler buffer = new ItemStackHandler(27) {
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
+    public final ItemStackHandler upgrades = new ItemStackHandler(4) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return stack.getItem() instanceof QuarryUpgradeItem;
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+            if (level != null && !level.isClientSide) sync();
+        }
+    };
+    public final ItemStackHandler fuel = new ItemStackHandler(1) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return stack.getBurnTime(RecipeType.SMELTING) > 0;
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
+
+    /** Client only: for the renderer (what was dug lately, and when). */
+    public final List<long[]> clientMined = new ArrayList<>();
+    public int clientLastState;
+    public final float[] clientHead = new float[2];
+    public java.util.List<long[]> clientOres = new java.util.ArrayList<>();
+    public long clientOresAt = -1000;
+
+    public QuarryBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.QUARRY.get(), pos, state);
+    }
+
+    // ---- the area ----
+
+    public Direction facing() {
+        return getBlockState().getValue(QuarryBlock.FACING);
+    }
+
+    public int width() {
+        return width;
+    }
+
+    public int length() {
+        return length;
+    }
+
+    public int depth() {
+        return depth;
+    }
+
+    public int skin() {
+        return skin;
+    }
+
+    public boolean running() {
+        return running;
+    }
+
+    public boolean showArea() {
+        return showArea;
+    }
+
+    public int status() {
+        return status;
+    }
+
+    public long mined() {
+        return mined;
+    }
+
+    public int layer() {
+        return cy == Integer.MIN_VALUE ? worldPosition.getY() : cy;
+    }
+
+    public Map<String, Integer> radar() {
+        return radar;
+    }
+
+    public float radarDone() {
+        return radarDone;
+    }
+
+    public int burnLeft() {
+        return burnLeft;
+    }
+
+    @Nullable
+    public SkyblockType sky() {
+        if (sky.isEmpty()) return null;
+        try {
+            return SkyblockType.valueOf(sky);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    public void setSky(@Nullable SkyblockType type) {
+        sky = type == null ? "" : type.name();
+        sync();
+    }
+
+    /** Its lowest layer (y). */
+    public int bottom() {
+        int min = level == null ? -64 : level.getMinBuildHeight();
+        return depth <= 0 ? min : Math.max(min, worldPosition.getY() - depth + 1);
+    }
+
+    /** The block at a place in the area: i along it (away from the quarry), j across it (from its left). */
+    public BlockPos at(int i, int j, int y) {
+        Direction f = facing(), right = f.getClockWise();
+        int jj = j - (width - 1) / 2;
+        return new BlockPos(worldPosition.getX() + f.getStepX() * (i + 1) + right.getStepX() * jj, y,
+                worldPosition.getZ() + f.getStepZ() * (i + 1) + right.getStepZ() * jj);
+    }
+
+    /** The area's corners (world, min and max; inclusive), top layer the quarry's own. */
+    public BlockPos cornerA() {
+        BlockPos a = at(0, 0, worldPosition.getY()), b = at(length - 1, width - 1, worldPosition.getY());
+        return new BlockPos(Math.min(a.getX(), b.getX()), bottom(), Math.min(a.getZ(), b.getZ()));
+    }
+
+    public BlockPos cornerB() {
+        BlockPos a = at(0, 0, worldPosition.getY()), b = at(length - 1, width - 1, worldPosition.getY());
+        return new BlockPos(Math.max(a.getX(), b.getX()), worldPosition.getY(), Math.max(a.getZ(), b.getZ()));
+    }
+
+    public void setArea(int w, int l, int d) {
+        width = Math.max(1, Math.min(MAX_SIZE, w));
+        length = Math.max(1, Math.min(MAX_SIZE, l));
+        depth = Math.max(0, Math.min(4096, d));
+        restart();
+    }
+
+    public void setSkin(int s) {
+        skin = Math.floorMod(s, SKINS);
+        sync();
+    }
+
+    public void setShowArea(boolean show) {
+        showArea = show;
+        sync();
+    }
+
+    public void setRunning(boolean run) {
+        running = run;
+        if (run && status == DONE) restart();
+        status = run ? RUNNING : IDLE;
+        if (!run) unforce();
+        sync();
+    }
+
+    /** From the top again (a new area). */
+    private void restart() {
+        cy = Integer.MIN_VALUE;
+        ci = cj = 0;
+        mined = 0;
+        status = running ? RUNNING : IDLE;
+        radar.clear();
+        radarCounting.clear();
+        radarAt = 0;
+        radarDone = 0;
+        sync();
+    }
+
+    // ---- upgrades ----
+
+    public int count(QuarryUpgradeItem.Kind kind) {
+        int n = 0;
+        for (int i = 0; i < upgrades.getSlots(); i++) {
+            ItemStack s = upgrades.getStackInSlot(i);
+            if (s.getItem() instanceof QuarryUpgradeItem u && u.kind() == kind) n += s.getCount();
+        }
+        return n;
+    }
+
+    public boolean has(QuarryUpgradeItem.Kind kind) {
+        return count(kind) > 0;
+    }
+
+    /** Ticks a block takes now: 20 by itself; halved by each speed upgrade; a quarter of that with energy. */
+    public double ticksPerBlock() {
+        double t = 20.0 / (1 << Math.min(3, count(QuarryUpgradeItem.Kind.SPEED)));
+        return powered() ? t / 4 : t;
+    }
+
+    /** With the energy upgrade, running on fuel or a redstone signal. */
+    public boolean powered() {
+        return has(QuarryUpgradeItem.Kind.ENERGY) && (burnLeft > 0 || level != null && level.hasNeighborSignal(worldPosition));
+    }
+
+    // ---- digging ----
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, QuarryBlockEntity q) {
+        if (!(level instanceof ServerLevel server)) return;
+        if (q.has(QuarryUpgradeItem.Kind.ORE_RADAR)) q.countOres(server);
+        if (!q.running) return;
+        if (q.cy == Integer.MIN_VALUE) q.cy = pos.getY();
+        // (energy: fuel burnt as it works - faster work, faster burning)
+        if (q.has(QuarryUpgradeItem.Kind.ENERGY) && !level.hasNeighborSignal(pos)) {
+            if (q.burnLeft <= 0) {
+                ItemStack f = q.fuel.getStackInSlot(0);
+                int t = f.isEmpty() ? 0 : f.getBurnTime(RecipeType.SMELTING);
+                if (t > 0) {
+                    ItemStack rest = f.getCraftingRemainingItem();
+                    q.fuel.extractItem(0, 1, false);
+                    if (!rest.isEmpty() && q.fuel.getStackInSlot(0).isEmpty()) q.fuel.setStackInSlot(0, rest);
+                    q.burnLeft += t;
+                }
+            }
+            if (q.burnLeft > 0) q.burnLeft -= 1 << Math.min(3, q.count(QuarryUpgradeItem.Kind.SPEED));
+        }
+        q.progress += 1.0;
+        int n = 0;
+        double cost = q.ticksPerBlock();
+        while (q.progress >= cost && n < 16 && q.running) {
+            q.progress -= cost;
+            n++;
+            if (!q.digOne(server)) {
+                q.progress = 0;
+                break;
+            }
+        }
+    }
+
+    /** Digs the next block there is to dig - false if it can't now (done, full, waiting for its chunk). */
+    private boolean digOne(ServerLevel level) {
+        for (int tries = 0; tries < 512; tries++) {
+            if (cy < bottom()) {
+                running = false;
+                status = DONE;
+                unforce();
+                sync();
+                return false;
+            }
+            BlockPos p = at(ci, cj, cy);
+            ChunkPos chunk = new ChunkPos(p);
+            if (!level.hasChunk(chunk.x, chunk.z)) {
+                if (has(QuarryUpgradeItem.Kind.CHUNK_LOADER)) {
+                    force(level, chunk);
+                }
+                if (status != WAITING) {
+                    status = WAITING;
+                    sync();
+                }
+                return false;
+            }
+            if (has(QuarryUpgradeItem.Kind.CHUNK_LOADER) && !chunk.equals(forced)) force(level, chunk);
+            BlockState s = level.getBlockState(p);
+            if (diggable(level, p, s)) {
+                if (!room()) {
+                    if (status != FULL) {
+                        status = FULL;
+                        sync();
+                    }
+                    return false;
+                }
+                dig(level, p, s);
+                advance();
+                if (status != RUNNING) {
+                    status = RUNNING;
+                    sync();
+                }
+                return true;
+            }
+            advance();
+        }
+        return true;
+    }
+
+    private void advance() {
+        // (along each row, back along the next - a layer at a time, top down)
+        cj++;
+        if (cj >= width) {
+            cj = 0;
+            ci++;
+            if (ci >= length) {
+                ci = 0;
+                cy--;
+                setChanged();
+            }
+        }
+    }
+
+    private boolean diggable(Level level, BlockPos p, BlockState s) {
+        if (s.isAir() || s.getBlock() instanceof LiquidBlock || p.equals(worldPosition)) return false;
+        return s.getDestroySpeed(level, p) >= 0 && !s.hasBlockEntity(); // (not bedrock; chests and machines left alone)
+    }
+
+    /** Room for what it digs: a container beside it, or a free slot of its own. */
+    private boolean room() {
+        if (output() != null) return true;
+        for (int i = 0; i < buffer.getSlots(); i++) if (buffer.getStackInSlot(i).isEmpty()) return true;
+        return false;
+    }
+
+    @Nullable
+    private IItemHandler output() {
+        if (level == null) return null;
+        for (Direction d : Direction.values()) {
+            BlockPos n = worldPosition.relative(d);
+            IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, n, d.getOpposite());
+            if (h != null && !(level.getBlockEntity(n) instanceof QuarryBlockEntity)) {
+                // (only if it has room for something)
+                for (int i = 0; i < h.getSlots(); i++) {
+                    if (h.getStackInSlot(i).getCount() < h.getSlotLimit(i)) return h;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void dig(ServerLevel level, BlockPos p, BlockState s) {
+        ItemStack tool = new ItemStack(Items.NETHERITE_PICKAXE);
+        var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        if (has(QuarryUpgradeItem.Kind.SILK_TOUCH)) {
+            tool.enchant(enchantments.getOrThrow(Enchantments.SILK_TOUCH), 1);
+        } else if (has(QuarryUpgradeItem.Kind.FORTUNE)) {
+            tool.enchant(enchantments.getOrThrow(Enchantments.FORTUNE), 3);
+        }
+        List<ItemStack> drops = Block.getDrops(s, level, p, null, null, tool);
+        IItemHandler out = output();
+        for (ItemStack d : drops) {
+            ItemStack rest = out == null ? d : ItemHandlerHelper.insertItemStacked(out, d, false);
+            if (!rest.isEmpty()) rest = ItemHandlerHelper.insertItemStacked(buffer, rest, false);
+            // (what doesn't fit anywhere: dropped at the quarry)
+            if (!rest.isEmpty()) Block.popResource(level, worldPosition.above(), rest);
+        }
+        level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        if (!has(QuarryUpgradeItem.Kind.QUIET)) {
+            level.playSound(null, p, s.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.5F, 0.9F + level.random.nextFloat() * 0.2F);
+        }
+        mined++;
+        // (told to those near: where, and what - for its look)
+        int rel = (ci & 0xFFF) | (cj & 0xFFF) << 12 | Math.min(255, worldPosition.getY() - cy) << 24;
+        level.blockEvent(worldPosition, getBlockState().getBlock(), 1, rel);
+        level.blockEvent(worldPosition, getBlockState().getBlock(), 2, Block.getId(s));
+        if (mined % 20 == 0) setChanged();
+    }
+
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (level != null && level.isClientSide) {
+            if (id == 1) {
+                int i = param & 0xFFF, j = (param >>> 12) & 0xFFF, dy = (param >>> 24) & 0xFF;
+                BlockPos p = at(i, j, worldPosition.getY() - dy);
+                cy = p.getY();
+                ci = i;
+                cj = j;
+                synchronized (clientMined) {
+                    clientMined.add(new long[] {p.asLong(), level.getGameTime(), clientLastState});
+                    if (clientMined.size() > 64) clientMined.remove(0);
+                }
+            } else if (id == 2) {
+                clientLastState = param;
+                synchronized (clientMined) {
+                    if (!clientMined.isEmpty()) clientMined.get(clientMined.size() - 1)[2] = param;
+                }
+            }
+            return true;
+        }
+        return super.triggerEvent(id, param);
+    }
+
+    /** Where it's digging now (the next block): client and server. */
+    public BlockPos current() {
+        return at(Math.min(ci, length - 1), Math.min(cj, width - 1), layer());
+    }
+
+    // ---- chunks kept loaded (the chunk loader) ----
+
+    private void force(ServerLevel level, ChunkPos chunk) {
+        if (chunk.equals(forced)) return;
+        unforce();
+        forced = chunk;
+        QuarryChunks.CONTROLLER.forceChunk(level, worldPosition, chunk.x, chunk.z, true, true);
+        ChunkPos own = new ChunkPos(worldPosition);
+        QuarryChunks.CONTROLLER.forceChunk(level, worldPosition, own.x, own.z, true, true);
+    }
+
+    private void unforce() {
+        if (forced != null && level instanceof ServerLevel server) {
+            QuarryChunks.CONTROLLER.forceChunk(server, worldPosition, forced.x, forced.z, false, true);
+            ChunkPos own = new ChunkPos(worldPosition);
+            QuarryChunks.CONTROLLER.forceChunk(server, worldPosition, own.x, own.z, false, true);
+        }
+        forced = null;
+    }
+
+    @Override
+    public void setRemoved() {
+        unforce();
+        super.setRemoved();
+    }
+
+    // ---- the ore radar ----
+
+    private int rx, rz, ry = Integer.MIN_VALUE;
+
+    /** Counts the ores left in the area, a little each tick (what's in loaded chunks), over and over. */
+    private void countOres(ServerLevel level) {
+        if (ry == Integer.MIN_VALUE || ry > layer()) {
+            ry = layer();
+            rx = rz = 0;
+            radarCounting.clear();
+        }
+        long total = (long) width * length * Math.max(1, layer() - bottom() + 1);
+        for (int k = 0; k < 4096; k++) {
+            if (ry < bottom()) {
+                radar.clear();
+                radarCounting.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> radar.put(e.getKey(), e.getValue()));
+                radarDone = 1;
+                ry = Integer.MIN_VALUE;
+                sync();
+                return;
+            }
+            BlockPos p = at(rx, rz, ry);
+            if (level.isLoaded(p)) {
+                BlockState s = level.getBlockState(p);
+                if (s.is(Tags.Blocks.ORES)) {
+                    radarCounting.merge(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(), 1, Integer::sum);
+                }
+            }
+            rz++;
+            if (rz >= width) {
+                rz = 0;
+                rx++;
+                if (rx >= length) {
+                    rx = 0;
+                    ry--;
+                }
+            }
+        }
+        long doneNow = (long) (layer() - ry) * width * length;
+        float f = (float) Math.min(1.0, doneNow / (double) total);
+        if (radar.isEmpty() && level.getGameTime() - radarAt > 40) {
+            radarAt = level.getGameTime();
+            radarDone = f;
+            sync();
+        }
+    }
+
+    // ---- saved, and sent ----
+
+    private void sync() {
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private void saveCommon(CompoundTag tag) {
+        tag.putIntArray("area", new int[] {width, length, depth});
+        tag.putInt("skin", skin);
+        tag.putBoolean("running", running);
+        tag.putBoolean("show", showArea);
+        tag.putInt("status", status);
+        tag.putIntArray("at", new int[] {cy, ci, cj});
+        tag.putLong("mined", mined);
+        tag.putString("sky", sky);
+        tag.putInt("burn", burnLeft);
+        ListTag r = new ListTag();
+        int n = 0;
+        for (Map.Entry<String, Integer> e : radar.entrySet()) {
+            if (n++ >= 24) break;
+            CompoundTag t = new CompoundTag();
+            t.putString("b", e.getKey());
+            t.putInt("n", e.getValue());
+            r.add(t);
+        }
+        tag.put("radar", r);
+        tag.putFloat("radarDone", radarDone);
+    }
+
+    private void loadCommon(CompoundTag tag) {
+        int[] a = tag.getIntArray("area");
+        if (a.length == 3) {
+            width = a[0];
+            length = a[1];
+            depth = a[2];
+        }
+        skin = tag.getInt("skin");
+        running = tag.getBoolean("running");
+        showArea = !tag.contains("show") || tag.getBoolean("show");
+        status = tag.getInt("status");
+        int[] at = tag.getIntArray("at");
+        if (at.length == 3) {
+            cy = at[0];
+            ci = at[1];
+            cj = at[2];
+        }
+        mined = tag.getLong("mined");
+        sky = tag.getString("sky");
+        burnLeft = tag.getInt("burn");
+        radar.clear();
+        for (var t : tag.getList("radar", 10)) {
+            CompoundTag c = (CompoundTag) t;
+            radar.put(c.getString("b"), c.getInt("n"));
+        }
+        radarDone = tag.getFloat("radarDone");
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        saveCommon(tag);
+        tag.put("buffer", buffer.serializeNBT(registries));
+        tag.put("upgrades", upgrades.serializeNBT(registries));
+        tag.put("fuel", fuel.serializeNBT(registries));
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        loadCommon(tag);
+        if (tag.contains("buffer")) buffer.deserializeNBT(registries, tag.getCompound("buffer"));
+        if (tag.contains("upgrades")) upgrades.deserializeNBT(registries, tag.getCompound("upgrades"));
+        if (tag.contains("fuel")) fuel.deserializeNBT(registries, tag.getCompound("fuel"));
+    }
+
+    /** To the client: its settings and progress, and its upgrades (the look shows some) - not what it holds. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        saveCommon(tag);
+        tag.put("upgrades", upgrades.serializeNBT(registries));
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        loadCommon(tag);
+        if (tag.contains("upgrades")) upgrades.deserializeNBT(registries, tag.getCompound("upgrades"));
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
+        handleUpdateTag(pkt.getTag(), registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Its things dropped (broken). */
+    public void dropAll() {
+        if (level == null) return;
+        for (ItemStackHandler h : new ItemStackHandler[] {buffer, upgrades, fuel}) {
+            for (int i = 0; i < h.getSlots(); i++) {
+                Block.popResource(level, worldPosition, h.getStackInSlot(i));
+                h.setStackInSlot(i, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    /** The radar's line for a block id: its item's name. */
+    public static ItemStack icon(String blockId) {
+        Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(blockId));
+        return new ItemStack(b.asItem());
+    }
+}

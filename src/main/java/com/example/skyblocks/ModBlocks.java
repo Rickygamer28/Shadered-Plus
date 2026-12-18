@@ -690,5 +690,10 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.CHAIN).noOcclusion().pushReaction(PushReaction.DESTROY)
                     .mapColor(net.minecraft.world.level.material.MapColor.METAL));
 
+    /** The quarry (QuarryBlock, client/QuarryRenderer). */
+    public static final DeferredBlock<QuarryBlock> QUARRY = BLOCKS.registerBlock("quarry", QuarryBlock::new,
+            BlockBehaviour.Properties.of().strength(3.5F, 9.0F).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops()
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL));
+
     private ModBlocks() {}
 }

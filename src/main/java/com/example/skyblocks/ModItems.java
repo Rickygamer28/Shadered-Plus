@@ -269,5 +269,14 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> WIND_CHIMES = ITEMS.registerSimpleBlockItem("wind_chimes", ModBlocks.WIND_CHIMES);
 
+    public static final DeferredItem<BlockItem> QUARRY = ITEMS.registerSimpleBlockItem("quarry", ModBlocks.QUARRY);
+    public static final DeferredItem<QuarryUpgradeItem> QUARRY_SPEED = ITEMS.registerItem("quarry_speed_upgrade", p -> new QuarryUpgradeItem(QuarryUpgradeItem.Kind.SPEED, p));
+    public static final DeferredItem<QuarryUpgradeItem> QUARRY_FORTUNE = ITEMS.registerItem("quarry_fortune_upgrade", p -> new QuarryUpgradeItem(QuarryUpgradeItem.Kind.FORTUNE, p));
+    public static final DeferredItem<QuarryUpgradeItem> QUARRY_SILK_TOUCH = ITEMS.registerItem("quarry_silk_touch_upgrade", p -> new QuarryUpgradeItem(QuarryUpgradeItem.Kind.SILK_TOUCH, p));
+    public static final DeferredItem<QuarryUpgradeItem> QUARRY_CHUNK_LOADER = ITEMS.registerItem("quarry_chunk_loader_upgrade", p -> new QuarryUpgradeItem(QuarryUpgradeItem.Kind.CHUNK_LOADER, p));
+    public static final DeferredItem<QuarryUpgradeItem> QUARRY_ORE_RADAR = ITEMS.registerItem("quarry_ore_radar_upgrade", p -> new QuarryUpgradeItem(QuarryUpgradeItem.Kind.ORE_RADAR, p));
+    public static final DeferredItem<QuarryUpgradeItem> QUARRY_QUIET = ITEMS.registerItem("quarry_quiet_upgrade", p -> new QuarryUpgradeItem(QuarryUpgradeItem.Kind.QUIET, p));
+    public static final DeferredItem<QuarryUpgradeItem> QUARRY_ENERGY = ITEMS.registerItem("quarry_energy_upgrade", p -> new QuarryUpgradeItem(QuarryUpgradeItem.Kind.ENERGY, p));
+
     private ModItems() {}
 }
