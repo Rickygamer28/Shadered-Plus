@@ -112,6 +112,11 @@ public final class ChimesSound {
 
         void frame(Minecraft mc, float pt) {
             if (!ready()) return;
+            if (mc.isPaused()) {
+                // (the game paused: so are they - its time stands still, and on from there after)
+                if (AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING) AL10.alSourcePause(source);
+                return;
+            }
             int done = AL10.alGetSourcei(source, AL10.AL_BUFFERS_PROCESSED);
             for (int i = 0; i < done; i++) {
                 free.add(AL10.alSourceUnqueueBuffers(source));
