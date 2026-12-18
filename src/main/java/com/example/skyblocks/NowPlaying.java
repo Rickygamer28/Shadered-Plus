@@ -76,8 +76,7 @@ public final class NowPlaying {
 
     /** Someone changed what theirs plays themselves: out of any party they'd joined. */
     public static void changedOwn(ServerPlayer p, int action) {
-        if (action == TelevisionPayload.CHOOSE || action == TelevisionPayload.SEEK
-                || action == TelevisionPayload.PLAY || action == TelevisionPayload.PAUSE || action == TelevisionPayload.STOP) {
+        if (action == TelevisionPayload.CHOOSE || action == TelevisionPayload.STOP) {
             if (PARTY.remove(p.getUUID()) != null) return;
         }
         follow(p.server); // (a host's change: passed on straight away)

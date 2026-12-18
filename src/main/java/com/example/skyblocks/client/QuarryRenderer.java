@@ -235,7 +235,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             SkyQuads.draw(sky, d, n, buffers);
         }
         float[] c = {0.75F, 0.45F, 1.0F};
-        rect(buffers.getBuffer(Types.GLOW), m, eye, x0, z0, x1, z1, top + 0.01F, RIM, c, 1.0F, 0.5F);
+        rect(buffers.getBuffer(Types.GLOW), m, eye, x0, z0, x1, z1, top + 0.01F, RIM, c, 0.6F, 0.3F);
     }
 
     private void scanner(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, VertexConsumer glow, Vec3 eye, float x0, float z0, float x1, float z1,

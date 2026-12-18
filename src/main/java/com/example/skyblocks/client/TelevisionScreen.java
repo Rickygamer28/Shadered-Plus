@@ -390,8 +390,13 @@ public class TelevisionScreen extends Screen {
             onClose();
             return;
         }
-        pauseButton.setMessage(Component.literal(tv.paused() ? "Play" : "Pause"));
-        pauseButton.active = !tv.source().isEmpty();
+        // (a song just chosen, still loading - it starts by itself once it has; and in someone's party, their host plays and
+        // pauses for everyone: here, nothing to press - pressing it took you out of the party)
+        boolean loading = tv.paused() && tv.position(0) < 0 && !tv.source().isEmpty();
+        boolean follower = target.pocketSlot() != null && minecraft != null && minecraft.player != null
+                && com.example.skyblocks.client.tv.Pockets.hostOf(minecraft.player.getUUID()) != null;
+        pauseButton.setMessage(Component.literal(loading ? "Loading" : tv.paused() ? "Play" : "Pause"));
+        pauseButton.active = !tv.source().isEmpty() && !loading && !follower;
         VideoPlayer p = target.player();
         boolean list = p != null && p.listSize() > 1;
         prevButton.active = list;

@@ -29,7 +29,7 @@ public final class Pockets {
     }
 
     private static boolean fresh() {
-        return System.currentTimeMillis() - heard < 4000;
+        return System.currentTimeMillis() - heard < 10000; // (told every 2 seconds: a hitch - a song loading - isn't the party gone)
     }
 
     /** Everyone near (with a pocket player playing, or hosting a party). */
