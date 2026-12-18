@@ -75,7 +75,7 @@ public final class SkyLiquidRenderer {
         Vec3 camera = event.getCamera().getPosition();
         int chunkX = SectionPos.blockToSectionCoord(camera.x), chunkZ = SectionPos.blockToSectionCoord(camera.z);
         long time = level.getGameTime();
-        if (level != lastLevel || time - lastScan >= RESCAN_TICKS || time < lastScan
+        if (level != lastLevel || time - lastScan >= RESCAN_TICKS || time < lastScan || changes != builtChanges // (a block placed or broken: at once)
                 || chunkX != lastChunkX || chunkZ != lastChunkZ) {
             scan(level, chunkX, chunkZ, Math.min(RADIUS, mc.options.getEffectiveRenderDistance()));
             // (the faces worked out again only if the liquids or a block changed, or a new chunk is the middle)

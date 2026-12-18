@@ -17,6 +17,12 @@ public abstract class BlockEntityTimingMixin {
     @Inject(method = "render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V",
             at = @At("HEAD"), cancellable = true, require = 0)
     private void skyblocks$overShaderPack(BlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, CallbackInfo ci) {
+        // (one of ours just broken: the game draws its chunk's old list till the chunk's rebuilt - a lamp's glow, a
+        // machine's light shone on a moment after it was gone)
+        if (be.isRemoved() && com.example.skyblocks.SkyBlocksMod.MOD_ID.equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType()).getNamespace())) {
+            ci.cancel();
+            return;
+        }
         if (com.example.skyblocks.client.iris.IrisDefer.defer(be, partialTick, pose, buffers)) {
             ci.cancel();
         }
