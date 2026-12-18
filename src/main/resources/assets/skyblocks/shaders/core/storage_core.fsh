@@ -11,7 +11,7 @@
 //                  swelling as it fills;
 //  4 bubbles:      bubbles of each fluid, sized by how much, more as it fills, the fluid sloshing inside, bobbing;
 //  5 fluid helix:  a strand for each fluid twisting round the others, joined by rungs, bubbles rising in them,
-//                  four to a helix (more helices for more fluids), from a swirling pool - climbing as it fills
+//                  up to four to a helix, shared out evenly (more helices for more fluids), from a swirling pool - climbing as it fills
 //                  (from half its height).
 // C0 .. C9: colours (rgb) and shares (a) - the dye's colour first for the singularity's own; Info.x how many, Info.y
 // which glow (a bit each).
@@ -651,12 +651,24 @@ vec4 bubbles(vec3 ro, vec3 rd, float t) {
 
 // ---- 5: fluid helix ----
 
-// the helix's layout: how many groups (four strands to a group), where a strand's group stands, how wide it turns
-void helixLayout(int i, int n, out vec2 gc, out float rr, out float tr, out int j, out int inG, out int g) {
+// the helix's layout: how many groups (at most four strands to a group - the fluids shared out evenly between them,
+// so none is left with only one or two), which group a strand is in and where in it, where its group stands, how wide
+// it turns
+void helixLayout(int i, int n, out vec2 gc, out float rr, out float tr, out int j, out int inG, out int g, out int start) {
     int groups = (n + 3) / 4;
-    g = i / 4;
-    j = i - g * 4;
-    inG = min(4, n - g * 4);
+    int base = n / groups, extra = n - base * groups; // (the first `extra` groups have one more)
+    int big = base + 1;
+    if (i < extra * big) {
+        g = i / big;
+        start = g * big;
+        inG = big;
+    } else {
+        int k = i - extra * big;
+        g = extra + k / base;
+        start = extra * big + (g - extra) * base;
+        inG = base;
+    }
+    j = i - start;
     float ga = float(g) * 6.2832 / float(groups) + 0.4;
     gc = groups == 1 ? vec2(0.0) : vec2(cos(ga), sin(ga)) * (groups == 2 ? 0.46 : 0.52);
     rr = groups == 1 ? 0.3 : 0.2;
@@ -666,8 +678,8 @@ void helixLayout(int i, int n, out vec2 gc, out float rr, out float tr, out int 
 vec2 strandAt(int i, int n, float y, float t) {
     vec2 gc;
     float rr, tr;
-    int j, inG, g;
-    helixLayout(i, n, gc, rr, tr, j, inG, g);
+    int j, inG, g, st;
+    helixLayout(i, n, gc, rr, tr, j, inG, g, st);
     float a = y * 6.5 + t * 1.6 + float(j) * 6.2832 / float(inG) + float(g) * 1.3;
     return gc + vec2(sin(a), cos(a)) * rr;
 }
@@ -694,8 +706,8 @@ vec2 helixAt(vec3 p, float t, float bottom, float top) {
         if (i >= n) break;
         vec2 gc;
         float rr, tr;
-        int j, inG, g;
-        helixLayout(i, n, gc, rr, tr, j, inG, g);
+        int j, inG, g, st;
+        helixLayout(i, n, gc, rr, tr, j, inG, g, st);
         vec2 cc = strandAt(i, n, p.y, t);
         // (a strand: thicker and thinner as the fluid pulses up it)
         float pulse = 1.0 + 0.12 * sin(p.y * 14.0 - t * 3.0 + float(i) * 2.0);
@@ -704,7 +716,7 @@ vec2 helixAt(vec3 p, float t, float bottom, float top) {
         if (d < best.x) best = vec2(d, float(i));
         // (the rungs: thin bridges of fluid to the next strand round, every so often up the helix)
         if (inG > 1 && (inG > 2 || j == 0)) {
-            int nx = g * 4 + (j + 1) % inG;
+            int nx = st + (j + 1) % inG;
             float step_ = 0.16;
             float yk = (floor(p.y / step_) + 0.5) * step_;
             if (yk > bottom + 0.06 && yk < top - 0.06) {
@@ -819,8 +831,11 @@ vec4 helix(vec3 ro, vec3 rd, float t0, float t1, float t) {
             float around = atan(nrm.z, nrm.x) / TAU;
             float det = fluidDetail(i, vec2(around * 2.0 + p.y * 0.8, p.y * 2.2 - t * 0.5));
             if (rung) {
-                int g = i / 4, j = i - g * 4, inG = min(4, n - g * 4);
-                fc = mix(fc, pal(g * 4 + (j + 1) % inG).rgb, 0.5);
+                vec2 gc_;
+                float rr_, tr_;
+                int j, inG, g, st;
+                helixLayout(i, n, gc_, rr_, tr_, j, inG, g, st);
+                fc = mix(fc, pal(st + (j + 1) % inG).rgb, 0.5);
             }
             fc *= det;
             // (the fluid flowing up: bubbles rising inside it)
