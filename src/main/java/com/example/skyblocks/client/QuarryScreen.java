@@ -22,7 +22,7 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
     public static final String[] SKINS = {"Laser bore", "Singularity", "Sky hole", "Scanner"};
     private static final String[] STATUS = {"Stopped", "Digging", "Done", "Full - empty it, or put a chest beside it", "Waiting for its area to load"};
     private EditBox wBox, lBox, dBox;
-    private Button run, skin, show;
+    private Button run, skin, show, ores;
 
     public QuarryScreen(QuarryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -46,6 +46,11 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         run = addRenderableWidget(MachineUi.button(x + 8, y + 50, 52, 16, Component.literal("Start"), b -> press(0), () -> MachineUi.GOOD));
         skin = addRenderableWidget(MachineUi.button(x + 64, y + 50, 64, 16, Component.literal(""), b -> press(1), () -> 0xFFB98CFF));
         show = addRenderableWidget(MachineUi.button(x + 132, y + 50, 38, 16, Component.literal(""), b -> press(2), () -> 0xFF34405A));
+        // (the ore radar's list: on its own screen)
+        ores = addRenderableWidget(MachineUi.button(x + 176, y + 76, 72, 16, Component.literal("Ores..."), b -> {
+            QuarryBlockEntity qq = menu.quarry();
+            if (qq != null && minecraft != null) minecraft.setScreen(new QuarryOresScreen(this, qq));
+        }, () -> 0xFFFFC870));
         labels();
     }
 
@@ -81,6 +86,7 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         run.setMessage(Component.literal(q.running() ? "Stop" : "Start"));
         skin.setMessage(Component.literal(SKINS[q.skin()]));
         show.setMessage(Component.literal(q.showArea() ? "Area" : "Area off"));
+        ores.visible = q.has(QuarryUpgradeItem.Kind.ORE_RADAR);
     }
 
     @Override
@@ -119,23 +125,14 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         g.drawString(font, q.mined() + " dug - layer " + q.layer() + " (to " + q.bottom() + ")", x + 8, sy + 11, MachineUi.SOFT, false);
         String energy = q.has(QuarryUpgradeItem.Kind.ENERGY) ? (q.powered() ? " - powered" : " - no fuel or redstone") : "";
         g.drawString(font, MachineUi.fit(font, String.format("%.1f blocks a second", perSecond) + energy, 160), x + 8, sy + 22, MachineUi.DIM, false);
-        // the ore radar
+        // the ore radar: how many left, in all (each ore's own count: its screen, from the button below)
         if (q.has(QuarryUpgradeItem.Kind.ORE_RADAR)) {
             int rx = x + 176, ry = y + 62;
-            g.drawString(font, "Ores left", rx, ry, MachineUi.DIM, false);
             Map<String, Integer> r = q.radar();
-            if (r.isEmpty()) {
-                g.drawString(font, "Counting " + Math.round(q.radarDone() * 100) + "%", rx, ry + 12, MachineUi.FAINT, false);
-            } else {
-                int i = 0;
-                for (Map.Entry<String, Integer> e : r.entrySet()) {
-                    if (i >= 4) break;
-                    int cx = rx + (i % 2) * 38, cy = ry + 10 + (i / 2) * 18;
-                    g.renderItem(QuarryBlockEntity.icon(e.getKey()), cx, cy);
-                    g.drawString(font, compact(e.getValue()), cx + 17, cy + 5, MachineUi.TEXT, false);
-                    i++;
-                }
-            }
+            int left = 0;
+            for (int n : r.values()) left += n;
+            String line = r.isEmpty() && q.radarDone() < 1 ? "Counting " + Math.round(q.radarDone() * 100) + "%" : compact(left) + " ores left";
+            g.drawString(font, MachineUi.fit(font, line, 74), rx, ry, r.isEmpty() ? MachineUi.FAINT : 0xFFFFC870, false);
         }
     }
 

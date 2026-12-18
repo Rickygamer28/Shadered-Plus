@@ -62,6 +62,8 @@ public class QuarryBlockEntity extends BlockEntity {
     /** The ore radar's last count of what's left (block id: how many), and how far its count has got (0 .. 1). */
     private final Map<String, Integer> radar = new LinkedHashMap<>();
     private final Map<String, Integer> radarCounting = new HashMap<>();
+    /** The ores it's dug so far (block id: how many) - shown beside what's left. */
+    private final Map<String, Integer> oresDug = new LinkedHashMap<>();
     private long radarAt;
     private float radarDone;
     @Nullable
@@ -101,8 +103,6 @@ public class QuarryBlockEntity extends BlockEntity {
     public final List<long[]> clientMined = new ArrayList<>();
     public int clientLastState;
     public final float[] clientHead = new float[2];
-    public java.util.List<long[]> clientOres = new java.util.ArrayList<>();
-    public long clientOresAt = -1000;
 
     public QuarryBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.QUARRY.get(), pos, state);
@@ -152,6 +152,10 @@ public class QuarryBlockEntity extends BlockEntity {
 
     public Map<String, Integer> radar() {
         return radar;
+    }
+
+    public Map<String, Integer> oresDug() {
+        return oresDug;
     }
 
     public float radarDone() {
@@ -235,6 +239,7 @@ public class QuarryBlockEntity extends BlockEntity {
         status = running ? RUNNING : IDLE;
         radar.clear();
         radarCounting.clear();
+        oresDug.clear();
         radarAt = 0;
         radarDone = 0;
         sync();
@@ -332,6 +337,7 @@ public class QuarryBlockEntity extends BlockEntity {
                     }
                     return false;
                 }
+                if (s.is(Tags.Blocks.ORES)) dugOre(s, ci, cj, cy);
                 dig(level, p, s);
                 advance();
                 if (status != RUNNING) {
@@ -474,6 +480,17 @@ public class QuarryBlockEntity extends BlockEntity {
 
     private int rx, rz, ry = Integer.MIN_VALUE;
 
+    /** An ore dug: one fewer left (at once - not only at the radar's next count), one more dug. */
+    private void dugOre(BlockState s, int i, int j, int y) {
+        String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
+        oresDug.merge(id, 1, Integer::sum);
+        radar.computeIfPresent(id, (k, n) -> n > 1 ? n - 1 : null);
+        // (and out of the count under way, if it's counted it already)
+        boolean counted = ry != Integer.MIN_VALUE && (y > ry || y == ry && (i < rx || i == rx && j < rz));
+        if (counted) radarCounting.computeIfPresent(id, (k, n) -> n > 1 ? n - 1 : null);
+        sync();
+    }
+
     /** Counts the ores left in the area, a little each tick (what's in loaded chunks), over and over. */
     private void countOres(ServerLevel level) {
         if (ry == Integer.MIN_VALUE || ry > layer()) {
@@ -539,13 +556,22 @@ public class QuarryBlockEntity extends BlockEntity {
         ListTag r = new ListTag();
         int n = 0;
         for (Map.Entry<String, Integer> e : radar.entrySet()) {
-            if (n++ >= 24) break;
+            if (n++ >= 48) break;
             CompoundTag t = new CompoundTag();
             t.putString("b", e.getKey());
             t.putInt("n", e.getValue());
             r.add(t);
         }
         tag.put("radar", r);
+        ListTag d = new ListTag();
+        for (Map.Entry<String, Integer> e : oresDug.entrySet()) {
+            if (d.size() >= 48) break;
+            CompoundTag t = new CompoundTag();
+            t.putString("b", e.getKey());
+            t.putInt("n", e.getValue());
+            d.add(t);
+        }
+        tag.put("oresDug", d);
         tag.putFloat("radarDone", radarDone);
     }
 
@@ -575,6 +601,11 @@ public class QuarryBlockEntity extends BlockEntity {
             radar.put(c.getString("b"), c.getInt("n"));
         }
         radarDone = tag.getFloat("radarDone");
+        oresDug.clear();
+        for (var t : tag.getList("oresDug", 10)) {
+            CompoundTag c = (CompoundTag) t;
+            oresDug.put(c.getString("b"), c.getInt("n"));
+        }
     }
 
     @Override

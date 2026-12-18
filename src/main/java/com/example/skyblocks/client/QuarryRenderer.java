@@ -258,43 +258,6 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         float sweep = 1.0F - ((t * 0.04F) % 1.0F);
         float y = layer + sweep;
         quadFlat(glow, m, x0, y, z0, x1, y, z1, PLANE, c, 1.0F);
-        // the ores below, glowing through the ground
-        List<long[]> ores = q.clientOres;
-        if (q.getLevel().getGameTime() - q.clientOresAt > 40) {
-            q.clientOresAt = q.getLevel().getGameTime();
-            q.clientOres = ores = findOres(q);
-        }
-        BlockPos o = q.getBlockPos();
-        VertexConsumer xray = buffers.getBuffer(Types.XRAY);
-        for (long[] e : ores) {
-            BlockPos p = BlockPos.of(e[0]);
-            int colour = (int) e[1];
-            float[] oc = {(colour >> 16 & 255) / 255.0F, (colour >> 8 & 255) / 255.0F, (colour & 255) / 255.0F};
-            float bx = p.getX() - o.getX(), by = p.getY() - o.getY(), bz = p.getZ() - o.getZ();
-            cube(xray, m, bx + 0.05F, by + 0.05F, bz + 0.05F, bx + 0.95F, by + 0.95F, bz + 0.95F, oc, 0.7F);
-        }
-    }
-
-    /** Ores in the area near where it's digging, up to 10 layers down (at most 400). */
-    private static List<long[]> findOres(QuarryBlockEntity q) {
-        List<long[]> out = new ArrayList<>();
-        Level level = q.getLevel();
-        BlockPos cur = q.current();
-        BlockPos a = q.cornerA(), b = q.cornerB();
-        int r = 20;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = cur.getY(); y >= Math.max(a.getY(), cur.getY() - 10) && out.size() < 400; y--) {
-            for (int x = Math.max(a.getX(), cur.getX() - r); x <= Math.min(b.getX(), cur.getX() + r); x++) {
-                for (int z = Math.max(a.getZ(), cur.getZ() - r); z <= Math.min(b.getZ(), cur.getZ() + r); z++) {
-                    BlockState s = level.getBlockState(p.set(x, y, z));
-                    if (s.is(Tags.Blocks.ORES)) {
-                        out.add(new long[] {p.asLong(), colour(s, level, p)});
-                        if (out.size() >= 400) return out;
-                    }
-                }
-            }
-        }
-        return out;
     }
 
     /** A block's colour, for its glow: its map colour (an ore: its gem's). */
