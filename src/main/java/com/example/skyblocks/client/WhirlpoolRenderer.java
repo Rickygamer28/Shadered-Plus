@@ -112,7 +112,12 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
                 }
             }
             float half = be.tank() > 0 ? (be.tank() - 1) / 2.0F - 0.53F : 0.37F;
+            // (alone: lifted a little, so the box it's traced in starts over its frame's floor plate - the plate hid its
+            // lowest part, the helix's foot and anything short, seen from above)
+            poseStack.pushPose();
+            if (be.tank() <= 0) poseStack.translate(0.0F, 0.07F, 0.0F);
             StorageSkins.draw(poseStack, buffers, StorageSkins.PLANET + be.skin() - 1, Math.max(be.shownFull, 0.05F), be.tank() > 0, half, rgb, shares, glow, sprites);
+            poseStack.popPose();
             return;
         }
         if (be.tank() > 0) {
