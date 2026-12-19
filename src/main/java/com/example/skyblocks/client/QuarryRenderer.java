@@ -571,7 +571,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         model.leftPants.copyFrom(model.leftLeg);
         float bob = Math.abs(Mth.sin(t * 0.6F)) * 0.04F * walk;
         int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, BlockPos.containing(o.getX() + me[0], o.getY() + me[1] + 0.3, o.getZ() + me[2]));
-        float sc = 0.32F;
+        float sc = 0.4F;
         pose.pushPose();
         pose.translate(me[0], me[1] + bob, me[2]);
         pose.mulPose(Axis.YP.rotationDegrees(180.0F + yaw)); // (as a mob's turned: facing the block)
