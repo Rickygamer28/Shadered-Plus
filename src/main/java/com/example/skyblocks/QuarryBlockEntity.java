@@ -397,6 +397,10 @@ public class QuarryBlockEntity extends BlockEntity {
                 q.setChanged();
             }
         }
+        if (System.getenv("SKYBLOCKS_RENDER_TEST") != null && level.getGameTime() % 100 == 0) {
+            SkyBlocksMod.LOGGER.info("QUARRYLOG {} running={} status={} at={},{},{} mined={} progress={} cost={}", pos, q.running, q.status, q.cy, q.ci, q.cj,
+                    q.mined, q.progress, q.ticksPerBlock());
+        }
         if (!q.running) return;
         if (q.cy == Integer.MIN_VALUE) q.cy = pos.getY();
         q.progress += 1.0;
