@@ -26,7 +26,8 @@ public class WaveMachineBlockEntity extends BlockEntity {
     private int size = 2, speed = 1;
     @Nullable
     private WavePool.Surface surface;
-    private long scanned = Long.MIN_VALUE;
+    private long scanned;
+    private boolean everScanned;
 
     public WaveMachineBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WAVE_MACHINE.get(), pos, state);
@@ -68,7 +69,8 @@ public class WaveMachineBlockEntity extends BlockEntity {
     public WavePool.Surface surface() {
         if (level == null) return null;
         long now = level.getGameTime();
-        if (now - scanned >= 40 || now < scanned) {
+        if (!everScanned || now - scanned >= 40 || now < scanned) {
+            everScanned = true;
             scanned = now;
             surface = WavePool.scan(level, worldPosition, facing());
         }
