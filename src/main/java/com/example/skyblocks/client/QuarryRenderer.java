@@ -339,7 +339,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
     private void singularity(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, float x0, float z0, float x1, float z1, float top, float t,
                              float partialTick) {
         BlockPos o = q.getBlockPos();
-        float hx = (x0 + x1) / 2.0F, hz = (z0 + z1) / 2.0F, hy = top + 4.0F + Math.min(6.0F, Math.max(x1 - x0, z1 - z0) / 12.0F);
+        float hx = (x0 + x1) / 2.0F, hz = (z0 + z1) / 2.0F, hy = top + 1.8F + Math.min(2.5F, Math.max(x1 - x0, z1 - z0) / 20.0F); // (low over the ground)
         BlockPos holeAt = BlockPos.containing(o.getX() + hx, o.getY() + hy, o.getZ() + hz);
         // what it digs, spiralling up into it
         Minecraft mc = Minecraft.getInstance();
