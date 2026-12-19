@@ -80,7 +80,12 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         }
     }
 
-    public QuarryRenderer(BlockEntityRendererProvider.Context context) {}
+    private final net.minecraft.client.model.PlayerModel<net.minecraft.world.entity.LivingEntity> wide, slim;
+
+    public QuarryRenderer(BlockEntityRendererProvider.Context context) {
+        wide = new net.minecraft.client.model.PlayerModel<>(context.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER), false);
+        slim = new net.minecraft.client.model.PlayerModel<>(context.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER_SLIM), true);
+    }
 
     @Override
     public AABB getRenderBoundingBox(QuarryBlockEntity q) {
@@ -128,6 +133,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             case QuarryBlockEntity.SINGULARITY -> singularity(q, pose, buffers, x0, z0, x1, z1, top, t, partialTick);
             case QuarryBlockEntity.NANOBOTS -> nanobots(q, pose, buffers, eye, x0, z0, x1, z1, top, cx, cz, layer, t);
             case QuarryBlockEntity.CRYSTAL -> crystal(q, pose, buffers, eye, x0, z0, x1, z1, top, cx, cz, layer, t);
+            case QuarryBlockEntity.MINI -> mini(q, pose, buffers, cur, cx, cz, layer, t);
             case QuarryBlockEntity.SCANNER -> scanner(q, pose, buffers, glow, eye, x0, z0, x1, z1, top, layer, t, light);
             default -> {}
         }
@@ -451,6 +457,137 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
     /** A point s of the way along an arc from a to b, rising {@code arch} at its middle. */
     private static float[] arc(float ax, float ay, float az, float bx, float by, float bz, float arch, float s) {
         return new float[] {Mth.lerp(s, ax, bx), Mth.lerp(s, ay, by) + Mth.sin(s * Mth.PI) * arch, Mth.lerp(s, az, bz)};
+    }
+
+    // ---- a little you ----
+
+    /** The skins of those who've placed quarries (looked up once each, when they're not on the server to ask). */
+    private static final java.util.Map<java.util.UUID, net.minecraft.client.resources.PlayerSkin> SKINS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<java.util.UUID> ASKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static net.minecraft.client.resources.PlayerSkin skinOf(QuarryBlockEntity q) {
+        Minecraft mc = Minecraft.getInstance();
+        java.util.UUID id = q.owner();
+        if (id == null) return net.minecraft.client.resources.DefaultPlayerSkin.get(new java.util.UUID(q.getBlockPos().asLong(), 0x5ab1L));
+        if (mc.getConnection() != null) {
+            var info = mc.getConnection().getPlayerInfo(id);
+            if (info != null) return info.getSkin();
+        }
+        var known = SKINS.get(id);
+        if (known != null) return known;
+        if (ASKED.add(id)) {
+            net.minecraft.world.level.block.entity.SkullBlockEntity.fetchGameProfile(id).thenAccept(found -> found.ifPresent(profile ->
+                    mc.getSkinManager().getOrLoad(profile).thenAccept(skin -> SKINS.put(id, skin))));
+        }
+        return net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+    }
+
+    private void mini(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, BlockPos cur, float cx, float cz, float layer, float t) {
+        Minecraft mc = Minecraft.getInstance();
+        Level level = q.getLevel();
+        BlockPos o = q.getBlockPos();
+        List<long[]> mined = mined(q);
+        // what it's dug: the block breaking (its bits flying) and tossed back over its shoulder, home to the quarry
+        for (long[] e : mined) {
+            float age = t - e[1];
+            if (age < 0 || age > 26) continue;
+            BlockPos p = BlockPos.of(e[0]);
+            if (e.length > 3 && e[3] == 0 && age < 4) {
+                e[3] = 1;
+                level.addDestroyBlockEffect(p, Block.stateById((int) e[2]));
+            }
+            float k = age / 26.0F;
+            float bx = p.getX() - o.getX() + 0.5F, by = p.getY() - o.getY(), bz = p.getZ() - o.getZ() + 0.5F;
+            float[] at = arc(bx, by, bz, 0.5F, 1.0F, 0.5F, 2.0F + 0.15F * (float) Math.sqrt((bx - 0.5F) * (bx - 0.5F) + (bz - 0.5F) * (bz - 0.5F)), k);
+            float size = 0.45F - 0.15F * k;
+            drawBlock(q, pose, buffers, e, at[0] - bx, at[1] - by, at[2] - bz, size, size, age * 20.0F, age * 13.0F);
+        }
+        // where it stands: on the floor of the block it dug last, by the one it's digging
+        float tx, ty, tz;
+        if (!mined.isEmpty()) {
+            BlockPos last = BlockPos.of(mined.get(mined.size() - 1)[0]);
+            tx = last.getX() - o.getX() + 0.5F;
+            ty = last.getY() - o.getY();
+            tz = last.getZ() - o.getZ() + 0.5F;
+        } else {
+            tx = cx;
+            ty = layer + 1.0F;
+            tz = cz;
+        }
+        if (Math.abs(tx - cx) < 0.1F && Math.abs(tz - cz) < 0.1F) ty = layer + 1.0F; // (none dug beside it yet: on top of it)
+        float[] me = q.clientMini;
+        if (me[3] == 0) {
+            me[0] = tx;
+            me[1] = ty;
+            me[2] = tz;
+            me[3] = 1;
+        }
+        float ox = me[0], oz = me[2];
+        me[0] = Mth.lerp(0.18F, me[0], tx);
+        me[1] = Mth.lerp(0.25F, me[1], ty);
+        me[2] = Mth.lerp(0.18F, me[2], tz);
+        float moved = (float) Math.sqrt((me[0] - ox) * (me[0] - ox) + (me[2] - oz) * (me[2] - oz));
+        float walk = Mth.clamp(moved * 12.0F, 0.0F, 1.0F);
+        float yaw = (float) Math.toDegrees(Math.atan2(cx - me[0], cz - me[2]));
+        // its swing: raised slowly, brought down as the block breaks
+        float interval = Math.max(3.0F, q.clientDigInterval);
+        float ph = q.running() ? ((t - q.clientLastDig) / interval) % 1.0F : 0.0F;
+        if (ph < 0) ph += 1.0F;
+        float arm = !q.running() ? -0.2F : ph < 0.75F ? Mth.lerp(ph / 0.75F, -0.5F, -2.6F) : Mth.lerp((ph - 0.75F) / 0.25F, -2.6F, -0.5F);
+        // the block it's digging: cracking as it goes
+        if (q.running() && level != null) {
+            BlockPos at = cur;
+            BlockState st = level.getBlockState(at);
+            if (!st.isAir()) {
+                int stage = Mth.clamp((int) (((t - q.clientLastDig) / interval) * 10), 0, 9);
+                pose.pushPose();
+                pose.translate(at.getX() - o.getX(), at.getY() - o.getY(), at.getZ() - o.getZ());
+                VertexConsumer crack = new com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator(
+                        buffers.getBuffer(net.minecraft.client.resources.model.ModelBakery.DESTROY_TYPES.get(stage)), pose.last(), 1.0F);
+                mc.getBlockRenderer().renderBreakingTexture(st, at, level, pose, crack);
+                pose.popPose();
+            }
+        }
+        // the little one itself: in its owner's skin, a pickaxe in its hand
+        var skin = skinOf(q);
+        var model = skin.model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM ? slim : wide;
+        for (var part : new net.minecraft.client.model.geom.ModelPart[] {model.head, model.hat, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg}) {
+            part.xRot = part.yRot = part.zRot = 0.0F;
+        }
+        model.setAllVisible(true);
+        float stride = Mth.sin(t * 0.6F) * 0.9F * walk;
+        model.rightLeg.xRot = stride;
+        model.leftLeg.xRot = -stride;
+        model.leftArm.xRot = -stride * 0.8F;
+        model.rightArm.xRot = walk > 0.5F ? stride * 0.8F : arm;
+        model.rightArm.yRot = walk > 0.5F ? 0.0F : -0.15F;
+        model.body.yRot = walk > 0.5F ? 0.0F : Mth.sin(Math.max(0.0F, ph - 0.75F) / 0.25F * Mth.PI) * 0.15F;
+        model.head.xRot = 0.35F;
+        model.hat.copyFrom(model.head);
+        model.jacket.copyFrom(model.body);
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftSleeve.copyFrom(model.leftArm);
+        model.rightPants.copyFrom(model.rightLeg);
+        model.leftPants.copyFrom(model.leftLeg);
+        float bob = Math.abs(Mth.sin(t * 0.6F)) * 0.04F * walk;
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, BlockPos.containing(o.getX() + me[0], o.getY() + me[1] + 0.3, o.getZ() + me[2]));
+        float sc = 0.32F;
+        pose.pushPose();
+        pose.translate(me[0], me[1] + bob, me[2]);
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F + yaw)); // (as a mob's turned: facing the block)
+        pose.scale(sc, sc, sc);
+        pose.scale(-1.0F, -1.0F, 1.0F);
+        pose.translate(0.0F, -1.501F, 0.0F);
+        model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucent(skin.texture())), light, OverlayTexture.NO_OVERLAY);
+        pose.pushPose();
+        model.translateToHand(net.minecraft.world.entity.HumanoidArm.RIGHT, pose);
+        pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        pose.translate(1.0F / 16.0F, 0.125F, -0.625F);
+        mc.getItemRenderer().renderStatic(q.pick(), net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, light, OverlayTexture.NO_OVERLAY, pose,
+                buffers, level, 0);
+        pose.popPose();
+        pose.popPose();
     }
 
     // ---- the crystal resonator ----

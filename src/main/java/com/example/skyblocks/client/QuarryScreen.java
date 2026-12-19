@@ -19,10 +19,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
     private static final int ACCENT = 0xFF6FE8B0;
-    public static final String[] SKINS = {"Laser bore", "Singularity", "Nanobots", "Scanner", "Crystal"};
+    public static final String[] SKINS = {"Laser bore", "Singularity", "Nanobots", "Scanner", "Crystal", "Mini you"};
     private static final String[] STATUS = {"Stopped", "Digging", "Done", "Full - empty it, or put a chest beside it", "Waiting for its area to load"};
     private EditBox wBox, lBox, dBox;
-    private Button run, skin, show, ores;
+    private Button run, skin, show, ores, pickButton;
 
     public QuarryScreen(QuarryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -51,6 +51,11 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
             QuarryBlockEntity qq = menu.quarry();
             if (qq != null && minecraft != null) minecraft.setScreen(new QuarryOresScreen(this, qq));
         }, () -> 0xFFFFC870));
+        // (the little miner's look: its pickaxe, chosen from every pickaxe there is)
+        pickButton = addRenderableWidget(MachineUi.button(x + 290, y + 30, 50, 16, Component.literal("Pickaxe"), b -> {
+            QuarryBlockEntity qq = menu.quarry();
+            if (qq != null && minecraft != null) minecraft.setScreen(new QuarryPickScreen(this, qq));
+        }, () -> 0xFFE8B060));
         labels();
     }
 
@@ -87,6 +92,7 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         skin.setMessage(Component.literal(SKINS[q.skin()]));
         show.setMessage(Component.literal(q.showArea() ? "Area" : "Area off"));
         ores.visible = q.has(QuarryUpgradeItem.Kind.ORE_RADAR);
+        pickButton.visible = q.skin() == QuarryBlockEntity.MINI;
     }
 
     @Override
@@ -117,6 +123,10 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         g.drawString(font, "Upgrades", QuarryMenu.UPGRADES_X + x - 1, y + 20, MachineUi.DIM, false);
         g.drawString(font, "Fuel", QuarryMenu.FUEL_X + x - 1, y + 20, MachineUi.DIM, false);
         if (q == null) return;
+        if (q.skin() == QuarryBlockEntity.MINI) {
+            // (its pickaxe, under its button)
+            g.renderItem(q.pick(), x + 307, y + 50);
+        }
         int sy = y + 68;
         int st = Math.max(0, Math.min(STATUS.length - 1, q.status()));
         g.drawString(font, MachineUi.fit(font, STATUS[st], 176), x + 8, sy, st == QuarryBlockEntity.RUNNING ? MachineUi.GOOD : st == QuarryBlockEntity.DONE ? ACCENT

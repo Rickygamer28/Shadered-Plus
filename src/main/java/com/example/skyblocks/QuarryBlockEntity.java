@@ -19,6 +19,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -41,11 +42,12 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * you like), a layer at a time from its own level down, and puts what it digs into a container beside it (or its own
  * slots, stopping when they're full). Upgrades in its slots: speed (up to 3), fortune or silk touch, a chunk loader (it
  * digs with nobody near), an ore radar (what's left to find), quiet, and energy (fuel, or a redstone signal, makes it
- * much faster). Five looks (client/QuarryRenderer): a laser bore, a singularity, a nanobot swarm, a scanner, a crystal resonator.
+ * much faster). Six looks (client/QuarryRenderer): a laser bore, a singularity, a nanobot swarm, a scanner, a crystal resonator, and a
+ * little you - the one who placed it, in their own skin - mining with the pickaxe chosen for it.
  */
 public class QuarryBlockEntity extends BlockEntity {
-    public static final int MAX_SIZE = 4096, SKINS = 5;
-    public static final int LASER = 0, SINGULARITY = 1, NANOBOTS = 2, SCANNER = 3, CRYSTAL = 4;
+    public static final int MAX_SIZE = 4096, SKINS = 6;
+    public static final int LASER = 0, SINGULARITY = 1, NANOBOTS = 2, SCANNER = 3, CRYSTAL = 4, MINI = 5;
     /** What it's doing (shown). */
     public static final int IDLE = 0, RUNNING = 1, DONE = 2, FULL = 3, WAITING = 4;
 
@@ -57,6 +59,11 @@ public class QuarryBlockEntity extends BlockEntity {
     private long mined;
     private double progress;
     private int burnLeft;
+    /** Who placed it (its little miner wears their skin), and the pickaxe its little miner swings (an item id). */
+    @Nullable
+    private java.util.UUID owner;
+    private String ownerName = "";
+    private String pick = "minecraft:diamond_pickaxe";
     /** With the energy upgrade: its battery (FE) - charged by cables and pipes from other mods, or by burning what's in its fuel slot. */
     public static final int BATTERY = 1_000_000, PER_BLOCK = 250, FROM_FUEL = 40;
     public final Battery battery = new Battery();
@@ -171,6 +178,11 @@ public class QuarryBlockEntity extends BlockEntity {
     public final float[] clientHead = new float[2];
     /** (Client: the tick its laser last let off smoke.) */
     public long clientSmoke;
+    /** (Client: when it last dug, and about how many ticks a block takes.) */
+    public long clientLastDig;
+    public float clientDigInterval = 10.0F;
+    /** (Client: where its little miner stands, and which way it faces.) */
+    public final float[] clientMini = new float[4];
 
     public QuarryBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.QUARRY.get(), pos, state);
@@ -228,6 +240,39 @@ public class QuarryBlockEntity extends BlockEntity {
 
     public float radarDone() {
         return radarDone;
+    }
+
+    @Nullable
+    public java.util.UUID owner() {
+        return owner;
+    }
+
+    public String ownerName() {
+        return ownerName;
+    }
+
+    public void setOwner(net.minecraft.world.entity.player.Player p) {
+        owner = p.getUUID();
+        ownerName = p.getGameProfile().getName();
+        sync();
+    }
+
+    /** The pickaxe its little miner swings. */
+    public ItemStack pick() {
+        var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(pick)).orElse(Items.DIAMOND_PICKAXE);
+        return new ItemStack(item == Items.AIR ? Items.DIAMOND_PICKAXE : item);
+    }
+
+    public void setPick(net.minecraft.world.item.Item item) {
+        pick = BuiltInRegistries.ITEM.getKey(item).toString();
+        sync();
+    }
+
+    /** Whether an item's a pickaxe (tagged one, made as one, or able to dig as one - other mods' pickaxes and paxels too). */
+    public static boolean isPickaxe(net.minecraft.world.item.Item item) {
+        ItemStack s = new ItemStack(item);
+        return s.is(net.minecraft.tags.ItemTags.PICKAXES) || item instanceof net.minecraft.world.item.PickaxeItem
+                || s.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.PICKAXE_DIG);
     }
 
     public int burnLeft() {
@@ -503,7 +548,10 @@ public class QuarryBlockEntity extends BlockEntity {
                 ci = i;
                 cj = j;
                 synchronized (clientMined) {
-                    clientMined.add(new long[] {p.asLong(), level.getGameTime(), clientLastState});
+                    clientMined.add(new long[] {p.asLong(), level.getGameTime(), clientLastState, 0});
+                    // (how long a block takes now, as seen: for the little miner's swing and the cracks)
+                    if (clientLastDig > 0) clientDigInterval = Mth.clamp(level.getGameTime() - clientLastDig, 1, 40) * 0.3F + clientDigInterval * 0.7F;
+                    clientLastDig = level.getGameTime();
                     if (clientMined.size() > 160) clientMined.remove(0);
                 }
             } else if (id == 2) {
@@ -640,6 +688,9 @@ public class QuarryBlockEntity extends BlockEntity {
         tag.putIntArray("at", new int[] {cy, ci, cj});
         tag.putLong("mined", mined);
         tag.putInt("burn", burnLeft);
+        if (owner != null) tag.putUUID("owner", owner);
+        tag.putString("ownerName", ownerName);
+        tag.putString("pick", pick);
         if (forced != null) tag.putLong("forced", forced.toLong());
         ListTag r = new ListTag();
         int n = 0;
@@ -682,6 +733,9 @@ public class QuarryBlockEntity extends BlockEntity {
         }
         mined = tag.getLong("mined");
         burnLeft = tag.getInt("burn");
+        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        ownerName = tag.getString("ownerName");
+        if (tag.contains("pick")) pick = tag.getString("pick");
         forced = tag.contains("forced") ? new ChunkPos(tag.getLong("forced")) : null;
         radar.clear();
         for (var t : tag.getList("radar", 10)) {
