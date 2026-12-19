@@ -89,6 +89,7 @@ public class WaveMachineBlockEntity extends BlockEntity {
         if (t % Math.max(20, Math.round(period)) == 0) {
             level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.25F + 0.15F * size, 0.6F + 0.1F * be.speed);
         }
+        if (System.getenv("SKYBLOCKS_RENDER_TEST") != null && t % 40 == 0) SkyBlocksMod.LOGGER.info("WAVELOG tick size={} cells={}", size, s.count());
         if (size < 2) return;
         // what floats on it (boats, swimmers, dropped things): lifted as a crest passes, carried along its way
         AABB box = new AABB(s.minX(), s.y(), s.minZ(), s.minX() + s.sizeX(), s.y() + 2.0, s.minZ() + s.sizeZ());
@@ -110,6 +111,7 @@ public class WaveMachineBlockEntity extends BlockEntity {
                 double top = s.y() + 0.889 + 0.015 + WavePool.height(pos, f, size, be.speed, x, z, t + 1, calm);
                 double want = top - (e instanceof Boat ? 0.15 : 0.08);
                 if (e.getY() > want - 0.6) vy = (want - e.getY()) * 0.5 + 0.04;
+                if (System.getenv("SKYBLOCKS_RENDER_TEST") != null && t % 40 == 0) SkyBlocksMod.LOGGER.info("WAVELOG {} y={} want={} vy={}", e, e.getY(), want, vy);
             }
             e.setDeltaMovement(v.x + f.getStepX() * push, vy, v.z + f.getStepZ() * push);
             e.hurtMarked = true;
