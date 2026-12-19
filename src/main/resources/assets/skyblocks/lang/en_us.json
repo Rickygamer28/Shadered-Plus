@@ -952,7 +952,7 @@
   "message.skyblocks.wave_machine.speed.slow": "slow",
   "message.skyblocks.wave_machine.speed.normal": "normal speed",
   "message.skyblocks.wave_machine.speed.fast": "fast",
-  "guide.skyblocks.wave_machine": "The Wave Machine sends waves rolling across a pool. Build the pool, fill it with water to one level, and put the machine in its wall (or just over its edge) facing the water - it faces the way you look as you place it. Right-click it for its screen: the waves' height, speed, length, angle and choppiness, how much foam, the water's colour, how hard they push swimmers and boats, its sound (off at first) and what redstone does - with a live look at the waves as you set them. Boats and dropped items ride the waves. A pool can be up to 1024 blocks of surface.",
+  "guide.skyblocks.wave_machine": "The Wave Machine sends waves rolling across a pool. Build the pool, fill it with water to one level, and put the machine in its wall (or just over its edge) facing the water - it faces the way you look as you place it. Right-click it for its screen: the waves' height, speed, length, angle and choppiness, how much foam, the water's colour, how hard they push swimmers and boats, its sound (off at first) and what redstone does, and the area of water it moves (up to 40 blocks out from it) - with a live look at the waves as you set them. Boats and dropped items ride the waves. It moves up to 2048 blocks of surface; the waves calm toward the edge of its area.",
   "block.skyblocks.grayscale_filter": "Grayscale Filter",
   "block.skyblocks.frosted_glass": "Frosted Glass",
   "block.skyblocks.magnifying_glass": "Magnifying Glass",

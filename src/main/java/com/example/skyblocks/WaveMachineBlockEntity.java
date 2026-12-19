@@ -36,6 +36,8 @@ public class WaveMachineBlockEntity extends BlockEntity {
     private WavePool.Waves waves = WavePool.Waves.DEFAULT;
     private boolean on = true;
     private int colour, push = 2, sound, redstone = 1;
+    /** How far (blocks from it, any way) the water it moves goes. */
+    private int reach = 24;
     @Nullable
     private WavePool.Surface surface;
     private long scanned;
@@ -69,6 +71,10 @@ public class WaveMachineBlockEntity extends BlockEntity {
         return redstone;
     }
 
+    public int reach() {
+        return reach;
+    }
+
     /** Making waves now: switched on, redstone letting it, and some height to them. */
     public boolean running() {
         if (!on || waves.height() <= 0.0F || level == null) return false;
@@ -88,6 +94,9 @@ public class WaveMachineBlockEntity extends BlockEntity {
         push = Mth.clamp(t.getInt("push"), 0, PUSH.length - 1);
         sound = Mth.clamp(t.getInt("sound"), 0, SOUND.length - 1);
         redstone = Mth.clamp(t.getInt("redstone"), 0, REDSTONE.length - 1);
+        int r = t.contains("reach") ? Mth.clamp(t.getInt("reach"), 2, WavePool.REACH) : reach;
+        if (r != reach) everScanned = false; // (looked for again: further or nearer)
+        reach = r;
         sync();
     }
 
@@ -99,6 +108,7 @@ public class WaveMachineBlockEntity extends BlockEntity {
         t.putInt("push", push);
         t.putInt("sound", sound);
         t.putInt("redstone", redstone);
+        t.putInt("reach", reach);
         return t;
     }
 
@@ -110,7 +120,7 @@ public class WaveMachineBlockEntity extends BlockEntity {
         if (!everScanned || now - scanned >= 40 || now < scanned) {
             everScanned = true;
             scanned = now;
-            surface = WavePool.scan(level, worldPosition, facing());
+            surface = WavePool.scan(level, worldPosition, facing(), reach);
         }
         return surface;
     }
@@ -174,6 +184,9 @@ public class WaveMachineBlockEntity extends BlockEntity {
             push = Mth.clamp(tag.getInt("push"), 0, PUSH.length - 1);
             sound = Mth.clamp(tag.getInt("sound"), 0, SOUND.length - 1);
             redstone = Mth.clamp(tag.getInt("redstone"), 0, REDSTONE.length - 1);
+            int r = tag.contains("reach") ? Mth.clamp(tag.getInt("reach"), 2, WavePool.REACH) : 24;
+            if (r != reach) everScanned = false;
+            reach = r;
         } else if (tag.contains("size")) {
             // (its first version: a size and a speed)
             float[] hs = {0.0F, 0.07F, 0.2F, 0.34F}, sp = {0.7F, 1.0F, 1.4F};

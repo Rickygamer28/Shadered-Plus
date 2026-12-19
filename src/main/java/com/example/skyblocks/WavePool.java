@@ -14,7 +14,7 @@ import net.minecraft.world.level.material.FluidState;
  * with them, the client drawing them (client/WaveMachineRenderer).
  */
 public final class WavePool {
-    public static final int MAX_CELLS = 1024, REACH = 40;
+    public static final int MAX_CELLS = 2048, REACH = 40;
     /** Water colours to choose: the biome's, then pool blue, tropical, deep sea, murky green (0xRRGGBB; -1 = the biome's). */
     public static final int[] COLOURS = {-1, 0x3FB8E6, 0x2AD8C8, 0x1E4A9C, 0x4E7A4A};
     public static final String[] COLOUR_NAMES = {"Biome", "Pool", "Tropical", "Deep sea", "Murky"};
@@ -106,8 +106,9 @@ public final class WavePool {
         return f.is(FluidTags.WATER) && f.isSource() && !level.getFluidState(p.above()).is(FluidTags.WATER);
     }
 
-    /** The pool in front of a machine (its front block, or the one under that), or null if there's none. */
-    public static Surface scan(Level level, BlockPos machine, Direction facing) {
+    /** The pool in front of a machine (its front block, or the one under that) as far as it reaches, or null if there's none. */
+    public static Surface scan(Level level, BlockPos machine, Direction facing, int reach) {
+        reach = Mth.clamp(reach, 1, REACH);
         BlockPos start = machine.relative(facing);
         if (!surfaceWater(level, start)) {
             start = start.below();
@@ -134,6 +135,8 @@ public final class WavePool {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 int nx = x + d.getStepX(), nz = z + d.getStepZ();
                 if (nx < ox || nz < oz || nx >= ox + n || nz >= oz + n || seen[(nx - ox) + (nz - oz) * n] != 0) continue;
+                // (only as far as it's set to reach)
+                if (Math.max(Math.abs(nx - machine.getX()), Math.abs(nz - machine.getZ())) > reach) continue;
                 seen[(nx - ox) + (nz - oz) * n] = 1;
                 if (surfaceWater(level, m.set(nx, y, nz))) queue.add(new long[] {nx, nz});
                 else seen[(nx - ox) + (nz - oz) * n] = 3;

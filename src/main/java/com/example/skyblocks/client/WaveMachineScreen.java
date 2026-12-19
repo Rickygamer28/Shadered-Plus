@@ -21,12 +21,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * does. Changes go to it as they're made (a few a second at most).
  */
 public class WaveMachineScreen extends Screen {
-    private static final int W = 330, H = 236, ACCENT = 0xFF4FC3F7;
+    private static final int W = 330, H = 256, ACCENT = 0xFF4FC3F7;
     private static final int PX = 206, PY = 24, PS = 112; // the look from above
     private final BlockPos pos;
     private float waveHeight, speed, length, angle, chop, foam;
     private boolean on;
-    private int colour, push, sound, redstone;
+    private int colour, push, sound, redstone, reach;
     private boolean dirty, loaded;
     private int sinceSent;
 
@@ -67,6 +67,7 @@ public class WaveMachineScreen extends Screen {
         push = be.push();
         sound = be.sound();
         redstone = be.redstone();
+        reach = be.reach();
     }
 
     private void changed() {
@@ -81,6 +82,7 @@ public class WaveMachineScreen extends Screen {
         t.putInt("push", push);
         t.putInt("sound", sound);
         t.putInt("redstone", redstone);
+        t.putInt("reach", reach);
         PacketDistributor.sendToServer(new WaveMachinePayload(pos, t));
         dirty = false;
         sinceSent = 0;
@@ -100,6 +102,8 @@ public class WaveMachineScreen extends Screen {
                 v -> Math.abs(v) < 1.5 ? "straight" : String.format("%.0f\u00B0 %s", Math.abs(v), v < 0 ? "left" : "right")));
         addRenderableWidget(new Slider(sx, sy + 88, sw, "Chop", 0.0, 1.0, chop, v -> chop = (float) v, v -> String.format("%.0f%%", v * 100)));
         addRenderableWidget(new Slider(sx, sy + 110, sw, "Foam", 0.0, 1.0, foam, v -> foam = (float) v, v -> v < 0.01 ? "none" : String.format("%.0f%%", v * 100)));
+        addRenderableWidget(new Slider(sx, sy + 132, sw, "Area", 2.0, WavePool.REACH, reach, v -> reach = (int) Math.round(v),
+                v -> String.format("%d blocks out (%dx%d)", Math.round(v), Math.round(v) * 2 + 1, Math.round(v) * 2 + 1)));
         // the switches
         int by = y + H - 50, bw = (W - 28) / 3;
         var power = MachineUi.button(x + 10, by, bw, 18, Component.literal(on ? "On" : "Off"), b -> {
@@ -186,7 +190,7 @@ public class WaveMachineScreen extends Screen {
         MachineUi.panel(g, x, y, W, H, ACCENT);
         MachineUi.header(g, font, title, Component.literal(status), x, y, W, sc);
         preview(g, x + PX, y + PY, pt);
-        int ly = y + 160;
+        int ly = y + 182;
         String pool = s == null ? "Face it into a pool of still water"
                 : s.count() + " blocks of water" + (s.count() >= WavePool.MAX_CELLS ? " (the most it moves)" : "");
         g.drawString(font, MachineUi.fit(font, pool, 186), x + 10, ly, s == null ? MachineUi.WARN : MachineUi.DIM, false);
