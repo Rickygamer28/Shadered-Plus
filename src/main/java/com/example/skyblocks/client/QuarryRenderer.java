@@ -152,7 +152,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             drawBlock(q, pose, buffers, e, 0.0F, 0.0F, 0.0F, 1.0F - k * 0.2F, 1.0F - k, 0.0F, 0.0F);
         }
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-        TextureAtlasSprite girder = sprite("block/quarry/laser_girder"), metal = sprite("block/quarry/laser_metal");
+        TextureAtlasSprite girder = sprite("skyblocks:block/quarry/laser_girder"), metal = sprite("skyblocks:block/quarry/laser_metal");
         float h = top + 3.0F, r = 0.18F;
         // the gantry: yellow lattice girders - posts at its corners on bolted feet, rails along its sides, capped where they meet
         for (float[] p : new float[][] {{x0, z0}, {x1, z0}, {x0, z1}, {x1, z1}}) {
@@ -566,6 +566,9 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             part.xRot = part.yRot = part.zRot = 0.0F;
         }
         model.setAllVisible(true);
+        model.young = false; // (a model's a baby till it's told otherwise: big head, half-size body and arms, the pickaxe left in the air)
+        model.crouching = false;
+        model.riding = false;
         float stride = Mth.sin(t * 0.6F) * 0.9F * walk;
         model.rightLeg.xRot = stride;
         model.leftLeg.xRot = -stride;
@@ -784,7 +787,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
     // ---- drawing ----
 
     private static TextureAtlasSprite sprite(String name) {
-        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace(name));
+        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.parse(name));
     }
 
     private static float[] at(Matrix4f m, float x, float y, float z) {
