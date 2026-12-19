@@ -172,6 +172,7 @@ public class SkyBlocksMod {
         event.registrar("1").executesOn(net.neoforged.neoforge.network.registration.HandlerThread.NETWORK)
                 .playBidirectional(ArcadeNetPayload.TYPE, ArcadeNetPayload.STREAM_CODEC, ArcadeNetPayload::handle);
         event.registrar("1").playToClient(SkyPaint.Set.TYPE, SkyPaint.Set.STREAM_CODEC, SkyPaint.Set::handle)
+                .playToClient(QuarryDigPayload.TYPE, QuarryDigPayload.STREAM_CODEC, QuarryDigPayload::handle)
                 .playToClient(SkyPaint.Chunk.TYPE, SkyPaint.Chunk.STREAM_CODEC, SkyPaint.Chunk::handle)
                 .playToClient(StudioSkies.Sync.TYPE, StudioSkies.Sync.STREAM_CODEC, StudioSkies.Sync::handle)
                 .playToClient(SkyGlow.Trail.TYPE, SkyGlow.Trail.STREAM_CODEC, SkyGlow.Trail::handle)

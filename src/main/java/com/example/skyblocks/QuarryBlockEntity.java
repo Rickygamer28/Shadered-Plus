@@ -429,13 +429,6 @@ public class QuarryBlockEntity extends BlockEntity {
                 q.setChanged();
             }
         }
-        if (q.running && level.getGameTime() % 100 == 0) {
-            // (for now: what it's doing, in the log - finding where one stops)
-            BlockPos c = q.current();
-            SkyBlocksMod.LOGGER.info("QUARRYLOG {} {} status={} at={},{},{} mined={} progress={} cost={} next={} {} chunk={} room={}", pos,
-                    level.dimension().location(), q.status, q.cy, q.ci, q.cj, q.mined, q.progress, q.ticksPerBlock(), c, level.getBlockState(c),
-                    level.hasChunk(c.getX() >> 4, c.getZ() >> 4), q.room());
-        }
         if (!q.running) return;
         if (q.cy == Integer.MIN_VALUE) q.cy = pos.getY();
         q.progress += 1.0;
@@ -519,7 +512,6 @@ public class QuarryBlockEntity extends BlockEntity {
     private boolean allowed(ServerLevel level, BlockPos p, BlockState s) {
         var digger = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, DIGGER);
         boolean ok = !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, p, s, digger)).isCanceled();
-        if (!ok && level.getGameTime() % 20 == 0) SkyBlocksMod.LOGGER.info("QUARRYLOG {}: breaking {} at {} refused by another mod", worldPosition, s, p);
         return ok;
     }
 
@@ -573,39 +565,26 @@ public class QuarryBlockEntity extends BlockEntity {
         }
         mined++;
         // (told to those near: where, and what - for its look)
-        int rel = (ci & 0xFFF) | (cj & 0xFFF) << 12 | Math.min(255, worldPosition.getY() - cy) << 24;
-        level.blockEvent(worldPosition, getBlockState().getBlock(), 1, rel);
-        level.blockEvent(worldPosition, getBlockState().getBlock(), 2, Block.getId(s));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(worldPosition),
+                new QuarryDigPayload(worldPosition, ci, cj, cy, Block.getId(s)));
         if (mined % 20 == 0) setChanged();
     }
 
-    @Override
-    public boolean triggerEvent(int id, int param) {
-        if (level != null && level.isClientSide) {
-            if (id == 1) {
-                int i = param & 0xFFF, j = (param >>> 12) & 0xFFF, dy = (param >>> 24) & 0xFF;
-                BlockPos p = at(i, j, worldPosition.getY() - dy);
-                cy = p.getY();
-                ci = i;
-                cj = j;
-                synchronized (clientMined) {
-                    clientMined.add(new long[] {p.asLong(), level.getGameTime(), clientLastState, 0});
-                    // (how long a block takes now, as seen: for the little miner's swing and the cracks)
-                    if (clientLastDig > 0) clientDigInterval = Mth.clamp(level.getGameTime() - clientLastDig, 1, 40) * 0.3F + clientDigInterval * 0.7F;
-                    clientLastDig = level.getGameTime();
-                    if (clientMined.size() > 160) clientMined.remove(0);
-                }
-            } else if (id == 2) {
-                clientLastState = param;
-                synchronized (clientMined) {
-                    if (!clientMined.isEmpty()) clientMined.get(clientMined.size() - 1)[2] = param;
-                }
-            }
-            return true;
+    /** (client) Told it's dug a block: where in its area, and what it was. */
+    public void clientDug(int i, int j, int y, int state) {
+        if (level == null) return;
+        BlockPos p = at(i, j, y);
+        cy = y;
+        ci = i;
+        cj = j;
+        clientLastState = state;
+        synchronized (clientMined) {
+            clientMined.add(new long[] {p.asLong(), level.getGameTime(), state, 0});
+            // (how long a block takes now, as seen: for the little miner's swing and the cracks)
+            if (clientLastDig > 0) clientDigInterval = Mth.clamp(level.getGameTime() - clientLastDig, 1, 40) * 0.3F + clientDigInterval * 0.7F;
+            clientLastDig = level.getGameTime();
+            if (clientMined.size() > 160) clientMined.remove(0);
         }
-        // (the server: true, or the game doesn't send the event on to those near - the drill head never moved, nothing
-        // flew off what was dug)
-        return id == 1 || id == 2 || super.triggerEvent(id, param);
     }
 
     /** Where it's digging now (the next block): client and server. */
