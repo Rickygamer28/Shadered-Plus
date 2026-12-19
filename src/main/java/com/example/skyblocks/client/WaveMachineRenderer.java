@@ -76,7 +76,7 @@ public class WaveMachineRenderer implements BlockEntityRenderer<WaveMachineBlock
         if (com.example.skyblocks.client.iris.IrisDefer.defer(be, partialTick, pose, buffers)) return;
         WavePool.Surface s = be.surface();
         if (s == null) return;
-        int size = be.size(), speed = be.speed();
+        WavePool.Waves w = be.running() ? be.waves() : new WavePool.Waves(0.0F, 1.0F, 6.0F, 0.0F, 0.0F, 0.0F);
         Direction f = be.facing();
         BlockPos o = be.getBlockPos();
         double t = level.getGameTime() + partialTick;
@@ -84,19 +84,26 @@ public class WaveMachineRenderer implements BlockEntityRenderer<WaveMachineBlock
         int gx = s.sizeX() * STEPS + 1, gz = s.sizeZ() * STEPS + 1;
         float[] h = new float[gx * gz];
         float[] foam = new float[gx * gz];
+        float big = Math.max(0.02F, w.height());
+        boolean foamy = w.foam() > 0.0F && w.height() >= 0.08F;
         for (int i = 0; i < gx; i++) {
             for (int j = 0; j < gz; j++) {
                 double x = s.minX() + (double) i / STEPS, z = s.minZ() + (double) j / STEPS;
                 float calm = WavePool.calm(s, x, z);
-                h[i + j * gx] = WavePool.height(o, f, size, speed, x, z, t, calm);
-                foam[i + j * gx] = size >= 2 ? WavePool.crest(o, f, speed, x, z, t) * (0.25F + 0.75F * calm) : 0.0F;
-                if (size >= 2 && calm < 0.6F) foam[i + j * gx] = Math.max(foam[i + j * gx], (0.6F - calm) * 1.2F * h[i + j * gx] / WavePool.HEIGHT[size] * 2.0F);
+                float hh = w.height(o, f, x, z, t, calm);
+                h[i + j * gx] = hh;
+                if (!foamy) continue;
+                float fo = w.crest(o, f, x, z, t) * (0.25F + 0.75F * calm);
+                if (calm < 0.6F) fo = Math.max(fo, (0.6F - calm) * 2.4F * hh / big); // (breaking at the walls)
+                foam[i + j * gx] = fo * (0.35F + 0.9F * w.foam());
             }
         }
         VertexConsumer vc = buffers.getBuffer(Types.WATER);
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
-        int tint = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, new BlockPos(s.minX() + s.sizeX() / 2, s.y(), s.minZ() + s.sizeZ() / 2));
+        int chosen = WavePool.COLOURS[Math.min(be.colour(), WavePool.COLOURS.length - 1)];
+        int tint = chosen >= 0 ? chosen : net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level,
+                new BlockPos(s.minX() + s.sizeX() / 2, s.y(), s.minZ() + s.sizeZ() / 2));
         float tr = (tint >> 16 & 255) / 255.0F, tg = (tint >> 8 & 255) / 255.0F, tb = (tint & 255) / 255.0F;
         float base = s.y() + 0.889F + 0.015F - o.getY(); // (just over the still water's top)
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();

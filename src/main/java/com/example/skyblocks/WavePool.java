@@ -15,9 +15,75 @@ import net.minecraft.world.level.material.FluidState;
  */
 public final class WavePool {
     public static final int MAX_CELLS = 1024, REACH = 40;
-    /** How high (blocks, crest to still water) by size: off, ripples, waves, big waves; how fast by speed. */
-    public static final float[] HEIGHT = {0.0F, 0.07F, 0.2F, 0.34F};
-    public static final float[] SPEED = {0.7F, 1.0F, 1.4F};
+    /** Water colours to choose: the biome's, then pool blue, tropical, deep sea, murky green (0xRRGGBB; -1 = the biome's). */
+    public static final int[] COLOURS = {-1, 0x3FB8E6, 0x2AD8C8, 0x1E4A9C, 0x4E7A4A};
+    public static final String[] COLOUR_NAMES = {"Biome", "Pool", "Tropical", "Deep sea", "Murky"};
+
+    /**
+     * How its waves go: height (blocks, crest over still water), speed (x), length (blocks, crest to crest), angle
+     * (degrees off straight ahead), choppiness (0 .. 1: smaller waves across the big ones), foam (0 .. 1).
+     */
+    public record Waves(float height, float speed, float length, float angle, float chop, float foam) {
+        public static final Waves DEFAULT = new Waves(0.2F, 1.0F, 6.0F, 0.0F, 0.35F, 0.6F);
+
+        public Waves clamped() {
+            return new Waves(Mth.clamp(height, 0.0F, 0.5F), Mth.clamp(speed, 0.2F, 3.0F), Mth.clamp(length, 2.0F, 20.0F), Mth.clamp(angle, -60.0F, 60.0F),
+                    Mth.clamp(chop, 0.0F, 1.0F), Mth.clamp(foam, 0.0F, 1.0F));
+        }
+
+        public net.minecraft.nbt.CompoundTag save() {
+            net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+            t.putFloat("height", height);
+            t.putFloat("speed", speed);
+            t.putFloat("length", length);
+            t.putFloat("angle", angle);
+            t.putFloat("chop", chop);
+            t.putFloat("foam", foam);
+            return t;
+        }
+
+        public static Waves load(net.minecraft.nbt.CompoundTag t) {
+            if (!t.contains("height")) return DEFAULT;
+            return new Waves(t.getFloat("height"), t.getFloat("speed"), t.getFloat("length"), t.getFloat("angle"), t.getFloat("chop"), t.getFloat("foam"))
+                    .clamped();
+        }
+
+        /** Its phase there: along its way (s), across (l). */
+        private double[] frame(BlockPos machine, Direction facing, double x, double z) {
+            double a = Math.toRadians(angle);
+            double fx = facing.getStepX() * Math.cos(a) - facing.getStepZ() * Math.sin(a), fz = facing.getStepZ() * Math.cos(a) + facing.getStepX() * Math.sin(a);
+            double dx = x - (machine.getX() + 0.5), dz = z - (machine.getZ() + 0.5);
+            return new double[] {dx * fx + dz * fz, -dx * fz + dz * fx};
+        }
+
+        /** Which way it goes (x, z). */
+        public double[] way(Direction facing) {
+            double a = Math.toRadians(angle);
+            return new double[] {facing.getStepX() * Math.cos(a) - facing.getStepZ() * Math.sin(a), facing.getStepZ() * Math.cos(a) + facing.getStepX() * Math.sin(a)};
+        }
+
+        private double phase(double s, double l, double t) {
+            double k = 2.0 * Math.PI / length;
+            return s * k - t * 0.08 * speed * Math.sqrt(k * 1.05) + 0.25 * Math.sin(l * 0.35);
+        }
+
+        /** The water's height over still water (blocks) there, then (ticks): sharp crests, long troughs, chop across. */
+        public float height(BlockPos machine, Direction facing, double x, double z, double t, float calm) {
+            if (height <= 0.0F) return 0.0F;
+            double[] f = frame(machine, facing, x, z);
+            double s = f[0], l = f[1];
+            double main = (Math.exp(Math.sin(phase(s, l, t)) - 1.0) - 0.1353) / 0.8647;
+            double cross = 0.5 + 0.5 * Math.sin(s * 1.9 + l * 0.8 - t * 0.11 * speed);
+            double fine = 0.5 + 0.5 * Math.sin(s * 3.7 - l * 2.3 - t * 0.17 * speed);
+            return (float) (height * calm * (main * (1.0 - 0.3 * chop) + chop * (cross * 0.32 + fine * 0.14)));
+        }
+
+        /** How crested it is there (0 .. 1): where foam goes. */
+        public float crest(BlockPos machine, Direction facing, double x, double z, double t) {
+            double[] f = frame(machine, facing, x, z);
+            return (float) Mth.clamp((Math.sin(phase(f[0], f[1], t)) - 0.8) / 0.18, 0.0, 1.0);
+        }
+    }
 
     /** The surface: one level (y, the water blocks'), its cells and how far each is from the pool's edge (0 .. 3). */
     public record Surface(int y, int minX, int minZ, int sizeX, int sizeZ, byte[] edge, int count) {
@@ -100,33 +166,6 @@ public final class WavePool {
             edge = next;
         }
         return new Surface(y, minX, minZ, sx, sz, edge, count);
-    }
-
-    /**
-     * The water's height over still water (blocks) at a place, at a time (ticks): waves rolling away from the machine,
-     * crests sharp and troughs long, smaller waves across them, calm at the pool's edge.
-     */
-    public static float height(BlockPos machine, Direction facing, int size, int speed, double x, double z, double t, float calm) {
-        float a = HEIGHT[Mth.clamp(size, 0, 3)];
-        if (a <= 0.0F) return 0.0F;
-        float sp = SPEED[Mth.clamp(speed, 0, 2)];
-        double dx = x - (machine.getX() + 0.5), dz = z - (machine.getZ() + 0.5);
-        double s = dx * facing.getStepX() + dz * facing.getStepZ();   // away from it
-        double l = dx * -facing.getStepZ() + dz * facing.getStepX();  // across
-        double ph = s * 1.0 - t * 0.08 * sp + 0.25 * Math.sin(l * 0.35);
-        double main = (Math.exp(Math.sin(ph) - 1.0) - 0.1353) / 0.8647;  // 0 .. 1, sharp crests
-        double cross = 0.5 + 0.5 * Math.sin(s * 1.9 + l * 0.8 - t * 0.11 * sp);
-        double fine = 0.5 + 0.5 * Math.sin(s * 3.7 - l * 2.3 - t * 0.17 * sp);
-        return (float) (a * calm * (main * 0.78 + cross * 0.15 + fine * 0.07));
-    }
-
-    /** How crested it is there (0 .. 1): where foam goes. */
-    public static float crest(BlockPos machine, Direction facing, int speed, double x, double z, double t) {
-        float sp = SPEED[Mth.clamp(speed, 0, 2)];
-        double dx = x - (machine.getX() + 0.5), dz = z - (machine.getZ() + 0.5);
-        double s = dx * facing.getStepX() + dz * facing.getStepZ(), l = dx * -facing.getStepZ() + dz * facing.getStepX();
-        double ph = s * 1.0 - t * 0.08 * sp + 0.25 * Math.sin(l * 0.35);
-        return (float) Mth.clamp((Math.sin(ph) - 0.8) / 0.18, 0.0, 1.0);
     }
 
     /** Calm near the edge: 0 at the wall .. 1 three blocks in, smoothly (between cells too). */

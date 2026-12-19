@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.Level;
@@ -21,9 +22,20 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** The wave machine: its waves' size and speed; the pool in front of it (looked for again now and then); what floats pushed along. */
+/**
+ * The wave machine: its waves (WavePool.Waves), the water's colour, how hard they push, its sound, what redstone does -
+ * all chosen on its screen (client/WaveMachineScreen, WaveMachinePayload); the pool in front of it (looked for again now
+ * and then); what floats pushed along.
+ */
 public class WaveMachineBlockEntity extends BlockEntity {
-    private int size = 2, speed = 1;
+    public static final String[] PUSH = {"Off", "Gentle", "Normal", "Strong"};
+    public static final String[] SOUND = {"Off", "Soft", "Loud"};
+    public static final String[] REDSTONE = {"Ignored", "Stops it", "Runs it"};
+    private static final float[] PUSH_K = {0.0F, 0.5F, 1.0F, 2.0F};
+
+    private WavePool.Waves waves = WavePool.Waves.DEFAULT;
+    private boolean on = true;
+    private int colour, push = 2, sound, redstone = 1;
     @Nullable
     private WavePool.Surface surface;
     private long scanned;
@@ -33,35 +45,61 @@ public class WaveMachineBlockEntity extends BlockEntity {
         super(ModBlockEntities.WAVE_MACHINE.get(), pos, state);
     }
 
-    public int size() {
-        return powered() ? 0 : size;
+    public WavePool.Waves waves() {
+        return waves;
     }
 
-    public int setting() {
-        return size;
+    public boolean on() {
+        return on;
     }
 
-    public int speed() {
-        return speed;
+    public int colour() {
+        return colour;
     }
 
-    /** A redstone signal stops it. */
-    public boolean powered() {
-        return level != null && level.hasNeighborSignal(worldPosition);
+    public int push() {
+        return push;
+    }
+
+    public int sound() {
+        return sound;
+    }
+
+    public int redstone() {
+        return redstone;
+    }
+
+    /** Making waves now: switched on, redstone letting it, and some height to them. */
+    public boolean running() {
+        if (!on || waves.height() <= 0.0F || level == null) return false;
+        boolean signal = level.hasNeighborSignal(worldPosition);
+        return redstone == 0 || (redstone == 1) != signal;
     }
 
     public Direction facing() {
         return getBlockState().getValue(WaveMachineBlock.FACING);
     }
 
-    public void cycleSize() {
-        size = (size + 1) % 4;
+    /** Its settings from its screen (checked: in range). */
+    public void apply(CompoundTag t) {
+        waves = WavePool.Waves.load(t.getCompound("waves"));
+        on = t.getBoolean("on");
+        colour = Mth.clamp(t.getInt("colour"), 0, WavePool.COLOURS.length - 1);
+        push = Mth.clamp(t.getInt("push"), 0, PUSH.length - 1);
+        sound = Mth.clamp(t.getInt("sound"), 0, SOUND.length - 1);
+        redstone = Mth.clamp(t.getInt("redstone"), 0, REDSTONE.length - 1);
         sync();
     }
 
-    public void cycleSpeed() {
-        speed = (speed + 1) % 3;
-        sync();
+    public CompoundTag settings() {
+        CompoundTag t = new CompoundTag();
+        t.put("waves", waves.save());
+        t.putBoolean("on", on);
+        t.putInt("colour", colour);
+        t.putInt("push", push);
+        t.putInt("sound", sound);
+        t.putInt("redstone", redstone);
+        return t;
     }
 
     /** The pool (looked for again every two seconds: water poured in or taken out). */
@@ -78,40 +116,39 @@ public class WaveMachineBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WaveMachineBlockEntity be) {
-        int size = be.size();
-        if (size == 0) return;
+        if (!be.running()) return;
         WavePool.Surface s = be.surface();
         if (s == null) return;
         long t = level.getGameTime();
         Direction f = be.facing();
-        // a wave's thump now and then, at the machine
-        float period = (float) (2.0 * Math.PI / (0.08 * WavePool.SPEED[be.speed]));
-        if (t % Math.max(20, Math.round(period)) == 0) {
-            level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.25F + 0.15F * size, 0.6F + 0.1F * be.speed);
+        WavePool.Waves w = be.waves;
+        // a wave's swash now and then, at the machine (if it's wanted)
+        if (be.sound > 0) {
+            double k = 2.0 * Math.PI / w.length();
+            int period = Math.max(30, (int) Math.round(2.0 * Math.PI / (0.08 * w.speed() * Math.sqrt(k * 1.05))));
+            if (t % period == 0) level.playSound(null, pos, SoundEvents.GENERIC_SWIM, SoundSource.BLOCKS, be.sound == 1 ? 0.12F : 0.35F, 0.5F + 0.1F * w.speed());
         }
-        if (size < 2) return;
-        // what floats on it (boats, swimmers, dropped things): lifted as a crest passes, carried along its way
-        AABB box = new AABB(s.minX(), s.y(), s.minZ(), s.minX() + s.sizeX(), s.y() + 2.0, s.minZ() + s.sizeZ());
+        // what floats on it (boats, swimmers, dropped things): riding the surface as it's drawn, carried along its way
+        double[] way = w.way(f);
+        float pushK = PUSH_K[be.push];
+        AABB box = new AABB(s.minX(), s.y() - 1, s.minZ(), s.minX() + s.sizeX(), s.y() + 2.0, s.minZ() + s.sizeZ());
         for (Entity e : level.getEntities((Entity) null, box, e -> e.isInWater() || e instanceof Boat)) {
             if (e instanceof Player p && (p.isSpectator() || p.getAbilities().flying)) continue;
             double x = e.getX(), z = e.getZ();
             if (!s.has(Mth.floor(x), Mth.floor(z))) continue;
             float calm = WavePool.calm(s, x, z);
-            float h0 = WavePool.height(pos, f, size, be.speed, x, z, t, calm);
-            float h1 = WavePool.height(pos, f, size, be.speed, x, z, t + 1, calm);
-            float ahead = WavePool.height(pos, f, size, be.speed, x + f.getStepX() * 0.3, z + f.getStepZ() * 0.3, t, calm);
-            double rise = (h1 - h0) * 0.9;           // up the front of a crest
-            double push = Math.max(0.0, h0 - ahead) * 0.12 + (rise > 0 ? rise * 0.25 : 0.0);
+            float h0 = w.height(pos, f, x, z, t, calm), h1 = w.height(pos, f, x, z, t + 1, calm);
+            float ahead = w.height(pos, f, x + way[0] * 0.3, z + way[1] * 0.3, t, calm);
+            double rise = h1 - h0;
+            double push = (Math.max(0.0, h0 - ahead) * 0.12 + (rise > 0 ? rise * 0.25 : 0.0)) * pushK;
             Vec3 v = e.getDeltaMovement();
-            double vy = v.y + Math.max(0.0, rise);
-            if (e instanceof Boat || e instanceof net.minecraft.world.entity.item.ItemEntity) {
-                // (boats and dropped things ride the surface as it's drawn: lifted to the wave there - a boat floats a little
-                // under the still water's top, as the game floats it)
-                double top = s.y() + 0.889 + 0.015 + WavePool.height(pos, f, size, be.speed, x, z, t + 1, calm);
-                double want = top - (e instanceof Boat ? 0.15 : 0.08);
+            double vy = v.y + Math.max(0.0, rise * 0.9);
+            if (e instanceof Boat || e instanceof ItemEntity) {
+                // (a boat floats a little under the still water's top, as the game floats it: kept so on the wave there)
+                double want = s.y() + 0.889 + 0.015 + h1 - (e instanceof Boat ? 0.15 : 0.08);
                 if (e.getY() > want - 0.6) vy = (want - e.getY()) * 0.5 + 0.04;
             }
-            e.setDeltaMovement(v.x + f.getStepX() * push, vy, v.z + f.getStepZ() * push);
+            e.setDeltaMovement(v.x + way[0] * push, vy, v.z + way[1] * push);
             e.hurtMarked = true;
         }
     }
@@ -124,15 +161,26 @@ public class WaveMachineBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putInt("size", size);
-        tag.putInt("speed", speed);
+        tag.merge(settings());
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("size")) size = Mth.clamp(tag.getInt("size"), 0, 3);
-        if (tag.contains("speed")) speed = Mth.clamp(tag.getInt("speed"), 0, 2);
+        if (tag.contains("waves")) {
+            waves = WavePool.Waves.load(tag.getCompound("waves"));
+            on = tag.getBoolean("on");
+            colour = Mth.clamp(tag.getInt("colour"), 0, WavePool.COLOURS.length - 1);
+            push = Mth.clamp(tag.getInt("push"), 0, PUSH.length - 1);
+            sound = Mth.clamp(tag.getInt("sound"), 0, SOUND.length - 1);
+            redstone = Mth.clamp(tag.getInt("redstone"), 0, REDSTONE.length - 1);
+        } else if (tag.contains("size")) {
+            // (its first version: a size and a speed)
+            float[] hs = {0.0F, 0.07F, 0.2F, 0.34F}, sp = {0.7F, 1.0F, 1.4F};
+            int size = Mth.clamp(tag.getInt("size"), 0, 3);
+            waves = new WavePool.Waves(hs[size], sp[Mth.clamp(tag.getInt("speed"), 0, 2)], 6.0F, 0.0F, 0.35F, 0.6F);
+            on = size > 0;
+        }
     }
 
     @Override

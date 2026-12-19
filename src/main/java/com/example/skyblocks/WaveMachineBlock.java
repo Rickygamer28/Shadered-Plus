@@ -32,14 +32,11 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The wave machine: set in a pool's wall facing the water, it sends waves rolling across it (WavePool,
- * client/WaveMachineRenderer). Right-click: the waves' size (off, ripples, waves, big waves); sneak + right-click: their
- * speed. A redstone signal stops it.
+ * client/WaveMachineRenderer). Right-click: its screen (client/WaveMachineScreen) - everything about its waves.
  */
 public class WaveMachineBlock extends BaseEntityBlock {
     public static final MapCodec<WaveMachineBlock> CODEC = simpleCodec(WaveMachineBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    private static final String[] SIZES = {"off", "ripples", "waves", "big"};
-    private static final String[] SPEEDS = {"slow", "normal", "fast"};
 
     public WaveMachineBlock(Properties properties) {
         super(properties);
@@ -77,19 +74,10 @@ public class WaveMachineBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
+    /** Right-click: its screen. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof WaveMachineBlockEntity be)) return InteractionResult.PASS;
-        if (!level.isClientSide) {
-            if (player.isShiftKeyDown()) be.cycleSpeed();
-            else be.cycleSize();
-            level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4F, 1.2F);
-            Component msg = Component.translatable("message.skyblocks.wave_machine",
-                    Component.translatable("message.skyblocks.wave_machine.size." + SIZES[be.setting()]),
-                    Component.translatable("message.skyblocks.wave_machine.speed." + SPEEDS[be.speed()]));
-            if (be.surface() == null) msg = Component.translatable("message.skyblocks.wave_machine.no_pool");
-            player.displayClientMessage(msg, true);
-        }
+        if (level.isClientSide) com.example.skyblocks.client.ClientAccess.openWaveMachine(pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
