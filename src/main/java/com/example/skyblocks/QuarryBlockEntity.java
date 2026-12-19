@@ -182,7 +182,39 @@ public class QuarryBlockEntity extends BlockEntity {
     public long clientLastDig;
     public float clientDigInterval = 10.0F;
     /** (Client: where its little miner stands, and which way it faces.) */
-    public final float[] clientMini = new float[4];
+    public final float[] clientMini = new float[5];
+    private long clientNextTick = Long.MIN_VALUE;
+    @Nullable
+    private BlockPos clientNext;
+
+    /** (client) The block it'll dig next, as this side sees it: from the last one dug, on along its order to the first
+     *  that's there - looked up once a tick. */
+    @Nullable
+    public BlockPos clientNext() {
+        if (level == null) return null;
+        long now = level.getGameTime();
+        if (now == clientNextTick) return clientNext;
+        clientNextTick = now;
+        clientNext = null;
+        int i = ci, j = cj, y = layer();
+        int min = bottom();
+        for (int n = 0; n < 1024 && y >= min; n++) {
+            BlockPos p = at(i, j, y);
+            BlockState s = level.getBlockState(p);
+            if (!s.isAir() && !(s.getBlock() instanceof LiquidBlock) && !p.equals(worldPosition) && !s.hasBlockEntity()) {
+                clientNext = p;
+                break;
+            }
+            if (++j >= width) {
+                j = 0;
+                if (++i >= length) {
+                    i = 0;
+                    y--;
+                }
+            }
+        }
+        return clientNext;
+    }
 
     public QuarryBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.QUARRY.get(), pos, state);
@@ -397,9 +429,12 @@ public class QuarryBlockEntity extends BlockEntity {
                 q.setChanged();
             }
         }
-        if (System.getenv("SKYBLOCKS_RENDER_TEST") != null && level.getGameTime() % 100 == 0) {
-            SkyBlocksMod.LOGGER.info("QUARRYLOG {} running={} status={} at={},{},{} mined={} progress={} cost={}", pos, q.running, q.status, q.cy, q.ci, q.cj,
-                    q.mined, q.progress, q.ticksPerBlock());
+        if (q.running && level.getGameTime() % 100 == 0) {
+            // (for now: what it's doing, in the log - finding where one stops)
+            BlockPos c = q.current();
+            SkyBlocksMod.LOGGER.info("QUARRYLOG {} {} status={} at={},{},{} mined={} progress={} cost={} next={} {} chunk={} room={}", pos,
+                    level.dimension().location(), q.status, q.cy, q.ci, q.cj, q.mined, q.progress, q.ticksPerBlock(), c, level.getBlockState(c),
+                    level.hasChunk(c.getX() >> 4, c.getZ() >> 4), q.room());
         }
         if (!q.running) return;
         if (q.cy == Integer.MIN_VALUE) q.cy = pos.getY();
@@ -483,7 +518,9 @@ public class QuarryBlockEntity extends BlockEntity {
     /** Allowed to break it here (a protection or land-claim mod can say no): asked as a stand-in player. */
     private boolean allowed(ServerLevel level, BlockPos p, BlockState s) {
         var digger = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, DIGGER);
-        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, p, s, digger)).isCanceled();
+        boolean ok = !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, p, s, digger)).isCanceled();
+        if (!ok && level.getGameTime() % 20 == 0) SkyBlocksMod.LOGGER.info("QUARRYLOG {}: breaking {} at {} refused by another mod", worldPosition, s, p);
+        return ok;
     }
 
     private boolean diggable(Level level, BlockPos p, BlockState s) {

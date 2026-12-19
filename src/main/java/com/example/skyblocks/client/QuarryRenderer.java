@@ -514,7 +514,16 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             ty = layer + 1.0F;
             tz = cz;
         }
-        if (Math.abs(tx - cx) < 0.1F && Math.abs(tz - cz) < 0.1F) ty = layer + 1.0F; // (none dug beside it yet: on top of it)
+        // the block it's on now: the next one there is (it faces it, cracks it)
+        BlockPos next = q.clientNext();
+        float nx = next == null ? cx : next.getX() - o.getX() + 0.5F, nz = next == null ? cz : next.getZ() - o.getZ() + 0.5F;
+        if (mined.isEmpty() && next != null) {
+            // (none dug yet: beside it, on its quarry's side)
+            tx = nx;
+            tz = nz - 1.0F;
+            ty = next.getY() - o.getY() + 1.0F;
+        }
+        if (next != null && Math.abs(tx - nx) < 0.1F && Math.abs(tz - nz) < 0.1F) ty = next.getY() - o.getY() + 1.0F; // (it's right under: on top of it)
         float[] me = q.clientMini;
         if (me[3] == 0) {
             me[0] = tx;
@@ -528,15 +537,17 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         me[2] = Mth.lerp(0.18F, me[2], tz);
         float moved = (float) Math.sqrt((me[0] - ox) * (me[0] - ox) + (me[2] - oz) * (me[2] - oz));
         float walk = Mth.clamp(moved * 12.0F, 0.0F, 1.0F);
-        float yaw = (float) Math.toDegrees(Math.atan2(cx - me[0], cz - me[2]));
+        float fx = nx - me[0], fz = nz - me[2];
+        if (fx * fx + fz * fz > 0.01F) me[4] = (float) Math.toDegrees(Math.atan2(fx, fz)); // (straight under it: as it was)
+        float yaw = me[4];
         // its swing: raised slowly, brought down as the block breaks
         float interval = Math.max(3.0F, q.clientDigInterval);
         float ph = q.running() ? ((t - q.clientLastDig) / interval) % 1.0F : 0.0F;
         if (ph < 0) ph += 1.0F;
-        float arm = !q.running() ? -0.2F : ph < 0.75F ? Mth.lerp(ph / 0.75F, -0.5F, -2.6F) : Mth.lerp((ph - 0.75F) / 0.25F, -2.6F, -0.5F);
+        float arm = !q.running() ? -0.2F : ph < 0.75F ? Mth.lerp(ph / 0.75F, -0.45F, -2.25F) : Mth.lerp((ph - 0.75F) / 0.25F, -2.25F, -0.45F);
         // the block it's digging: cracking as it goes
-        if (q.running() && level != null) {
-            BlockPos at = cur;
+        if (q.running() && level != null && next != null) {
+            BlockPos at = next;
             BlockState st = level.getBlockState(at);
             if (!st.isAir()) {
                 int stage = Mth.clamp((int) (((t - q.clientLastDig) / interval) * 10), 0, 9);
