@@ -285,7 +285,7 @@ public class WaveMachineScreen extends Screen {
             g.fill(x + 1, y + height - 4, x + 1 + fill, y + height - 1, ACCENT);
             g.fill(x + 1 + fill, y + height - 4, x + width - 1, y + height - 1, 0xFF0B0F17);
             int kx = x + 1 + fill;
-            g.fill(kx - 2, y + 2, kx + 2, y + height - 1, hover ? 0xFFFFFFFF : 0xFFCFE6F5);
+            g.fill(kx - 2, y + height - 6, kx + 2, y + height, hover ? 0xFFFFFFFF : 0xFFCFE6F5);
             g.drawString(font, MachineUi.fit(font, getMessage().getString(), width - 8), x + 5, y + 4, MachineUi.TEXT, false);
         }
     }
