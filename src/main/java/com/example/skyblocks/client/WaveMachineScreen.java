@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * does. Changes go to it as they're made (a few a second at most).
  */
 public class WaveMachineScreen extends Screen {
-    private static final int W = 330, H = 256, ACCENT = 0xFF4FC3F7;
+    private static final int W = 330, H = 230, ACCENT = 0xFF4FC3F7;
     private static final int PX = 206, PY = 24, PS = 112; // the look from above
     private final BlockPos pos;
     private float waveHeight, speed, length, angle, chop, foam;
@@ -44,7 +44,7 @@ public class WaveMachineScreen extends Screen {
     }
 
     private int top() {
-        return (height - H) / 2;
+        return Math.max(0, (height - H) / 2);
     }
 
     private WavePool.Waves waves() {
@@ -96,16 +96,16 @@ public class WaveMachineScreen extends Screen {
         int sx = x + 10, sw = 186, sy = y + 26;
         addRenderableWidget(new Slider(sx, sy, sw, "Height", 0.0, 0.5, waveHeight, v -> waveHeight = (float) v,
                 v -> v < 0.005 ? "flat" : v < 0.1 ? String.format("%.2f - ripples", v) : v < 0.28 ? String.format("%.2f - waves", v) : String.format("%.2f - big waves", v)));
-        addRenderableWidget(new Slider(sx, sy + 22, sw, "Speed", 0.2, 3.0, speed, v -> speed = (float) v, v -> String.format("%.1fx", v)));
-        addRenderableWidget(new Slider(sx, sy + 44, sw, "Length", 2.0, 20.0, length, v -> length = (float) v, v -> String.format("%.0f blocks", v)));
-        addRenderableWidget(new Slider(sx, sy + 66, sw, "Angle", -60.0, 60.0, angle, v -> angle = (float) v,
+        addRenderableWidget(new Slider(sx, sy + 19, sw, "Speed", 0.2, 3.0, speed, v -> speed = (float) v, v -> String.format("%.1fx", v)));
+        addRenderableWidget(new Slider(sx, sy + 38, sw, "Length", 2.0, 20.0, length, v -> length = (float) v, v -> String.format("%.0f blocks", v)));
+        addRenderableWidget(new Slider(sx, sy + 57, sw, "Angle", -60.0, 60.0, angle, v -> angle = (float) v,
                 v -> Math.abs(v) < 1.5 ? "straight" : String.format("%.0f\u00B0 %s", Math.abs(v), v < 0 ? "left" : "right")));
-        addRenderableWidget(new Slider(sx, sy + 88, sw, "Chop", 0.0, 1.0, chop, v -> chop = (float) v, v -> String.format("%.0f%%", v * 100)));
-        addRenderableWidget(new Slider(sx, sy + 110, sw, "Foam", 0.0, 1.0, foam, v -> foam = (float) v, v -> v < 0.01 ? "none" : String.format("%.0f%%", v * 100)));
-        addRenderableWidget(new Slider(sx, sy + 132, sw, "Area", 2.0, WavePool.REACH, reach, v -> reach = (int) Math.round(v),
+        addRenderableWidget(new Slider(sx, sy + 76, sw, "Chop", 0.0, 1.0, chop, v -> chop = (float) v, v -> String.format("%.0f%%", v * 100)));
+        addRenderableWidget(new Slider(sx, sy + 95, sw, "Foam", 0.0, 1.0, foam, v -> foam = (float) v, v -> v < 0.01 ? "none" : String.format("%.0f%%", v * 100)));
+        addRenderableWidget(new Slider(sx, sy + 114, sw, "Area", 2.0, WavePool.REACH, reach, v -> reach = (int) Math.round(v),
                 v -> String.format("%d blocks out (%dx%d)", Math.round(v), Math.round(v) * 2 + 1, Math.round(v) * 2 + 1)));
         // the switches
-        int by = y + H - 50, bw = (W - 28) / 3;
+        int by = y + H - 46, bw = (W - 28) / 3;
         var power = MachineUi.button(x + 10, by, bw, 18, Component.literal(on ? "On" : "Off"), b -> {
             on = !on;
             b.setMessage(Component.literal(on ? "On" : "Off"));
@@ -116,9 +116,9 @@ public class WaveMachineScreen extends Screen {
         addRenderableWidget(power);
         addRenderableWidget(cycle(x + 14 + bw, by, bw, "Water", WavePool.COLOUR_NAMES, () -> colour, v -> colour = v, 0xFF7FD8E8));
         addRenderableWidget(cycle(x + 18 + 2 * bw, by, bw, "Push", WaveMachineBlockEntity.PUSH, () -> push, v -> push = v, 0xFFFFB347));
-        addRenderableWidget(cycle(x + 10, by + 22, bw, "Sound", WaveMachineBlockEntity.SOUND, () -> sound, v -> sound = v, 0xFFB98CFF));
-        addRenderableWidget(cycle(x + 14 + bw, by + 22, bw, "Redstone", WaveMachineBlockEntity.REDSTONE, () -> redstone, v -> redstone = v, 0xFFFF8A7A));
-        addRenderableWidget(MachineUi.button(x + 18 + 2 * bw, by + 22, bw, 18, Component.literal("Reset"), b -> {
+        addRenderableWidget(cycle(x + 10, by + 20, bw, "Sound", WaveMachineBlockEntity.SOUND, () -> sound, v -> sound = v, 0xFFB98CFF));
+        addRenderableWidget(cycle(x + 14 + bw, by + 20, bw, "Redstone", WaveMachineBlockEntity.REDSTONE, () -> redstone, v -> redstone = v, 0xFFFF8A7A));
+        addRenderableWidget(MachineUi.button(x + 18 + 2 * bw, by + 20, bw, 18, Component.literal("Reset"), b -> {
             WavePool.Waves d = WavePool.Waves.DEFAULT;
             waveHeight = d.height();
             speed = d.speed();
@@ -190,7 +190,7 @@ public class WaveMachineScreen extends Screen {
         MachineUi.panel(g, x, y, W, H, ACCENT);
         MachineUi.header(g, font, title, Component.literal(status), x, y, W, sc);
         preview(g, x + PX, y + PY, pt);
-        int ly = y + 182;
+        int ly = y + 160;
         String pool = s == null ? "Face it into a pool of still water"
                 : s.count() + " blocks of water" + (s.count() >= WavePool.MAX_CELLS ? " (the most it moves)" : "");
         g.drawString(font, MachineUi.fit(font, pool, 186), x + 10, ly, s == null ? MachineUi.WARN : MachineUi.DIM, false);
@@ -256,7 +256,7 @@ public class WaveMachineScreen extends Screen {
         private final DoubleFunction<String> words;
 
         Slider(int x, int y, int w, String name, double min, double max, double value, java.util.function.DoubleConsumer set, DoubleFunction<String> words) {
-            super(x, y, w, 18, Component.empty(), (Mth.clamp(value, min, max) - min) / (max - min));
+            super(x, y, w, 16, Component.empty(), (Mth.clamp(value, min, max) - min) / (max - min));
             this.name = name;
             this.min = min;
             this.max = max;
@@ -290,7 +290,7 @@ public class WaveMachineScreen extends Screen {
             g.fill(x + 1 + fill, y + height - 4, x + width - 1, y + height - 1, 0xFF0B0F17);
             int kx = x + 1 + fill;
             g.fill(kx - 2, y + height - 6, kx + 2, y + height, hover ? 0xFFFFFFFF : 0xFFCFE6F5);
-            g.drawString(font, MachineUi.fit(font, getMessage().getString(), width - 8), x + 5, y + 4, MachineUi.TEXT, false);
+            g.drawString(font, MachineUi.fit(font, getMessage().getString(), width - 8), x + 5, y + 3, MachineUi.TEXT, false);
         }
     }
 }
