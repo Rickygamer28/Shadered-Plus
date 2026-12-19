@@ -175,7 +175,7 @@ public class QuarryBlockEntity extends BlockEntity {
     /** Client only: for the renderer (what was dug lately, and when). */
     public final List<long[]> clientMined = new ArrayList<>();
     public int clientLastState;
-    public final float[] clientHead = new float[2];
+    public final float[] clientHead = new float[3];
     /** (Client: the tick its laser last let off smoke.) */
     public long clientSmoke;
     /** (Client: when it last dug, and about how many ticks a block takes.) */

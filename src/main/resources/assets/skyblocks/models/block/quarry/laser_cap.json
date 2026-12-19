@@ -1,0 +1,145 @@
+{
+ "textures": {
+  "h": "skyblocks:block/quarry/laser_hazard",
+  "m": "skyblocks:block/quarry/laser_metal",
+  "particle": "skyblocks:block/quarry/laser_metal"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    0,
+    4
+   ],
+   "to": [
+    12,
+    7,
+    12
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      9,
+      12,
+      16
+     ],
+     "texture": "#m"
+    },
+    "south": {
+     "uv": [
+      4,
+      9,
+      12,
+      16
+     ],
+     "texture": "#m"
+    },
+    "east": {
+     "uv": [
+      4,
+      9,
+      12,
+      16
+     ],
+     "texture": "#m"
+    },
+    "west": {
+     "uv": [
+      4,
+      9,
+      12,
+      16
+     ],
+     "texture": "#m"
+    },
+    "up": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#m"
+    },
+    "down": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#m"
+    }
+   }
+  },
+  {
+   "from": [
+    3.6,
+    5.5,
+    3.6
+   ],
+   "to": [
+    12.4,
+    6.3,
+    12.4
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3.6,
+      9.7,
+      12.4,
+      10.5
+     ],
+     "texture": "#h"
+    },
+    "south": {
+     "uv": [
+      3.6,
+      9.7,
+      12.4,
+      10.5
+     ],
+     "texture": "#h"
+    },
+    "east": {
+     "uv": [
+      3.6,
+      9.7,
+      12.4,
+      10.5
+     ],
+     "texture": "#h"
+    },
+    "west": {
+     "uv": [
+      3.6,
+      9.7,
+      12.4,
+      10.5
+     ],
+     "texture": "#h"
+    },
+    "up": {
+     "uv": [
+      3.6,
+      3.6,
+      12.4,
+      12.4
+     ],
+     "texture": "#h"
+    },
+    "down": {
+     "uv": [
+      3.6,
+      3.6,
+      12.4,
+      12.4
+     ],
+     "texture": "#h"
+    }
+   }
+  }
+ ]
+}

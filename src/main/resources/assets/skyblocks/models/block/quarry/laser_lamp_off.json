@@ -1,0 +1,76 @@
+{
+ "textures": {
+  "off": "skyblocks:block/quarry/laser_lamp_off",
+  "particle": "skyblocks:block/quarry/laser_metal"
+ },
+ "elements": [
+  {
+   "from": [
+    6.6,
+    5.5,
+    6.6
+   ],
+   "to": [
+    9.4,
+    8.8,
+    9.4
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#off"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#off"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#off"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#off"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#off"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#off"
+    }
+   }
+  }
+ ]
+}

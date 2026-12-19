@@ -491,6 +491,7 @@ public final class ClientSetup {
         event.register(MusicBoxRenderer.LID);
         event.register(MusicBoxRenderer.DANCER);
         event.register(MusicBoxRenderer.KEY);
+        for (var m : QuarryRenderer.MODELS) event.register(m);
     }
 
     /** The hearth is a glow-colour block entity too: the fires' renderer draws it. */

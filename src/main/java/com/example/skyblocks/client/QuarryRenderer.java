@@ -152,54 +152,48 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             drawBlock(q, pose, buffers, e, 0.0F, 0.0F, 0.0F, 1.0F - k * 0.2F, 1.0F - k, 0.0F, 0.0F);
         }
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-        TextureAtlasSprite iron = sprite("block/iron_block"), dark = sprite("block/polished_blackstone"), lamp = sprite("block/redstone_lamp_on"),
-                lampOff = sprite("block/redstone_lamp"), vent = sprite("block/iron_bars"), warn = sprite("block/orange_concrete");
+        TextureAtlasSprite girder = sprite("block/quarry/laser_girder"), metal = sprite("block/quarry/laser_metal");
         float h = top + 3.0F, r = 0.18F;
-        // the gantry: posts at its corners, rails along its sides
+        // the gantry: yellow lattice girders - posts at its corners on bolted feet, rails along its sides, capped where they meet
         for (float[] p : new float[][] {{x0, z0}, {x1, z0}, {x0, z1}, {x1, z1}}) {
-            box(pose, solid, iron, p[0] - r, top - 1.0F, p[1] - r, p[0] + r, h + r, p[1] + r, light, 1.0F);
-            box(pose, solid, dark, p[0] - r - 0.06F, top - 1.0F, p[1] - r - 0.06F, p[0] + r + 0.06F, top - 0.7F, p[1] + r + 0.06F, light, 1.0F); // (feet)
+            girder(pose, solid, girder, p[0] - r, top - 0.8F, p[1] - r, p[0] + r, h - 0.2F, p[1] + r, 1, light);
+            part(LASER_FOOT, pose, buffers, p[0] - 0.5F, top - 1.0F, p[1] - 0.5F, light);
+            part(LASER_CAP, pose, buffers, p[0] - 0.5F, h - 0.25F, p[1] - 0.5F, light);
         }
-        box(pose, solid, iron, x0 - r, h - r, z0 - r, x1 + r, h + r, z0 + r, light, 0.95F);
-        box(pose, solid, iron, x0 - r, h - r, z1 - r, x1 + r, h + r, z1 + r, light, 0.95F);
-        box(pose, solid, iron, x0 - r, h - r, z0 - r, x0 + r, h + r, z1 + r, light, 0.95F);
-        box(pose, solid, iron, x1 - r, h - r, z0 - r, x1 + r, h + r, z1 + r, light, 0.95F);
+        girder(pose, solid, girder, x0 + r, h - r, z0 - r, x1 - r, h + r, z0 + r, 0, light);
+        girder(pose, solid, girder, x0 + r, h - r, z1 - r, x1 - r, h + r, z1 + r, 0, light);
+        girder(pose, solid, girder, x0 - r, h - r, z0 + r, x0 + r, h + r, z1 - r, 2, light);
+        girder(pose, solid, girder, x1 - r, h - r, z0 + r, x1 + r, h + r, z1 - r, 2, light);
         // the bridge (sliding along the rails) and the trolley on it (sliding along the bridge), the head hung under it
         float[] head = q.clientHead;
-        float speed = 0.25F;
         if (head[0] == 0 && head[1] == 0) {
             head[0] = cx;
             head[1] = cz;
+            head[2] = t;
         }
-        head[0] = Mth.lerp(speed, head[0], cx);
-        head[1] = Mth.lerp(speed, head[1], cz);
+        // (eased there by the time gone, not by the frame)
+        float k = 1.0F - (float) Math.pow(0.42, Mth.clamp(t - head[2], 0.0F, 5.0F));
+        head[2] = t;
+        head[0] = Mth.lerp(k, head[0], cx);
+        head[1] = Mth.lerp(k, head[1], cz);
         float hx = head[0], hz = head[1];
-        box(pose, solid, iron, hx - 0.32F, h - 0.1F, z0, hx - 0.2F, h + 0.12F, z1, light, 0.9F);
-        box(pose, solid, iron, hx + 0.2F, h - 0.1F, z0, hx + 0.32F, h + 0.12F, z1, light, 0.9F);
-        int ties = Math.min(64, (int) (z1 - z0));
-        for (int i = 0; i <= ties; i++) {
-            float z = z0 + (z1 - z0) * i / Math.max(1, ties);
-            box(pose, solid, dark, hx - 0.32F, h - 0.02F, z - 0.04F, hx + 0.32F, h + 0.04F, z + 0.04F, light, 0.8F);
-        }
+        girder(pose, solid, girder, hx - 0.32F, h - 0.1F, z0 + 0.36F, hx - 0.2F, h + 0.12F, z1 - 0.36F, 2, light);
+        girder(pose, solid, girder, hx + 0.2F, h - 0.1F, z0 + 0.36F, hx + 0.32F, h + 0.12F, z1 - 0.36F, 2, light);
         boolean on = q.running() && ((int) (t / 10)) % 2 == 0;
         for (float zz : new float[] {z0, z1}) {
             // (its end trucks on the rails, hazard-striped, each with a warning lamp blinking while it works)
-            box(pose, solid, dark, hx - 0.42F, h + 0.12F, zz - 0.36F, hx + 0.42F, h + 0.36F, zz + 0.36F, light, 1.0F);
-            box(pose, solid, warn, hx - 0.43F, h + 0.2F, zz - 0.37F, hx + 0.43F, h + 0.28F, zz + 0.37F, light, 1.0F);
-            box(pose, solid, on ? lamp : lampOff, hx - 0.09F, h + 0.36F, zz - 0.09F, hx + 0.09F, h + 0.54F, zz + 0.09F,
-                    on ? LightTexture.FULL_BRIGHT : light, 1.0F);
+            part(LASER_TRUCK, pose, buffers, hx - 0.5F, h + r, zz - 0.5F, light);
+            part(on ? LASER_LAMP_ON : LASER_LAMP_OFF, pose, buffers, hx - 0.5F, h + r, zz - 0.5F, on ? LightTexture.FULL_BRIGHT : light);
         }
         float hh = h - 1.0F; // (the head's top)
-        box(pose, solid, dark, hx - 0.38F, h + 0.12F, hz - 0.34F, hx + 0.38F, h + 0.32F, hz + 0.34F, light, 1.0F); // trolley
-        box(pose, solid, dark, hx - 0.05F, hh, hz - 0.05F, hx + 0.05F, h - 0.1F, hz + 0.05F, light, 0.7F); // its cable
-        box(pose, solid, dark, hx - 0.36F, hh - 0.62F, hz - 0.36F, hx + 0.36F, hh, hz + 0.36F, light, 1.0F); // the head
-        box(pose, solid, vent, hx - 0.38F, hh - 0.42F, hz - 0.38F, hx + 0.38F, hh - 0.2F, hz + 0.38F, light, 1.0F); // its cooling vents
-        box(pose, solid, iron, hx - 0.2F, hh - 0.78F, hz - 0.2F, hx + 0.2F, hh - 0.62F, hz + 0.2F, light, 1.0F); // the lens ring
-        box(pose, solid, lamp, hx - 0.12F, hh - 0.84F, hz - 0.12F, hx + 0.12F, hh - 0.76F, hz + 0.12F, LightTexture.FULL_BRIGHT, 1.0F);
+        part(LASER_TROLLEY, pose, buffers, hx - 0.5F, h + 0.12F, hz - 0.5F, light);
+        box(pose, solid, metal, hx - 0.04F, hh + 0.1F, hz - 0.04F, hx + 0.04F, h + 0.13F, hz + 0.04F, light, 0.6F); // its cable
+        part(LASER_HEAD, pose, buffers, hx - 0.5F, hh - 1.0F, hz - 0.5F, light);
+        part(LASER_HEAD_GLOW, pose, buffers, hx - 0.5F, hh - 1.0F, hz - 0.5F, LightTexture.FULL_BRIGHT);
         glow = buffers.getBuffer(Types.GLOW); // (fetched again: the solid parts' batch came between)
         Matrix4f m = pose.last().pose();
         float[] hot = {1.0F, 0.42F, 0.18F}, white = {1.0F, 0.9F, 0.75F}, spark = {1.0F, 0.75F, 0.3F};
-        float ey = hh - 0.84F, hy = layer + 0.5F;
+        float ey = hh - 0.99F, hy = layer + 0.5F;
         if (q.running()) {
             float pulse = 0.85F + 0.15F * Mth.sin(t * 0.9F);
             // the beam: a pulsing white-hot core in its glow, a spiral of light winding down it, wider where it bites
@@ -547,9 +541,10 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         float yaw = me[4];
         // its swing: raised slowly, brought down as the block breaks
         float interval = Math.max(3.0F, q.clientDigInterval);
-        float ph = q.running() ? ((t - q.clientLastDig) / interval) % 1.0F : 0.0F;
+        boolean posing = RenderTest.ON && !q.running(); // (the render test: a stopped one swings on, to be looked at)
+        float ph = q.running() ? ((t - q.clientLastDig) / interval) % 1.0F : posing ? (t / 20.0F) % 1.0F : 0.0F;
         if (ph < 0) ph += 1.0F;
-        float arm = !q.running() ? -0.2F : ph < 0.75F ? Mth.lerp(ph / 0.75F, -0.45F, -2.25F) : Mth.lerp((ph - 0.75F) / 0.25F, -2.25F, -0.45F);
+        float arm = !q.running() && !posing ? -0.2F : ph < 0.75F ? Mth.lerp(ph / 0.75F, -0.45F, -2.25F) : Mth.lerp((ph - 0.75F) / 0.25F, -2.25F, -0.45F);
         // the block it's digging: cracking as it goes
         if (q.running() && level != null && next != null) {
             BlockPos at = next;
@@ -884,6 +879,64 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
     }
 
     /** A solid box from the block atlas sprite (tiled a block a time along long sides). */
+    public static final net.minecraft.client.resources.model.ModelResourceLocation LASER_HEAD = laserModel("laser_head"),
+            LASER_HEAD_GLOW = laserModel("laser_head_glow"), LASER_TROLLEY = laserModel("laser_trolley"), LASER_TRUCK = laserModel("laser_truck"),
+            LASER_LAMP_ON = laserModel("laser_lamp_on"), LASER_LAMP_OFF = laserModel("laser_lamp_off"), LASER_FOOT = laserModel("laser_foot"),
+            LASER_CAP = laserModel("laser_cap"), LASER_GIRDER = laserModel("laser_girder");
+    public static final net.minecraft.client.resources.model.ModelResourceLocation[] MODELS = {LASER_HEAD, LASER_HEAD_GLOW, LASER_TROLLEY, LASER_TRUCK,
+            LASER_LAMP_ON, LASER_LAMP_OFF, LASER_FOOT, LASER_CAP, LASER_GIRDER};
+
+    private static net.minecraft.client.resources.model.ModelResourceLocation laserModel(String name) {
+        return net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "block/quarry/" + name));
+    }
+
+    /** One of its modelled parts, its corner at x y z. */
+    private static void part(net.minecraft.client.resources.model.ModelResourceLocation name, PoseStack pose, MultiBufferSource buffers, float x, float y,
+                             float z, int light) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(pose.last(),
+                buffers.getBuffer(net.minecraft.client.renderer.Sheets.cutoutBlockSheet()), null,
+                Minecraft.getInstance().getModelManager().getModel(name), 1.0F, 1.0F, 1.0F, light, OverlayTexture.NO_OVERLAY,
+                net.neoforged.neoforge.client.model.data.ModelData.EMPTY, RenderType.cutout());
+        pose.popPose();
+    }
+
+    /** A girder along an axis (0 x, 1 y, 2 z), its lattice repeating a block at a time. */
+    private static void girder(PoseStack pose, VertexConsumer vc, TextureAtlasSprite s, float x0, float y0, float z0, float x1, float y1, float z1, int axis,
+                               int light) {
+        float from = axis == 0 ? x0 : axis == 1 ? y0 : z0, to = axis == 0 ? x1 : axis == 1 ? y1 : z1;
+        int n = Math.max(1, Math.round(to - from));
+        for (int i = 0; i < n; i++) {
+            float a = from + (to - from) * i / n, b = from + (to - from) * (i + 1) / n;
+            if (axis == 0) box(pose, vc, s, a, y0, z0, b, y1, z1, light, 1.0F);
+            else if (axis == 1) boxUp(pose, vc, s, x0, a, z0, x1, b, z1, light);
+            else boxZ(pose, vc, s, x0, y0, a, x1, y1, b, light);
+        }
+    }
+
+    /** A box whose side faces have their texture turned to run up it. */
+    private static void boxUp(PoseStack pose, VertexConsumer vc, TextureAtlasSprite s, float x0, float y0, float z0, float x1, float y1, float z1, int light) {
+        PoseStack.Pose p = pose.last();
+        float u0 = s.getU0(), u1 = s.getU1(), v0 = s.getV0(), v1 = s.getV1();
+        // (u runs up: the lattice stands upright)
+        face(p, vc, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, u0, v0, u1, v1, 0, 0, 1, light, 0.8F);
+        face(p, vc, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, u0, v0, u1, v1, 0, 0, -1, light, 0.8F);
+        face(p, vc, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, u0, v0, u1, v1, 1, 0, 0, light, 0.65F);
+        face(p, vc, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, u0, v0, u1, v1, -1, 0, 0, light, 0.65F);
+    }
+
+    /** A box along z whose texture runs along it on every face. */
+    private static void boxZ(PoseStack pose, VertexConsumer vc, TextureAtlasSprite s, float x0, float y0, float z0, float x1, float y1, float z1, int light) {
+        PoseStack.Pose p = pose.last();
+        float u0 = s.getU0(), u1 = s.getU1(), v0 = s.getV0(), v1 = s.getV1();
+        face(p, vc, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, u0, v0, u1, v1, 0, 1, 0, light, 1.0F);
+        face(p, vc, x1, y0, z0, x1, y0, z1, x0, y0, z1, x0, y0, z0, u0, v0, u1, v1, 0, -1, 0, light, 0.55F);
+        face(p, vc, x1, y1, z0, x1, y1, z1, x1, y0, z1, x1, y0, z0, u0, v0, u1, v1, 1, 0, 0, light, 0.65F);
+        face(p, vc, x0, y1, z1, x0, y1, z0, x0, y0, z0, x0, y0, z1, u0, v0, u1, v1, -1, 0, 0, light, 0.65F);
+    }
+
     private static void box(PoseStack pose, VertexConsumer vc, TextureAtlasSprite s, float x0, float y0, float z0, float x1, float y1, float z1, int light, float c) {
         PoseStack.Pose p = pose.last();
         float u0 = s.getU0(), u1 = s.getU1(), v0 = s.getV0(), v1 = s.getV1();
