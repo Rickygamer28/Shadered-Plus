@@ -110,6 +110,11 @@ public class FilterBlock extends BaseEntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        if (mode >= 30) {
+            // (lens glass: Shadered+'s own, on the filters' way of drawing)
+            tooltip.add(Component.translatable("tooltip.skyblocks.lens_glass." + mode).withStyle(ChatFormatting.GRAY));
+            return;
+        }
         tooltip.add(Component.translatable("tooltip.skyblocks.filter").withStyle(ChatFormatting.GRAY));
         if (dyeable) {
             tooltip.add(Component.translatable("tooltip.skyblocks.filter.dye").withStyle(ChatFormatting.GRAY));

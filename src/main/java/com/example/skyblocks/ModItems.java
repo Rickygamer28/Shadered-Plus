@@ -260,6 +260,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RED_FILTER = ITEMS.registerSimpleBlockItem("red_filter", ModBlocks.RED_FILTER);
     public static final DeferredItem<BlockItem> SCREEN_FILTER = ITEMS.registerSimpleBlockItem("screen_filter", ModBlocks.SCREEN_FILTER);
     public static final DeferredItem<BlockItem> TINT_FILTER = ITEMS.registerSimpleBlockItem("tint_filter", ModBlocks.TINT_FILTER);
+    public static final DeferredItem<BlockItem> FROSTED_GLASS = ITEMS.registerSimpleBlockItem("frosted_glass", ModBlocks.FROSTED_GLASS);
+    public static final DeferredItem<BlockItem> MAGNIFYING_GLASS = ITEMS.registerSimpleBlockItem("magnifying_glass", ModBlocks.MAGNIFYING_GLASS);
+    public static final DeferredItem<BlockItem> RIPPLED_GLASS = ITEMS.registerSimpleBlockItem("rippled_glass", ModBlocks.RIPPLED_GLASS);
     public static final DeferredItem<BlockItem> SHADER_LIGHT = ITEMS.registerSimpleBlockItem("shader_light", ModBlocks.SHADER_LIGHT);
 
     public static final DeferredItem<BlockItem> CLOUD = ITEMS.registerSimpleBlockItem("cloud", ModBlocks.CLOUD);
@@ -268,6 +271,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> STORM_CLOUD = ITEMS.registerSimpleBlockItem("storm_cloud", ModBlocks.STORM_CLOUD);
 
     public static final DeferredItem<BlockItem> WIND_CHIMES = ITEMS.registerSimpleBlockItem("wind_chimes", ModBlocks.WIND_CHIMES);
+    public static final DeferredItem<BlockItem> WAVE_MACHINE = ITEMS.registerSimpleBlockItem("wave_machine", ModBlocks.WAVE_MACHINE);
 
     public static final DeferredItem<BlockItem> QUARRY = ITEMS.registerSimpleBlockItem("quarry", ModBlocks.QUARRY);
     public static final DeferredItem<QuarryUpgradeItem> QUARRY_SPEED = ITEMS.registerItem("quarry_speed_upgrade", p -> new QuarryUpgradeItem(QuarryUpgradeItem.Kind.SPEED, p));

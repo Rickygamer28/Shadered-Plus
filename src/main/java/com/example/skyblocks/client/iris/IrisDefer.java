@@ -83,6 +83,7 @@ public final class IrisDefer {
                 || be instanceof com.example.skyblocks.SingularityBlockEntity
                 || be instanceof com.example.skyblocks.HologramBlockEntity
                 || be instanceof com.example.skyblocks.KoiPondBlockEntity
+                || be instanceof com.example.skyblocks.WaveMachineBlockEntity
                 || be instanceof com.example.skyblocks.NeonSignBlockEntity
                 || be instanceof com.example.skyblocks.PowerCoreBlockEntity
                 || be instanceof com.example.skyblocks.StarForgeBlockEntity

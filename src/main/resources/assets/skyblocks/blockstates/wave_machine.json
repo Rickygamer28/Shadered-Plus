@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "skyblocks:block/wave_machine",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "skyblocks:block/wave_machine",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "skyblocks:block/wave_machine"
+    },
+    "facing=west": {
+      "model": "skyblocks:block/wave_machine",
+      "y": 90
+    }
+  }
+}

@@ -662,7 +662,15 @@ public final class ModBlocks {
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> TINT_FILTER = BLOCKS.registerBlock("tint_filter", p -> new FilterBlock(20, true, p),
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
-    public static final DeferredBlock<?>[] FILTERS = {INVERTED_FILTER, POSTERIZE_FILTER, GRAYSCALE_FILTER, CHROMATIC_ABERRATION_FILTER, BLUEPRINT_FILTER, GAME_BOY_FILTER, PIXEL_FILTER, CROSS_STITCH_FILTER, RED_FILTER, SCREEN_FILTER, TINT_FILTER};
+    // ---- lens glass: glass that bends what's behind it (the filters' way: shaders/core/filter_glass, 30 .. 32) ----
+    public static final DeferredBlock<FilterBlock> FROSTED_GLASS = BLOCKS.registerBlock("frosted_glass", p -> new FilterBlock(30, false, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+    public static final DeferredBlock<FilterBlock> MAGNIFYING_GLASS = BLOCKS.registerBlock("magnifying_glass", p -> new FilterBlock(31, false, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+    public static final DeferredBlock<FilterBlock> RIPPLED_GLASS = BLOCKS.registerBlock("rippled_glass", p -> new FilterBlock(32, false, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+    public static final DeferredBlock<?>[] FILTERS = {INVERTED_FILTER, POSTERIZE_FILTER, GRAYSCALE_FILTER, CHROMATIC_ABERRATION_FILTER, BLUEPRINT_FILTER, GAME_BOY_FILTER, PIXEL_FILTER, CROSS_STITCH_FILTER, RED_FILTER, SCREEN_FILTER, TINT_FILTER,
+            FROSTED_GLASS, MAGNIFYING_GLASS, RIPPLED_GLASS};
 
     public static final DeferredBlock<ShaderLightBlock> SHADER_LIGHT = BLOCKS.registerBlock("shader_light", ShaderLightBlock::new,
             BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.GLASS).lightLevel(s -> s.getValue(ShaderLightBlock.LEVEL))
@@ -693,6 +701,11 @@ public final class ModBlocks {
     /** The quarry (QuarryBlock, client/QuarryRenderer). */
     public static final DeferredBlock<QuarryBlock> QUARRY = BLOCKS.registerBlock("quarry", QuarryBlock::new,
             BlockBehaviour.Properties.of().strength(3.5F, 9.0F).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops()
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL));
+
+    /** The wave machine (WaveMachineBlock, client/WaveMachineRenderer). */
+    public static final DeferredBlock<WaveMachineBlock> WAVE_MACHINE = BLOCKS.registerBlock("wave_machine", WaveMachineBlock::new,
+            BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()
                     .mapColor(net.minecraft.world.level.material.MapColor.METAL));
 
     private ModBlocks() {}

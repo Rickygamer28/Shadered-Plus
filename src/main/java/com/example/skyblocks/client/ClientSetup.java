@@ -124,6 +124,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.GEODE_LAMP.get(), GeodeLampRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLOUD.get(), CloudRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WIND_CHIMES.get(), WindChimesRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.WAVE_MACHINE.get(), WaveMachineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.QUARRY.get(), QuarryRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.INFUSION_ALTAR.get(), InfusionAltarRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SKY_LANTERN.get(), SkyLanternRenderer::new);

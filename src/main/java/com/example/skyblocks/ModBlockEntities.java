@@ -222,6 +222,8 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<QuarryBlockEntity>> QUARRY = TYPES.register("quarry",
             () -> BlockEntityType.Builder.of(QuarryBlockEntity::new, ModBlocks.QUARRY.get()).build(null));
+    public static final Supplier<BlockEntityType<WaveMachineBlockEntity>> WAVE_MACHINE = TYPES.register("wave_machine",
+            () -> BlockEntityType.Builder.of(WaveMachineBlockEntity::new, ModBlocks.WAVE_MACHINE.get()).build(null));
 
     private ModBlockEntities() {}
 }

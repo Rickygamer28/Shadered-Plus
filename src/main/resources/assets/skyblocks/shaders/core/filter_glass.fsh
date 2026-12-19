@@ -136,6 +136,80 @@ float blueprintGrid() {
     return (mod(pixel.x, 24.0) < 1.0 || mod(pixel.y, 24.0) < 1.0) ? 0.15 : 0.0;
 }
 
+
+// ---- lens glass (Shadered+'s own): 30 frosted, 31 magnifying, 32 rippled ----
+
+float lensHash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+// a step across the face (in face coordinates g) as a step across the screen (pixels): how far the picture behind
+// must be looked to one side for the glass to bend it that much
+vec2 faceToScreen(vec2 g, vec2 step) {
+    vec2 dGdx = dFdx(g);
+    vec2 dGdy = dFdy(g);
+    float det = dGdx.x * dGdy.y - dGdx.y * dGdy.x;
+    if (abs(det) < 1e-9) return vec2(0.0);
+    return vec2(step.x * dGdy.y - step.y * dGdy.x, step.y * dGdx.x - step.x * dGdx.y) / det;
+}
+
+vec3 behind(vec2 pixel) {
+    return texture(DiffuseSampler, clamp(pixel, vec2(0.5), InSize - 0.5) / InSize).rgb;
+}
+
+vec3 frosted(vec2 g) {
+    // a soft blur a few hundredths of a block wide (on the glass), milky, with a fine frost grain
+    vec3 sum = vec3(0.0);
+    float turn = lensHash(floor(gl_FragCoord.xy)) * 6.2831;
+    for (int i = 0; i < 16; i++) {
+        float a = float(i) * 2.39996 + turn;
+        float r = sqrt((float(i) + 0.5) / 16.0) * 0.06;
+        sum += behind(gl_FragCoord.xy + faceToScreen(g, vec2(cos(a), sin(a)) * r));
+    }
+    vec3 c = sum / 16.0;
+    float grain = lensHash(floor(g * 48.0));
+    c = mix(c, vec3(0.90, 0.93, 0.97), 0.26) + (grain - 0.5) * 0.04;
+    return c;
+}
+
+vec3 magnifying(vec2 f) {
+    // in each block: a round lens (what's behind it pulled in from its middle - bigger), a brass ring, dark wood round it
+    vec2 d = f - 0.5;
+    float r = length(d);
+    if (r < 0.40) {
+        float k = 0.42;
+        vec2 toMid = -d * k;
+        vec3 c = vec3(behind(gl_FragCoord.xy + faceToScreen(f, toMid * 1.04)).r,
+                      behind(gl_FragCoord.xy + faceToScreen(f, toMid)).g,
+                      behind(gl_FragCoord.xy + faceToScreen(f, toMid * 0.96)).b);
+        // the glass's curve catching the light: brighter at its rim, a glint up one side
+        c += vec3(1.0) * pow(smoothstep(0.26, 0.40, r), 3.0) * 0.18;
+        c += vec3(1.0) * pow(max(0.0, 1.0 - length(d - vec2(-0.14, 0.15)) * 9.0), 2.0) * 0.55;
+        return c;
+    }
+    if (r < 0.46) {
+        float a = atan(d.y, d.x);
+        float shine = 0.75 + 0.25 * sin(a * 2.0 + 1.0);
+        return vec3(0.78, 0.58, 0.28) * shine * (r < 0.415 || r > 0.448 ? 0.7 : 1.0);
+    }
+    vec2 px = floor(f * 16.0);
+    float grain = lensHash(vec2(px.y, 3.0)) * 0.5 + lensHash(px) * 0.5;
+    return vec3(0.27, 0.18, 0.10) * (0.75 + 0.35 * grain);
+}
+
+vec3 rippled(vec2 g) {
+    // old window glass: slow waves bending the view, faintly green, a seed bubble here and there
+    vec2 bend = vec2(sin(g.y * 11.0 + sin(g.x * 3.1)) * 0.022, sin(g.x * 9.0 + g.y * 2.0) * 0.012);
+    vec3 c = behind(gl_FragCoord.xy + faceToScreen(g, bend)) * vec3(0.9, 0.98, 0.93);
+    float streak = pow(max(0.0, sin(g.y * 11.0 + sin(g.x * 3.1))), 12.0);
+    c += vec3(0.06) * streak;
+    vec2 cell = floor(g * 20.0);
+    if (lensHash(cell) > 0.985 && length(fract(g * 20.0) - 0.5) < 0.18) c += vec3(0.25);
+    return c;
+}
+
 void main() {
     InSize = max(ScreenSize, vec2(1.0));
     texCoord = gl_FragCoord.xy / InSize;
@@ -174,6 +248,11 @@ void main() {
         result = mix(color, led * texture(DiffuseSampler, coord).rgb, strength);
     } else if (mode == 20) {
         result = tintLens(color, dye);
+    } else if (mode == 30 || mode == 32) {
+        vec2 g = faceCoords(CamPos + point, cross(dFdx(point), dFdy(point)));
+        result = mode == 30 ? frosted(g) : rippled(g);
+    } else if (mode == 31) {
+        result = magnifying(fract(onFace / 4.0) * 4.0);
     }
     // the frame round the pane's edges (not filtered): dark, a lighter line inside it, two sixteenths of a block
     vec2 f = fract(onFace / 4.0) * 4.0; // (where on the face, without the flags)
