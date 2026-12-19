@@ -134,6 +134,8 @@ public class SkyBlocksMod {
     private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SINGULARITY.get(),
                 (be, side) -> be.handler);
+        // (the quarry's battery - with its energy upgrade in - charged by cables)
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.QUARRY.get(), (be, side) -> be.battery);
         // (the quarry: what it's dug taken out by hoppers and pipes)
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.QUARRY.get(),
                 (be, side) -> be.output);

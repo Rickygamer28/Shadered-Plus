@@ -57,6 +57,42 @@ public class QuarryBlockEntity extends BlockEntity {
     private long mined;
     private double progress;
     private int burnLeft;
+    /** With the energy upgrade: its battery (FE) - charged by cables and pipes from other mods, or by burning what's in its fuel slot. */
+    public static final int BATTERY = 1_000_000, PER_BLOCK = 250, FROM_FUEL = 40;
+    public final Battery battery = new Battery();
+
+    /** Its battery: taking in only with the energy upgrade in, giving out nothing (it's for its own use). */
+    public final class Battery extends net.neoforged.neoforge.energy.EnergyStorage {
+        Battery() {
+            super(BATTERY, 100_000, 0);
+        }
+
+        @Override
+        public int receiveEnergy(int amount, boolean simulate) {
+            int took = has(QuarryUpgradeItem.Kind.ENERGY) ? super.receiveEnergy(amount, simulate) : 0;
+            if (took > 0 && !simulate) setChanged();
+            return took;
+        }
+
+        void set(int fe) {
+            energy = Math.max(0, Math.min(capacity, fe));
+        }
+
+        boolean use(int fe) {
+            if (energy < fe) return false;
+            energy -= fe;
+            setChanged();
+            return true;
+        }
+
+        boolean full() {
+            return energy >= capacity;
+        }
+    }
+
+    /** (Client: its battery as its screen was last told.) */
+    public int shownEnergy;
+
     /** The ore radar's last count of what's left (block id: how many), and how far its count has got (0 .. 1). */
     private final Map<String, Integer> radar = new LinkedHashMap<>();
     private final Map<String, Integer> radarCounting = new HashMap<>();
@@ -277,15 +313,20 @@ public class QuarryBlockEntity extends BlockEntity {
         return count(kind) > 0;
     }
 
-    /** Ticks a block takes now: 20 by itself; halved by each speed upgrade; a quarter of that with energy. */
+    /** Ticks a block takes now: 20 by itself; halved by each speed upgrade; a quarter of that powered. */
     public double ticksPerBlock() {
         double t = 20.0 / (1 << Math.min(3, count(QuarryUpgradeItem.Kind.SPEED)));
         return powered() ? t / 4 : t;
     }
 
-    /** With the energy upgrade, running on fuel or a redstone signal. */
+    /** With the energy upgrade and enough in its battery for a block: four times as fast (each block costs PER_BLOCK FE). */
     public boolean powered() {
-        return has(QuarryUpgradeItem.Kind.ENERGY) && (burnLeft > 0 || level != null && level.hasNeighborSignal(worldPosition));
+        return has(QuarryUpgradeItem.Kind.ENERGY) && energy() >= PER_BLOCK;
+    }
+
+    /** Its battery (server: as it is; client: as its screen was told). */
+    public int energy() {
+        return level != null && level.isClientSide ? shownEnergy : battery.getEnergyStored();
     }
 
     // ---- digging ----
@@ -293,11 +334,9 @@ public class QuarryBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, QuarryBlockEntity q) {
         if (!(level instanceof ServerLevel server)) return;
         if (q.has(QuarryUpgradeItem.Kind.ORE_RADAR)) q.countOres(server);
-        if (!q.running) return;
-        if (q.cy == Integer.MIN_VALUE) q.cy = pos.getY();
-        // (energy: fuel burnt as it works - faster work, faster burning)
-        if (q.has(QuarryUpgradeItem.Kind.ENERGY) && !level.hasNeighborSignal(pos)) {
-            if (q.burnLeft <= 0) {
+        // (its fuel slot: a little generator charging its battery, burning while there's room)
+        if (q.has(QuarryUpgradeItem.Kind.ENERGY)) {
+            if (q.burnLeft <= 0 && !q.battery.full()) {
                 ItemStack f = q.fuel.getStackInSlot(0);
                 int t = f.isEmpty() ? 0 : f.getBurnTime(RecipeType.SMELTING);
                 if (t > 0) {
@@ -307,8 +346,14 @@ public class QuarryBlockEntity extends BlockEntity {
                     q.burnLeft += t;
                 }
             }
-            if (q.burnLeft > 0) q.burnLeft -= 1 << Math.min(3, q.count(QuarryUpgradeItem.Kind.SPEED));
+            if (q.burnLeft > 0) {
+                q.burnLeft--;
+                q.battery.set(q.battery.getEnergyStored() + FROM_FUEL);
+                q.setChanged();
+            }
         }
+        if (!q.running) return;
+        if (q.cy == Integer.MIN_VALUE) q.cy = pos.getY();
         q.progress += 1.0;
         int n = 0;
         double cost = q.ticksPerBlock();
@@ -355,6 +400,7 @@ public class QuarryBlockEntity extends BlockEntity {
                     return false;
                 }
                 if (s.is(Tags.Blocks.ORES)) dugOre(s, ci, cj, cy);
+                if (has(QuarryUpgradeItem.Kind.ENERGY)) battery.use(PER_BLOCK);
                 dig(level, p, s);
                 advance();
                 if (status != RUNNING) {
@@ -657,6 +703,7 @@ public class QuarryBlockEntity extends BlockEntity {
         tag.put("buffer", buffer.serializeNBT(registries));
         tag.put("upgrades", upgrades.serializeNBT(registries));
         tag.put("fuel", fuel.serializeNBT(registries));
+        tag.putInt("fe", battery.getEnergyStored());
     }
 
     @Override
@@ -666,6 +713,7 @@ public class QuarryBlockEntity extends BlockEntity {
         if (tag.contains("buffer")) buffer.deserializeNBT(registries, tag.getCompound("buffer"));
         if (tag.contains("upgrades")) readUpgrades(registries, tag.getCompound("upgrades"));
         if (tag.contains("fuel")) fuel.deserializeNBT(registries, tag.getCompound("fuel"));
+        battery.set(tag.getInt("fe"));
     }
 
     /** To the client: its settings and progress, and its upgrades (the look shows some) - not what it holds. */

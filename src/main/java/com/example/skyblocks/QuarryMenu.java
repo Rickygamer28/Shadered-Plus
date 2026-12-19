@@ -21,8 +21,8 @@ public class QuarryMenu extends AbstractContainerMenu {
     public static final DeferredHolder<MenuType<?>, MenuType<QuarryMenu>> TYPE = SingularityMenu.MENUS.register("quarry",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create((id, inv, buf) -> new QuarryMenu(id, inv, buf.readBlockPos())));
     /** (Laid out wide, not tall: what it's dug beside your inventory - the screen fits on a small window.) */
-    public static final int W = 348, UPGRADES = 6, UPGRADES_X = 190, UPGRADES_Y = 30, FUEL_X = 264, FUEL_Y = 30, BUFFER_X = 8, BUFFER_Y = 116,
-            INVENTORY_X = 178, INVENTORY_Y = 116, H = INVENTORY_Y + 80;
+    public static final int W = 348, UPGRADES = 6, UPGRADES_X = 190, UPGRADES_Y = 30, FUEL_X = 264, FUEL_Y = 30, BUFFER_X = 8, BUFFER_Y = 124,
+            INVENTORY_X = 178, INVENTORY_Y = 124, H = INVENTORY_Y + 80;
     /** Slots: 6 upgrades, fuel, 27 dug, then yours. */
     public static final int OWN = UPGRADES + 1 + 27;
 
@@ -62,6 +62,21 @@ public class QuarryMenu extends AbstractContainerMenu {
             for (int c = 0; c < 9; c++) addSlot(new Slot(inventory, c + r * 9 + 9, INVENTORY_X + c * 18, INVENTORY_Y + r * 18));
         }
         for (int c = 0; c < 9; c++) addSlot(new Slot(inventory, c, INVENTORY_X + c * 18, INVENTORY_Y + 58));
+        // (its battery, to its screen: in two halves - what's sent is 16 bits a value)
+        for (int half = 0; half < 2; half++) {
+            final int shift = half * 16;
+            addDataSlot(new net.minecraft.world.inventory.DataSlot() {
+                @Override
+                public int get() {
+                    return q == null ? 0 : q.battery.getEnergyStored() >>> shift & 0xFFFF;
+                }
+
+                @Override
+                public void set(int v) {
+                    if (q != null) q.shownEnergy = q.shownEnergy & ~(0xFFFF << shift) | (v & 0xFFFF) << shift;
+                }
+            });
+        }
     }
 
     public QuarryBlockEntity quarry() {

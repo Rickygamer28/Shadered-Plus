@@ -74,8 +74,10 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
         pose.translate(0.0F, TOP, 0.0F);
         pose.mulPose(Axis.ZP.rotationDegrees(sway));
         pose.mulPose(Axis.XP.rotationDegrees(Mth.cos(t * 0.05F) * 1.5F * wind));
-        // its disc
+        // its disc, and what it hangs by - up from the disc to the ceiling's chain or the stand's arm (no gap over it)
         disc(pose, vc, wood, 0.27F, -0.04F, 0.0F, light);
+        box(pose, vc, metal, -0.012F, -0.045F, -0.012F, 0.012F, hanging ? 0.1F : 0.075F, 0.012F, light, 0.8F);
+        if (!hanging) box(pose, vc, metal, -0.03F, 0.045F, -0.03F, 0.03F, 0.075F, 0.03F, light, 0.9F); // (the hook's eye)
         // the tubes
         for (int i = 0; i < WindChimesBlock.TUBES; i++) {
             double a = i * (Math.PI * 2 / WindChimesBlock.TUBES);
@@ -98,7 +100,7 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
         // the striker, and the sail it hangs over
         float strike = Mth.sin(t * 0.09F) * 6.0F * wind;
         pose.mulPose(Axis.XP.rotationDegrees(strike));
-        box(pose, vc, thread, -0.004F, -0.36F, -0.004F, 0.004F, -0.04F, 0.004F, light, 1.0F);
+        box(pose, vc, thread, -0.004F, -0.395F, -0.004F, 0.004F, -0.04F, 0.004F, light, 1.0F);
         disc(pose, vc, wood, 0.07F, -0.39F, -0.36F, light);
         box(pose, vc, thread, -0.004F, -0.62F, -0.004F, 0.004F, -0.39F, 0.004F, light, 1.0F);
         box(pose, vc, sail, -0.07F, -0.8F, -0.006F, 0.07F, -0.62F, 0.006F, light, 1.0F);

@@ -117,14 +117,20 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         g.drawString(font, "Upgrades", QuarryMenu.UPGRADES_X + x - 1, y + 20, MachineUi.DIM, false);
         g.drawString(font, "Fuel", QuarryMenu.FUEL_X + x - 1, y + 20, MachineUi.DIM, false);
         if (q == null) return;
-        int sy = y + 70;
+        int sy = y + 68;
         int st = Math.max(0, Math.min(STATUS.length - 1, q.status()));
         g.drawString(font, MachineUi.fit(font, STATUS[st], 176), x + 8, sy, st == QuarryBlockEntity.RUNNING ? MachineUi.GOOD : st == QuarryBlockEntity.DONE ? ACCENT
                 : st == QuarryBlockEntity.IDLE ? MachineUi.DIM : MachineUi.WARN, false);
         double perSecond = 20.0 / q.ticksPerBlock();
         g.drawString(font, q.mined() + " dug - layer " + q.layer() + " (to " + q.bottom() + ")", x + 8, sy + 11, MachineUi.SOFT, false);
-        String energy = q.has(QuarryUpgradeItem.Kind.ENERGY) ? (q.powered() ? " - powered" : " - no fuel or redstone") : "";
-        g.drawString(font, MachineUi.fit(font, String.format("%.1f blocks a second", perSecond) + energy, 176), x + 8, sy + 22, MachineUi.DIM, false);
+        g.drawString(font, MachineUi.fit(font, String.format("%.1f blocks a second", perSecond), 176), x + 8, sy + 22, MachineUi.DIM, false);
+        if (q.has(QuarryUpgradeItem.Kind.ENERGY)) {
+            // its battery: how full, and whether it's powered (four times as fast)
+            int fe = q.energy();
+            String b = "Battery " + compactFe(fe) + " / 1M FE" + (q.powered() ? "  x4" : "  (empty: normal speed)");
+            g.drawString(font, MachineUi.fit(font, b, 168), x + 8, sy + 33, q.powered() ? 0xFFFFD060 : MachineUi.FAINT, false);
+            MachineUi.bar(g, x + 8, sy + 43, 168, 2, fe / (float) QuarryBlockEntity.BATTERY, 0xFFFFD060);
+        }
         // the ore radar: how many left, in all (each ore's own count: its screen, from the button below)
         if (q.has(QuarryUpgradeItem.Kind.ORE_RADAR)) {
             int rx = x + QuarryMenu.UPGRADES_X, ry = y + 70;
@@ -134,6 +140,10 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
             String line = r.isEmpty() && q.radarDone() < 1 ? "Counting " + Math.round(q.radarDone() * 100) + "%" : compact(left) + " ores left";
             g.drawString(font, MachineUi.fit(font, line, 140), rx, ry, r.isEmpty() ? MachineUi.FAINT : 0xFFFFC870, false);
         }
+    }
+
+    private static String compactFe(int n) {
+        return n >= 1_000_000 ? "1M" : n >= 1000 ? n / 1000 + "k" : String.valueOf(n);
     }
 
     private static String compact(int n) {

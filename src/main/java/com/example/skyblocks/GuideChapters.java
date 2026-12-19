@@ -31,22 +31,10 @@ public final class GuideChapters {
     @SuppressWarnings("unchecked")
     public static List<ItemStack> newest() {
         List<ItemStack> list = new ArrayList<>();
-        for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH, ModItems.QUARRY_CHUNK_LOADER,
-                ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.WIND_CHIMES, ModItems.CLOUD, ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON,
-                ModItems.SKY_FOUNTAIN, ModItems.WATER_FOUNTAIN, ModItems.PLANET_GLOBE, ModItems.AURORA_CURTAIN, ModItems.SKY_CRYSTAL, ModItems.HEAT_WAND,
-                ModItems.ZEN_SAND, ModItems.ZEN_RAKE, ModItems.ZEN_STONE, ModItems.BONSAI, ModItems.HOT_SPRING,
-                ModItems.OIIA_CAT_SPAWN_EGG, ModItems.CAMERA, ModItems.PHOTO, ModItems.SMALL_PHOTO_FRAME, ModItems.MEDIUM_PHOTO_FRAME,
-                ModItems.LARGE_PHOTO_FRAME, ModItems.CAT_BED, ModItems.CAT_BOWL, ModItems.SCRATCHING_POST, ModItems.CAT_TREE,
-                ModItems.CARDBOARD_BOX, ModItems.CAT_FLAP, ModItems.YARN_BALL, ModItems.FEATHER_WAND, ModItems.LASER_POINTER, ModItems.GEODE_LAMP,
-                ModItems.INFUSION_ALTAR, ModItems.SKY_LANTERN, ModItems.CAT_WINDOW_PERCH, ModItems.FERROFLUID, ModItems.SKY_CLOCK, ModItems.PRISM,
-                ModItems.SKY_WAND, ModItems.RIFT_KNIFE, ModItems.BOTTOMLESS_PIT, ModItems.ROOM_WINDOW, ModItems.MOON_JAR, ModItems.SUN_JAR, ModItems.SPIN_PAD, ModItems.TIME_CRYSTAL, ModItems.ELEVATOR_BASE, ModItems.ELEVATOR_PANEL, ModItems.ELEVATOR_SENSOR, ModItems.HOURGLASS, ModItems.MAGIC_CHALK, ModItems.SONAR, ModItems.ECHO_FIELD, ModItems.PHASE_BLOCK,
-                ModItems.INVERTED_FILTER, ModItems.POSTERIZE_FILTER, ModItems.GRAYSCALE_FILTER, ModItems.CHROMATIC_ABERRATION_FILTER, ModItems.BLUEPRINT_FILTER,
-                ModItems.GAME_BOY_FILTER, ModItems.PIXEL_FILTER, ModItems.CROSS_STITCH_FILTER, ModItems.RED_FILTER, ModItems.SCREEN_FILTER, ModItems.TINT_FILTER, ModItems.SHADER_LIGHT,
-                ModItems.POWER_CORE, ModItems.CORE_FRAME, ModItems.PARTICLE_ACCELERATOR, ModItems.ACCELERATOR_FRAME, ModItems.WEATHER_MACHINE,
-                ModItems.WEATHER_MAST, ModItems.STAR_FORGE, ModItems.FORGE_FRAME, ModItems.STAR_GOLD_INGOT, ModItems.NEBULA_STEEL_INGOT,
-                ModItems.TELEVISION, ModItems.REMOTE, ModItems.TABLET, ModItems.PROJECTOR, ModItems.TV_STAND, ModItems.TV_WALL_MOUNT, ModItems.BEAT_LAMP,
-                ModItems.GAMING_MONITOR, ModItems.GAMING_PC, ModItems.GAMING_KEYBOARD, ModItems.GAMING_CHAIR,
-                ModItems.BLANK_RECORD, ModItems.RECORD_LATHE, ModItems.TURNTABLE, ModItems.RECORD_CRATE, ModItems.POCKET_PLAYER}) {
+        // (since 1.0.4)
+        for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH,
+                ModItems.QUARRY_CHUNK_LOADER, ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.WIND_CHIMES, ModItems.CLOUD,
+                ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD}) {
             list.add(new ItemStack(i.get()));
         }
         return list;
