@@ -1,6 +1,5 @@
 package com.example.skyblocks;
 
-import com.noodlegamer76.shadered.client.util.SkyblockType;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -42,11 +41,11 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * you like), a layer at a time from its own level down, and puts what it digs into a container beside it (or its own
  * slots, stopping when they're full). Upgrades in its slots: speed (up to 3), fortune or silk touch, a chunk loader (it
  * digs with nobody near), an ore radar (what's left to find), quiet, and energy (fuel, or a redstone signal, makes it
- * much faster). Four looks (client/QuarryRenderer): a laser bore, a singularity, a sky hole, a scanner.
+ * much faster). Five looks (client/QuarryRenderer): a laser bore, a singularity, a nanobot swarm, a scanner, a crystal resonator.
  */
 public class QuarryBlockEntity extends BlockEntity {
-    public static final int MAX_SIZE = 4096, SKINS = 4;
-    public static final int LASER = 0, SINGULARITY = 1, SKY_HOLE = 2, SCANNER = 3;
+    public static final int MAX_SIZE = 4096, SKINS = 5;
+    public static final int LASER = 0, SINGULARITY = 1, NANOBOTS = 2, SCANNER = 3, CRYSTAL = 4;
     /** What it's doing (shown). */
     public static final int IDLE = 0, RUNNING = 1, DONE = 2, FULL = 3, WAITING = 4;
 
@@ -58,7 +57,6 @@ public class QuarryBlockEntity extends BlockEntity {
     private long mined;
     private double progress;
     private int burnLeft;
-    private String sky = "";
     /** The ore radar's last count of what's left (block id: how many), and how far its count has got (0 .. 1). */
     private final Map<String, Integer> radar = new LinkedHashMap<>();
     private final Map<String, Integer> radarCounting = new HashMap<>();
@@ -135,6 +133,8 @@ public class QuarryBlockEntity extends BlockEntity {
     public final List<long[]> clientMined = new ArrayList<>();
     public int clientLastState;
     public final float[] clientHead = new float[2];
+    /** (Client: the tick its laser last let off smoke.) */
+    public long clientSmoke;
 
     public QuarryBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.QUARRY.get(), pos, state);
@@ -196,21 +196,6 @@ public class QuarryBlockEntity extends BlockEntity {
 
     public int burnLeft() {
         return burnLeft;
-    }
-
-    @Nullable
-    public SkyblockType sky() {
-        if (sky.isEmpty()) return null;
-        try {
-            return SkyblockType.valueOf(sky);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    public void setSky(@Nullable SkyblockType type) {
-        sky = type == null ? "" : type.name();
-        sync();
     }
 
     /** Its lowest layer (y). */
@@ -473,7 +458,7 @@ public class QuarryBlockEntity extends BlockEntity {
                 cj = j;
                 synchronized (clientMined) {
                     clientMined.add(new long[] {p.asLong(), level.getGameTime(), clientLastState});
-                    if (clientMined.size() > 64) clientMined.remove(0);
+                    if (clientMined.size() > 160) clientMined.remove(0);
                 }
             } else if (id == 2) {
                 clientLastState = param;
@@ -608,7 +593,6 @@ public class QuarryBlockEntity extends BlockEntity {
         tag.putInt("status", status);
         tag.putIntArray("at", new int[] {cy, ci, cj});
         tag.putLong("mined", mined);
-        tag.putString("sky", sky);
         tag.putInt("burn", burnLeft);
         if (forced != null) tag.putLong("forced", forced.toLong());
         ListTag r = new ListTag();
@@ -651,7 +635,6 @@ public class QuarryBlockEntity extends BlockEntity {
             cj = at[2];
         }
         mined = tag.getLong("mined");
-        sky = tag.getString("sky");
         burnLeft = tag.getInt("burn");
         forced = tag.contains("forced") ? new ChunkPos(tag.getLong("forced")) : null;
         radar.clear();

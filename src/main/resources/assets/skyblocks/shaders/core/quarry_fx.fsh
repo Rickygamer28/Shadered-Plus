@@ -44,6 +44,29 @@ void main() {
         // the sky hole's rim: a soft glow fading outwards, shimmering
         float x = abs(uv.x);
         k = exp(-x * 3.0) * (0.7 + 0.3 * sin(uv.y * 2.0 + t * 0.08));
+    } else if (mode == 6) {
+        // the laser's beam: a pulsing white-hot core, a wide soft glow, bright bands spiralling down it
+        float x = abs(uv.x);
+        float core = exp(-x * x * 90.0) * (0.9 + 0.1 * sin(t * 1.7 + uv.y * 4.0));
+        float halo = exp(-x * x * 3.0);
+        float spiral = smoothstep(0.6, 1.0, sin(uv.y * 7.0 - t * 0.9 + uv.x * 3.1416)) * exp(-x * x * 1.5);
+        c = mix(c, vec3(1.0, 0.95, 0.85), core);
+        k = core * 1.6 + halo * 0.45 + spiral * 0.55;
+    } else if (mode == 7) {
+        // scorch round the laser's cut: embers glowing in the ground, fading out from the middle, flickering
+        vec2 d = (uv - vec2(0.5)) * 2.0;
+        float r = length(d);
+        vec2 cell = floor(uv * 14.0);
+        float ember = smoothstep(0.55, 0.95, hash(cell + floor(t * 0.05)));
+        float flick = 0.75 + 0.25 * sin(t * 0.4 + hash(cell) * 6.28);
+        k = (1.0 - smoothstep(0.1, 1.0, r)) * (0.18 + ember * 0.7) * flick;
+        c = mix(vec3(0.9, 0.16, 0.02), vec3(1.0, 0.65, 0.2), ember);
+    } else if (mode == 8) {
+        // a ring of sound: a bright thin circle, a faint inside
+        vec2 d = (uv - vec2(0.5)) * 2.0;
+        float r = length(d);
+        float line = exp(-pow((r - 0.92) * 16.0, 2.0));
+        k = line + 0.05 * step(r, 0.92);
     } else {
         // a glowing pixel
         vec2 e = abs(uv - 0.5);

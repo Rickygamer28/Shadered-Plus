@@ -55,6 +55,14 @@ public final class HeatShimmer {
         }
     }
 
+    /** Sheets for this frame only (a quarry's laser cutting: hot air over where it cuts), as SHEETS. */
+    private static final List<float[]> FRAME = new ArrayList<>();
+
+    /** Hot air over a point this frame: x, its foot's height, z (world), how tall, half its width. */
+    public static void hot(double x, double y, double z, float height, float halfWidth) {
+        if (FRAME.size() < 32) FRAME.add(new float[] {(float) x, (float) y, (float) z, height, halfWidth});
+    }
+
     public static void mark(long pos, boolean on) {
         if (on) {
             MARKED.add(pos);
@@ -113,8 +121,17 @@ public final class HeatShimmer {
 
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SHEETS.isEmpty() || FxShaders.shimmer == null || failures > 4
-                || com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            return;
+        }
+        List<float[]> sheets = SHEETS;
+        if (!FRAME.isEmpty()) {
+            sheets = new ArrayList<>(SHEETS);
+            sheets.addAll(FRAME);
+            FRAME.clear();
+        }
+        if (sheets.isEmpty() || FxShaders.shimmer == null || failures > 4 || com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse()
+                || com.example.skyblocks.client.MirrorRenderer.isRenderingReflection()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -127,7 +144,7 @@ public final class HeatShimmer {
             main.bindWrite(false);
             Vec3 cam = event.getCamera().getPosition();
             BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-            for (float[] s : SHEETS) {
+            for (float[] s : sheets) {
                 float cx = (float) (s[0] - cam.x), cz = (float) (s[2] - cam.z), y0 = (float) (s[1] - cam.y), y1 = y0 + s[3];
                 float len = (float) Math.sqrt(cx * cx + cz * cz);
                 if (len < 0.3F) {

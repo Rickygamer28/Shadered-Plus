@@ -80,17 +80,6 @@ public class QuarryBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /** The Sky Brush (dipped in a sky), or a sky block: the sky its sky hole look shows. */
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        var sky = stack.is(ModItems.SKY_BRUSH.get()) ? SkyBrushItem.sky(stack) : SkyLiquidBucketRecipe.skyOf(stack);
-        if (sky == null || !(level.getBlockEntity(pos) instanceof QuarryBlockEntity q)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (!level.isClientSide) q.setSky(sky);
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
-    }
-
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
         if (!state.is(now.getBlock()) && level.getBlockEntity(pos) instanceof QuarryBlockEntity q) {

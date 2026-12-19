@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
     private static final int ACCENT = 0xFF6FE8B0;
-    public static final String[] SKINS = {"Laser bore", "Singularity", "Sky hole", "Scanner"};
+    public static final String[] SKINS = {"Laser bore", "Singularity", "Nanobots", "Scanner", "Crystal"};
     private static final String[] STATUS = {"Stopped", "Digging", "Done", "Full - empty it, or put a chest beside it", "Waiting for its area to load"};
     private EditBox wBox, lBox, dBox;
     private Button run, skin, show, ores;

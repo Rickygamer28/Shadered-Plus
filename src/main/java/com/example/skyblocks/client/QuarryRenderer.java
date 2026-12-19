@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
-import com.noodlegamer76.shadered.client.util.SkyblockType;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -37,14 +36,16 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * The quarry's four looks over its area: a laser bore (a gantry over it, a drill head moving to each block and a beam
- * melting it into glowing pixels), a singularity (a small black hole over its middle, what it digs spiralling up into it),
- * a sky hole (what it's dug opening onto a Shadered sky, its rim glowing) and a scanner (a scan plane sweeping each layer,
- * the ores below glowing through the ground). And the area's glowing outline while it's shown.
+ * The quarry's five looks over its area: a laser bore (a gantry crane over it, its head moving to each block, a beam
+ * melting it - sparks, scorch, heat - and the melt carried home along the rails), a singularity (a small black hole over
+ * its middle, what it digs torn out and spiralling up into it), a nanobot swarm (a cloud of tiny glowing bots eating each
+ * block a little cube at a time, the bits streaming home), a scanner (a scan plane sweeping each layer, what it digs
+ * scanned away) and a crystal resonator (a floating crystal humming rings down, what it digs shattering into shards that
+ * fly up into it). And the area's glowing outline while it's shown.
  */
 public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
     static ShaderInstance shader;
-    static final int BEAM = 0, OUTLINE = 1, PLANE = 2, XRAY = 3, RIM = 4, PIXEL = 5;
+    static final int BEAM = 0, OUTLINE = 1, PLANE = 2, XRAY = 3, RIM = 4, PIXEL = 5, BEAM2 = 6, SCORCH = 7, RING = 8;
 
     @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
@@ -125,7 +126,8 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         switch (q.skin()) {
             case QuarryBlockEntity.LASER -> laser(q, pose, buffers, glow, eye, x0, z0, x1, z1, top, cx, cz, layer, t, light);
             case QuarryBlockEntity.SINGULARITY -> singularity(q, pose, buffers, x0, z0, x1, z1, top, t, partialTick);
-            case QuarryBlockEntity.SKY_HOLE -> skyHole(q, pose, buffers, glow, eye, x0, z0, x1, z1, top, layer, t);
+            case QuarryBlockEntity.NANOBOTS -> nanobots(q, pose, buffers, eye, x0, z0, x1, z1, top, cx, cz, layer, t);
+            case QuarryBlockEntity.CRYSTAL -> crystal(q, pose, buffers, eye, x0, z0, x1, z1, top, cx, cz, layer, t);
             case QuarryBlockEntity.SCANNER -> scanner(q, pose, buffers, glow, eye, x0, z0, x1, z1, top, layer, t, light);
             default -> {}
         }
@@ -135,43 +137,142 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
 
     private void laser(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, VertexConsumer glow, Vec3 eye, float x0, float z0, float x1, float z1,
                        float top, float cx, float cz, float layer, float t, int light) {
+        List<long[]> mined = mined(q);
         // what it's cut: melting down into the floor, glowing
-        for (long[] e : mined(q)) {
+        for (long[] e : mined) {
             float age = t - e[1];
             if (age < 0 || age > 14) continue;
             float k = age / 14.0F;
             drawBlock(q, pose, buffers, e, 0.0F, 0.0F, 0.0F, 1.0F - k * 0.2F, 1.0F - k, 0.0F, 0.0F);
         }
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-        TextureAtlasSprite iron = sprite("block/iron_block"), dark = sprite("block/polished_blackstone"), lamp = sprite("block/redstone_lamp_on");
+        TextureAtlasSprite iron = sprite("block/iron_block"), dark = sprite("block/polished_blackstone"), lamp = sprite("block/redstone_lamp_on"),
+                lampOff = sprite("block/redstone_lamp"), vent = sprite("block/iron_bars"), warn = sprite("block/orange_concrete");
         float h = top + 3.0F, r = 0.18F;
         // the gantry: posts at its corners, rails along its sides
         for (float[] p : new float[][] {{x0, z0}, {x1, z0}, {x0, z1}, {x1, z1}}) {
             box(pose, solid, iron, p[0] - r, top - 1.0F, p[1] - r, p[0] + r, h + r, p[1] + r, light, 1.0F);
+            box(pose, solid, dark, p[0] - r - 0.06F, top - 1.0F, p[1] - r - 0.06F, p[0] + r + 0.06F, top - 0.7F, p[1] + r + 0.06F, light, 1.0F); // (feet)
         }
         box(pose, solid, iron, x0 - r, h - r, z0 - r, x1 + r, h + r, z0 + r, light, 0.95F);
         box(pose, solid, iron, x0 - r, h - r, z1 - r, x1 + r, h + r, z1 + r, light, 0.95F);
         box(pose, solid, iron, x0 - r, h - r, z0 - r, x0 + r, h + r, z1 + r, light, 0.95F);
         box(pose, solid, iron, x1 - r, h - r, z0 - r, x1 + r, h + r, z1 + r, light, 0.95F);
-        // the drill head, sliding to where it digs (a cross rail with it)
+        // the bridge (sliding along the rails) and the trolley on it (sliding along the bridge), the head hung under it
         float[] head = q.clientHead;
         float speed = 0.25F;
-        head[0] = Mth.lerp(speed, head[0] == 0 && head[1] == 0 ? cx : head[0], cx);
-        head[1] = Mth.lerp(speed, head[0] == 0 && head[1] == 0 ? cz : head[1], cz);
+        if (head[0] == 0 && head[1] == 0) {
+            head[0] = cx;
+            head[1] = cz;
+        }
+        head[0] = Mth.lerp(speed, head[0], cx);
+        head[1] = Mth.lerp(speed, head[1], cz);
         float hx = head[0], hz = head[1];
-        box(pose, solid, iron, hx - 0.12F, h - 0.12F, z0, hx + 0.12F, h + 0.12F, z1, light, 0.85F);
-        box(pose, solid, dark, hx - 0.35F, h - 0.6F, hz - 0.35F, hx + 0.35F, h + 0.05F, hz + 0.35F, light, 1.0F);
-        box(pose, solid, lamp, hx - 0.12F, h - 0.8F, hz - 0.12F, hx + 0.12F, h - 0.6F, hz + 0.12F, LightTexture.FULL_BRIGHT, 1.0F);
+        box(pose, solid, iron, hx - 0.32F, h - 0.1F, z0, hx - 0.2F, h + 0.12F, z1, light, 0.9F);
+        box(pose, solid, iron, hx + 0.2F, h - 0.1F, z0, hx + 0.32F, h + 0.12F, z1, light, 0.9F);
+        int ties = Math.min(64, (int) (z1 - z0));
+        for (int i = 0; i <= ties; i++) {
+            float z = z0 + (z1 - z0) * i / Math.max(1, ties);
+            box(pose, solid, dark, hx - 0.32F, h - 0.02F, z - 0.04F, hx + 0.32F, h + 0.04F, z + 0.04F, light, 0.8F);
+        }
+        boolean on = q.running() && ((int) (t / 10)) % 2 == 0;
+        for (float zz : new float[] {z0, z1}) {
+            // (its end trucks on the rails, hazard-striped, each with a warning lamp blinking while it works)
+            box(pose, solid, dark, hx - 0.42F, h + 0.12F, zz - 0.36F, hx + 0.42F, h + 0.36F, zz + 0.36F, light, 1.0F);
+            box(pose, solid, warn, hx - 0.43F, h + 0.2F, zz - 0.37F, hx + 0.43F, h + 0.28F, zz + 0.37F, light, 1.0F);
+            box(pose, solid, on ? lamp : lampOff, hx - 0.09F, h + 0.36F, zz - 0.09F, hx + 0.09F, h + 0.54F, zz + 0.09F,
+                    on ? LightTexture.FULL_BRIGHT : light, 1.0F);
+        }
+        float hh = h - 1.0F; // (the head's top)
+        box(pose, solid, dark, hx - 0.38F, h + 0.12F, hz - 0.34F, hx + 0.38F, h + 0.32F, hz + 0.34F, light, 1.0F); // trolley
+        box(pose, solid, dark, hx - 0.05F, hh, hz - 0.05F, hx + 0.05F, h - 0.1F, hz + 0.05F, light, 0.7F); // its cable
+        box(pose, solid, dark, hx - 0.36F, hh - 0.62F, hz - 0.36F, hx + 0.36F, hh, hz + 0.36F, light, 1.0F); // the head
+        box(pose, solid, vent, hx - 0.38F, hh - 0.42F, hz - 0.38F, hx + 0.38F, hh - 0.2F, hz + 0.38F, light, 1.0F); // its cooling vents
+        box(pose, solid, iron, hx - 0.2F, hh - 0.78F, hz - 0.2F, hx + 0.2F, hh - 0.62F, hz + 0.2F, light, 1.0F); // the lens ring
+        box(pose, solid, lamp, hx - 0.12F, hh - 0.84F, hz - 0.12F, hx + 0.12F, hh - 0.76F, hz + 0.12F, LightTexture.FULL_BRIGHT, 1.0F);
         glow = buffers.getBuffer(Types.GLOW); // (fetched again: the solid parts' batch came between)
+        Matrix4f m = pose.last().pose();
+        float[] hot = {1.0F, 0.42F, 0.18F}, white = {1.0F, 0.9F, 0.75F}, spark = {1.0F, 0.75F, 0.3F};
+        float ey = hh - 0.84F, hy = layer + 0.5F;
         if (q.running()) {
-            Matrix4f m = pose.last().pose();
-            float[] c = {1.0F, 0.42F, 0.18F};
-            beam(glow, m, eye, hx, h - 0.8F, hz, cx, layer + 0.5F, cz, 0.22F, BEAM, c, 1.0F);
-            // where it hits: a white-hot flare
-            pixel(glow, m, eye, cx, layer + 0.6F, cz, 0.9F, new float[] {1.0F, 0.7F, 0.4F}, 0.9F);
+            float pulse = 0.85F + 0.15F * Mth.sin(t * 0.9F);
+            // the beam: a pulsing white-hot core in its glow, a spiral of light winding down it, wider where it bites
+            beam(glow, m, eye, hx, ey, hz, cx, hy, cz, 0.34F * pulse, BEAM2, hot, 1.0F);
+            beam(glow, m, eye, hx, ey, hz, cx, hy, cz, 0.08F, BEAM, white, 1.0F);
+            beam(glow, m, eye, cx, hy + 0.9F, cz, cx, hy, cz, 0.55F * pulse, BEAM2, hot, 0.8F);
+            float len = Math.max(0.5F, ey - hy);
+            for (int i = 0; i < 18; i++) {
+                float s = ((t * 0.035F + i / 18.0F) % 1.0F);
+                float y = ey - s * len, a = y * 3.2F - t * 0.35F;
+                float rr = 0.16F + 0.1F * s;
+                float px = Mth.lerp(s, hx, cx) + Mth.cos(a) * rr, pz = Mth.lerp(s, hz, cz) + Mth.sin(a) * rr;
+                pixel(glow, m, eye, px, y, pz, 0.07F, white, 0.9F);
+            }
+            // where it bites: a white-hot flare, the floor round it scorched and glowing
+            pixel(glow, m, eye, cx, hy + 0.1F, cz, 1.1F * pulse, white, 0.9F);
+            quadUnit(glow, m, cx - 1.6F, layer + 0.03F, cz - 1.6F, cx + 1.6F, cz + 1.6F, SCORCH, hot, 0.9F);
+            // sparks spraying off it, arcing down
+            for (int i = 0; i < 22; i++) {
+                float ph = (t * 0.06F + rnd(i, 1)) % 1.0F;
+                float ang = rnd(i, 2) * Mth.TWO_PI + (int) (t * 0.06F + rnd(i, 1)) * 2.3F;
+                float vx = Mth.cos(ang) * (0.8F + rnd(i, 3) * 1.4F), vz = Mth.sin(ang) * (0.8F + rnd(i, 3) * 1.4F), vy = 1.2F + rnd(i, 4) * 1.6F;
+                float sx = cx + vx * ph, sz = cz + vz * ph, sy = hy + 0.4F + vy * ph - 3.0F * ph * ph;
+                float ph2 = Math.max(0.0F, ph - 0.05F);
+                float qx = cx + vx * ph2, qz = cz + vz * ph2, qy = hy + 0.4F + vy * ph2 - 3.0F * ph2 * ph2;
+                beam(glow, m, eye, qx, qy, qz, sx, sy, sz, 0.03F, BEAM, spark, 1.0F - ph);
+            }
+            // hot air over it; a wisp of smoke now and then
+            BlockPos o = q.getBlockPos();
+            HeatShimmer.hot(o.getX() + cx, o.getY() + hy + 0.3, o.getZ() + cz, 1.8F, 0.7F);
+            long tick = (long) t;
+            if (tick != q.clientSmoke && q.getLevel() != null) {
+                q.clientSmoke = tick;
+                if ((tick & 1) == 0) {
+                    q.getLevel().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE, o.getX() + cx + (rnd(tick, 1) - 0.5F) * 0.8F, o.getY() + hy + 0.6F,
+                            o.getZ() + cz + (rnd(tick, 2) - 0.5F) * 0.8F, 0.0, 0.04, 0.0);
+                }
+            }
         }
         // what it melts: glowing pixels rising off each block
-        pixelsRising(q, pose.last().pose(), glow, eye, t);
+        pixelsRising(q, m, glow, eye, t);
+        // ... and carried home: a glowing blob of each, up to the bridge, along the rails and down to the quarry
+        float qx = 0.5F, qz = 0.5F;
+        float cornerX = Math.abs(x0 - qx) < Math.abs(x1 - qx) ? x0 : x1, cornerZ = Math.abs(z0 - qz) < Math.abs(z1 - qz) ? z0 : z1;
+        BlockPos o = q.getBlockPos();
+        for (long[] e : mined) {
+            float age = t - e[1] - 10.0F;
+            if (age < 0 || age > 70) continue;
+            BlockPos p = BlockPos.of(e[0]);
+            float sx = p.getX() - o.getX() + 0.5F, sy = p.getY() - o.getY() + 0.5F, sz = p.getZ() - o.getZ() + 0.5F;
+            float[][] path = {{sx, sy, sz}, {sx, h + 0.25F, sz}, {cornerX, h + 0.25F, sz}, {cornerX, h + 0.25F, cornerZ}, {cornerX, top - 0.2F, cornerZ},
+                    {qx, top + 0.1F, qz}};
+            float[] at = along(path, age / 70.0F);
+            int colour = colour(Block.stateById((int) e[2]), q.getLevel(), p);
+            float[] c = {Math.min(1.0F, (colour >> 16 & 255) / 255.0F + 0.35F), Math.min(1.0F, (colour >> 8 & 255) / 255.0F + 0.15F), (colour & 255) / 255.0F};
+            float wob = 1.0F + 0.12F * Mth.sin(t * 0.7F + e[0]);
+            pixel(glow, m, eye, at[0], at[1], at[2], 0.34F * wob, c, 0.95F);
+            pixel(glow, m, eye, at[0], at[1], at[2], 0.14F, white, 0.9F);
+        }
+    }
+
+    /** A point a fraction {@code f} of the way along a path (by length). */
+    private static float[] along(float[][] path, float f) {
+        float total = 0;
+        float[] seg = new float[path.length - 1];
+        for (int i = 0; i < seg.length; i++) {
+            float dx = path[i + 1][0] - path[i][0], dy = path[i + 1][1] - path[i][1], dz = path[i + 1][2] - path[i][2];
+            seg[i] = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            total += seg[i];
+        }
+        float want = Mth.clamp(f, 0.0F, 1.0F) * total;
+        for (int i = 0; i < seg.length; i++) {
+            if (want <= seg[i] || i == seg.length - 1) {
+                float k = seg[i] < 1e-4F ? 0 : Mth.clamp(want / seg[i], 0.0F, 1.0F);
+                return new float[] {Mth.lerp(k, path[i][0], path[i + 1][0]), Mth.lerp(k, path[i][1], path[i + 1][1]), Mth.lerp(k, path[i][2], path[i + 1][2])};
+            }
+            want -= seg[i];
+        }
+        return path[path.length - 1];
     }
 
     /** What it dug lately (a copy: the list's filled from the network thread's events). */
@@ -279,41 +380,192 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         pose.popPose();
     }
 
-    private void skyHole(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, VertexConsumer glow, Vec3 eye, float x0, float z0, float x1, float z1,
-                         float top, float layer, float t) {
-        SkyblockType sky = q.sky() != null ? q.sky() : defaultSky();
-        Matrix4f m = pose.last().pose();
-        // (on the floor of the layer being dug - inside the blocks not dug yet, so hidden by them: where it's dug, the sky
-        // shows through instead of the ground under it)
-        float y = layer + 0.01F;
-        if (q.layer() < q.getBlockPos().getY() || q.mined() > 0) {
-            float[] d = new float[2 * 4 * 5];
-            int n = SkyQuads.quad(d, 0, at(m, x0, y, z0), at(m, x1, y, z0), at(m, x1, y, z1), at(m, x0, y, z1));
-            SkyQuads.draw(sky, d, n, buffers);
-        }
-        float[] c = {0.75F, 0.45F, 1.0F};
-        // what it digs: lifted out of the ground, drifting up and away into the sky, turning slowly and shrinking
+    // ---- the nanobot swarm ----
+
+    private void nanobots(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, Vec3 eye, float x0, float z0, float x1, float z1, float top,
+                          float cx, float cz, float layer, float t) {
         List<long[]> mined = mined(q);
+        BlockPos o = q.getBlockPos();
+        // what they're eating: the block coming apart a little cube at a time, the bits lifting off as they go
         for (long[] e : mined) {
             float age = t - e[1];
-            if (age < 0 || age > 50) continue;
-            float k = age / 50.0F, rise = k * k * 7.0F + k * 0.6F;
-            float drift = (rnd(e[0], 3) - 0.5F) * 1.5F * k;
-            drawBlock(q, pose, buffers, e, drift, rise, (rnd(e[0], 5) - 0.5F) * 1.5F * k, 1.0F - k, 1.0F - k, age * 3.0F, age * 1.7F);
+            if (age < 0 || age > 20) continue;
+            float k = age / 20.0F;
+            for (int v = 0; v < 27; v++) {
+                float gone = rnd(e[0], v) * 0.8F + (2 - v / 9) * 0.07F; // (the top ones first)
+                if (k > 1.0F - gone) continue;
+                float vx = (v % 3) / 3.0F, vy = 2.0F / 3.0F - (v / 9) / 3.0F, vz = (v / 3 % 3) / 3.0F;
+                float lift = Math.max(0.0F, k - (1.0F - gone) + 0.25F) * 1.2F;
+                drawBlock(q, pose, buffers, e, vx - 1.0F / 3.0F, vy + lift * 0.5F, vz - 1.0F / 3.0F, 1.0F / 3.0F, 1.0F / 3.0F, 0.0F, 0.0F);
+            }
         }
-        VertexConsumer glow2 = buffers.getBuffer(Types.GLOW);
+        VertexConsumer glow = buffers.getBuffer(Types.GLOW);
+        Matrix4f m = pose.last().pose();
+        float[] teal = {0.25F, 1.0F, 0.85F}, white = {0.85F, 1.0F, 1.0F}, gold = {1.0F, 0.85F, 0.4F};
+        // the swarm: a churning cloud round where it's eating
+        float sy = layer + 0.7F;
+        int n = q.running() ? 150 : 60;
+        for (int i = 0; i < n; i++) {
+            float a = rnd(i, 1) * Mth.TWO_PI + t * (0.05F + rnd(i, 2) * 0.12F) * (i % 2 == 0 ? 1 : -1);
+            float b = rnd(i, 3) * Mth.PI + Mth.sin(t * 0.04F + i) * 0.4F;
+            float rr = (0.35F + rnd(i, 4) * 0.9F) * (1.0F + 0.15F * Mth.sin(t * 0.13F + i * 1.7F));
+            float px = cx + Mth.cos(a) * Mth.sin(b) * rr, py = sy + Mth.cos(b) * rr * 0.7F, pz = cz + Mth.sin(a) * Mth.sin(b) * rr;
+            float blink = 0.6F + 0.4F * Mth.sin(t * 0.5F + i * 2.1F);
+            pixel(glow, m, eye, px, py, pz, i % 9 == 0 ? 0.07F : 0.045F, i % 13 == 0 ? gold : (i % 5 == 0 ? white : teal), blink);
+        }
+        pixel(glow, m, eye, cx, sy, cz, 2.2F, teal, 0.12F); // (its haze)
+        // the stream home: an arc of light from where they eat to the quarry, the bits of what they ate riding it
+        float qx = 0.5F, qy = 1.25F, qz = 0.5F;
+        float dist = (float) Math.sqrt((cx - qx) * (cx - qx) + (cz - qz) * (cz - qz) + (sy - qy) * (sy - qy));
+        float arch = 1.5F + dist * 0.18F;
+        if (q.running()) {
+            int bits = Math.min(140, 40 + (int) (dist * 6));
+            for (int i = 0; i < bits; i++) {
+                float s = (t * 0.25F / Math.max(1.0F, dist) + rnd(i, 7)) % 1.0F;
+                float[] p = arc(cx, sy, cz, qx, qy, qz, arch, s);
+                float j = 0.12F * (1.0F - Math.abs(s - 0.5F) * 2.0F) + 0.04F;
+                pixel(glow, m, eye, p[0] + (rnd(i, 8) - 0.5F) * j * 2, p[1] + (rnd(i, 9) - 0.5F) * j * 2, p[2] + (rnd(i, 10) - 0.5F) * j * 2,
+                        0.05F, i % 7 == 0 ? gold : teal, 0.9F);
+            }
+        }
         for (long[] e : mined) {
             float age = t - e[1];
-            if (age < 0 || age > 50) continue;
-            float k = age / 50.0F;
+            if (age < 4 || age > 60) continue;
             BlockPos p = BlockPos.of(e[0]);
-            float bx = p.getX() - q.getBlockPos().getX() + 0.5F + (rnd(e[0], 3) - 0.5F) * 1.5F * k;
-            float by = p.getY() - q.getBlockPos().getY() + 0.5F + k * k * 7.0F + k * 0.6F;
-            float bz = p.getZ() - q.getBlockPos().getZ() + 0.5F + (rnd(e[0], 5) - 0.5F) * 1.5F * k;
-            // (a soft light round it, as it goes)
-            pixel(glow2, m, eye, bx, by, bz, 1.2F * (1.0F - k), c, 0.35F * (1.0F - k));
+            int colour = colour(Block.stateById((int) e[2]), q.getLevel(), p);
+            float[] c = {(colour >> 16 & 255) / 255.0F, (colour >> 8 & 255) / 255.0F, (colour & 255) / 255.0F};
+            float bx = p.getX() - o.getX() + 0.5F, by = p.getY() - o.getY() + 0.5F, bz = p.getZ() - o.getZ() + 0.5F;
+            for (int i = 0; i < 8; i++) {
+                float s = Mth.clamp((age - 4 - i * 1.5F) / 40.0F, 0.0F, 1.0F);
+                if (s <= 0 || s >= 1) continue;
+                float[] pt = arc(bx, by, bz, qx, qy, qz, arch, s);
+                pixel(glow, m, eye, pt[0], pt[1], pt[2], 0.09F, c, 1.0F);
+            }
         }
-        rect(glow2, m, eye, x0, z0, x1, z1, top + 0.01F, RIM, c, 0.45F, 0.1F);
+        // where they come home: a glowing intake on the quarry
+        float pulse = 0.8F + 0.2F * Mth.sin(t * 0.3F);
+        pixel(glow, m, eye, qx, qy, qz, 0.9F * pulse, teal, 0.8F);
+        pixel(glow, m, eye, qx, qy, qz, 0.3F, white, 0.9F);
+    }
+
+    /** A point s of the way along an arc from a to b, rising {@code arch} at its middle. */
+    private static float[] arc(float ax, float ay, float az, float bx, float by, float bz, float arch, float s) {
+        return new float[] {Mth.lerp(s, ax, bx), Mth.lerp(s, ay, by) + Mth.sin(s * Mth.PI) * arch, Mth.lerp(s, az, bz)};
+    }
+
+    // ---- the crystal resonator ----
+
+    private void crystal(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, Vec3 eye, float x0, float z0, float x1, float z1, float top,
+                         float cx, float cz, float layer, float t) {
+        List<long[]> mined = mined(q);
+        BlockPos o = q.getBlockPos();
+        float hx = (x0 + x1) / 2.0F, hz = (z0 + z1) / 2.0F;
+        float hy = top + 4.0F + Math.min(6.0F, Math.max(x1 - x0, z1 - z0) / 12.0F) + Mth.sin(t * 0.05F) * 0.15F;
+        // what it takes: shaking loose, then shattering into shards that fly up into the crystal
+        int arriving = 0;
+        for (long[] e : mined) {
+            float age = t - e[1];
+            if (age < 0 || age > 44) continue;
+            BlockPos p = BlockPos.of(e[0]);
+            float bx = p.getX() - o.getX() + 0.5F, by = p.getY() - o.getY() + 0.5F, bz = p.getZ() - o.getZ() + 0.5F;
+            if (age < 7) {
+                float j = 0.05F * age / 7.0F;
+                drawBlock(q, pose, buffers, e, (rnd(e[0], (int) (t * 3)) - 0.5F) * j, (rnd(e[0], (int) (t * 3) + 5) - 0.5F) * j,
+                        (rnd(e[0], (int) (t * 3) + 9) - 0.5F) * j, 1.0F, 1.0F, 0.0F, 0.0F);
+                continue;
+            }
+            float k = (age - 7) / 37.0F;
+            if (k > 0.92F) arriving++;
+            for (int i = 0; i < 9; i++) {
+                float kk = Mth.clamp(k * (1.0F + rnd(e[0], i) * 0.35F) - rnd(e[0], i + 20) * 0.15F, 0.0F, 1.0F);
+                float ease = kk * kk * (3 - 2 * kk);
+                float ox = (rnd(e[0], i + 30) - 0.5F) * 0.7F, oy = (rnd(e[0], i + 40) - 0.5F) * 0.7F, oz = (rnd(e[0], i + 50) - 0.5F) * 0.7F;
+                // (out first - burst apart - then curving up and in)
+                float burst = Mth.sin(Math.min(1.0F, kk * 3.0F) * Mth.HALF_PI) * (1.0F - ease);
+                float x = Mth.lerp(ease, bx + ox, hx) + ox * burst * 1.6F, y = Mth.lerp(ease * ease, by + oy, hy) + burst * 0.8F,
+                        z = Mth.lerp(ease, bz + oz, hz) + oz * burst * 1.6F;
+                float size = 0.3F * (1.0F - ease * 0.85F);
+                drawBlock(q, pose, buffers, e, x - bx, y - by + 0.5F - size / 2, z - bz, size, size, age * 23.0F + i * 40, age * 17.0F + i * 25);
+            }
+        }
+        // the crystal: a tall six-sided shard of amethyst, turning, glowing from inside; three small ones round it
+        VertexConsumer glass = buffers.getBuffer(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS));
+        TextureAtlasSprite am = sprite("block/amethyst_block");
+        float spin = t * 0.8F;
+        shard(pose, glass, am, hx, hy, hz, 0.55F, 1.4F, 1.0F, spin, 0xFFD0A8FF);
+        for (int i = 0; i < 3; i++) {
+            float a = t * 0.03F + i * Mth.TWO_PI / 3;
+            shard(pose, glass, am, hx + Mth.cos(a) * 1.5F, hy + Mth.sin(t * 0.07F + i) * 0.3F, hz + Mth.sin(a) * 1.5F, 0.16F, 0.4F, 0.3F, -spin * 2 + i * 60,
+                    0xFFE0C8FF);
+        }
+        VertexConsumer glow = buffers.getBuffer(Types.GLOW);
+        Matrix4f m = pose.last().pose();
+        float[] violet = {0.7F, 0.45F, 1.0F}, pale = {0.95F, 0.85F, 1.0F};
+        float flash = Math.min(1.0F, arriving * 0.35F);
+        float hum = 0.75F + 0.25F * Mth.sin(t * 0.25F) + flash;
+        pixel(glow, m, eye, hx, hy + 0.1F, hz, 3.2F * hum, violet, 0.32F);
+        pixel(glow, m, eye, hx, hy + 0.1F, hz, 1.0F * hum, pale, 0.7F);
+        if (q.running()) {
+            // its hum: rings of sound pulsing down from it onto where it's working, widening as they fall
+            for (int i = 0; i < 4; i++) {
+                float ph = (t * 0.03F + i / 4.0F) % 1.0F;
+                float x = Mth.lerp(ph, hx, cx), y = Mth.lerp(ph, hy - 1.0F, layer + 1.05F), z = Mth.lerp(ph, hz, cz);
+                float rad = Mth.lerp(ph, 0.7F, 2.6F);
+                float a = Mth.sin(ph * Mth.PI) * 0.9F;
+                quadUnit(glow, m, x - rad, y, z - rad, x + rad, z + rad, RING, violet, a);
+            }
+            // and a thread of light down to it
+            beam(glow, m, eye, hx, hy - 1.0F, hz, cx, layer + 0.6F, cz, 0.05F, BEAM, violet, 0.55F);
+            pixel(glow, m, eye, cx, layer + 0.6F, cz, 0.8F, violet, 0.5F);
+        }
+        // the shards' trails, glowing
+        for (long[] e : mined) {
+            float age = t - e[1];
+            if (age < 7 || age > 44) continue;
+            float k = (age - 7) / 37.0F;
+            BlockPos p = BlockPos.of(e[0]);
+            float bx = p.getX() - o.getX() + 0.5F, by = p.getY() - o.getY() + 0.5F, bz = p.getZ() - o.getZ() + 0.5F;
+            for (int i = 0; i < 9; i += 2) {
+                float kk = Mth.clamp(k * (1.0F + rnd(e[0], i) * 0.35F) - rnd(e[0], i + 20) * 0.15F, 0.0F, 1.0F);
+                float ease = kk * kk * (3 - 2 * kk);
+                float ox = (rnd(e[0], i + 30) - 0.5F) * 0.7F, oy = (rnd(e[0], i + 40) - 0.5F) * 0.7F, oz = (rnd(e[0], i + 50) - 0.5F) * 0.7F;
+                float burst = Mth.sin(Math.min(1.0F, kk * 3.0F) * Mth.HALF_PI) * (1.0F - ease);
+                float x = Mth.lerp(ease, bx + ox, hx) + ox * burst * 1.6F, y = Mth.lerp(ease * ease, by + oy, hy) + burst * 0.8F,
+                        z = Mth.lerp(ease, bz + oz, hz) + oz * burst * 1.6F;
+                pixel(glow, m, eye, x, y, z, 0.35F * (1.0F - ease * 0.6F), violet, 0.6F);
+            }
+        }
+    }
+
+    /** A six-sided crystal shard (a bipyramid) at x, y, z: this wide, this tall up and down from its middle, turned, tinted (ARGB). */
+    private static void shard(PoseStack pose, VertexConsumer vc, TextureAtlasSprite s, float x, float y, float z, float w, float up, float down, float turn,
+                              int argb) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.YP.rotationDegrees(turn));
+        PoseStack.Pose p = pose.last();
+        int a = argb >>> 24, r = argb >> 16 & 255, g = argb >> 8 & 255, b = argb & 255;
+        float u0 = s.getU0(), u1 = s.getU1(), v0 = s.getV0(), v1 = s.getV1(), um = (u0 + u1) / 2;
+        for (int i = 0; i < 6; i++) {
+            float a0 = i * Mth.TWO_PI / 6, a1 = (i + 1) * Mth.TWO_PI / 6;
+            float ax = Mth.cos(a0) * w, az = Mth.sin(a0) * w, bx = Mth.cos(a1) * w, bz = Mth.sin(a1) * w;
+            for (int half = 0; half < 2; half++) {
+                float tip = half == 0 ? up : -down;
+                Vector3f n = new Vector3f(bx - ax, 0, bz - az).cross(new Vector3f(-ax, tip, -az)).normalize();
+                if (half == 1) n.negate();
+                int shade = 200 + (int) (55 * Math.max(0.0F, n.y * (half == 0 ? 1 : 0.5F) + 0.3F));
+                int rr = r * shade / 255, gg = g * shade / 255, bb = b * shade / 255;
+                // (a triangle: its tip given twice)
+                float[][] pts = half == 0 ? new float[][] {{ax, 0, az}, {bx, 0, bz}, {0, tip, 0}, {0, tip, 0}}
+                        : new float[][] {{bx, 0, bz}, {ax, 0, az}, {0, tip, 0}, {0, tip, 0}};
+                float[][] uv = {{u0, v1}, {u1, v1}, {um, v0}, {um, v0}};
+                for (int k = 0; k < 4; k++) {
+                    vc.addVertex(p, pts[k][0], pts[k][1], pts[k][2]).setColor(rr, gg, bb, a).setUv(uv[k][0], uv[k][1]).setOverlay(OverlayTexture.NO_OVERLAY)
+                            .setLight(LightTexture.FULL_BRIGHT).setNormal(p, n.x, n.y, n.z);
+                }
+            }
+        }
+        pose.popPose();
     }
 
     private void scanner(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, VertexConsumer glow, Vec3 eye, float x0, float z0, float x1, float z1,
@@ -387,14 +639,6 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace(name));
     }
 
-    static SkyblockType defaultSky() {
-        try {
-            return SkyblockType.valueOf("SKYBLOCKS_NEBULA");
-        } catch (IllegalArgumentException e) {
-            return SkyblockType.values()[0];
-        }
-    }
-
     private static float[] at(Matrix4f m, float x, float y, float z) {
         Vector3f v = m.transformPosition(x, y, z, new Vector3f());
         return new float[] {v.x, v.y, v.z};
@@ -444,6 +688,14 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         v(vc, m, x + right.x - up.x, y + right.y - up.y, z + right.z - up.z, 1, 0, c, a, PIXEL);
         v(vc, m, x + right.x + up.x, y + right.y + up.y, z + right.z + up.z, 1, 1, c, a, PIXEL);
         v(vc, m, x - right.x + up.x, y - right.y + up.y, z - right.z + up.z, 0, 1, c, a, PIXEL);
+    }
+
+    /** A flat square, its uv 0 .. 1 corner to corner. */
+    private static void quadUnit(VertexConsumer vc, Matrix4f m, float x0, float y, float z0, float x1, float z1, int mode, float[] c, float a) {
+        v(vc, m, x0, y, z0, 0, 0, c, a, mode);
+        v(vc, m, x1, y, z0, 1, 0, c, a, mode);
+        v(vc, m, x1, y, z1, 1, 1, c, a, mode);
+        v(vc, m, x0, y, z1, 0, 1, c, a, mode);
     }
 
     private static void quadFlat(VertexConsumer vc, Matrix4f m, float x0, float y, float z0, float x1, float y1, float z1, int mode, float[] c, float a) {
