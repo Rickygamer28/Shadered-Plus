@@ -530,13 +530,18 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             me[1] = ty;
             me[2] = tz;
             me[3] = 1;
+            me[5] = t;
         }
         float ox = me[0], oz = me[2];
-        me[0] = Mth.lerp(0.18F, me[0], tx);
-        me[1] = Mth.lerp(0.25F, me[1], ty);
-        me[2] = Mth.lerp(0.18F, me[2], tz);
+        // (eased there by the time gone, not by the frame: as quick at 30 frames a second as at 144)
+        float dt = Mth.clamp(t - me[5], 0.0F, 5.0F);
+        me[5] = t;
+        float kxz = 1.0F - (float) Math.pow(0.55, dt), ky = 1.0F - (float) Math.pow(0.42, dt);
+        me[0] = Mth.lerp(kxz, me[0], tx);
+        me[1] = Mth.lerp(ky, me[1], ty);
+        me[2] = Mth.lerp(kxz, me[2], tz);
         float moved = (float) Math.sqrt((me[0] - ox) * (me[0] - ox) + (me[2] - oz) * (me[2] - oz));
-        float walk = Mth.clamp(moved * 12.0F, 0.0F, 1.0F);
+        float walk = Mth.clamp(moved / Math.max(0.05F, dt) * 3.0F, 0.0F, 1.0F);
         float fx = nx - me[0], fz = nz - me[2];
         if (fx * fx + fz * fz > 0.01F) me[4] = (float) Math.toDegrees(Math.atan2(fx, fz)); // (straight under it: as it was)
         float yaw = me[4];

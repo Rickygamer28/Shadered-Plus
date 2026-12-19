@@ -182,7 +182,7 @@ public class QuarryBlockEntity extends BlockEntity {
     public long clientLastDig;
     public float clientDigInterval = 10.0F;
     /** (Client: where its little miner stands, and which way it faces.) */
-    public final float[] clientMini = new float[5];
+    public final float[] clientMini = new float[6];
     private long clientNextTick = Long.MIN_VALUE;
     @Nullable
     private BlockPos clientNext;
