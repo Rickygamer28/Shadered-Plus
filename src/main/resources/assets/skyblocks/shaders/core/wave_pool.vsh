@@ -17,6 +17,7 @@ out vec4 col;
 out vec2 wxz;
 out vec3 nrm;
 out float foam;
+out float lift;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
@@ -25,4 +26,5 @@ void main() {
     wxz = UV0;
     nrm = Normal;
     foam = float(UV1.x) / 255.0;
+    lift = float(UV1.y) / 255.0;
 }

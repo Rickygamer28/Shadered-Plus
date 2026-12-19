@@ -14,6 +14,7 @@ in vec4 col;
 in vec2 wxz;
 in vec3 nrm;
 in float foam;
+in float lift;
 
 out vec4 fragColor;
 
@@ -45,16 +46,20 @@ void main() {
     vec3 tint = col.rgb;
     float lit = col.a;
     // into the water: its colour, deeper where seen straight down, lighter through a crest's thin top
-    vec3 body = tint * mix(0.32, 0.55, cosT) + vec3(0.02, 0.1, 0.1) * max(0.0, nrm.y < 0.98 ? 1.0 - nrm.y : 0.0) * 6.0 * day;
+    vec3 sun = normalize(vec3(0.35, 0.85, 0.4));
+    vec3 deep = tint * vec3(0.45, 0.62, 0.72);
+    vec3 shallow = mix(tint, vec3(0.25, 0.85, 0.8), 0.45) * 1.05;
+    vec3 body = mix(deep, shallow, clamp(lift * 1.3 + (1.0 - cosT) * 0.15, 0.0, 1.0));
+    body *= 0.62 + 0.55 * max(dot(N, sun), 0.0) * mix(0.4, 1.0, day);
     vec3 c = mix(body * lit, sky * max(lit, 0.25), clamp(fresnel * 1.1, 0.0, 1.0));
     // the sun's glint (by day)
-    vec3 sun = normalize(vec3(0.35, 0.85, 0.4));
     c += vec3(1.0, 0.95, 0.85) * pow(max(dot(R, sun), 0.0), 220.0) * 2.5 * day * lit;
     c += vec3(1.0) * pow(max(dot(R, sun), 0.0), 30.0) * 0.08 * day * lit;
     // foam: broken up, drifting
-    float fp = noise(wxz * 5.0 + vec2(0.0, WaveTime * 0.7)) * 0.6 + noise(wxz * 13.0 - WaveTime * 0.4) * 0.4;
-    float f = smoothstep(0.55, 0.85, foam * 0.9 + fp * 0.55);
-    c = mix(c, vec3(0.93, 0.96, 1.0) * max(lit, 0.15), f * 0.9);
+    float fp = noise(wxz * 4.0 + vec2(0.0, WaveTime * 0.7)) * 0.55 + noise(wxz * 11.0 - WaveTime * 0.4) * 0.3 + noise(wxz * 27.0) * 0.15;
+    float f = smoothstep(0.62, 0.9, foam * 0.75 + fp * 0.5) * 0.85;
+    f += smoothstep(0.75, 0.95, foam) * smoothstep(0.45, 0.7, fp) * 0.3; // (lace trailing the crest)
+    c = mix(c, vec3(0.93, 0.96, 1.0) * max(lit, 0.15), clamp(f, 0.0, 0.9));
     float alpha = mix(0.78, 0.96, clamp(fresnel * 1.4, 0.0, 1.0));
     alpha = max(alpha, f);
     // the world's fog

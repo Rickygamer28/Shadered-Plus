@@ -131,8 +131,9 @@ public class WaveMachineRenderer implements BlockEntityRenderer<WaveMachineBlock
         float len = (float) Math.sqrt(nx * nx + 1.0F + nz * nz);
         float wx = s.minX() + (float) i / STEPS, wz = s.minZ() + (float) j / STEPS;
         int fo = Math.round(Math.min(1.0F, foam[i + j * gx]) * 255.0F);
+        int hi = Math.round(Math.min(1.0F, y / 0.34F) * 255.0F);
         vc.addVertex(m, wx - o.getX(), base + y, wz - o.getZ()).setColor(r, g, b, bright).setUv(wx % 256.0F, wz % 256.0F)
-                .setUv1(fo, 0).setUv2(LightTexture.FULL_BRIGHT & 0xFFFF, LightTexture.FULL_BRIGHT >> 16).setNormal(nx / len, 1.0F / len, nz / len);
+                .setUv1(fo, hi).setUv2(LightTexture.FULL_BRIGHT & 0xFFFF, LightTexture.FULL_BRIGHT >> 16).setNormal(nx / len, 1.0F / len, nz / len);
     }
 
     /** How lit it is (0 .. 1): its block light, or the sky's by day. */

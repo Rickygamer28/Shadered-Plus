@@ -113,7 +113,7 @@ public final class WavePool {
         double dx = x - (machine.getX() + 0.5), dz = z - (machine.getZ() + 0.5);
         double s = dx * facing.getStepX() + dz * facing.getStepZ();   // away from it
         double l = dx * -facing.getStepZ() + dz * facing.getStepX();  // across
-        double ph = s * 0.75 - t * 0.08 * sp + 0.25 * Math.sin(l * 0.35);
+        double ph = s * 1.0 - t * 0.08 * sp + 0.25 * Math.sin(l * 0.35);
         double main = (Math.exp(Math.sin(ph) - 1.0) - 0.1353) / 0.8647;  // 0 .. 1, sharp crests
         double cross = 0.5 + 0.5 * Math.sin(s * 1.9 + l * 0.8 - t * 0.11 * sp);
         double fine = 0.5 + 0.5 * Math.sin(s * 3.7 - l * 2.3 - t * 0.17 * sp);
@@ -125,7 +125,7 @@ public final class WavePool {
         float sp = SPEED[Mth.clamp(speed, 0, 2)];
         double dx = x - (machine.getX() + 0.5), dz = z - (machine.getZ() + 0.5);
         double s = dx * facing.getStepX() + dz * facing.getStepZ(), l = dx * -facing.getStepZ() + dz * facing.getStepX();
-        double ph = s * 0.75 - t * 0.08 * sp + 0.25 * Math.sin(l * 0.35);
+        double ph = s * 1.0 - t * 0.08 * sp + 0.25 * Math.sin(l * 0.35);
         return (float) Mth.clamp((Math.sin(ph) - 0.8) / 0.18, 0.0, 1.0);
     }
 
