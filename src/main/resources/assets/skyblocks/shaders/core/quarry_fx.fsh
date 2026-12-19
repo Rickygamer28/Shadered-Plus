@@ -67,6 +67,11 @@ void main() {
         float r = length(d);
         float line = exp(-pow((r - 0.92) * 16.0, 2.0));
         k = line + 0.05 * step(r, 0.92);
+    } else if (mode == 9) {
+        // a soft round glow (halos, flares)
+        vec2 d = (uv - vec2(0.5)) * 2.0;
+        float r2 = dot(d, d);
+        k = exp(-r2 * 4.0) * (1.0 - smoothstep(0.8, 1.0, r2));
     } else {
         // a glowing pixel
         vec2 e = abs(uv - 0.5);

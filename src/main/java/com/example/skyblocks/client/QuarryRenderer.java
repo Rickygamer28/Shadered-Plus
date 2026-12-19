@@ -45,7 +45,7 @@ import org.joml.Vector3f;
  */
 public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
     static ShaderInstance shader;
-    static final int BEAM = 0, OUTLINE = 1, PLANE = 2, XRAY = 3, RIM = 4, PIXEL = 5, BEAM2 = 6, SCORCH = 7, RING = 8;
+    static final int BEAM = 0, OUTLINE = 1, PLANE = 2, XRAY = 3, RIM = 4, PIXEL = 5, BEAM2 = 6, SCORCH = 7, RING = 8, BLOB = 9;
 
     @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
@@ -209,7 +209,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
                 pixel(glow, m, eye, px, y, pz, 0.07F, white, 0.9F);
             }
             // where it bites: a white-hot flare, the floor round it scorched and glowing
-            pixel(glow, m, eye, cx, hy + 0.1F, cz, 1.1F * pulse, white, 0.9F);
+            blob(glow, m, eye, cx, hy + 0.1F, cz, 1.6F * pulse, white, 1.0F);
             quadUnit(glow, m, cx - 1.6F, layer + 0.03F, cz - 1.6F, cx + 1.6F, cz + 1.6F, SCORCH, hot, 0.9F);
             // sparks spraying off it, arcing down
             for (int i = 0; i < 22; i++) {
@@ -250,7 +250,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             int colour = colour(Block.stateById((int) e[2]), q.getLevel(), p);
             float[] c = {Math.min(1.0F, (colour >> 16 & 255) / 255.0F + 0.35F), Math.min(1.0F, (colour >> 8 & 255) / 255.0F + 0.15F), (colour & 255) / 255.0F};
             float wob = 1.0F + 0.12F * Mth.sin(t * 0.7F + e[0]);
-            pixel(glow, m, eye, at[0], at[1], at[2], 0.34F * wob, c, 0.95F);
+            blob(glow, m, eye, at[0], at[1], at[2], 0.5F * wob, c, 1.0F);
             pixel(glow, m, eye, at[0], at[1], at[2], 0.14F, white, 0.9F);
         }
     }
@@ -413,7 +413,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             float blink = 0.6F + 0.4F * Mth.sin(t * 0.5F + i * 2.1F);
             pixel(glow, m, eye, px, py, pz, i % 9 == 0 ? 0.07F : 0.045F, i % 13 == 0 ? gold : (i % 5 == 0 ? white : teal), blink);
         }
-        pixel(glow, m, eye, cx, sy, cz, 2.2F, teal, 0.12F); // (its haze)
+        blob(glow, m, eye, cx, sy, cz, 3.0F, teal, 0.3F); // (its haze)
         // the stream home: an arc of light from where they eat to the quarry, the bits of what they ate riding it
         float qx = 0.5F, qy = 1.25F, qz = 0.5F;
         float dist = (float) Math.sqrt((cx - qx) * (cx - qx) + (cz - qz) * (cz - qz) + (sy - qy) * (sy - qy));
@@ -444,7 +444,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         }
         // where they come home: a glowing intake on the quarry
         float pulse = 0.8F + 0.2F * Mth.sin(t * 0.3F);
-        pixel(glow, m, eye, qx, qy, qz, 0.9F * pulse, teal, 0.8F);
+        blob(glow, m, eye, qx, qy, qz, 1.4F * pulse, teal, 1.0F);
         pixel(glow, m, eye, qx, qy, qz, 0.3F, white, 0.9F);
     }
 
@@ -503,8 +503,8 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         float[] violet = {0.7F, 0.45F, 1.0F}, pale = {0.95F, 0.85F, 1.0F};
         float flash = Math.min(1.0F, arriving * 0.35F);
         float hum = 0.75F + 0.25F * Mth.sin(t * 0.25F) + flash;
-        pixel(glow, m, eye, hx, hy + 0.1F, hz, 3.2F * hum, violet, 0.32F);
-        pixel(glow, m, eye, hx, hy + 0.1F, hz, 1.0F * hum, pale, 0.7F);
+        blob(glow, m, eye, hx, hy + 0.1F, hz, 4.5F * hum, violet, 0.55F);
+        blob(glow, m, eye, hx, hy + 0.1F, hz, 1.6F * hum, pale, 0.8F);
         if (q.running()) {
             // its hum: rings of sound pulsing down from it onto where it's working, widening as they fall
             for (int i = 0; i < 4; i++) {
@@ -516,7 +516,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             }
             // and a thread of light down to it
             beam(glow, m, eye, hx, hy - 1.0F, hz, cx, layer + 0.6F, cz, 0.05F, BEAM, violet, 0.55F);
-            pixel(glow, m, eye, cx, layer + 0.6F, cz, 0.8F, violet, 0.5F);
+            blob(glow, m, eye, cx, layer + 0.6F, cz, 1.4F, violet, 0.7F);
         }
         // the shards' trails, glowing
         for (long[] e : mined) {
@@ -532,7 +532,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
                 float burst = Mth.sin(Math.min(1.0F, kk * 3.0F) * Mth.HALF_PI) * (1.0F - ease);
                 float x = Mth.lerp(ease, bx + ox, hx) + ox * burst * 1.6F, y = Mth.lerp(ease * ease, by + oy, hy) + burst * 0.8F,
                         z = Mth.lerp(ease, bz + oz, hz) + oz * burst * 1.6F;
-                pixel(glow, m, eye, x, y, z, 0.35F * (1.0F - ease * 0.6F), violet, 0.6F);
+                blob(glow, m, eye, x, y, z, 0.5F * (1.0F - ease * 0.6F), violet, 0.8F);
             }
         }
     }
@@ -675,6 +675,19 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         beam(vc, m, eye, x1, y, z0, x1, y, z1, w, mode, c, a);
         beam(vc, m, eye, x1, y, z1, x0, y, z1, w, mode, c, a);
         beam(vc, m, eye, x0, y, z1, x0, y, z0, w, mode, c, a);
+    }
+
+    /** A soft round glow turned to the eye (this wide). */
+    private static void blob(VertexConsumer vc, Matrix4f m, Vec3 eye, float x, float y, float z, float s, float[] c, float a) {
+        Vector3f to = new Vector3f((float) eye.x - x, (float) eye.y - y, (float) eye.z - z).normalize();
+        Vector3f right = new Vector3f(0, 1, 0).cross(to, new Vector3f());
+        if (right.lengthSquared() < 1e-6) right.set(1, 0, 0);
+        right.normalize(s / 2);
+        Vector3f up = to.cross(right, new Vector3f()).normalize(s / 2);
+        v(vc, m, x - right.x - up.x, y - right.y - up.y, z - right.z - up.z, 0, 0, c, a, BLOB);
+        v(vc, m, x + right.x - up.x, y + right.y - up.y, z + right.z - up.z, 1, 0, c, a, BLOB);
+        v(vc, m, x + right.x + up.x, y + right.y + up.y, z + right.z + up.z, 1, 1, c, a, BLOB);
+        v(vc, m, x - right.x + up.x, y - right.y + up.y, z - right.z + up.z, 0, 1, c, a, BLOB);
     }
 
     /** A glowing square turned to the eye. */
