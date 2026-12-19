@@ -103,7 +103,15 @@ public class WaveMachineBlockEntity extends BlockEntity {
             double rise = (h1 - h0) * 0.9;           // up the front of a crest
             double push = Math.max(0.0, h0 - ahead) * 0.12 + (rise > 0 ? rise * 0.25 : 0.0);
             Vec3 v = e.getDeltaMovement();
-            e.setDeltaMovement(v.x + f.getStepX() * push, v.y + Math.max(0.0, rise), v.z + f.getStepZ() * push);
+            double vy = v.y + Math.max(0.0, rise);
+            if (e instanceof Boat || e instanceof net.minecraft.world.entity.item.ItemEntity) {
+                // (boats and dropped things ride the surface as it's drawn: lifted to the wave there - a boat floats a little
+                // under the still water's top, as the game floats it)
+                double top = s.y() + 0.889 + 0.015 + WavePool.height(pos, f, size, be.speed, x, z, t + 1, calm);
+                double want = top - (e instanceof Boat ? 0.15 : 0.08);
+                if (e.getY() > want - 0.6) vy = (want - e.getY()) * 0.5 + 0.04;
+            }
+            e.setDeltaMovement(v.x + f.getStepX() * push, vy, v.z + f.getStepZ() * push);
             e.hurtMarked = true;
         }
     }
