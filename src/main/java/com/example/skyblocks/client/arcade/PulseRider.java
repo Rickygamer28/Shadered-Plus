@@ -816,6 +816,13 @@ public class PulseRider extends ArcadeGame {
             // its underside, glowing faintly (seen on a crest)
             quad(a, ra, -half - 0.08F, -0.12F, b, rb, half + 0.08F, -0.12F, shade(heatColour(h, 0.4F), 0.35F));
         }
+        // arches over the road, one on each bar of the music, lit by how hot it is there (and brighter as you pass)
+        for (int k = 0; k < tr.beats.length; k += 4) {
+            float bt = tr.beats[k];
+            if (bt < now - 0.3F) continue;
+            if (bt > now + 3.6F) break;
+            arch(bt, half, now);
+        }
         // the blocks ahead
         List<PulseTrack.Block> bl = tr.blocks;
         int from = Math.max(0, nextBlock - 8);
@@ -827,6 +834,7 @@ public class PulseRider extends ArcadeGame {
             if (blk.state == 2 && blk.time < now - 0.04F) continue; // (missed: gone once it's behind you)
             block(blk, now);
         }
+        trail(now);
         ship(now);
         for (float[] pt : particles) particle(pt);
         speedLines(heat, x0, y0);
@@ -1091,6 +1099,62 @@ public class PulseRider extends ArcadeGame {
         float[] mid = {x, y, z};
         int edge = c & 0x00FFFFFF;
         for (int k = 0; k < 6; k++) poly(new float[][] {mid, ring[k], ring[(k + 1) % 6]}, new int[] {c, edge, edge});
+    }
+
+    private void arch(float bt, float half, float now) {
+        float[] p = new float[7];
+        track.at(bt, p);
+        float[] r = right(p), u = frameUp(p);
+        float h = p[6];
+        float near = Math.max(0, 1 - Math.abs(bt - now) / 0.4F);
+        int col = mix(heatColour(h, 0.85F), 0xFFFFFFFF, 0.15F + near * 0.5F);
+        int dim = (0x50 << 24) | (col & 0xFFFFFF);
+        float w = half + 0.35F, top = 3.4F, th = 0.22F;
+        // two pillars, a beam across their tops - and a softer, wider glow behind each
+        for (int side = -1; side <= 1; side += 2) {
+            float o0 = side * w - th, o1 = side * w + th;
+            strip(p, r, u, o0 - 0.15F, o1 + 0.15F, 0, top + 0.15F, dim);
+            strip(p, r, u, o0, o1, 0, top, col);
+        }
+        strip(p, r, u, -w - 0.4F, w + 0.4F, top - 0.15F, top + th + 0.2F, dim);
+        strip(p, r, u, -w - th, w + th, top, top + th, col);
+    }
+
+    /** A flat piece standing up across the road at a point: from o0 to o1 across, from h0 to h1 up. */
+    private void strip(float[] p, float[] r, float[] u, float o0, float o1, float h0, float h1, int c) {
+        float[][] pts = new float[4][];
+        float[][] corners = {{o0, h0}, {o1, h0}, {o1, h1}, {o0, h1}};
+        for (int k = 0; k < 4; k++) {
+            float o = corners[k][0], hh = corners[k][1];
+            pts[k] = new float[] {p[0] + r[0] * o + u[0] * hh, p[1] + r[1] * o + u[1] * hh, p[2] + r[2] * o + u[2] * hh};
+        }
+        poly(pts, new int[] {c, c, c, c});
+    }
+
+    /** The sled's light trail: two ribbons behind it, fading. */
+    private void trail(float now) {
+        float[] a = new float[7], b = new float[7];
+        int accent = heatColour(track.heatAt(now), 0.95F);
+        float off = (shipX - (track.lanes - 1) / 2.0F) * LANE_W;
+        int steps = 8;
+        for (int k = 0; k < steps; k++) {
+            float t0 = now - 0.03F - k * 0.035F, t1 = t0 - 0.035F;
+            if (t1 < 0) break;
+            track.at(t0, a);
+            track.at(t1, b);
+            float[] ra = right(a), rb = right(b), ua = frameUp(a), ub = frameUp(b);
+            int c0 = (Math.round(150 * (1 - k / (float) steps)) << 24) | (accent & 0xFFFFFF);
+            int c1 = (Math.round(150 * (1 - (k + 1) / (float) steps)) << 24) | (accent & 0xFFFFFF);
+            for (int side = -1; side <= 1; side += 2) {
+                float o = off + side * 0.42F, lift = 0.36F;
+                float[][] pts = {
+                        {a[0] + ra[0] * (o - 0.06F) + ua[0] * lift, a[1] + ra[1] * (o - 0.06F) + ua[1] * lift, a[2] + ra[2] * (o - 0.06F) + ua[2] * lift},
+                        {a[0] + ra[0] * (o + 0.06F) + ua[0] * lift, a[1] + ra[1] * (o + 0.06F) + ua[1] * lift, a[2] + ra[2] * (o + 0.06F) + ua[2] * lift},
+                        {b[0] + rb[0] * (o + 0.06F) + ub[0] * lift, b[1] + rb[1] * (o + 0.06F) + ub[1] * lift, b[2] + rb[2] * (o + 0.06F) + ub[2] * lift},
+                        {b[0] + rb[0] * (o - 0.06F) + ub[0] * lift, b[1] + rb[1] * (o - 0.06F) + ub[1] * lift, b[2] + rb[2] * (o - 0.06F) + ub[2] * lift}};
+                poly(pts, new int[] {c0, c0, c1, c1});
+            }
+        }
     }
 
     private void ship(float now) {

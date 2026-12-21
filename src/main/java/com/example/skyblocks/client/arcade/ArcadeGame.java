@@ -17,6 +17,8 @@ public abstract class ArcadeGame {
     protected int score;
     protected boolean over, won;
     protected int ticks;
+    /** Its sparks, shakes and flashes (for the games that use them). */
+    protected final Fx fx = new Fx();
 
     /** The cabinet's sounds (assets/skyblocks/sounds/arcade, made by tools/make_arcade_sounds.py), and how loud each. */
     public enum Sfx {
@@ -88,6 +90,11 @@ public abstract class ArcadeGame {
     /** How many times a second it ticks: 20 (with the game), or more - then the screen runs it on its own clock. */
     public int rate() {
         return 20;
+    }
+
+    /** Ticked while it's over (twenty a second): what's still flying settles. */
+    public void idleTick() {
+        fx.tick(0.05F);
     }
 
     /** The cabinet's screen closed, or another game picked: anything it plays stops. */

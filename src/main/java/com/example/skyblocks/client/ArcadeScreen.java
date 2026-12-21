@@ -56,6 +56,11 @@ public class ArcadeScreen extends Screen {
     private float paddle, paddle0, ballX, ballY, ballX0, ballY0, vx, vy;
     private int lives;
     private boolean ballHeld;
+    private int wall; // (walls cleared: each next one's ball a little faster)
+    private final float[][] trail = new float[6][2];
+    // ---- the three built-in games' effects ----
+    private final com.example.skyblocks.client.arcade.Fx fx = new com.example.skyblocks.client.arcade.Fx();
+    private final List<int[]> clearedRows = new ArrayList<>(); // tetris: row y, tick it cleared
     private double mouseX = -1;
 
     /** Played on a gaming monitor (its wall's first block at pos), not at a cabinet: drawn there, not here. */
@@ -182,6 +187,8 @@ public class ArcadeScreen extends Screen {
             ext().start();
             return;
         }
+        fx.clear();
+        clearedRows.clear();
         if (game == 2) {
             for (int[] row : board) {
                 java.util.Arrays.fill(row, 0);
@@ -208,6 +215,7 @@ public class ArcadeScreen extends Screen {
             java.util.Arrays.fill(bricks, true);
             paddle = paddle0 = (W - PADDLE_W) / 2.0F;
             lives = 3;
+            wall = 0;
             holdBall();
         }
     }
@@ -285,20 +293,23 @@ public class ArcadeScreen extends Screen {
         boolean eats = nx == foodX && ny == foodY;
         if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) {
             sfx(Sfx.SNAKE_DIE);
-            over();
+            snakeCrash();
             return;
         }
         int i = 0, keep = eats ? body.size() : body.size() - 1;
         for (int[] b : body) {
             if (i++ < keep && b[0] == nx && b[1] == ny) {
                 sfx(Sfx.SNAKE_DIE);
-                over();
+                snakeCrash();
                 return;
             }
         }
         body.addFirst(new int[] {nx, ny});
         if (eats) {
             score += 10;
+            fx.burst(nx * CELL + CELL / 2.0F, ny * CELL + CELL / 2.0F, 0xFFFF5A4A, 10, 70, 0);
+            fx.burst(nx * CELL + CELL / 2.0F, ny * CELL + CELL / 2.0F, 0xFF8AFF6A, 6, 50, 0);
+            fx.text("+10", nx * CELL + CELL / 2.0F, ny * CELL - 6, 0xFFFFE74A);
             sfx(Sfx.SNAKE_EAT, Math.min(2.0F, 0.8F + body.size() * 0.02F)); // (higher as it grows)
             if (body.size() % 5 == 0 && moveEvery > 2) {
                 moveEvery--; // (faster as it grows)
@@ -307,6 +318,14 @@ public class ArcadeScreen extends Screen {
         } else {
             body.removeLast();
         }
+    }
+
+    private void snakeCrash() {
+        fx.shake(1.0F);
+        fx.flash(0xFFFF3A4A, 0.6F);
+        int[] h = body.peekFirst();
+        if (h != null) fx.burst(h[0] * CELL + CELL / 2.0F, h[1] * CELL + CELL / 2.0F, 0xFF8AFF6A, 16, 80, 0);
+        over();
     }
 
     // ================= breakout =================
@@ -323,12 +342,14 @@ public class ArcadeScreen extends Screen {
         ballHeld = false;
         sfx(Sfx.PADDLE, 1.5F);
         float a = (random.nextFloat() - 0.5F) * 1.2F;
-        float speed = 2.6F;
+        float speed = Math.min(4.0F, 2.6F + wall * 0.3F);
         vx = Mth.sin(a) * speed;
         vy = -Mth.cos(a) * speed;
     }
 
     private void tickBreakout() {
+        for (int k = trail.length - 1; k > 0; k--) trail[k] = trail[k - 1].clone();
+        trail[0] = new float[] {ballX, ballY};
         paddle0 = paddle;
         ballX0 = ballX;
         ballY0 = ballY;
@@ -375,11 +396,14 @@ public class ArcadeScreen extends Screen {
                 vy = -Mth.cos(a) * speed;
                 ballY = PADDLE_Y - 2;
                 sfx(Sfx.PADDLE);
+                fx.burst(ballX, PADDLE_Y, 0xFF9AD8FF, 5, 40, 0);
             }
             int col = (int) Math.floor(ballX / BRICK_W), row = (int) Math.floor((ballY - BRICK_TOP) / BRICK_H);
             if (row >= 0 && row < BRICK_ROWS && col >= 0 && col < BRICK_COLS && bricks[row * BRICK_COLS + col]) {
                 bricks[row * BRICK_COLS + col] = false;
                 score += (BRICK_ROWS - row) * 10;
+                fx.shatter(col * BRICK_W + 1, BRICK_TOP + row * BRICK_H + 1, BRICK_W - 2, BRICK_H - 2, ROW_COLOURS[row], 10, 60);
+                fx.shake(0.15F);
                 sfx(Sfx.BRICK, 0.8F + (BRICK_ROWS - row) * 0.1F); // (the higher rows: higher notes)
                 // back the way it came, on whichever side it came in by
                 float px = ballX - vx / 4.0F, py = ballY - vy / 4.0F;
@@ -397,6 +421,9 @@ public class ArcadeScreen extends Screen {
                 }
                 if (!any) { // (all gone: a new wall, the ball a little faster)
                     sfx(Sfx.LEVELUP);
+                    wall++;
+                    fx.text("NEW WALL!", W / 2.0F, H / 2.0F, 0xFFFFE74A);
+                    fx.flash(0xFFFFFFFF, 0.4F);
                     java.util.Arrays.fill(bricks, true);
                     holdBall();
                     return;
@@ -404,6 +431,8 @@ public class ArcadeScreen extends Screen {
             }
             if (ballY > H + 4) {
                 sfx(Sfx.LOSE);
+                fx.shake(0.8F);
+                fx.flash(0xFFFF3A4A, 0.5F);
                 if (--lives <= 0) {
                     over();
                 } else {
@@ -447,6 +476,8 @@ public class ArcadeScreen extends Screen {
                 tickTetris();
             }
         }
+        if (ext() == null) fx.tick(0.05F);
+        else if (mode == Mode.OVER) ext().idleTick();
         // what's on the screen, to the cabinet (everyone near it sees it on its screen)
         if (monitor) {
             pictureDue = true; // (on a monitor: twenty a second - its title too - for the one playing; ten to everyone else)
@@ -545,11 +576,19 @@ public class ArcadeScreen extends Screen {
     }
 
     private void tetrisHardDrop() {
-        int rows = 0;
+        int rows = 0, from = py;
         while (fits(piece, px, py + 1)) {
             py++;
             rows++;
         }
+        int colour = 0xFF000000 | com.example.skyblocks.ArcadeBlockEntity.PALETTE[PIECE_COLOUR[pieceType]];
+        for (int[] c : piece) { // (a streak down from where it was)
+            for (int k = 0; k < 3; k++) {
+                fx.spark(tetrisX() + (px + c[0]) * TCELL + random.nextInt(TCELL), 2 + (from + c[1]) * TCELL + random.nextFloat() * rows * TCELL, 0, 40,
+                        0.25F, colour, 1);
+            }
+        }
+        if (rows > 0) fx.shake(0.25F);
         score += rows * 2;
         sfx(Sfx.DROP);
         land();
@@ -568,6 +607,9 @@ public class ArcadeScreen extends Screen {
                 full &= board[y][x] != 0;
             }
             if (full) {
+                int was = y - cleared; // (where it was before the rows under it went)
+                for (int x = 0; x < TW; x++) fx.shatter(tetrisX() + x * TCELL, 2 + was * TCELL, TCELL, TCELL, 0xFF000000 | com.example.skyblocks.ArcadeBlockEntity.PALETTE[board[y][x]], 2, 70);
+                clearedRows.add(new int[] {was, ticks});
                 for (int yy = y; yy > 0; yy--) {
                     board[yy] = board[yy - 1].clone();
                 }
@@ -577,6 +619,12 @@ public class ArcadeScreen extends Screen {
             }
         }
         int level = lines / 10;
+        if (cleared == 4) {
+            fx.shake(0.7F);
+            fx.flash(0xFFFFFFFF, 0.5F);
+            fx.text("FOUR LINES!", W / 2.0F, H / 2.0F - 10, 0xFFFFE74A);
+        } else if (cleared > 1) fx.text(cleared + " LINES", W / 2.0F, H / 2.0F - 10, 0xFFFFFFFF);
+        if ((lines + cleared) / 10 > lines / 10) fx.text("LEVEL " + ((lines + cleared) / 10 + 1), W / 2.0F, H / 2.0F + 4, 0xFF5BFF6A);
         if (cleared == 4) sfx(Sfx.FOUR);
         else if (cleared > 0) sfx(Sfx.LINE, 0.9F + cleared * 0.1F);
         else sfx(Sfx.LAND);
@@ -595,10 +643,19 @@ public class ArcadeScreen extends Screen {
         }
     }
 
+    private int tetrisX() {
+        return (W - TW * TCELL) / 2;
+    }
+
     private void drawTetris(GuiGraphics g, int x0, int y0) {
-        int bx = x0 + (W - TW * TCELL) / 2, by = y0 + 2;
-        g.fill(bx - 2, by - 1, bx + TW * TCELL + 2, by + TH * TCELL + 2, 0xFF3A4A6A);
-        g.fill(bx, by, bx + TW * TCELL, by + TH * TCELL, 0xFF070B16);
+        int bx = x0 + tetrisX(), by = y0 + 2;
+        // the well: a frame, faint columns
+        com.example.skyblocks.client.arcade.Fx.bands(g, x0, y0, W, H, 0xFF0A0E24, 0xFF150A26, 8);
+        g.fill(bx - 3, by - 2, bx + TW * TCELL + 3, by + TH * TCELL + 3, 0xFF2A3658);
+        g.fill(bx - 2, by - 1, bx + TW * TCELL + 2, by + TH * TCELL + 2, 0xFF4A5E8E);
+        g.fill(bx, by, bx + TW * TCELL, by + TH * TCELL, 0xFF060914);
+        for (int x = 0; x < TW; x += 2) g.fill(bx + x * TCELL, by, bx + (x + 1) * TCELL, by + TH * TCELL, 0xFF080C1A);
+        for (int y = 1; y < TH; y++) for (int x = 1; x < TW; x++) g.fill(bx + x * TCELL - 1, by + y * TCELL - 1, bx + x * TCELL, by + y * TCELL, 0xFF141C32);
         int[] pal = com.example.skyblocks.ArcadeBlockEntity.PALETTE;
         for (int y = 0; y < TH; y++) {
             for (int x = 0; x < TW; x++) {
@@ -607,14 +664,32 @@ public class ArcadeScreen extends Screen {
                 }
             }
         }
+        // rows just cleared: a white flash where they were, fading
+        for (int i = clearedRows.size() - 1; i >= 0; i--) {
+            int[] r = clearedRows.get(i);
+            int age = ticks - r[1];
+            if (age > 8) {
+                clearedRows.remove(i);
+                continue;
+            }
+            int a = Math.round(220 * (1 - age / 8.0F));
+            int grow = age;
+            g.fill(bx - grow, by + r[0] * TCELL, bx + TW * TCELL + grow, by + (r[0] + 1) * TCELL - 1, (a << 24) | 0xFFFFFF);
+        }
         if (piece != null && mode == Mode.PLAYING) {
             // where it will land: its outline at the bottom of its fall
             int gy = ghostY();
             for (int[] c : piece) {
                 if (gy + c[1] >= 0) {
                     int cx = bx + (px + c[0]) * TCELL, cy = by + (gy + c[1]) * TCELL, col = 0xFF000000 | pal[PIECE_COLOUR[pieceType]];
-                    g.fill(cx, cy, cx + TCELL - 1, cy + TCELL - 1, (col & 0x00FFFFFF) | 0x40000000);
-                    g.renderOutline(cx, cy, TCELL - 1, TCELL - 1, (col & 0x00FFFFFF) | 0xB0000000);
+                    g.fill(cx, cy, cx + TCELL - 1, cy + TCELL - 1, (col & 0x00FFFFFF) | 0x30000000);
+                    g.renderOutline(cx, cy, TCELL - 1, TCELL - 1, (col & 0x00FFFFFF) | 0x90000000);
+                }
+            }
+            for (int[] c : piece) {
+                if (py + c[1] >= 0) {
+                    int cx = bx + (px + c[0]) * TCELL, cy = by + (py + c[1]) * TCELL;
+                    com.example.skyblocks.client.arcade.Fx.glow(g, cx, cy, TCELL - 1, TCELL - 1, pal[PIECE_COLOUR[pieceType]], 2, 0.5F);
                 }
             }
             for (int[] c : piece) {
@@ -623,19 +698,30 @@ public class ArcadeScreen extends Screen {
                 }
             }
         }
-        // the next piece, and the lines
-        int nx = bx + TW * TCELL + 10, ny = by + 14;
-        g.drawString(font, "NEXT", nx, by + 2, 0xFFAAAAAA, false);
+        // the side: the next piece in a box, the lines, the level
+        int nx = bx + TW * TCELL + 9;
+        g.fill(nx - 2, by + 1, nx + 36, by + 34, 0xFF2A3658);
+        g.fill(nx - 1, by + 2, nx + 35, by + 33, 0xFF060914);
+        g.drawString(font, "NEXT", nx + 2, by + 4, 0xFF8A9ACA, false);
+        int minX = 9, maxX = 0, minY = 9, maxY = 0;
         for (int[] c : PIECES[nextPiece]) {
-            cell(g, nx + c[0] * TCELL, ny + c[1] * TCELL, pal[PIECE_COLOUR[nextPiece]]);
+            minX = Math.min(minX, c[0]);
+            maxX = Math.max(maxX, c[0]);
+            minY = Math.min(minY, c[1]);
+            maxY = Math.max(maxY, c[1]);
         }
-        g.drawString(font, "LINES", nx, by + 40, 0xFFAAAAAA, false);
-        g.drawString(font, Integer.toString(lines), nx, by + 50, 0xFFFFFFFF, false);
+        int ox = nx + 17 - (maxX - minX + 1) * TCELL / 2 - minX * TCELL, oy = by + 23 - (maxY - minY + 1) * TCELL / 2 - minY * TCELL;
+        for (int[] c : PIECES[nextPiece]) {
+            cell(g, ox + c[0] * TCELL, oy + c[1] * TCELL, pal[PIECE_COLOUR[nextPiece]]);
+        }
+        g.drawString(font, "LINES", nx, by + 42, 0xFF8A9ACA, false);
+        g.drawString(font, Integer.toString(lines), nx, by + 52, 0xFFFFFFFF, false);
+        g.drawString(font, "LEVEL", nx, by + 66, 0xFF8A9ACA, false);
+        g.drawString(font, Integer.toString(lines / 10 + 1), nx, by + 76, 0xFF5BFF6A, false);
     }
 
     private static void cell(GuiGraphics g, int x, int y, int rgb) {
-        g.fill(x, y, x + TCELL - 1, y + TCELL - 1, 0xFF000000 | rgb);
-        g.fill(x, y, x + TCELL - 1, y + 1, 0x55FFFFFF);
+        com.example.skyblocks.client.arcade.Fx.bevel(g, x, y, TCELL - 1, TCELL - 1, rgb);
     }
 
     // ================= the cabinet's screen =================
@@ -929,6 +1015,14 @@ public class ArcadeScreen extends Screen {
     public void testPlay(int g, int... keys) {
         game = g;
         start();
+        if (g == 0 && keys.length == 0) { // (snake: a longer one, slowed, so it's seen alive)
+            body.clear();
+            for (int i = 0; i < 6; i++) body.addLast(new int[] {COLS / 2 - i, ROWS / 2});
+            for (int i = 1; i <= 5; i++) body.addLast(new int[] {COLS / 2 - 5, ROWS / 2 + i});
+            moveEvery = 40;
+            foodX = COLS / 2 + 4;
+            foodY = ROWS / 2 - 2;
+        }
         for (int k : keys) gameKey(k);
     }
 
@@ -1183,20 +1277,23 @@ public class ArcadeScreen extends Screen {
         if (mode == Mode.TITLE) {
             drawTitle(g, x0, y0, partialTick);
         } else if (ext() != null) {
-            if (!picture) { // (the scissor's in the screen's own units: worked out without the scale on, so it's right either way)
-                g.pose().pushPose();
-                g.pose().setIdentity();
-                g.enableScissor(Math.round(x0 * scale), Math.round(y0 * scale), Math.round((x0 + W) * scale), Math.round((y0 + H) * scale));
-                g.pose().popPose();
-            }
+            if (!picture) scissor(g, x0, y0);
             ext().draw(g, font, x0, y0, ext().rate() == 20 ? partialTick : fastPartial);
             if (!picture) g.disableScissor();
-        } else if (game == 0) {
-            drawSnake(g, x0, y0);
-        } else if (game == 2) {
-            drawTetris(g, x0, y0);
         } else {
-            drawBreakout(g, x0, y0, partialTick);
+            if (!picture) scissor(g, x0, y0);
+            float[] o = picture ? new float[] {0, 0} : fx.offset();
+            int sx = x0 + Math.round(o[0]), sy = y0 + Math.round(o[1]);
+            if (game == 0) {
+                drawSnake(g, sx, sy);
+            } else if (game == 2) {
+                drawTetris(g, sx, sy);
+            } else {
+                drawBreakout(g, sx, sy, partialTick);
+            }
+            fx.draw(g, sx, sy);
+            fx.drawTop(g, font, x0, y0, W, H);
+            if (!picture) g.disableScissor();
         }
         // the score along the top, the best under the screen
         g.drawString(font, "SCORE " + score, x0 + 3, y0 + 3, 0xFFFFFFFF, false);
@@ -1278,38 +1375,119 @@ public class ArcadeScreen extends Screen {
     }
 
     private void drawSnake(GuiGraphics g, int x0, int y0) {
-        // the food, pulsing
-        int pulse = (ticks / 4) % 2;
-        g.fill(x0 + foodX * CELL + 1 - pulse, y0 + foodY * CELL + 1 - pulse, x0 + foodX * CELL + CELL - 1 + pulse, y0 + foodY * CELL + CELL - 1 + pulse, 0xFFFF3A4A);
+        // the ground: a soft checkerboard
+        for (int y = 0; y < ROWS; y++) {
+            for (int x = 0; x < COLS; x++) {
+                g.fill(x0 + x * CELL, y0 + y * CELL, x0 + x * CELL + CELL, y0 + y * CELL + CELL, (x + y) % 2 == 0 ? 0xFF0B1A14 : 0xFF0E2018);
+            }
+        }
+        // the fruit: an apple, bobbing, glowing
+        float bob = (float) Math.sin(ticks * 0.3) * 0.8F;
+        int fx0 = x0 + foodX * CELL, fy0 = Math.round(y0 + foodY * CELL + bob);
+        com.example.skyblocks.client.arcade.Fx.softDisc(g, fx0 + 4, fy0 + 4, 7, 0xFFFF3A4A, 0.7F);
+        com.example.skyblocks.client.arcade.Fx.sprite(g, fx0, fy0, APPLE, ".rRwgn", new int[] {0, 0xFFE0303A, 0xFFFF6A5A, 0xFFFFFFFF, 0xFF5BD84A, 0xFF7A4A2A}, 1, false);
+        // the snake: one tube, head to tail, darker toward the tail
+        boolean dead = mode == Mode.OVER;
         int i = 0, n = body.size();
+        int[] prev = null;
         for (int[] b : body) {
-            float f = 1.0F - (float) i / (n + 6);
-            int green = (int) (120 + 135 * f), red = i == 0 ? 190 : (int) (40 + 60 * f);
-            int c = 0xFF000000 | (red << 16) | (green << 8) | (i == 0 ? 120 : 60);
-            g.fill(x0 + b[0] * CELL + 1, y0 + b[1] * CELL + 1, x0 + b[0] * CELL + CELL - 1, y0 + b[1] * CELL + CELL - 1, c);
+            float f = 1.0F - (float) i / (n + 4);
+            int base = dead ? com.example.skyblocks.client.arcade.Fx.mix(0xFF4A5A50, 0xFF2A3430, 1 - f)
+                    : com.example.skyblocks.client.arcade.Fx.mix(0xFF1E8A6A, 0xFF6AF06A, f);
+            int x = x0 + b[0] * CELL, y = y0 + b[1] * CELL;
+            g.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, base);
+            if (prev != null) { // (joined to the one before)
+                int ddx = prev[0] - b[0], ddy = prev[1] - b[1];
+                if (ddx == 1) g.fill(x + CELL - 1, y + 1, x + CELL + 1, y + CELL - 1, base);
+                if (ddx == -1) g.fill(x - 1, y + 1, x + 1, y + CELL - 1, base);
+                if (ddy == 1) g.fill(x + 1, y + CELL - 1, x + CELL - 1, y + CELL + 1, base);
+                if (ddy == -1) g.fill(x + 1, y - 1, x + CELL - 1, y + 1, base);
+            }
+            // scales: a lighter fleck every other one
+            if (i % 2 == 1) g.fill(x + 3, y + 3, x + 5, y + 5, com.example.skyblocks.client.arcade.Fx.shade(base, 1.25F));
+            prev = b;
             i++;
+        }
+        int[] h = body.peekFirst();
+        if (h != null) {
+            int x = x0 + h[0] * CELL, y = y0 + h[1] * CELL;
+            int headCol = dead ? 0xFF6A7A70 : 0xFF8AFF7A;
+            g.fill(x, y, x + CELL, y + CELL, headCol);
+            g.fill(x, y, x + CELL, y + 1, 0x55FFFFFF);
+            // eyes, looking the way it goes
+            int ex1, ey1, ex2, ey2;
+            if (dx != 0) {
+                ex1 = ex2 = dx > 0 ? 4 : 1;
+                ey1 = 1;
+                ey2 = 5;
+            } else {
+                ey1 = ey2 = dy > 0 ? 4 : 1;
+                ex1 = 1;
+                ex2 = 5;
+            }
+            g.fill(x + ex1, y + ey1, x + ex1 + 2, y + ey1 + 2, 0xFFFFFFFF);
+            g.fill(x + ex2, y + ey2, x + ex2 + 2, y + ey2 + 2, 0xFFFFFFFF);
+            if (dead) {
+                g.fill(x + ex1, y + ey1, x + ex1 + 2, y + ey1 + 2, 0xFF202020);
+                g.fill(x + ex2, y + ey2, x + ex2 + 2, y + ey2 + 2, 0xFF202020);
+            } else {
+                g.fill(x + ex1 + (dx > 0 ? 1 : 0), y + ey1 + (dy > 0 ? 1 : 0), x + ex1 + (dx > 0 ? 2 : 1), y + ey1 + (dy > 0 ? 2 : 1), 0xFF102010);
+                g.fill(x + ex2 + (dx > 0 ? 1 : 0), y + ey2 + (dy > 0 ? 1 : 0), x + ex2 + (dx > 0 ? 2 : 1), y + ey2 + (dy > 0 ? 2 : 1), 0xFF102010);
+                // the tongue, now and then
+                if (ticks % 30 < 5) {
+                    int tx = x + CELL / 2 + dx * 5, ty = y + CELL / 2 + dy * 5;
+                    g.fill(Math.min(tx, x + CELL / 2 + dx * 3), Math.min(ty, y + CELL / 2 + dy * 3), Math.max(tx, x + CELL / 2 + dx * 3) + 1,
+                            Math.max(ty, y + CELL / 2 + dy * 3) + 1, 0xFFFF3A6A);
+                }
+            }
         }
     }
 
+    private static final String[] APPLE = {"...n....", "..ng....", ".rRrr...", "rRwrrr..", "rRrrrr..", "rrrrrr..", ".rrrr...", "........"};
+
     private void drawBreakout(GuiGraphics g, int x0, int y0, float partialTick) {
+        com.example.skyblocks.client.arcade.Fx.bands(g, x0, y0, W, H, 0xFF0A0A24, 0xFF1A0A2A, 10);
+        com.example.skyblocks.client.arcade.Fx.stars(g, x0, y0, W, H, 40, 77, ticks / 20.0F);
         for (int r = 0; r < BRICK_ROWS; r++) {
             for (int c = 0; c < BRICK_COLS; c++) {
                 if (bricks[r * BRICK_COLS + c]) {
                     int bx = x0 + c * BRICK_W, by = y0 + BRICK_TOP + r * BRICK_H;
-                    g.fill(bx + 1, by + 1, bx + BRICK_W - 1, by + BRICK_H - 1, ROW_COLOURS[r]);
-                    g.fill(bx + 1, by + 1, bx + BRICK_W - 1, by + 2, 0x55FFFFFF);
+                    g.fill(bx + 2, by + 2, bx + BRICK_W, by + BRICK_H, 0x55000000); // (its shadow)
+                    com.example.skyblocks.client.arcade.Fx.bevel(g, bx + 1, by + 1, BRICK_W - 2, BRICK_H - 2, ROW_COLOURS[r]);
                 }
             }
         }
         float p = Mth.lerp(partialTick, paddle0, paddle);
-        g.fill((int) (x0 + p), y0 + PADDLE_Y, (int) (x0 + p + PADDLE_W), y0 + PADDLE_Y + 3, 0xFF9AD8FF);
+        int pxl = Math.round(x0 + p), pyl = y0 + PADDLE_Y;
+        com.example.skyblocks.client.arcade.Fx.glow(g, pxl, pyl, PADDLE_W, 4, 0xFF4DA6FF, 3, 0.8F);
+        com.example.skyblocks.client.arcade.Fx.rounded(g, pxl, pyl, PADDLE_W, 4, 0xFF6AB8FF);
+        g.fill(pxl + 2, pyl, pxl + PADDLE_W - 2, pyl + 1, 0xFFD8F0FF);
+        g.fill(pxl + 1, pyl + 3, pxl + PADDLE_W - 1, pyl + 4, 0xFF2A5AA8);
+        g.fill(pxl + 3, pyl + 1, pxl + 6, pyl + 3, 0xFFFF4D5E); // (lights at its ends)
+        g.fill(pxl + PADDLE_W - 6, pyl + 1, pxl + PADDLE_W - 3, pyl + 3, 0xFFFF4D5E);
         float bx = Mth.lerp(partialTick, ballX0, ballX), by = Mth.lerp(partialTick, ballY0, ballY);
         if (by < H) {
-            g.fill((int) (x0 + bx - 2), (int) (y0 + by - 2), (int) (x0 + bx + 2), (int) (y0 + by + 2), 0xFFFFFFFF);
+            if (!ballHeld) {
+                for (int k = trail.length - 1; k >= 0; k--) {
+                    float a = 0.45F * (1 - k / (float) trail.length);
+                    g.fill(Math.round(x0 + trail[k][0] - 1), Math.round(y0 + trail[k][1] - 1), Math.round(x0 + trail[k][0] + 1),
+                            Math.round(y0 + trail[k][1] + 1), com.example.skyblocks.client.arcade.Fx.alpha(0xFFE8F0FF, a));
+                }
+            }
+            com.example.skyblocks.client.arcade.Fx.softDisc(g, x0 + bx, y0 + by, 6, 0xFFFFFFFF, 0.5F);
+            com.example.skyblocks.client.arcade.Fx.disc(g, x0 + bx, y0 + by, 2.5F, 0xFFFFFFFF);
         }
         if (ballHeld && mode == Mode.PLAYING && (ticks / 10) % 2 == 0) {
             drawCentred(g, "SPACE: LAUNCH", x0 + W / 2, y0 + H / 2 + 20, 0xFFFFFFFF);
         }
+    }
+
+    /** Drawing kept inside the screen (the scissor's in the screen's own units: worked out without the scale on). */
+    private void scissor(GuiGraphics g, int x0, int y0) {
+        g.pose().pushPose();
+        g.pose().setIdentity();
+        g.enableScissor(Math.round(x0 * scale), Math.round(y0 * scale), Math.round((x0 + W) * scale), Math.round((y0 + H) * scale));
+        g.pose().popPose();
     }
 
     private void drawCentred(GuiGraphics g, String s, int x, int y, int colour) {

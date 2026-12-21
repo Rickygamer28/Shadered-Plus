@@ -191,6 +191,7 @@ public class WhiskerMaze extends ArcadeGame {
     @Override
     public void tick() {
         ticks++;
+        fx.tick(0.05F);
         popups.removeIf(p -> --p[3] <= 0);
         if (pause > 0) {
             pause--;
@@ -293,6 +294,8 @@ public class WhiskerMaze extends ArcadeGame {
             yarn[y][x] = false;
             score += 50;
             sfx(Sfx.POWER);
+            fx.burst(OX + x * CELL + 3, OY + y * CELL + 3, 0xFFFF7AD9, 14, 60, 0);
+            fx.flash(0xFF5A7AFF, 0.25F);
             gone();
             scared = SCARED[Math.min(level, SCARED.length - 1)]; // (later mazes: they only turn round)
             chain = 0;
@@ -431,12 +434,14 @@ public class WhiskerMaze extends ArcadeGame {
                     int v = 100 << chain;
                     score += v;
                     popups.add(new int[] {s.x, s.y, v, 40});
+                    fx.burst(OX + s.x * CELL + 3, OY + s.y * CELL + 3, 0xFF8AB0FF, 16, 70, 0);
                     s.state = State.EYES;
                     pause = 12; // (a beat for the catch)
                     sfx(Sfx.CATCH, 1.0F + chain * 0.1F);
                 } else {
                     dying = 50;
                     sfx(Sfx.DEATH);
+                    fx.shake(0.8F);
                     return;
                 }
             }
@@ -455,8 +460,24 @@ public class WhiskerMaze extends ArcadeGame {
 
     @Override
     public void draw(GuiGraphics g, Font font, int x0, int y0, float pt) {
+        float[] o = fx.offset();
+        int ox0 = x0, oy0 = y0;
+        x0 += Math.round(o[0]);
+        y0 += Math.round(o[1]);
+        Fx.bands(g, ox0, oy0, W, H, 0xFF0A0614, 0xFF120822, 6);
         boolean flash = clearing > 0 && (clearing / 8) % 2 == 0;
         int edge = flash ? 0xFFFFFFFF : 0xFFB45BFF, fillC = 0xFF180A30;
+        // the neon's glow on the floor beside the walls
+        for (int y = 0; y < MH; y++) {
+            for (int x = 0; x < MW; x++) {
+                if (MAZE[y].charAt(x) != '#') continue;
+                int px = OX + x * CELL, py = OY + y * CELL;
+                if (y > 0 && !wall(x, y - 1, true)) box(g, x0, y0, px, py - 1, CELL, 1, 0x40B45BFF);
+                if (y < MH - 1 && !wall(x, y + 1, true)) box(g, x0, y0, px, py + CELL, CELL, 1, 0x40B45BFF);
+                if (x > 0 && !wall(x - 1, y, true)) box(g, x0, y0, px - 1, py, 1, CELL, 0x40B45BFF);
+                if (x < MW - 1 && !wall(x + 1, y, true)) box(g, x0, y0, px + CELL, py, 1, CELL, 0x40B45BFF);
+            }
+        }
         for (int y = 0; y < MH; y++) {
             for (int x = 0; x < MW; x++) {
                 int px = OX + x * CELL, py = OY + y * CELL;
@@ -473,6 +494,7 @@ public class WhiskerMaze extends ArcadeGame {
                 } else if (treats[y][x]) {
                     box(g, x0, y0, px + 2, py + 2, 2, 2, 0xFFFFE2B0);
                 } else if (yarn[y][x]) {
+                    Fx.softDisc(g, x0 + px + 3, y0 + py + 3, 5 + (ticks / 4) % 2, 0xFFFF7AD9, 0.5F);
                     if ((ticks / 8) % 2 == 0 || pause > 0) {
                         box(g, x0, y0, px + 1, py + 1, 4, 4, 0xFFFF7AD9);
                         box(g, x0, y0, px + 2, py + 1, 1, 4, 0xFFFFB0E8);
@@ -497,6 +519,8 @@ public class WhiskerMaze extends ArcadeGame {
             g.drawString(font, Integer.toString(p[2]), 0, 0, 0xFF3AE8FF, false);
             g.pose().popPose();
         }
+        fx.draw(g, x0, y0);
+        fx.drawTop(g, font, ox0, oy0, W, H);
         if (pause > 20 && ticks < 5 || (pause > 0 && dying == 0 && clearing == 0 && pause > 12)) {
             centred(g, font, "READY!", x0 + W / 2, y0 + OY + 9 * CELL - 1, 0xFFFFE74A);
         }

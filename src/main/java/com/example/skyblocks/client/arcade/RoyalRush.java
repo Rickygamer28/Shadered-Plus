@@ -61,8 +61,9 @@ public class RoyalRush extends ArcadeGame {
     private int snowball;
     private final java.util.Set<Card> faceDown = new java.util.HashSet<>();
     private final List<Integer> bossOrder = new ArrayList<>();
-    private float phaseTime;
+    private float phaseTime, clock, totalPop;
     private boolean frozen;
+    private final java.util.Map<Card, Float> dealtAt = new java.util.HashMap<>(); // (when each came into the hand: it slides up)
     private String note = "";
     private float noteTime;
 
@@ -142,6 +143,8 @@ public class RoyalRush extends ArcadeGame {
         Collections.shuffle(deck, new java.util.Random(random.nextLong()));
         hand.clear();
         faceDown.clear();
+        dealtAt.clear();
+        fx.clear();
         java.util.Arrays.fill(chosen, false);
         cursor = 0;
         phase = Phase.INTRO;
@@ -153,6 +156,7 @@ public class RoyalRush extends ArcadeGame {
         while (hand.size() < handSize && !deck.isEmpty()) {
             Card c = deck.remove(deck.size() - 1);
             if (bossIs(4) && c.rank() >= 11 && c.rank() <= 13) faceDown.add(c);
+            dealtAt.put(c, clock + 0.05F * (hand.size() % 8));
             hand.add(c);
         }
         sortHand();
@@ -460,6 +464,11 @@ public class RoyalRush extends ArcadeGame {
             score += (int) Math.min(Integer.MAX_VALUE - score, handTotal);
             stepLen = 0.9F;
             sfx(handTotal >= tableTarget / 2 ? Sfx.FOUR : Sfx.LINE, 1.0F, 0.7F);
+            float big = Math.min(1, handTotal / (float) Math.max(1, tableTarget));
+            totalPop = 1;
+            fx.burst(128, PLAYED_Y + 16, 0xFFFFE07A, 10 + Math.round(big * 30), 60 + big * 80, 40);
+            fx.shake(0.2F + big * 0.8F);
+            if (tableScore >= tableTarget) fx.flash(0xFFFFE07A, 0.35F);
             return;
         }
         // done: the played cards go, more are dealt
@@ -776,6 +785,9 @@ public class RoyalRush extends ArcadeGame {
     public void tick() {
         if (frozen) return;
         ticks++;
+        clock += DT;
+        totalPop = Math.max(0, totalPop - DT * 3);
+        fx.tick(DT);
         phaseTime += DT;
         if (noteTime > 0) noteTime -= DT;
         if (shownScore < tableScore) shownScore = Math.min(tableScore, shownScore + Math.max(1, (tableScore - shownScore) / 8));
@@ -807,6 +819,9 @@ public class RoyalRush extends ArcadeGame {
 
     @Override
     public void draw(GuiGraphics g, Font font, int x0, int y0, float partialTick) {
+        float[] o = fx.offset();
+        x0 += Math.round(o[0]);
+        y0 += Math.round(o[1]);
         // the felt
         g.fill(x0, y0, x0 + W, y0 + H, FELT);
         for (int y = 0; y < H; y += 4) {
@@ -905,11 +920,17 @@ public class RoyalRush extends ArcadeGame {
                     g.fill(x0 + charmX(cur.charm()) - 1, y0 + CHARMS_Y - 1, x0 + charmX(cur.charm()) + 23, y0 + CHARMS_Y + 23, 0x66FFFFFF);
                 }
             }
-            if (step >= steps.size()) { // the total
+            if (step >= steps.size()) { // the total, popping in big then settling
                 String t = fmt(chips * mult100 / 100);
+                float k = 1 + totalPop * 0.6F;
                 int tw = font.width(t);
-                g.fill(x0 + 128 - tw / 2 - 4, y0 + PLAYED_Y + 10, x0 + 128 + tw / 2 + 4, y0 + PLAYED_Y + 22, 0xEE000000);
-                g.drawString(font, t, x0 + 128 - tw / 2, y0 + PLAYED_Y + 12, (ticks / 4) % 2 == 0 ? 0xFFFFE07A : 0xFFFFFFFF, false);
+                g.pose().pushPose();
+                g.pose().translate(x0 + 128, y0 + PLAYED_Y + 16, 0);
+                g.pose().scale(k, k, 1);
+                g.fill(-tw / 2 - 5, -7, tw / 2 + 5, 7, 0xEE000000);
+                g.renderOutline(-tw / 2 - 5, -7, tw + 10, 14, 0xFFFFE07A);
+                g.drawString(font, t, -tw / 2, -4, (ticks / 4) % 2 == 0 ? 0xFFFFE07A : 0xFFFFFFFF, false);
+                g.pose().popPose();
             }
         }
         // buttons
@@ -920,13 +941,17 @@ public class RoyalRush extends ArcadeGame {
         }
         // the hand
         for (int i = 0; i < hand.size(); i++) {
-            int cx = x0 + handX(i), cy = y0 + HAND_Y - (chosen[i] ? 7 : 0);
             boolean cur = phase == Phase.PLAY && i == cursor;
+            float since = clock - dealtAt.getOrDefault(hand.get(i), -9F);
+            float slide = since < 0 ? 1 : Math.max(0, 1 - since / 0.22F);
+            int cx = x0 + handX(i), cy = y0 + HAND_Y - (chosen[i] ? 7 : 0) - (cur && !chosen[i] ? 2 : 0) + Math.round(slide * slide * 40);
             card(g, font, cx, cy, hand.get(i), faceDown.contains(hand.get(i)), chosen[i] ? 0xFFFFE07A : cur ? 0xFFFFFFFF : 0);
             if (cur) g.fill(cx + CW / 2 - 1, y0 + H - 2, cx + CW / 2 + 2, y0 + H - 1, 0xFFFFFFFF);
         }
+        fx.draw(g, x0, y0);
         if (phase == Phase.INTRO) drawIntro(g, font, x0, y0);
         if (phase == Phase.CASHOUT) drawCash(g, font, x0, y0);
+        fx.drawTop(g, font, x0, y0, W, H);
         if (noteTime > 0) {
             int a = Math.round(255 * Math.min(1, noteTime * 3));
             int w = font.width(note) + 8;
@@ -1119,10 +1144,12 @@ public class RoyalRush extends ArcadeGame {
     }
 
     private void card(GuiGraphics g, Font font, int x, int y, Card c, boolean down, int outline) {
-        g.fill(x + 1, y + CH, x + CW + 1, y + CH + 1, 0x66000000); // (its shadow)
-        g.fill(x, y, x + CW, y + CH, outline != 0 ? outline : 0xFF2A2A30);
+        g.fill(x + 2, y + CH, x + CW, y + CH + 1, 0x66000000); // (its shadow)
+        g.fill(x + CW, y + 2, x + CW + 1, y + CH, 0x44000000);
+        if (outline != 0) Fx.glow(g, x, y, CW, CH, outline, 2, 0.6F);
+        Fx.rounded(g, x, y, CW, CH, outline != 0 ? outline : 0xFF2A2A30);
         if (down) { // the back: a purple lattice
-            g.fill(x + 1, y + 1, x + CW - 1, y + CH - 1, 0xFF4A2A7A);
+            Fx.rounded(g, x + 1, y + 1, CW - 2, CH - 2, 0xFF4A2A7A);
             for (int yy = 2; yy < CH - 2; yy++) {
                 for (int xx = 2; xx < CW - 2; xx++) {
                     if ((xx + yy) % 4 == 0 || (xx - yy + 64) % 4 == 0) g.fill(x + xx, y + yy, x + xx + 1, y + yy + 1, 0xFF6A4AA8);
@@ -1130,7 +1157,8 @@ public class RoyalRush extends ArcadeGame {
             }
             return;
         }
-        g.fill(x + 1, y + 1, x + CW - 1, y + CH - 1, 0xFFF4EEDC);
+        Fx.rounded(g, x + 1, y + 1, CW - 2, CH - 2, 0xFFF4EEDC);
+        g.fill(x + 2, y + CH - 3, x + CW - 2, y + CH - 2, 0xFFE0D8C0); // (a little depth at its foot)
         String r = RANK[c.rank()];
         int col = SUIT_COLOUR[c.suit()];
         g.drawString(font, r, x + 2, y + 2, col, false);
