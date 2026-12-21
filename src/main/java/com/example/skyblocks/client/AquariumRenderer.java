@@ -497,7 +497,9 @@ public final class AquariumRenderer {
                     if (occ.hidden >= 2 && ex * ex + ey * ey + ez * ez > 9.0) {
                         MeshData outline = mesh(floor, shown, cam, false);
                         if (outline != null) {
-                            RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader);
+                            // (the plain position shader: position_tex_color would throw away every pixel - the outline's colour
+                            // is all 0 - so the query never saw it again and a tank once hidden stayed hidden)
+                            RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionShader);
                             RenderSystem.colorMask(false, false, false, false);
                             RenderSystem.depthMask(false);
                             occ.begin();
@@ -926,6 +928,22 @@ public final class AquariumRenderer {
                     push[i * 3] += dx * over * 1.5;
                     push[i * 3 + 2] += dz * over * 1.5;
                     near[i] = true;
+                }
+                if (low && floor.drift[3] >= 16.0F) { // (and round the driftwood: along its length)
+                    int pk = Math.round(floor.drift[3]);
+                    double ang = ((pk / 16) % 16) * 0.3927, sz = (pk / 256) / 10.0, ca = Math.cos(ang), sa = Math.sin(ang);
+                    double ax = floor.drift[0] + (ca * -0.5) * sz, az = floor.drift[2] + (sa * -0.5) * sz;
+                    double bx = floor.drift[0] + (ca * 0.4 - sa * 0.2) * sz, bz = floor.drift[2] + (sa * 0.4 + ca * 0.2) * sz;
+                    double qx = px[i] + st[i * 3], qz = pz[i] + st[i * 3 + 2];
+                    double ex = bx - ax, ez = bz - az, k = clampD(((qx - ax) * ex + (qz - az) * ez) / (ex * ex + ez * ez), 0.0, 1.0);
+                    double dx = qx - (ax + ex * k), dz = qz - (az + ez * k), dd = Math.sqrt(dx * dx + dz * dz);
+                    double m = rad[i] * 0.8 + 0.06 * sz + 0.02;
+                    if (dd < m) {
+                        if (dd < 1.0e-5) { dx = -ez; dz = ex; dd = Math.sqrt(dx * dx + dz * dz); }
+                        push[i * 3] += dx / dd * (m - dd) * 1.5;
+                        push[i * 3 + 2] += dz / dd * (m - dd) * 1.5;
+                        near[i] = true;
+                    }
                 }
             }
             behaviours(floor, tReal, n, px, py, pz, st, rad, follower, push, faceDir, faceW, fright);
@@ -1887,6 +1905,7 @@ public final class AquariumRenderer {
         for (int i = 0; i < 5; i++) if (AquariumSettings.look(i)) looks |= 1 << i;
         for (int i = 6; i < AquariumSettings.LOOKS.length; i++) if (AquariumSettings.look(i)) looks |= 1 << (i - 1); // (bit 5: the room's glow, not the shader's)
         if (!hills(floor)) looks &= ~512;
+        if (floor.vanilla) looks &= ~(32 | 64 | 2048 | 16384); // (a vanilla tank: no plants, no open sea, no carpet plants)
         shader.safeGetUniform("Drift").set(floor.vanilla ? 0.0F : floor.drift[0], floor.drift[1], floor.drift[2], floor.vanilla ? 0.0F : floor.drift[3]);
         shader.safeGetUniform("Looks").set((float) looks);
         Baked bk = floor.vanilla ? null : BAKED.get(bakeKey(floor));

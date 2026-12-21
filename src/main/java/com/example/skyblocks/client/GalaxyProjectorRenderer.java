@@ -48,7 +48,6 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
     static final int RANGE = 8;
     private static final int SIZE = RANGE * 2 + 1;
     static ShaderInstance shader;
-    private static TextureTarget depth;
     private static final Map<BlockPos, Grid> GRIDS = new HashMap<>();
     private static long frame;
 
@@ -100,38 +99,20 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
     }
 
     /** Right before drawing: a copy of the depth so far, and this projector's uniforms. */
+    private static final DepthCopy DEPTH = new DepthCopy();
+
     private static void setUp() {
-        int[] vp = new int[4];
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
-        int w = Math.max(vp[2], 1), h = Math.max(vp[3], 1);
-        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        // (the same depth format as what's being drawn into - with a stencil or not - or its depth can't be copied)
-        boolean stencil = draw != 0 && GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_STENCIL_ATTACHMENT,
-                GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) != GL11.GL_NONE;
-        if (depth != null && depth.isStencilEnabled() != stencil) {
-            depth.destroyBuffers();
-            depth = null;
-        }
-        if (depth == null) {
-            depth = new TextureTarget(w, h, true, Minecraft.ON_OSX);
-            if (stencil) depth.enableStencil();
-        } else if (depth.width != w || depth.height != h) {
-            depth.resize(w, h, Minecraft.ON_OSX);
-        }
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, draw);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, depth.frameBufferId);
-        GL30.glBlitFramebuffer(vp[0], vp[1], vp[0] + w, vp[1] + h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        RenderSystem.setShaderTexture(0, depth.getDepthTextureId());
+        // (the depth copied in the very format of what's being drawn into - a mirror's picture, a shader pack's target
+        // - or it can't be copied: then this projector isn't drawn this time, rather than drawn wrong)
+        boolean ok = DEPTH.copy();
+        RenderSystem.setShaderTexture(0, ok ? DEPTH.texture() : 0);
         RenderSystem.setShaderTexture(1, gridTexture);
         if (shader != null) {
             shader.safeGetUniform("InvViewProj").set(INV);
             shader.safeGetUniform("Center").set(cx, cy, cz);
             shader.safeGetUniform("GridMin").set(gx, gy, gz);
             shader.safeGetUniform("Mode").set(mode);
-            shader.safeGetUniform("Strength").set(strength);
+            shader.safeGetUniform("Strength").set(ok ? strength : 0.0F);
             shader.safeGetUniform("Range").set((float) RANGE);
             shader.safeGetUniform("GalTime").set(LavaLampRenderer.seconds());
         }

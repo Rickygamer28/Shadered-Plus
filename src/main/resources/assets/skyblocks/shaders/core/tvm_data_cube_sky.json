@@ -1,14 +1,7 @@
 {
     "vertex": "skyblocks:shader_sky",
     "fragment": "skyblocks:tvm_data_cube_sky",
-    "samplers": [
-        {
-            "name": "Sampler0"
-        },
-        {
-            "name": "Sampler1"
-        }
-    ],
+    "samplers": [],
     "uniforms": [
         {
             "name": "ModelViewMat",

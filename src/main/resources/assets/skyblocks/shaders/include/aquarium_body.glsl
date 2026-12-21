@@ -1292,6 +1292,7 @@ vec3 sandSimple(vec2 xz, float t) {
 
 // what the side glass mirrors at a slant: the sand below, else the far glass across, through the water
 vec3 mirrorView(vec3 p, vec3 rr, float t) {
+    rr = mix(rr, vec3(1.0e-4), lessThan(abs(rr), vec3(1.0e-4))); // (never straight along an axis: no dividing by 0)
     vec3 tFar = (mix(vec3(0.0), BoxSize, step(0.0, rr)) - p) / rr;
     float tq = max(min(min(tFar.x, tFar.y), tFar.z), 0.0);
     vec3 c;
@@ -1829,7 +1830,7 @@ void main() {
             if (look(512)) { // (the hills: lit on their tops, darker in the dips and on their slopes)
                 vec2 e = vec2(0.05, 0.0);
                 vec3 gn = normalize(vec3(groundH(p.xz - e.xy) - groundH(p.xz + e.xy), 0.1, groundH(p.xz - e.yx) - groundH(p.xz + e.yx)));
-                col *= 0.75 + 0.25 * dot(gn, normalize(vec3(0.3, 1.0, 0.2))) + 0.1 * (p.y - 0.12) / max(groundA(), 0.01);
+                col *= 0.62 + 0.45 * pow(max(dot(gn, normalize(vec3(0.45, 0.8, 0.35))), 0.0), 1.5) + 0.16 * (p.y - 0.12) / max(groundA(), 0.01) - 0.05;
             }
             if (look(2048) && Deep < 0.5 && Theme < 1.5) { // carpet plants: low bright-green patches growing over the sand
                 float cp = fbm(p.xz * 1.3 + Seed * 0.37);
@@ -1987,7 +1988,7 @@ void main() {
             if (tc > seen) break;
             vec3 hc = vec3(sc);
             float hh = fract(sin(dot(hc, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-            if (hh > 0.72) {
+            if (hh > 0.84) { // (fewer: in a big tank they were a snowstorm)
                 vec3 o = vec3(fract(hh * 13.1), fract(hh * 71.7), fract(hh * 37.3));
                 o += 0.15 * sin(vec3(t * 0.5, t * 0.37, t * 0.43) + hh * 30.0);
                 vec3 cp = (hc + 0.15 + 0.7 * o) / CS - vec3(0.0, t * 0.08, 0.0) - (ro - BoxMin);
@@ -1995,7 +1996,7 @@ void main() {
                 if (along > tEnter && along < hitT) {
                     float dd = length(cp - rd * along);
                     float rad = max(0.0035, pixA * along * 0.7);
-                    speck += smoothstep(rad, rad * 0.3, dd) * exp(-(along - tEnter) * 0.35) * (0.5 + 0.5 * fract(hh * 91.3));
+                    speck += smoothstep(rad, rad * 0.3, dd) * exp(-(along - tEnter) * 0.5) * (0.5 + 0.5 * fract(hh * 91.3));
                 }
             }
             if (tM.x < tM.y && tM.x < tM.z) { tc = tM.x; sc.x += int(sstep.x); tM.x += tD.x; }

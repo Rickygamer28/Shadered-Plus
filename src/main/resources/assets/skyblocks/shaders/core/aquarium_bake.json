@@ -4,44 +4,12 @@
     "samplers": [],
     "uniforms": [
         {
-            "name": "Lite",
-            "type": "float",
-            "count": 1,
-            "values": [
-                0.0
-            ]
-        },
-        {
             "name": "BoxSize",
             "type": "float",
             "count": 3,
             "values": [
                 0.0,
                 0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Time",
-            "type": "float",
-            "count": 1,
-            "values": [
-                0.0
-            ]
-        },
-        {
-            "name": "Seed",
-            "type": "float",
-            "count": 1,
-            "values": [
-                0.0
-            ]
-        },
-        {
-            "name": "Ocean",
-            "type": "float",
-            "count": 1,
-            "values": [
                 0.0
             ]
         },
@@ -318,14 +286,6 @@
             ]
         },
         {
-            "name": "Deep",
-            "type": "float",
-            "count": 1,
-            "values": [
-                0.0
-            ]
-        },
-        {
             "name": "Theme",
             "type": "float",
             "count": 1,
@@ -349,14 +309,6 @@
                 0.0,
                 0.0,
                 0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Looks",
-            "type": "float",
-            "count": 1,
-            "values": [
                 0.0
             ]
         }
