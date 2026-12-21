@@ -86,6 +86,30 @@ public final class AquariumRenderer {
         /** Per decoration: its base (x, y, z, tank coordinates) and type + 8 * (turn + 16 * size * 10). */
         final float[] decor = new float[MAX_DECOR * 4];
         int decorCount;
+        /** A piece of driftwood on the bottom (x, y, z, 16 * (turn + 16 * size * 10)), or all 0: none. */
+        final float[] drift = new float[4];
+    }
+
+    /** The ground's height (gentle hills when that look is on, else the flat sand at 0.12): as the shader's groundH. */
+    static double groundH(Floor floor, double x, double z) {
+        if (!hills(floor)) return 0.12;
+        double amp = Math.max(0.04, Math.min(0.28, 0.05 * Math.min(floor.sizeX, floor.sizeZ))) * Math.min(1.0, floor.sizeY * 0.3);
+        double seed = (floor.min.hashCode() & 1023) / 64.0;
+        double ux = x / floor.sizeX * Math.PI * 2.0, uz = z / floor.sizeZ * Math.PI * 2.0;
+        double kx = Math.max(1.0, Math.floor(floor.sizeX / 3.0 + 0.5)), kz = Math.max(1.0, Math.floor(floor.sizeZ / 3.0 + 0.5));
+        double p1 = frac(seed * 0.123) * Math.PI * 2.0, p2 = frac(seed * 0.271) * Math.PI * 2.0, p3 = frac(seed * 0.419) * Math.PI * 2.0, p4 = frac(seed * 0.587) * Math.PI * 2.0;
+        double h = 0.5 + 0.24 * Math.sin(ux * kx + p1) * Math.sin(uz * kz + p2) + 0.16 * Math.sin(ux * (kx + 1.0) + uz * kz + p3) + 0.1 * Math.sin(ux * kx - uz * (kz + 1.0) + p4);
+        double edge = Math.min(Math.min(x, floor.sizeX - x), Math.min(z, floor.sizeZ - z));
+        h += 0.25 * (1.0 - smooth(0.0, 0.9, edge));
+        return 0.12 + amp * clampD(h, 0.0, 1.2);
+    }
+
+    static boolean hills(Floor floor) {
+        return AquariumSettings.look(10) && !floor.vanilla && !floor.deep;
+    }
+
+    private static double frac(double v) {
+        return v - Math.floor(v);
     }
 
     private static final int OCC_VECS = 16;
@@ -283,7 +307,7 @@ public final class AquariumRenderer {
         }
     }
 
-    /** Where a flake is at time t (it settles on the sand, 0.12 up), or null if gone. */
+    /** Where a flake is at time t (it settles on the sand), or null if gone. */
     static double[] flakeAt(Floor floor, double[] f, double t) {
         double age = t - f[3];
         if (age < 0 || f[4] >= 0 && t > f[4]) {
@@ -291,9 +315,10 @@ public final class AquariumRenderer {
         }
         double floatFor = 1.2; // (a moment on the surface first)
         double sink = Math.max(0.0, age - floatFor) * f[7];
-        double y = Math.max(0.14, f[1] - sink);
         double wob = Math.sin(age * 2.1 + f[0] * 7.0) * 0.04;
-        return new double[] {clampD(f[0] + f[5] * Math.min(age, 8.0) + wob, 0.05, floor.sizeX - 0.05), y, clampD(f[2] + f[6] * Math.min(age, 8.0), 0.05, floor.sizeZ - 0.05)};
+        double x = clampD(f[0] + f[5] * Math.min(age, 8.0) + wob, 0.05, floor.sizeX - 0.05), z = clampD(f[2] + f[6] * Math.min(age, 8.0), 0.05, floor.sizeZ - 0.05);
+        double y = Math.max(groundH(floor, x, z) + 0.02, f[1] - sink);
+        return new double[] {x, y, z};
     }
 
     @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT)
@@ -764,17 +789,23 @@ public final class AquariumRenderer {
             px[i] = cx + ox;
             py[i] = clampD(cy + oy + bob, my - yRoom, my + yRoom);
             pz[i] = cz + oz;
+            boolean onBottom = my - qy < 0.5;
             if (crawler) { // on the sand (the stingray gliding just over it, now and then rising; the shrimp hopping)
-                double sand = my - qy + 0.12;
+                double sand = my - qy + (onBottom ? groundH(floor, px[i], pz[i]) : 0.12);
                 py[i] = sand + (kind == 22 ? 0.03 + 0.18 * Math.max(Math.sin(t * 0.23 + fi * 1.7), 0.0) * Math.min(qy * 2.0 - 0.5, 1.0)
                         : kind == 25 ? 0.03 * Math.pow(Math.max(Math.sin(a * 3.0 + fi), 0.0), 6.0) : 0.002);
                 yRoom = 0.0;
                 my = py[i];
             }
+            double minY = -1.0e9;
+            if (!crawler && onBottom && hills(floor)) { // (above the ground's hills)
+                minY = Math.min(groundH(floor, px[i], pz[i]) + tallH * size + 0.03, my + yRoom);
+                py[i] = Math.max(py[i], minY);
+            }
             // where it may go (dodging included): inside its water
             double xRoom = Math.max(qx - extent * size - 0.04, 0.02), zRoom = Math.max(qz - extent * size - 0.04, 0.02);
             lo[i * 3] = mx - xRoom; hi[i * 3] = mx + xRoom;
-            lo[i * 3 + 1] = my - yRoom; hi[i * 3 + 1] = my + yRoom;
+            lo[i * 3 + 1] = Math.max(my - yRoom, minY); hi[i * 3 + 1] = Math.max(my + yRoom, lo[i * 3 + 1]);
             lo[i * 3 + 2] = mz - zRoom; hi[i * 3 + 2] = mz + zRoom;
             sizes[i] = size;
             rad[i] = crawler ? size * Math.max(bx, bz) * 0.6 : size * Math.max(0.55 * (bx + tx * 1.6), Math.max(0.6 * tallH, bz));
@@ -1039,6 +1070,51 @@ public final class AquariumRenderer {
                 }
                 if (d < rad[i] * 0.45 + 0.07) {
                     l.flakes.get(best)[4] = t; // (gulped)
+                }
+            }
+        }
+        // ---- habits: now and then a fish rests low near the bottom, pecks at the sand (nose down), or hides among the
+        // tall plants a while; then swims on its way again ----
+        if (AquariumSettings.look(15) && !floor.vanilla) {
+            int plants = 0;
+            int[] plantAt = new int[8];
+            for (int d = 0; d < floor.decorCount && plants < 8; d++) {
+                int ty = Math.round(floor.decor[d * 4 + 3]) % 16;
+                if (ty == 13 || ty == 12 || floor.theme == 2 && ty == 9) plantAt[plants++] = d;
+            }
+            for (int i = 0; i < n; i++) {
+                int kind = floor.kinds[i];
+                if (crawler(kind) || follower[i] || kind == 15 || squid(kind) || fright[i] > 0.05 || faceW[i] > 0.3 || rad[i] > 0.4) continue;
+                double h = floor.rnd[i * 10 + 8] * 5.17 + i * 0.381;
+                h -= Math.floor(h);
+                double ph = t / 45.0 + h * 7.0;
+                double in = ph - Math.floor(ph);
+                int what = (int) Math.floor(h * 3.0 + Math.floor(ph)) % 3; // (a different one each time round)
+                double want = smooth(0.0, 0.05, in) * (1.0 - smooth(0.25, 0.32, in)); // (a quarter of the time, now and then)
+                if (want <= 0.0) continue;
+                double x0 = px[i] + st[i * 3], y0 = py[i] + st[i * 3 + 1], z0 = pz[i] + st[i * 3 + 2];
+                double g = groundH(floor, x0, z0);
+                if (what == 2 && plants == 0) what = 0;
+                if (what == 0) { // resting: low over the bottom, barely moving
+                    push[i * 3 + 1] += (g + rad[i] + 0.12 - y0) * 1.2 * want;
+                } else if (what == 1) { // pecking at the sand: down to it, nose first, now and then
+                    double peck = 0.5 + 0.5 * Math.sin(t * 2.3 + i);
+                    push[i * 3 + 1] += (g + rad[i] * 0.6 + 0.04 + 0.05 * peck - y0) * 1.6 * want;
+                    double hl = Math.hypot(st[n * 3 + i * 3], st[n * 3 + i * 3 + 2]) + 1.0e-3; // (the way it's going)
+                    double fx = st[n * 3 + i * 3] / hl, fz = st[n * 3 + i * 3 + 2] / hl;
+                    if (hl < 0.02) { fx = Math.cos(h * 6.28); fz = Math.sin(h * 6.28); }
+                    faceDir[i * 3] = fx * 0.6;
+                    faceDir[i * 3 + 1] = -0.8;
+                    faceDir[i * 3 + 2] = fz * 0.6;
+                    faceW[i] = Math.max(faceW[i], 0.6 * want * (y0 - g < rad[i] + 0.2 ? 1.0 : 0.3));
+                } else { // hiding among the tall plants
+                    int d = plantAt[(int) (h * 97.0) % plants];
+                    double sz = (Math.round(floor.decor[d * 4 + 3]) / 256) / 10.0;
+                    double tx = floor.decor[d * 4] + 0.12 * Math.cos(t * 0.3 + i), tz = floor.decor[d * 4 + 2] + 0.12 * Math.sin(t * 0.3 + i);
+                    double ty = floor.decor[d * 4 + 1] + Math.min(sz * 0.4, floor.sizeY * 0.4) + 0.1;
+                    push[i * 3] += (tx - x0) * 0.9 * want;
+                    push[i * 3 + 1] += (ty - y0) * 0.9 * want;
+                    push[i * 3 + 2] += (tz - z0) * 0.9 * want;
                 }
             }
         }
@@ -1401,11 +1477,12 @@ public final class AquariumRenderer {
         long h = floor.min.asLong() * 1_000_003L + floor.sizeX * 7919L + floor.sizeY * 104_729L + floor.sizeZ * 1_299_709L + floor.theme * 31L
                 + (floor.ocean ? 17L : 0L);
         for (int i = 0; i < floor.decorCount * 4; i++) h = h * 31L + Float.floatToIntBits(floor.decor[i]);
+        for (int i = 0; i < 4; i++) h = h * 31L + Float.floatToIntBits(floor.drift[i]);
         return h;
     }
 
     private static void bake(Floor floor) {
-        if (bakeBroken || bakeShader == null || floor.vanilla || floor.decorCount == 0) {
+        if (bakeBroken || bakeShader == null || floor.vanilla || floor.decorCount == 0 && floor.drift[3] < 16.0F) {
             return;
         }
         long key = bakeKey(floor);
@@ -1454,6 +1531,7 @@ public final class AquariumRenderer {
             bakeShader.safeGetUniform("Deep").set(floor.deep ? 1.0F : 0.0F);
             bakeShader.safeGetUniform("BakeR").set((float) r);
             bakeShader.safeGetUniform("DecoCount").set((float) floor.decorCount);
+            bakeShader.safeGetUniform("Drift").set(floor.drift[0], floor.drift[1], floor.drift[2], floor.drift[3]);
             for (int v = 0; v < MAX_DECOR; v++) {
                 com.mojang.blaze3d.shaders.Uniform u = bakeShader.getUniform("Deco" + v);
                 if (u != null) u.set(floor.decor[v * 4], floor.decor[v * 4 + 1], floor.decor[v * 4 + 2], floor.decor[v * 4 + 3]);
@@ -1807,6 +1885,9 @@ public final class AquariumRenderer {
         // the extra looks, as set; the beams only under a light
         int looks = 0;
         for (int i = 0; i < 5; i++) if (AquariumSettings.look(i)) looks |= 1 << i;
+        for (int i = 6; i < AquariumSettings.LOOKS.length; i++) if (AquariumSettings.look(i)) looks |= 1 << (i - 1); // (bit 5: the room's glow, not the shader's)
+        if (!hills(floor)) looks &= ~512;
+        shader.safeGetUniform("Drift").set(floor.vanilla ? 0.0F : floor.drift[0], floor.drift[1], floor.drift[2], floor.vanilla ? 0.0F : floor.drift[3]);
         shader.safeGetUniform("Looks").set((float) looks);
         Baked bk = floor.vanilla ? null : BAKED.get(bakeKey(floor));
         shader.setSampler("BakeTex", bk != null ? bk.tex : blankShadow());
@@ -1863,6 +1944,8 @@ public final class AquariumRenderer {
         // the reef: first a mound or two of live rock, for corals to grow on
         int mounds = floor.theme == 1 && !floor.deep ? (bottom.size() >= 6 ? 2 : 1) : 0;
         int firstMound = floor.decorCount;
+        int[] onMound = new int[MAX_DECOR];
+        java.util.Arrays.fill(onMound, -1);
         for (int i = 0; i < mounds && count > 0; i++) {
             BlockPos cell = bottom.get(random.nextInt(bottom.size()));
             float size = Math.min(1.3F + random.nextFloat() * 0.8F, 0.5F * Math.min(floor.sizeX, floor.sizeZ) + 0.4F);
@@ -1946,14 +2029,46 @@ public final class AquariumRenderer {
                         size = Math.min(size, (floor.sizeY - 0.15F - floor.decor[k * 4 + 1]) / 0.65F);
                         sizeQ = Math.max(1, Math.min(60, Math.round(size * 10.0F)));
                         floor.decor[k * 4 + 3] = type + 16 * (turn + 16 * sizeQ);
+                        onMound[k] = m;
                         break;
                     }
                 }
             }
             if (floor.theme == 2 && type == 7) { // (a water lily: its size is its height, its pads at the surface)
-                sizeQ = Math.max(1, Math.min(60, (int) Math.floor((floor.sizeY - 0.06F - floor.decor[k * 4 + 1]) * 10.0F)));
+                sizeQ = Math.max(1, Math.min(60, (int) Math.floor((floor.sizeY - 0.06F - floor.decor[k * 4 + 1] - (float) (groundH(floor, floor.decor[k * 4], floor.decor[k * 4 + 2]) - 0.12)) * 10.0F)));
                 floor.decor[k * 4 + 3] = type + 16 * (turn + 16 * sizeQ);
             }
+        }
+        // on the ground's hills (when it has them): each one stood on the ground where it is, a little sunk in (what
+        // sits on a rock mound goes up with its mound)
+        float[] lift = new float[MAX_DECOR];
+        for (int k = 0; k < floor.decorCount; k++) {
+            if (floor.decor[k * 4 + 1] >= 0.5F) continue; // (not on the bottom)
+            lift[k] = onMound[k] >= 0 ? lift[onMound[k]] : (float) (groundH(floor, floor.decor[k * 4], floor.decor[k * 4 + 2]) - 0.12) - (hills(floor) ? 0.02F : 0.0F);
+            floor.decor[k * 4 + 1] += lift[k];
+        }
+        // a piece of driftwood lying on the bottom (not in the deep sea, nor a tank too small for it)
+        java.util.Arrays.fill(floor.drift, 0.0F);
+        if (AquariumSettings.look(12) && !floor.deep && Math.min(floor.sizeX, floor.sizeZ) >= 2 && bottom.size() >= 4) {
+            java.util.Random dr = new java.util.Random(floor.min.asLong() * 131L + 77L);
+            float size = Math.min(0.8F + dr.nextFloat() * 0.5F, 0.45F * Math.min(floor.sizeX, floor.sizeZ));
+            float best = -1.0F;
+            for (int a = 0; a < 12; a++) { // (where it's most out of the way of the others)
+                BlockPos cell = bottom.get(dr.nextInt(bottom.size()));
+                float x = cell.getX() - floor.min.getX() + 0.3F + dr.nextFloat() * 0.4F, z = cell.getZ() - floor.min.getZ() + 0.3F + dr.nextFloat() * 0.4F;
+                float room = Math.min(Math.min(x, floor.sizeX - x), Math.min(z, floor.sizeZ - z)) * 0.5F;
+                for (int k = 0; k < floor.decorCount; k++) {
+                    float dx = floor.decor[k * 4] - x, dz = floor.decor[k * 4 + 2] - z;
+                    room = Math.min(room, (float) Math.sqrt(dx * dx + dz * dz));
+                }
+                if (room > best) {
+                    best = room;
+                    floor.drift[0] = x;
+                    floor.drift[2] = z;
+                }
+            }
+            floor.drift[1] = (float) groundH(floor, floor.drift[0], floor.drift[2]) - 0.03F;
+            floor.drift[3] = 16 * (dr.nextInt(16) + 16 * Math.max(1, Math.min(60, Math.round(size * 10.0F))));
         }
     }
 

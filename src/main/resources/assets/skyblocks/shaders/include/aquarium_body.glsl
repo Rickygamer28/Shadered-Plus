@@ -70,6 +70,24 @@ uniform float BeamLight; // how strong a light source above the tank is (0: none
 uniform vec3 BeamPos;    // where that light is (in the tank)
 uniform sampler2D ShadowTex; // the fish's shadows on the sand (0 none .. 1 full), over the tank's floor
 bool look(int bit) { return (int(Looks + 0.5) & bit) != 0; }
+// (more looks: 32 plants in layers, 64 the open sea, 128 moss and algae, 256 sand detail, 512 the ground's hills, 1024 shadows
+// under things, 2048 new decorations, 4096 a livelier bubble stream, 8192 fish shimmer, 32768 the waterline, 65536 glass seams,
+// 131072 the side glass a mirror at a slant)
+
+// the ground: gentle hills and dips, made from the tank's own seed, as big as the tank allows (never tall); 0.12 when off.
+// (the same sums in AquariumRenderer.groundH: decorations and crawlers sit on it)
+float groundA() { return clamp(0.05 * min(BoxSize.x, BoxSize.z), 0.04, 0.28) * min(1.0, BoxSize.y * 0.3); }
+float groundH(vec2 xz) {
+    if (!look(512)) return 0.12;
+    vec2 u = xz / BoxSize.xz * 6.2831853;
+    float kx = max(1.0, floor(BoxSize.x / 3.0 + 0.5)), kz = max(1.0, floor(BoxSize.z / 3.0 + 0.5));
+    float p1 = fract(Seed * 0.123) * 6.2831853, p2 = fract(Seed * 0.271) * 6.2831853, p3 = fract(Seed * 0.419) * 6.2831853, p4 = fract(Seed * 0.587) * 6.2831853;
+    float h = 0.5 + 0.24 * sin(u.x * kx + p1) * sin(u.y * kz + p2) + 0.16 * sin(u.x * (kx + 1.0) + u.y * kz + p3) + 0.1 * sin(u.x * kx - u.y * (kz + 1.0) + p4);
+    float edge = min(min(xz.x, BoxSize.x - xz.x), min(xz.y, BoxSize.z - xz.y));
+    h += 0.25 * (1.0 - smoothstep(0.0, 0.9, edge)); // (a little bank up against the glass)
+    return 0.12 + groundA() * clamp(h, 0.0, 1.2);
+}
+uniform vec4 Drift;        // a piece of driftwood on the bottom: where (in the tank), and turn + 16 * size * 10 (0: none)
 uniform sampler2D BakeTex; // the decorations baked: distances to the nearest, slices stacked (see BAKE below)
 uniform float BakeR;       // texels a block (0: not baked - trace as before)
 uniform float Flake[48];   // food flakes sinking: 4 each (x, y, z in the tank; 1 if there)
@@ -669,7 +687,20 @@ bool jungleColour(int type, vec3 p, vec3 n, float rnd, out vec3 c) {
     return false;
 }
 
+float capsuleSDF(vec3 p, vec3 a, vec3 b, float r) {
+    vec3 pa = p - a, ba = b - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(pa - ba * h) - r;
+}
+
 float decoSDF(int type, vec3 p, float t) {
+    if (type == 16) { // driftwood: a crooked branch with a fork, lying on the bottom (its size: its length)
+        vec3 a = vec3(-0.5, 0.03, 0.0), b = vec3(0.05, 0.16, 0.12), c = vec3(0.4, 0.4, 0.2), e = vec3(-0.1, 0.34, -0.12);
+        float d = capsuleSDF(p, a, b, 0.045);
+        d = min(d, capsuleSDF(p, b, c, 0.032));
+        d = min(d, capsuleSDF(p, mix(a, b, 0.55), e, 0.024));
+        return d + 0.004 * sin(p.x * 70.0 + p.y * 45.0);
+    }
     if (jungleTheme() && (type == 3 || type == 7 || type == 8 || type == 9 || type == 10)) {
         return jungleSDF(type, p, t);
     }
@@ -786,6 +817,12 @@ float decoSDF(int type, vec3 p, float t) {
 
 vec3 decoColour(int type, vec3 p, vec3 n, float rnd) {
     vec3 rc;
+    if (type == 16) { // driftwood: grey-brown, its grain along it, moss on its top
+        float grain = sin(p.x * 60.0 + 4.0 * hash22(floor(p.yz * 30.0)).x);
+        vec3 c = vec3(0.38, 0.27, 0.17) * (0.8 + 0.12 * grain);
+        if (look(128)) c = mix(c, vec3(0.2, 0.42, 0.14), smoothstep(0.6, 0.9, n.y) * smoothstep(0.4, 0.6, fbm(p.xz * 12.0)));
+        return c;
+    }
     if (reefTheme() && reefColour(type, p, n, rnd, rc)) {
         return rc;
     }
@@ -853,6 +890,10 @@ vec3 decoColour(int type, vec3 p, vec3 n, float rnd) {
     if (type == 0) {
         vec3 c = mix(vec3(0.45, 0.43, 0.39), vec3(0.3, 0.28, 0.25), speck * 0.7 + rnd * 0.3);
         if (Theme > 1.5) c = mix(vec3(0.36, 0.33, 0.28), vec3(0.22, 0.2, 0.17), speck * 0.7 + rnd * 0.3); // (smooth river stones)
+        if (look(128)) { // (moss: patches of it over the top, brighter on its tips)
+            float mp = smoothstep(0.25, 0.75, n.y) * smoothstep(0.35, 0.6, fbm(p.xz * 9.0 + p.y * 4.0));
+            return mix(c, mix(vec3(0.14, 0.32, 0.1), vec3(0.36, 0.58, 0.18), hash22(floor(p.xz * 90.0)).x), mp);
+        }
         return mix(c, vec3(0.22, 0.4, 0.15), smoothstep(0.55, 0.9, n.y) * 0.6); // (moss on top)
     }
     if (type == 1) {
@@ -901,6 +942,25 @@ float stoneRipple(vec2 p, vec3 s0, vec3 s1, float t) {
 
 vec4 decoData(int k) {
     return k == 0 ? Deco0 : k == 1 ? Deco1 : k == 2 ? Deco2 : k == 3 ? Deco3 : k == 4 ? Deco4 : k == 5 ? Deco5 : k == 6 ? Deco6 : k == 7 ? Deco7 : k == 8 ? Deco8 : k == 9 ? Deco9 : k == 10 ? Deco10 : k == 11 ? Deco11 : k == 12 ? Deco12 : k == 13 ? Deco13 : k == 14 ? Deco14 : k == 15 ? Deco15 : k == 16 ? Deco16 : k == 17 ? Deco17 : k == 18 ? Deco18 : k == 19 ? Deco19 : k == 20 ? Deco20 : k == 21 ? Deco21 : k == 22 ? Deco22 : Deco23;
+}
+
+// decoration k: from the CPU's list, and one past its end the driftwood (when there is one)
+bool decoAt(int k, int count, out vec3 base, out int type, out float ang, out float sz) {
+    int pk;
+    if (k < count) {
+        vec4 dd = decoData(k);
+        base = dd.xyz;
+        pk = int(dd.w + 0.5);
+        type = pk - (pk / 16) * 16;
+    } else {
+        base = Drift.xyz;
+        pk = int(Drift.w + 0.5);
+        type = 16;
+        if (k > count || pk < 16) return false;
+    }
+    ang = float((pk / 16) - (pk / 256) * 16) * 0.3927;
+    sz = float(pk / 256) / 10.0;
+    return true;
 }
 
 bool water(ivec3 c);
@@ -1115,6 +1175,10 @@ void shadeFish(int i, float tf, float cover, vec3 rot, vec3 rd, float pixA, floa
         vec3 amb = mix(vec3(0.24, 0.34, 0.45), vec3(0.6, 0.76, 0.88), n.y * 0.5 + 0.5);
         float through = part >= 1 && kind != 13 && !isCrawler(kind) ? max(-dot(n, sun), 0.0) * 0.35 + 0.2 * max(dot(rd, sun), 0.0) : 0.0; // (thin fins let light through)
         float irid = part != 0 ? 0.0 : kind == 3 || kind == 17 ? 0.28 : kind == 6 || kind == 8 ? 0.25 : kind == 11 ? 0.2 : kind == 4 || kind == 27 || isSquid(kind) ? 0.12 : kind == 1 ? 0.1 : 0.0;
+        if (look(8192) && isFish(kind) && !isCrawler(kind)) { // fish shimmer: every fish's scales catch a little colour at a slant; the fins glow with the light through them
+            if (part == 0) irid = max(irid, 0.1);
+            through *= 1.8;
+        }
         if (irid > 0.0) {
             float fa = 1.0 - max(dot(n, -rd), 0.0);
             base = mix(base, base + hue(fa * 0.9 + q.x * 0.25 + 0.45) * 0.5, irid * (0.4 + 0.6 * fa));
@@ -1127,6 +1191,7 @@ void shadeFish(int i, float tf, float cover, vec3 rot, vec3 rd, float pixA, floa
         if (isEye) {
             shade += vec3(1.0) * pow(max(dot(n, hv), 0.0), 150.0) * 1.5; // (a glossy eye)
             shade += vec3(1.0) * pow(max(dot(reflect(rd, n), vec3(0.0, 1.0, 0.0)), 0.0), 80.0) * 0.8;
+            if (look(8192)) shade += vec3(1.0) * pow(max(dot(reflect(rd, n), normalize(vec3(0.4, 1.0, -0.3))), 0.0), 300.0) * 2.0; // (a sharp glint)
         }
         float caust = caustics(p.xz, t) * max(n.y, 0.0) * (p.y / BoxSize.y);
         shade += vec3(0.6, 0.9, 1.0) * caust * 0.45 * ao;
@@ -1147,6 +1212,134 @@ void shadeFish(int i, float tf, float cover, vec3 rot, vec3 rd, float pixA, floa
                  : kind == 34 && part == 0 ? vec3(0.3, 0.65, 1.0) * photophores(q) * 1.6
                  : kind == 31 ? vec3(0.25, 1.0, 0.85) * sGlow * 1.4 : kind == 3 && part == 0 && abs(q.y - 0.12) < 0.13 ? vec3(0.1, 0.6, 0.8) : vec3(0.0);
     }
+}
+
+vec3 glassBack(vec3 p, int exitAxis, float t) {
+    vec3 col = vec3(0.0);
+    // the back glass: deep water, seaweed swaying on it, darker lower down
+    vec2 wall = exitAxis == 0 ? vec2(p.z, p.y) : vec2(p.x, p.y);
+    if (Deep > 0.5) { // the deep sea: dark water on and on, faint glowing specks far off
+        col = mix(vec3(0.0, 0.01, 0.03), vec3(0.01, 0.03, 0.07), p.y / BoxSize.y);
+        vec2 sc = floor(wall * 9.0);
+        vec2 hh = hash22(sc + 3.3);
+        if (hh.x > 0.93) col += vec3(0.2, 0.6, 0.9) * smoothstep(0.12, 0.0, length(fract(wall * 9.0) - 0.5 - (hh - 0.5) * 0.6))
+                               * (0.5 + 0.5 * sin(t * 1.3 + hh.y * 40.0));
+    } else {
+    col = Ocean > 0.5 ? mix(vec3(0.0, 0.08, 0.2), vec3(0.04, 0.3, 0.5), p.y / BoxSize.y)
+                      : mix(vec3(0.02, 0.18, 0.3), vec3(0.1, 0.45, 0.55), p.y / BoxSize.y);
+    if (Theme > 0.5 && Theme < 1.5) col = mix(vec3(0.02, 0.25, 0.38), vec3(0.2, 0.62, 0.7), p.y / BoxSize.y);
+    if (Theme > 1.5) col = mix(vec3(0.05, 0.08, 0.03), vec3(0.2, 0.24, 0.1), p.y / BoxSize.y);
+    for (int k = 0; k < (look(32) ? 0 : 3); k++) {
+        float fk = float(k);
+        float spacing = 0.55 + 0.2 * fk;
+        float xi = floor(wall.x / spacing);
+        float hgt = (0.35 + 0.45 * hash11(xi * 1.3 + fk * 17.0)) * (Ocean > 0.5 ? BoxSize.y * 0.9 : min(BoxSize.y, 2.5));
+        float sway = 0.08 * sin(t * (0.8 + 0.3 * fk) + wall.y * 3.0 + xi) * (wall.y / max(hgt, 0.1));
+        float dx = abs(fract(wall.x / spacing) * spacing - spacing * 0.5 - sway);
+        float w = 0.035 * (1.0 - wall.y / max(hgt, 0.1)) + 0.008;
+        if (wall.y < hgt && dx < w && hash11(xi * 3.7 + fk) > 0.35) {
+            col = mix(vec3(0.05, 0.35, 0.12), vec3(0.2, 0.6, 0.2), wall.y / hgt) * (0.6 + 0.2 * fk);
+            if (Ocean > 0.5) col = mix(vec3(0.25, 0.22, 0.05), vec3(0.45, 0.42, 0.1), wall.y / hgt) * (0.7 + 0.2 * fk); // kelp
+        }
+    }
+    if (Ocean > 0.5 || (Theme > 0.5 && Theme < 1.5)) { // coral along the bottom of the glass
+        float ci = floor(wall.x / 0.7);
+        vec2 cc = vec2((ci + 0.5) * 0.7, 0.12 + 0.12 * hash11(ci * 5.1));
+        float r = 0.12 + 0.12 * hash11(ci * 2.9);
+        vec2 dd = wall - cc;
+        float blob = length(dd * vec2(1.0, 0.8)) + 0.04 * sin(atan(dd.y, dd.x) * 7.0 + ci);
+        if (blob < r && hash11(ci * 7.3) > 0.25) {
+            col = hue(hash11(ci * 3.3) * 0.25 + 0.85) * (0.6 + 0.4 * (1.0 - blob / r));
+        }
+    }
+    }
+    if (look(64) && Ocean > 0.5 && Deep < 0.5 && Theme < 0.5) { // the open sea: deepening away, rays from above, far rocks, a shoal passing
+        vec2 w = exitAxis == 0 ? vec2(p.z, p.y) : vec2(p.x, p.y);
+        float yy = clamp(p.y / BoxSize.y, 0.0, 1.0);
+        col = mix(vec3(0.0, 0.02, 0.07), vec3(0.06, 0.34, 0.55), pow(yy, 1.3));
+        float ray = pow(max(0.0, sin(w.x * 1.1 + w.y * 0.45 + t * 0.2) * 0.5 + 0.5), 8.0) * smoothstep(0.1, 0.9, yy);
+        col += vec3(0.25, 0.5, 0.6) * ray * 0.45;
+        float hill = (0.15 + 0.15 * fbm(vec2(w.x * 0.4, 3.0)) + 0.06 * sin(w.x * 0.65 + 1.0)) * BoxSize.y;
+        if (w.y < hill) col = mix(col, vec3(0.01, 0.05, 0.1), 0.85);
+        float hill2 = (0.08 + 0.07 * fbm(vec2(w.x * 0.8, 7.0))) * BoxSize.y;
+        if (w.y < hill2) col = mix(col, vec3(0.0, 0.03, 0.06), 0.9);
+        for (int i = 0; i < 18; i++) {
+            float fi = float(i);
+            float span = exitAxis == 0 ? BoxSize.z : BoxSize.x;
+            vec2 fp = vec2(fract(fi * 0.071 + t * 0.012) * (span + 1.0) - 0.5 + 0.4 * sin(fi * 1.7), BoxSize.y * (0.55 + 0.15 * sin(fi * 2.1)) + 0.05 * sin(t + fi));
+            vec2 q = (w - fp) / vec2(0.06, 0.022);
+            if (dot(q, q) < 1.0 || (q.x < -0.8 && q.x > -1.7 && abs(q.y) < (-q.x - 0.8) * 1.1)) col = mix(col, vec3(0.01, 0.06, 0.12), 0.8);
+        }
+    }
+    if (look(128) && Deep < 0.5) { // algae: a soft film in the glass corners and along the waterline, moss along the bottom
+        float span = exitAxis == 0 ? BoxSize.z : BoxSize.x;
+        float u = exitAxis == 0 ? p.z : p.x;
+        float corner = smoothstep(0.4, 0.0, min(u, span - u)) + smoothstep(0.3, 0.0, p.y - groundH(p.xz)) * 0.6;
+        float line = smoothstep(0.14, 0.0, abs(p.y - (BoxSize.y - 0.16)));
+        float n = fbm(vec2(u, p.y) * 9.0);
+        col = mix(col, vec3(0.18, 0.32, 0.12) * (0.7 + 0.5 * n), clamp((corner * 0.7 + line * 0.45) * n * 1.3, 0.0, 0.7));
+    }
+    return col;
+}
+
+// the sand as simply as can be (for the side glass's mirror)
+vec3 sandSimple(vec2 xz, float t) {
+    vec3 c = vec3(0.85, 0.75, 0.52) * 0.82;
+    if (Theme > 0.5 && Theme < 1.5) c = vec3(0.97, 0.94, 0.86) * 0.85;
+    if (Theme > 1.5) c = vec3(0.3, 0.22, 0.14);
+    return c + vec3(0.6, 0.85, 1.0) * caustics(xz, t) * (Theme > 1.5 ? 0.2 : 0.45);
+}
+
+// what the side glass mirrors at a slant: the sand below, else the far glass across, through the water
+vec3 mirrorView(vec3 p, vec3 rr, float t) {
+    vec3 tFar = (mix(vec3(0.0), BoxSize, step(0.0, rr)) - p) / rr;
+    float tq = max(min(min(tFar.x, tFar.y), tFar.z), 0.0);
+    vec3 c;
+    float g = groundH(p.xz);
+    float ts = rr.y < 0.0 ? (g - p.y) / rr.y : 1.0e9;
+    if (ts < tq) {
+        c = sandSimple((p + rr * ts).xz, t);
+        tq = ts;
+    } else {
+        vec3 q = p + rr * tq;
+        int ax = tFar.x <= tFar.z ? 0 : 2;
+        c = q.y > BoxSize.y - 0.1 ? vec3(0.4, 0.75, 0.85) : glassBack(q, ax, t);
+    }
+    vec3 wc = Ocean > 0.5 ? vec3(0.02, 0.2, 0.36) : vec3(0.06, 0.32, 0.42);
+    if (Theme > 1.5) wc = vec3(0.12, 0.13, 0.05);
+    return mix(c, wc, 1.0 - exp(-tq * 0.3)) * 0.95 + vec3(0.03, 0.05, 0.06);
+}
+
+// plants in layers in front of the far glass (seen through, at their depths): stems with leaf pairs, ribbons of seaweed
+bool plantLayer(vec2 uv, float L, float t, out vec3 col) {
+    col = vec3(0.0);
+    if (uv.y < 0.0) return false;
+    float spacing = 0.2 + 0.05 * L;
+    float xi = floor(uv.x / spacing + L * 0.37);
+    vec2 hh = hash22(vec2(xi, L * 7.1 + Seed));
+    if (hh.x < 0.38) return false;
+    float hgt = (0.35 + 0.7 * hh.y) * min(BoxSize.y - 0.35, 1.6) * (1.0 - 0.12 * L);
+    if (uv.y > hgt) return false;
+    float k = uv.y / hgt;
+    float sway = 0.05 * sin(t * 0.9 + xi * 1.3 + uv.y * 2.5) * k;
+    float cx = (xi + 0.5 - L * 0.37) * spacing + (hh.x - 0.5) * spacing * 0.5 + sway;
+    float dx = uv.x - cx;
+    bool ribbon = hh.y > 0.72;
+    float stemW = ribbon ? 0.022 * (1.0 - 0.6 * k) + 0.006 : 0.007;
+    bool hit = abs(dx) < stemW, leaf = false;
+    if (!ribbon) {
+        float ly = floor(uv.y / 0.075), lyc = (ly + 0.5) * 0.075;
+        float sd = mod(ly, 2.0) < 1.0 ? 1.0 : -1.0;
+        if (length(vec2(dx - sd * 0.04, uv.y - lyc - 0.01) / vec2(0.045, 0.014)) < 1.0) { hit = true; leaf = true; }
+        if (length(vec2(dx + sd * 0.03, uv.y - lyc + 0.02) / vec2(0.032, 0.011)) < 1.0) { hit = true; leaf = true; }
+    }
+    if (!hit) return false;
+    vec3 g = ribbon ? vec3(0.2, 0.5, 0.18) : vec3(0.16, 0.45, 0.12);
+    if (!ribbon && hash22(vec2(xi, 3.3 + L)).x > 0.8) g = vec3(0.55, 0.25, 0.18); // (a red-leaved one)
+    if (Theme > 1.5) g *= vec3(0.9, 0.85, 0.6);
+    if (Theme > 0.5 && Theme < 1.5) g = mix(g, vec3(0.45, 0.35, 0.5), 0.3);
+    col = g * (0.6 + 0.5 * k) * (leaf ? 1.1 : 0.85);
+    return true;
 }
 
 #ifndef BAKE
@@ -1402,7 +1595,7 @@ void main() {
     // near before what's already seen, none of them need tracing at all)
     float tSkip = tEnter;
     bool decoNear = true;
-    if (BakeR > 0.5 && decoCount > 0) {
+    if (BakeR > 0.5 && (decoCount > 0 || Drift.w > 15.5)) {
         decoNear = false;
         float tb = tEnter;
         float margin = 0.1 + 0.9 / BakeR;
@@ -1415,28 +1608,23 @@ void main() {
         }
         tSkip = max(tEnter, tb - 0.02);
     }
-    for (int k = 0; k < 24; k++) {
-        if (k >= decoCount) {
-            break;
-        }
-        vec4 dd = decoData(k);
-        int pk = int(dd.w + 0.5);
-        int type = pk - (pk / 16) * 16;
+    for (int k = 0; k < 25; k++) {
+        vec3 base;
+        int type;
+        float ang, sz;
+        if (!decoAt(k, decoCount, base, type, ang, sz)) break;
         if (type == 14) {
-            if (stone0.y < -1.0) stone0 = dd.xyz; else if (stone1.y < -1.0) stone1 = dd.xyz;
+            if (stone0.y < -1.0) stone0 = base; else if (stone1.y < -1.0) stone1 = base;
         }
         if (type == 5 && chest.y < -1.0) {
-            chest = dd.xyz;
-            chestSz = float(pk / 256) / 10.0;
+            chest = base;
+            chestSz = sz;
         }
-        float ang = float((pk / 16) - (pk / 256) * 16) * 0.3927;
-        float sz = float(pk / 256) / 10.0;
-        vec3 base = dd.xyz;
         gDecoPhase = chestPhase(base);
         bool reefCoral = reefTheme() && (type == 3 || type == 7 || type == 8 || type == 9 || type == 10 || type == 15);
         bool lily = jungleTheme() && type == 7; // (its size is its height, up to the surface)
         bool junglePlant = jungleTheme() && (type == 3 || type == 8 || type == 9 || type == 10);
-        float rad = lily ? 0.52 * sz + 0.32 : (reefCoral || junglePlant ? (type == 8 ? 0.62 : 0.5) : type == 8 ? 0.7 : type == 15 ? 0.66 : type == 13 ? 0.56 : type == 14 ? 0.25 : 0.5) * sz;
+        float rad = lily ? 0.52 * sz + 0.32 : (reefCoral || junglePlant ? (type == 8 ? 0.62 : 0.5) : type == 8 ? 0.7 : type == 16 ? 0.68 : type == 15 ? 0.66 : type == 13 ? 0.56 : type == 14 ? 0.25 : 0.5) * sz;
         vec3 oc = rot - (base + vec3(0.0, (type == 13 || lily ? 0.5 : 0.2) * sz, 0.0));
         gDecoSz = sz;
         float bq = dot(oc, rd), cq = dot(oc, oc) - rad * rad;
@@ -1507,16 +1695,18 @@ void main() {
     // ---- bubbles: a stream rising from each air stone, wobbling, growing a little as they rise ----
     vec3 bubbleCol = vec3(0.0);
     float bubbleT = 1.0e9;
-    for (int k = 0; k < 46; k++) {
+    bool lively = look(4096);
+    for (int k = 0; k < 66; k++) {
+        if (k >= 46 && !lively) break;
         float fk = float(k);
-        vec3 src = k < 16 ? stone0 : k < 32 ? stone1 : chest;
+        vec3 src = k < 16 ? stone0 : k < 32 ? stone1 : k < 46 ? chest : k < 56 ? stone0 : stone1;
         if (src.y < -1.0) continue;
         float top = BoxSize.y - 0.02 - src.y;
-        float sp = 0.5 + 0.18 * hash11(fk + 20.0);
+        float sp = 0.5 + 0.18 * hash11(fk + 20.0) + (k >= 46 ? 0.25 : 0.0); // (the little extra ones: quicker)
         float rise = mod(t * sp + hash11(fk * 3.7) * top + fk * 0.11, top);
-        float wob = 0.012 + 0.035 * rise / max(top, 0.1);
-        vec3 bc = src + vec3(wob * sin(t * 4.0 + fk * 1.7 + rise * 6.0), 0.05 + rise, wob * cos(t * 3.4 + fk + rise * 5.0));
-        float br = (0.009 + 0.008 * hash11(fk * 9.1)) * (1.0 + 0.5 * rise / max(top, 0.1));
+        float wob = (0.012 + 0.035 * rise / max(top, 0.1)) * (lively ? 1.5 : 1.0);
+        vec3 bc = src + vec3(wob * sin(t * (lively ? 5.5 : 4.0) + fk * 1.7 + rise * 6.0), 0.05 + rise, wob * cos(t * 3.4 + fk + rise * 5.0));
+        float br = (0.009 + 0.008 * hash11(fk * 9.1)) * (1.0 + (lively ? 0.9 : 0.5) * rise / max(top, 0.1)) * (k >= 46 ? 0.6 : 1.0);
         if (k >= 32) { // a burst of bubbles out of the treasure chest as its lid pops open
             if (chest.y < -1.0) continue;
             float age = mod(t + chestPhase(chest), CHEST_CYCLE) - 0.12 - 0.5 * hash11(fk * 4.3);
@@ -1537,6 +1727,7 @@ void main() {
                 bubbleT = tb2;
                 vec3 bn = normalize(o + rd * tb2);
                 bubbleCol = vec3(0.8, 0.95, 1.0) * (0.25 + 0.75 * pow(1.0 - abs(dot(bn, rd)), 2.0));
+                if (lively) bubbleCol += vec3(1.0) * pow(max(dot(reflect(rd, bn), vec3(0.3, 0.9, 0.3)), 0.0), 40.0) * 1.2; // (a bright point on it)
             }
         }
     }
@@ -1550,10 +1741,38 @@ void main() {
     } else {
         hitT = tExit;
         vec3 p = hitPos;
-        bool onSand = entry.y < 0.12 && entry.y > 0.0;
+        bool onSand = entry.y < groundH(entry.xz) && entry.y > 0.0;
         if (onSand) {
             p = entry; // (the side of the sand layer, right at the glass)
             hitT = tEnter;
+        } else if (look(512)) {
+            // the ground's hills: stepped along the ray only where it is low enough to meet them
+            float gTop = 0.12 + groundA() * 1.2;
+            vec3 r0 = rot + rd * tEnter;
+            float ta = tEnter, tb = hitT;
+            if (abs(rd.y) > 1.0e-4) {
+                float tTop = tEnter + (gTop - r0.y) / rd.y;
+                if (rd.y < 0.0) ta = max(ta, tTop); else tb = min(tb, tTop);
+            } else if (r0.y > gTop) {
+                tb = ta;
+            }
+            if (tb > ta) {
+                float dt = (tb - ta) / 24.0, prev = 1.0, tp = ta;
+                for (int s = 0; s <= 24; s++) {
+                    float tt = ta + dt * float(s);
+                    vec3 q = rot + rd * tt;
+                    float dh = q.y - groundH(q.xz);
+                    if (dh < 0.0) {
+                        float th = s == 0 ? tt : mix(tp, tt, prev / max(prev - dh, 1.0e-5)); // (in between the two steps)
+                        hitT = th;
+                        p = rot + rd * th;
+                        onSand = true;
+                        break;
+                    }
+                    prev = dh;
+                    tp = tt;
+                }
+            }
         } else if (rd.y < 0.0) {
             float ts = (BoxMin.y + 0.12 - ro.y) / rd.y;
             if (ts > tEnter && ts < hitT) {
@@ -1588,7 +1807,53 @@ void main() {
                 lq = vec2(cos(la) * lq.x + sin(la) * lq.y, -sin(la) * lq.x + cos(la) * lq.y);
                 if (lh.y > 0.72 && length(lq * vec2(1.0, 2.2)) < 0.22) col = mix(vec3(0.42, 0.22, 0.08), vec3(0.55, 0.36, 0.12), lh.x);
             }
+            if (look(256) && Deep < 0.5) { // sand detail: ripples combed by the water, little pebbles here and there
+                vec2 rq = p.xz * vec2(1.0, 0.6);
+                float rw = rq.x * 7.0 + 1.6 * sin(rq.y * 2.3 + Seed) + 0.8 * fbm(p.xz * 1.5);
+                float ripple = sin(rw);
+                col *= 0.92 + 0.1 * ripple + 0.04 * cos(rw) ; // (lit on one side of each ridge)
+                vec2 pc = p.xz * 9.0;
+                vec2 pi = floor(pc);
+                vec2 ph = hash22(pi + 31.7);
+                vec2 pq = fract(pc) - 0.5 - (ph - 0.5) * 0.5;
+                float pr = 0.12 + 0.14 * ph.y;
+                float pd = length(pq * vec2(1.0, 1.3));
+                if (ph.x > 0.8 && pd < pr) {
+                    vec3 pcol = mix(vec3(0.42, 0.4, 0.38), vec3(0.62, 0.52, 0.42), hash11(pi.x * 3.1 + pi.y));
+                    if (Theme > 0.5 && Theme < 1.5) pcol = mix(vec3(0.95, 0.8, 0.8), vec3(0.85, 0.85, 0.8), ph.y); // (bits of shell)
+                    col = pcol * (1.15 - 0.6 * pd / pr + 0.25 * (pq.y / pr)); // (lit from above, round)
+                } else if (ph.x > 0.8 && pd < pr * 1.35) {
+                    col *= 0.8; // (its little shadow)
+                }
+            }
+            if (look(512)) { // (the hills: lit on their tops, darker in the dips and on their slopes)
+                vec2 e = vec2(0.05, 0.0);
+                vec3 gn = normalize(vec3(groundH(p.xz - e.xy) - groundH(p.xz + e.xy), 0.1, groundH(p.xz - e.yx) - groundH(p.xz + e.yx)));
+                col *= 0.75 + 0.25 * dot(gn, normalize(vec3(0.3, 1.0, 0.2))) + 0.1 * (p.y - 0.12) / max(groundA(), 0.01);
+            }
+            if (look(2048) && Deep < 0.5 && Theme < 1.5) { // carpet plants: low bright-green patches growing over the sand
+                float cp = fbm(p.xz * 1.3 + Seed * 0.37);
+                if (cp > 0.62) {
+                    float tuft = hash22(floor(p.xz * 55.0)).x;
+                    col = mix(col, vec3(0.22, 0.5, 0.14) * (0.75 + 0.5 * tuft), smoothstep(0.62, 0.68, cp) * (0.75 + 0.25 * tuft));
+                }
+            }
             col += vec3(0.6, 0.85, 1.0) * caustics(p.xz, t) * (Theme > 1.5 ? 0.25 : 0.55);
+            if (look(1024)) { // shadows under things: the sand darker round each decoration where it stands
+                float near = 9.0;
+                if (BakeR > 0.5) {
+                    near = bakedDist(p + vec3(0.0, 0.05, 0.0));
+                } else {
+                    for (int k = 0; k < 25; k++) {
+                        vec3 b2;
+                        int ty;
+                        float an, s2;
+                        if (!decoAt(k, decoCount, b2, ty, an, s2)) break;
+                        near = min(near, length(p.xz - b2.xz) - 0.18 * s2);
+                    }
+                }
+                col *= 0.55 + 0.45 * smoothstep(0.0, 0.16, near);
+            }
             if (look(16)) col *= 1.0 - 0.5 * texture(ShadowTex, clamp(p.xz / BoxSize.xz, 0.0, 1.0)).r; // (the fish's shadows)
             if (Deep > 0.5) { // (the deep sea floor: grey ooze, no sunlight playing on it)
                 col = mix(vec3(0.3, 0.32, 0.36), vec3(0.42, 0.43, 0.46), fbm(p.xz * 9.0)) * pebble;
@@ -1616,42 +1881,37 @@ void main() {
             col += vec3(0.6, 0.9, 1.0) * stoneRipple(p.xz, stone0, stone1, t) * 0.35;
             if (Deep > 0.5) col = vec3(0.02, 0.05, 0.1); // (no light from above down here)
         } else {
-            // the back glass: deep water, seaweed swaying on it, darker lower down
-            vec2 wall = exitAxis == 0 ? vec2(p.z, p.y) : vec2(p.x, p.y);
-            if (Deep > 0.5) { // the deep sea: dark water on and on, faint glowing specks far off
-                col = mix(vec3(0.0, 0.01, 0.03), vec3(0.01, 0.03, 0.07), p.y / BoxSize.y);
-                vec2 sc = floor(wall * 9.0);
-                vec2 hh = hash22(sc + 3.3);
-                if (hh.x > 0.93) col += vec3(0.2, 0.6, 0.9) * smoothstep(0.12, 0.0, length(fract(wall * 9.0) - 0.5 - (hh - 0.5) * 0.6))
-                                       * (0.5 + 0.5 * sin(t * 1.3 + hh.y * 40.0));
-            } else {
-            col = Ocean > 0.5 ? mix(vec3(0.0, 0.08, 0.2), vec3(0.04, 0.3, 0.5), p.y / BoxSize.y)
-                              : mix(vec3(0.02, 0.18, 0.3), vec3(0.1, 0.45, 0.55), p.y / BoxSize.y);
-            if (Theme > 0.5 && Theme < 1.5) col = mix(vec3(0.02, 0.25, 0.38), vec3(0.2, 0.62, 0.7), p.y / BoxSize.y);
-            if (Theme > 1.5) col = mix(vec3(0.05, 0.08, 0.03), vec3(0.2, 0.24, 0.1), p.y / BoxSize.y);
-            for (int k = 0; k < 3; k++) {
-                float fk = float(k);
-                float spacing = 0.55 + 0.2 * fk;
-                float xi = floor(wall.x / spacing);
-                float hgt = (0.35 + 0.45 * hash11(xi * 1.3 + fk * 17.0)) * (Ocean > 0.5 ? BoxSize.y * 0.9 : min(BoxSize.y, 2.5));
-                float sway = 0.08 * sin(t * (0.8 + 0.3 * fk) + wall.y * 3.0 + xi) * (wall.y / max(hgt, 0.1));
-                float dx = abs(fract(wall.x / spacing) * spacing - spacing * 0.5 - sway);
-                float w = 0.035 * (1.0 - wall.y / max(hgt, 0.1)) + 0.008;
-                if (wall.y < hgt && dx < w && hash11(xi * 3.7 + fk) > 0.35) {
-                    col = mix(vec3(0.05, 0.35, 0.12), vec3(0.2, 0.6, 0.2), wall.y / hgt) * (0.6 + 0.2 * fk);
-                    if (Ocean > 0.5) col = mix(vec3(0.25, 0.22, 0.05), vec3(0.45, 0.42, 0.1), wall.y / hgt) * (0.7 + 0.2 * fk); // kelp
-                }
+            col = glassBack(p, exitAxis, t);
+            if (look(131072) && Deep < 0.5) { // the side glass from inside: at a slant, a mirror (of the tank, simply: no second tracing)
+                vec3 gn = exitAxis == 0 ? vec3(sign(rd.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(rd.z));
+                float ci = abs(dot(rd, gn));
+                float m = smoothstep(0.9, 1.0, sqrt(max(0.0, 1.0 - ci * ci)) * 1.33);
+                if (m > 0.0) col = mix(col, mirrorView(p, reflect(rd, gn), t), m);
             }
-            if (Ocean > 0.5 || (Theme > 0.5 && Theme < 1.5)) { // coral along the bottom of the glass
-                float ci = floor(wall.x / 0.7);
-                vec2 cc = vec2((ci + 0.5) * 0.7, 0.12 + 0.12 * hash11(ci * 5.1));
-                float r = 0.12 + 0.12 * hash11(ci * 2.9);
-                vec2 dd = wall - cc;
-                float blob = length(dd * vec2(1.0, 0.8)) + 0.04 * sin(atan(dd.y, dd.x) * 7.0 + ci);
-                if (blob < r && hash11(ci * 7.3) > 0.25) {
-                    col = hue(hash11(ci * 3.3) * 0.25 + 0.85) * (0.6 + 0.4 * (1.0 - blob / r));
-                }
-            }
+        }
+    }
+    if (look(32) && Deep < 0.5 && !(fish && fishAlpha > 0.99)) {
+        // plants in layers, standing in front of the far glass (which way: the side the ray heads to across the tank)
+        float tx = abs(rd.x) > 1.0e-4 ? ((rd.x > 0.0 ? BoxSize.x : 0.0) - rot.x) / rd.x : 1.0e9;
+        float tz = abs(rd.z) > 1.0e-4 ? ((rd.z > 0.0 ? BoxSize.z : 0.0) - rot.z) / rd.z : 1.0e9;
+        bool alongX = tx < tz;
+        float tFace = min(tx, tz), da = abs(alongX ? rd.x : rd.z);
+        float span = alongX ? BoxSize.x : BoxSize.z;
+        for (int i = 0; i < 3; i++) {
+            int L = 2 - i; // (the nearest layer first)
+            float dL = L == 0 ? 0.14 : L == 1 ? 0.32 : 0.55;
+            if (span < 2.0 * dL + 0.4) continue;
+            float tpl = tFace - dL / max(da, 1.0e-3);
+            if (tpl <= tEnter || tpl >= hitT) continue;
+            vec3 q = rot + rd * tpl;
+            vec2 uv = vec2(alongX ? q.z : q.x, q.y - groundH(q.xz));
+            vec3 pc;
+            if (plantLayer(uv + vec2(float(L) * 1.7, 0.0), float(L), t, pc) && water(ivec3(floor(q)))) {
+                col = pc + vec3(0.6, 0.85, 1.0) * caustics(q.xz, t) * 0.2;
+                col = mix(col, Ocean > 0.5 ? vec3(0.04, 0.3, 0.48) : vec3(0.12, 0.48, 0.56), 0.15 * float(2 - L)); // (the further back, the more lost in the water)
+                hitT = tpl;
+                deco = false;
+                break;
             }
         }
     }
@@ -1788,6 +2048,16 @@ void main() {
         col = col * (1.0 - jl.a) + jl.rgb;
     }
 
+    // ---- the waterline on the side glass: the surface's edge, a bright wavy line with a dark meniscus under it; above
+    // it, air behind the glass (clearer, greyer) ----
+    if (look(32768) && Deep < 0.5 && abs(faceN.y) < 0.5) {
+        float wl = surface + 0.012 * sin(entry.x * 9.0 + entry.z * 9.0 + t * 2.0) + 0.006 * sin(entry.x * 23.0 - entry.z * 17.0 - t * 3.1);
+        float dy = entry.y - wl;
+        if (dy > 0.0) col = mix(col, col * 0.8 + vec3(0.12, 0.14, 0.15) * (1.0 - Night * 0.7), smoothstep(0.0, 0.015, dy) * 0.7);
+        col *= 1.0 - 0.35 * smoothstep(0.0, -0.006, dy) * smoothstep(-0.025, -0.006, dy);
+        col += vec3(0.85, 0.95, 1.0) * smoothstep(0.009, 0.0, abs(dy)) * 0.5 * (1.0 - Night * 0.6);
+    }
+
     // ---- real glass: a faint reflection, stronger at a slant; a sheen; green where the glass is thick at its edges ----
     if (look(1)) {
         vec3 nOut = -faceN;
@@ -1806,6 +2076,14 @@ void main() {
 
     // ---- the frame round the tank's edges ----
     const float W = 0.05;
+    if (look(65536)) { // glass seams: a bead of dark see-through silicone along each join, a bright glass edge beside it
+        float su = min(mix(9.0, faceUV.x, edges.r), mix(9.0, 1.0 - faceUV.x, edges.g));
+        float sv = min(mix(9.0, faceUV.y, edges.b), mix(9.0, 1.0 - faceUV.y, edges.a));
+        float dm = min(su, sv);
+        float sil = step(W, dm) * smoothstep(W + 0.04, W + 0.028, dm);
+        col = mix(col, col * 0.4 + vec3(0.02, 0.03, 0.025), sil * 0.75);
+        col += vec3(0.8, 0.92, 0.9) * smoothstep(0.005, 0.0, abs(dm - W - 0.043)) * 0.3 * (1.0 - Night * 0.7);
+    }
     float frame = max(max(edges.r * step(faceUV.x, W), edges.g * step(1.0 - W, faceUV.x)),
                       max(edges.b * step(faceUV.y, W), edges.a * step(1.0 - W, faceUV.y)));
     if (frame > 0.5) {
@@ -1826,14 +2104,11 @@ void main() {
     vec3 q = (vec3(px.x, slice, px.y - slice * nz) + 0.5) / R; // (the middle of this texel's little cube, in the tank)
     float best = 9.0;
     int decoCount = int(DecoCount + 0.5);
-    for (int k = 0; k < 24; k++) {
-        if (k >= decoCount) break;
-        vec4 dd = decoData(k);
-        int pk = int(dd.w + 0.5);
-        int type = pk - (pk / 16) * 16;
-        float ang = float((pk / 16) - (pk / 256) * 16) * 0.3927;
-        float sz = float(pk / 256) / 10.0;
-        vec3 base = dd.xyz;
+    for (int k = 0; k < 25; k++) {
+        vec3 base;
+        int type;
+        float ang, sz;
+        if (!decoAt(k, decoCount, base, type, ang, sz)) break;
         gDecoPhase = chestPhase(base);
         gDecoSz = sz;
         float ca = cos(ang), sa = sin(ang);

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 
 /** The aquariums' looks, each on or off (for every aquarium, on this computer): opened from the aquarium's menu. */
 public class AquariumLooksScreen extends Screen {
-    private static final int W = 260, ROW = 24;
+    private static final int W = 420, ROW = 22, COL = (W - 30) / 2;
     private final Screen parent;
 
     public AquariumLooksScreen(Screen parent) {
@@ -18,7 +18,11 @@ public class AquariumLooksScreen extends Screen {
     }
 
     private int panelH() {
-        return 34 + AquariumSettings.LOOKS.length * ROW + 34;
+        return 34 + rows() * ROW + 34;
+    }
+
+    private static int rows() {
+        return (AquariumSettings.LOOKS.length + 1) / 2;
     }
 
     private int left() {
@@ -26,7 +30,7 @@ public class AquariumLooksScreen extends Screen {
     }
 
     private int top() {
-        return (height - panelH()) / 2;
+        return Math.max(2, (height - panelH()) / 2);
     }
 
     @Override
@@ -37,7 +41,7 @@ public class AquariumLooksScreen extends Screen {
             addRenderableWidget(Button.builder(label(k), b -> {
                 AquariumSettings.setLook(k, !AquariumSettings.look(k));
                 b.setMessage(label(k));
-            }).bounds(left() + 12, top() + 28 + i * ROW, W - 24, 20)
+            }).bounds(left() + 10 + (i / rows()) * (COL + 10), top() + 28 + (i % rows()) * ROW, COL, 20)
                     .tooltip(Tooltip.create(Component.translatable("screen.skyblocks.aquarium_look_tip." + AquariumSettings.LOOKS[k]))).build());
         }
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(left() + W / 2 - 40, top() + panelH() - 28, 80, 20).build());

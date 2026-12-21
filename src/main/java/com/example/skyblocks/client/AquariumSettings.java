@@ -25,7 +25,9 @@ public final class AquariumSettings {
     public static final String[] LIGHTS = {"daylight", "moonlight", "sunset", "reef", "jellies"};
     private static final int[] LIGHT = new int[2];
     /** The tanks' extra looks, each on or off: 0 real glass, 1 the surface from below, 2 light beams (under a light), 3 floating specks, 4 fish shadows, 5 the room lit by the tank. */
-    public static final String[] LOOKS = {"glass", "surface", "beams", "specks", "shadows", "room_glow"};
+    public static final String[] LOOKS = {"glass", "surface", "beams", "specks", "shadows", "room_glow",
+            "plants", "open_sea", "moss", "sand_detail", "hills", "contact_shadows", "new_decor", "bubbles", "fish_shimmer",
+            "fish_habits", "waterline", "seams", "side_mirror"};
     private static final boolean[] LOOK = new boolean[LOOKS.length];
 
     private AquariumSettings() {}
@@ -95,6 +97,7 @@ public final class AquariumSettings {
         load();
         LOOK[i] = on;
         save();
+        AquariumRenderer.settingsChanged(); // (the ground, the driftwood: the tanks worked out again)
     }
 
     public static void setNightMode(boolean on) {
