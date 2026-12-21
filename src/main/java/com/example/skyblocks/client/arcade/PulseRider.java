@@ -28,11 +28,11 @@ public class PulseRider extends ArcadeGame {
     private static final int[] BLOCK = {0xFFB04BFF, 0xFF3C8CFF, 0xFF2BE06E, 0xFFFFD62A, 0xFFFF4040, 0xFF6E6E78, 0xFFFFFFFF};
     private static final int GRID_ROWS = 7;
 
-    /** Songs read lately (the last three): a ride again doesn't read it again. */
+    /** Songs read lately (the last two): a ride again doesn't read it again. */
     private static final Map<String, Loaded> CACHE = new LinkedHashMap<>(4, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Loaded> e) {
-            return size() > 3;
+            return size() > 2;
         }
     };
 
@@ -404,6 +404,7 @@ public class PulseRider extends ArcadeGame {
         }
         riding = state == State.RIDE;
         if (state != State.RIDE || track == null) return;
+        if (ticks % 20 == 0) Minecraft.getInstance().getMusicManager().stopPlaying(); // (the game's own music: quiet while the song plays)
         audio.update(gain());
         float dt = 1 / 60.0F;
         float now = (float) audio.time();
@@ -638,7 +639,7 @@ public class PulseRider extends ArcadeGame {
             grade = score >= total * 90 ? "S" : score >= total * 60 ? "A" : score >= total * 38 ? "B" : score >= total * 20 ? "C" : "D";
         }
         newBest = PulseLibrary.score(source, track.mode, track.level, score);
-        won = true;
+        won = !grade.equals("D"); // (the song ridden to its end; a D's no win)
         over = true;
     }
 

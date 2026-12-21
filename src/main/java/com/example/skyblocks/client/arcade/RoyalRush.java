@@ -26,7 +26,7 @@ public class RoyalRush extends ArcadeGame {
     private static final float[] TABLE_X = {1.0F, 1.5F, 2.0F};
     private static final String[] TABLE_NAME = {"TABLE 1", "TABLE 2", "BOSS"};
 
-    private static final String[] BOSSES = {"THE HUSH", "THE NEEDLE", "THE WALL", "THE DRAIN", "THE MIST", "THE SQUEEZE", "THE TAX", "THE FLOOR"};
+    private static final String[] BOSSES = {"THE HUSH", "THE PIN", "THE WALL", "THE DRAIN", "THE MIST", "THE PINCH", "THE TAX", "THE FLOOR"};
     private static final String[] BOSS_RULE = {"HEARTS DON'T SCORE", "ONE PLAY ONLY", "HALF AS HIGH AGAIN", "NO DISCARDS", "FACES COME FACE DOWN",
             "TWO CARDS FEWER IN HAND", "DISCARDS COST 1 COIN EACH", "PLAY EXACTLY FIVE CARDS"};
 
