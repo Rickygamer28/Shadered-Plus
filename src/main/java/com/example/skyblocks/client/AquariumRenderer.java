@@ -361,7 +361,7 @@ public final class AquariumRenderer {
                         case 4 -> new float[] {0.7F, 0.55F, 1.0F};
                         default -> new float[] {0.55F, 0.85F, 1.0F};
                     };
-            double strength = (0.18 + 0.9 * dark * dark) * (floor.deep ? 0.35 : light == 4 ? 1.0 : 1.0 - 0.5 * night) * Math.min(1.5, 0.6 + 0.1 * floor.sizeY * Math.max(floor.sizeX, floor.sizeZ));
+            double strength = (0.25 + 2.4 * dark * dark) * (floor.deep ? 0.35 : light == 4 ? 1.0 : 1.0 - 0.35 * night) * Math.min(1.5, 0.6 + 0.1 * floor.sizeY * Math.max(floor.sizeX, floor.sizeZ));
             out.add(new AquariumGlow.Glow(floor.min.getX(), floor.min.getY(), floor.min.getZ(), floor.sizeX, floor.sizeY, floor.sizeZ, c[0], c[1], c[2], (float) strength));
         }
         return out;

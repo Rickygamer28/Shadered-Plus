@@ -1376,7 +1376,7 @@ void main() {
         if (fk.w < 0.5) continue;
         vec3 oc = (rot - fk.xyz) / vec3(1.0, 0.45, 1.0); // (a thin flake)
         vec3 dr = rd / vec3(1.0, 0.45, 1.0);
-        float a = dot(dr, dr), b = dot(oc, dr), c = dot(oc, oc) - 0.022 * 0.022;
+        float a = dot(dr, dr), b = dot(oc, dr), c = dot(oc, oc) - 0.03 * 0.03;
         float disc = b * b - a * c;
         if (disc < 0.0) continue;
         float tf = (-b - sqrt(disc)) / a;
@@ -1605,8 +1605,8 @@ void main() {
             vec3 rr = reflect(rd, sn);
             float down2 = (p.y - 0.12) / max(-rr.y, 0.05);
             vec3 seen = lightWater(0.2, vec3(0.62, 0.55, 0.38)) * 0.75;
-            vec3 deepC = Ocean > 0.5 ? vec3(0.0, 0.1, 0.24) : vec3(0.02, 0.2, 0.32);
-            vec3 mirror = mix(seen, deepC, 1.0 - exp(-down2 * 0.45)) + vec3(0.05, 0.08, 0.1); // (a silvery mirror)
+            vec3 deepC = Ocean > 0.5 ? vec3(0.04, 0.3, 0.48) : vec3(0.12, 0.48, 0.56);
+            vec3 mirror = mix(seen, deepC, 1.0 - exp(-down2 * 0.35)) * 1.1 + vec3(0.06, 0.1, 0.12); // (a silvery mirror)
             vec3 window = vec3(0.6, 0.85, 0.95) * (0.85 + 0.6 * smoothstep(0.7, 1.0, tr.y)) + vec3(0.5, 0.8, 0.9) * caustics(p.xz * 1.3, t * 1.4) * 0.25;
             col = dot(tr, tr) < 1.0e-4 ? mirror : mix(window, mirror, fr);
             col += vec3(0.6, 0.9, 1.0) * stoneRipple(p.xz, stone0, stone1, t) * 0.3;
@@ -1689,7 +1689,7 @@ void main() {
         float seen = max(hitT - tEnter, 0.0);
         float surf = BoxSize.y - 0.06;
         float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-        const int NB = 12;
+        const int NB = 7;
         float dtb = seen / float(NB);
         for (int k = 0; k < NB; k++) {
             float tt = tEnter + (float(k) + jit) * dtb;
@@ -1699,10 +1699,14 @@ void main() {
             toL.y = max(toL.y, 0.3);
             vec3 L = normalize(toL);
             vec3 qs = q + L * ((surf - q.y) / L.y); // (traced back up to the surface, toward the light)
-            float c = caustics(qs.xz * 0.55, t * 0.8);
+            // (a cheap ridged pattern for the shafts - crossing ripples, not the cell web: they're soft anyway)
+            vec2 cq = qs.xz * 1.7;
+            float c = 0.5 + 0.5 * sin(cq.x * 1.9 + sin(cq.y * 1.3 + t * 0.5) * 1.6 + t * 0.35);
+            c *= 0.5 + 0.5 * sin(cq.y * 2.3 + sin(cq.x * 1.1 - t * 0.4) * 1.4 - t * 0.3);
+            c = c * 1.6;
             float depth = clamp((surf - q.y) / max(surf, 0.5), 0.0, 1.0);
             float near = 1.0 / (1.0 + 0.15 * dot(toL.xz, toL.xz));
-            beam += vec3(c * c) * (1.0 - 0.55 * depth) * near * exp(-(tt - tEnter) * 0.25);
+            beam += vec3(c * c * c) * (1.0 - 0.55 * depth) * near * exp(-(tt - tEnter) * 0.25);
         }
         vec3 bc = Light > 2.5 && Light < 3.5 ? vec3(0.55, 0.75, 1.0) : Light > 1.5 && Light < 2.5 ? vec3(1.0, 0.75, 0.5) : vec3(0.8, 0.93, 1.0);
         col += bc * beam * dtb * 0.85 * BeamLight * (1.0 - 0.6 * Night);
@@ -1710,7 +1714,7 @@ void main() {
 
     // ---- tiny specks drifting in the water, catching the light ----
     if (look(8) && gLite < 1.0) {
-        float seen = min(max(hitT - tEnter, 0.0), 6.0);
+        float seen = min(max(hitT - tEnter, 0.0), 3.5);
         const float CS = 4.0; // (cells a block)
         vec3 sp0 = (ro - BoxMin + rd * tEnter) * CS + vec3(0.0, t * 0.08, 0.0) * CS;
         ivec3 sc = ivec3(floor(sp0));
@@ -1719,7 +1723,7 @@ void main() {
         vec3 tM = (vec3(sc) + max(sstep, 0.0) - sp0) / rd / CS;
         float tc = 0.0;
         float speck = 0.0;
-        for (int k = 0; k < 28; k++) {
+        for (int k = 0; k < 16; k++) {
             if (tc > seen) break;
             vec3 hc = vec3(sc);
             float hh = fract(sin(dot(hc, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
