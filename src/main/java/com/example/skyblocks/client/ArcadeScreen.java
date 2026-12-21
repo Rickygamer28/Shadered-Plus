@@ -22,11 +22,12 @@ import org.lwjgl.glfw.GLFW;
  */
 public class ArcadeScreen extends Screen {
     private static final int COLS = 24, ROWS = 18, CELL = 8, W = COLS * CELL, H = ROWS * CELL;
-    public static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN"};
+    public static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN", "PULSE RIDER"};
     /** The games after the first three, each its own (client/arcade). */
     private final com.example.skyblocks.client.arcade.ArcadeGame[] extra = {new com.example.skyblocks.client.arcade.WhiskerMaze(),
             new com.example.skyblocks.client.arcade.Pong(), new com.example.skyblocks.client.arcade.Frogger(),
-            new com.example.skyblocks.client.arcade.Minesweeper(), new com.example.skyblocks.client.arcade.Showdown()};
+            new com.example.skyblocks.client.arcade.Minesweeper(), new com.example.skyblocks.client.arcade.Showdown(),
+            new com.example.skyblocks.client.arcade.PulseRider()};
 
     private com.example.skyblocks.client.arcade.ArcadeGame ext() {
         return game >= 3 ? extra[game - 3] : null;
@@ -852,6 +853,7 @@ public class ArcadeScreen extends Screen {
 
     @Override
     public void removed() {
+        for (var g : extra) g.stopped(); // (anything playing stops)
         sendGhost();
         com.example.skyblocks.client.arcade.Showdown sd = showdown();
         if (sd.inVersus()) { // (walking away from a match: it's off)

@@ -88,6 +88,9 @@ public abstract class ArcadeGame {
         return 20;
     }
 
+    /** The cabinet's screen closed, or another game picked: anything it plays stops. */
+    public void stopped() {}
+
     public void keyPressed(int key) {}
 
     public void keyReleased(int key) {}
