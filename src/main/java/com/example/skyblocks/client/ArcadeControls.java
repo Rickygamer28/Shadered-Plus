@@ -59,7 +59,7 @@ public final class ArcadeControls {
     }
 
     /** The games' ids (as the arcade knows them) and their actions. */
-    public static final String[] IDS = {"snake", "breakout", "tetris", "whisker_maze", "pong", "frogger", "minesweeper", "showdown", "pulse_rider"};
+    public static final String[] IDS = {"snake", "breakout", "tetris", "whisker_maze", "pong", "frogger", "minesweeper", "showdown", "pulse_rider", "nightfall", "royal_rush"};
     public static final Action[][] GAMES = {
             {up(), down(), left(), right()},
             {left(), right(), button("Launch", GLFW.GLFW_KEY_SPACE, NONE, A, B)},
@@ -78,7 +78,13 @@ public final class ArcadeControls {
                     button("Move list", GLFW.GLFW_KEY_H, NONE, START, NONE),
                     button("Practice", GLFW.GLFW_KEY_P, NONE, NONE, NONE), button("Record", GLFW.GLFW_KEY_O, NONE, NONE, NONE)},
             {up(), down(), left(), right(), button("Select", GLFW.GLFW_KEY_SPACE, GLFW.GLFW_KEY_ENTER, A, NONE),
-                    button("Back", GLFW.GLFW_KEY_BACKSPACE, NONE, B, NONE)}};
+                    button("Back", GLFW.GLFW_KEY_BACKSPACE, NONE, B, NONE)},
+            {up(), down(), left(), right(), button("Pick", GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_SPACE, A, NONE),
+                    button("Pause", GLFW.GLFW_KEY_P, NONE, START, NONE), button("Card 1", GLFW.GLFW_KEY_1, NONE, NONE, NONE),
+                    button("Card 2", GLFW.GLFW_KEY_2, NONE, NONE, NONE), button("Card 3", GLFW.GLFW_KEY_3, NONE, NONE, NONE)},
+            {left(), right(), button("Pick card", GLFW.GLFW_KEY_SPACE, NONE, A, NONE), button("Play hand", GLFW.GLFW_KEY_ENTER, NONE, Y, NONE),
+                    button("Discard", GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_Q, X, NONE), button("Sort", GLFW.GLFW_KEY_Z, NONE, LB, NONE),
+                    button("Sell", GLFW.GLFW_KEY_V, NONE, B, NONE), up(), down()}};
 
     /** Your choices: [game][action][slot] (two of each). */
     private static int[][][] keys, pads;

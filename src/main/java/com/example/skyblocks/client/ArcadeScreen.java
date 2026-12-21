@@ -22,12 +22,13 @@ import org.lwjgl.glfw.GLFW;
  */
 public class ArcadeScreen extends Screen {
     private static final int COLS = 24, ROWS = 18, CELL = 8, W = COLS * CELL, H = ROWS * CELL;
-    public static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN", "PULSE RIDER"};
+    public static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN", "PULSE RIDER", "NIGHTFALL", "ROYAL RUSH"};
     /** The games after the first three, each its own (client/arcade). */
     private final com.example.skyblocks.client.arcade.ArcadeGame[] extra = {new com.example.skyblocks.client.arcade.WhiskerMaze(),
             new com.example.skyblocks.client.arcade.Pong(), new com.example.skyblocks.client.arcade.Frogger(),
             new com.example.skyblocks.client.arcade.Minesweeper(), new com.example.skyblocks.client.arcade.Showdown(),
-            new com.example.skyblocks.client.arcade.PulseRider()};
+            new com.example.skyblocks.client.arcade.PulseRider(), new com.example.skyblocks.client.arcade.Nightfall(),
+            new com.example.skyblocks.client.arcade.RoyalRush()};
 
     private com.example.skyblocks.client.arcade.ArcadeGame ext() {
         return game >= 3 ? extra[game - 3] : null;
@@ -929,6 +930,11 @@ public class ArcadeScreen extends Screen {
         game = g;
         start();
         for (int k : keys) gameKey(k);
+    }
+
+    /** (the render test: the game being played) */
+    public com.example.skyblocks.client.arcade.ArcadeGame testGame() {
+        return ext();
     }
 
     public void testKey(int key) {

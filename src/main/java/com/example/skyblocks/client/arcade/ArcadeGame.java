@@ -30,7 +30,9 @@ public abstract class ArcadeGame {
         REVEAL(0.35F), FLOOD(0.45F), FLAG(0.4F), BOOM(0.9F),
         HIT_LIGHT(0.55F), HIT_HEAVY(0.75F), BLOCK(0.45F), WHOOSH(0.25F), COUNTER(0.5F), LAUNCH(0.6F), SCREW(0.5F),
         WALL_SPLAT(0.8F), THROW(0.7F), KO(1.0F), ROUND(0.7F), FIGHT(0.6F), RAGE(0.6F), CRUSH(0.6F), KI(0.5F),
-        PARRY(0.6F), THUD(0.45F), ELECTRIC(0.55F), STEP(0.2F);
+        PARRY(0.6F), THUD(0.45F), ELECTRIC(0.55F), STEP(0.2F),
+        EMBER(0.35F), FROST(0.4F), GEM(0.35F), HURT(0.6F),
+        CARD(0.45F), CHIPS(0.4F), MULT(0.5F), CASH(0.55F), SHUFFLE(0.5F);
 
         public final float volume;
 

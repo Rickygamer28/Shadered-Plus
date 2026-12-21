@@ -39,10 +39,34 @@
       }
     ]
   },
+  "arcade.card": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/card",
+        "stream": false
+      }
+    ]
+  },
+  "arcade.cash": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/cash",
+        "stream": false
+      }
+    ]
+  },
   "arcade.catch": {
     "sounds": [
       {
         "name": "skyblocks:arcade/catch",
+        "stream": false
+      }
+    ]
+  },
+  "arcade.chips": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/chips",
         "stream": false
       }
     ]
@@ -111,6 +135,14 @@
       }
     ]
   },
+  "arcade.ember": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/ember",
+        "stream": false
+      }
+    ]
+  },
   "arcade.fight": {
     "sounds": [
       {
@@ -143,10 +175,26 @@
       }
     ]
   },
+  "arcade.frost": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/frost",
+        "stream": false
+      }
+    ]
+  },
   "arcade.gameover": {
     "sounds": [
       {
         "name": "skyblocks:arcade/gameover",
+        "stream": false
+      }
+    ]
+  },
+  "arcade.gem": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/gem",
         "stream": false
       }
     ]
@@ -179,6 +227,14 @@
     "sounds": [
       {
         "name": "skyblocks:arcade/hop",
+        "stream": false
+      }
+    ]
+  },
+  "arcade.hurt": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/hurt",
         "stream": false
       }
     ]
@@ -255,6 +311,14 @@
       }
     ]
   },
+  "arcade.mult": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/mult",
+        "stream": false
+      }
+    ]
+  },
   "arcade.music_cavern": {
     "sounds": [
       {
@@ -279,10 +343,42 @@
       }
     ]
   },
+  "arcade.music_nightfall": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/music_nightfall",
+        "stream": true
+      }
+    ]
+  },
+  "arcade.music_nightfall_boss": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/music_nightfall_boss",
+        "stream": true
+      }
+    ]
+  },
   "arcade.music_rooftop": {
     "sounds": [
       {
         "name": "skyblocks:arcade/music_rooftop",
+        "stream": true
+      }
+    ]
+  },
+  "arcade.music_royal": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/music_royal",
+        "stream": true
+      }
+    ]
+  },
+  "arcade.music_royal_shop": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/music_royal_shop",
         "stream": true
       }
     ]
@@ -419,6 +515,14 @@
     "sounds": [
       {
         "name": "skyblocks:arcade/select",
+        "stream": false
+      }
+    ]
+  },
+  "arcade.shuffle": {
+    "sounds": [
+      {
+        "name": "skyblocks:arcade/shuffle",
         "stream": false
       }
     ]

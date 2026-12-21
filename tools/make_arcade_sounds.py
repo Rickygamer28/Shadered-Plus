@@ -9,6 +9,7 @@ Needs numpy and ffmpeg (with libvorbis).
 """
 import json
 import os
+import sys
 import subprocess
 import tempfile
 import wave
@@ -219,6 +220,21 @@ crackle = noise(0.3, 9000) * (rng.uniform(0, 1, int(SR * 0.3)) > 0.82)
 S["electric"] = mix((env(crackle, curve=2), 0, 0.8), (env(osc((1600, 700), 0.25, "saw", vib=0.1, vib_rate=60), curve=2), 0, 0.3))
 S["step"] = env(noise(0.045, 1200), curve=5)
 
+# ---- nightfall ----
+S["ember"] = mix((env(noise(0.12, 2500, 6000), curve=3), 0, 0.5), (env(osc((600, 1500), 0.08, "square", 0.25), curve=3), 0, 0.35))
+S["frost"] = mix((env(osc((2600, 1800), 0.18, "sine"), curve=2.5), 0, 0.5), (env(osc((3900, 2700), 0.14, "tri"), curve=3), 0, 0.3),
+                 (env(noise(0.1, 9000), curve=5), 0, 0.25))
+S["gem"] = seq(env(osc(n("E6"), 0.035, "square", 0.25), curve=1.5), env(osc(n("B6"), 0.07, "tri"), curve=3))
+S["hurt"] = mix((env(osc((320, 110), 0.16, "square", 0.5), curve=2.5), 0, 0.6), (env(noise(0.08, 3000), curve=4), 0, 0.4))
+
+# ---- royal rush ----
+S["card"] = mix((env(noise(0.05, 5000, 2500), attack=0.004, curve=4), 0, 0.8), (env(osc((900, 500), 0.03, "tri"), curve=4), 0, 0.2))
+S["chips"] = seq(env(osc(n("A5"), 0.03, "square", 0.25), curve=2), env(mix((osc(n("E6"), 0.09, "tri"), 0, 0.7), (noise(0.03, 9000), 0, 0.15)), curve=3))
+S["mult"] = mix((env(osc((520, 980), 0.12, "saw"), curve=2), 0, 0.45), (env(osc((780, 1470), 0.12, "square", 0.3), curve=2.5), 0, 0.3))
+S["cash"] = seq(*[env(mix((osc(n(x), 0.06, "square", 0.25), 0, 0.5), (osc(n(x) * 2, 0.06, "tri"), 0, 0.3)), curve=2)
+                  for x in ["C6", "E6", "G6", "C7"]], env(noise(0.25, 9000, 4000), curve=3) * 0.3)
+S["shuffle"] = mix(*[(env(noise(0.04, 4500, 2000), curve=5), 0.035 * k, 0.7) for k in range(9)])
+
 
 def write(name, sig):
     sig = np.asarray(sig, dtype=np.float64)
@@ -249,7 +265,10 @@ def main():
     if os.path.exists(sounds_json):
         with open(sounds_json) as f:
             table = json.load(f)
+    only = set(sys.argv[1:])
     for name, sig in S.items():
+        if only and name not in only:
+            continue
         write(name, sig)
         table["arcade." + name] = {"sounds": [{"name": "skyblocks:arcade/" + name, "stream": False}]}
     with open(sounds_json, "w") as f:

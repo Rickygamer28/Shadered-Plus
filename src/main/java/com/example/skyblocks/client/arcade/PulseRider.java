@@ -611,11 +611,15 @@ public class PulseRider extends ArcadeGame {
         float x = p[0] + (float) Math.cos(yaw) * off, z = p[2] - (float) Math.sin(yaw) * off, y = p[1] + 0.5F;
         int colour = BLOCK[b.colour];
         java.util.Random r = new java.util.Random(Float.floatToIntBits(b.time));
+        // (they fly on with you, a little faster, spreading: never back into your face)
+        float[] q = new float[7];
+        track.at(b.time + 0.05F, q);
+        float vx = (q[0] - p[0]) / 0.05F, vy = (q[1] - p[1]) / 0.05F, vz = (q[2] - p[2]) / 0.05F;
         for (int i = 0; i < 12; i++) {
-            float a = r.nextFloat() * 6.283F, s = 2.0F + r.nextFloat() * 5.0F;
-            float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw);
-            particles.add(new float[] {x, y, z, (float) Math.cos(a) * s + fx * 8, 2.0F + r.nextFloat() * 5, (float) Math.sin(a) * s + fz * 8,
-                    0.45F + r.nextFloat() * 0.3F, colour});
+            float a = r.nextFloat() * 6.283F, s = 2.0F + r.nextFloat() * 4.0F;
+            float k = 1.05F + r.nextFloat() * 0.25F;
+            particles.add(new float[] {x, y, z, vx * k + (float) Math.cos(a) * s, vy * k + 2.0F + r.nextFloat() * 4, vz * k + (float) Math.sin(a) * s,
+                    0.35F + r.nextFloat() * 0.25F, colour});
         }
     }
 
@@ -816,6 +820,7 @@ public class PulseRider extends ArcadeGame {
             if (blk.time > now + 3.9F) break;
             if (blk.time < now - 0.35F) continue;
             if (blk.state == 1) continue; // (caught: gone in a burst)
+            if (blk.state == 2 && blk.time < now - 0.04F) continue; // (missed: gone once it's behind you)
             block(blk, now);
         }
         ship(now);
@@ -1116,7 +1121,7 @@ public class PulseRider extends ArcadeGame {
     }
 
     private void particle(float[] pt) {
-        float s = 0.12F * Math.max(0.2F, pt[6] * 2);
+        float s = 0.09F * Math.max(0.2F, pt[6] * 2);
         int c = (int) pt[7];
         int a = Math.round(255 * Math.min(1, pt[6] * 2.2F));
         glow(pt[0], pt[1], pt[2], s, (a << 24) | (c & 0xFFFFFF));

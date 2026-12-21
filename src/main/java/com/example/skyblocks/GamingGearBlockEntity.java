@@ -47,7 +47,7 @@ public class GamingGearBlockEntity extends BlockEntity {
     }
 
     /** The arcade's games' names (as its screen has them). */
-    public static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN"};
+    public static final String[] NAMES = {"SNAKE", "BREAKOUT", "TETRIS", "WHISKER MAZE", "PONG", "FROGGER", "MINESWEEPER", "TIKKIN", "PULSE RIDER", "NIGHTFALL", "ROYAL RUSH"};
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

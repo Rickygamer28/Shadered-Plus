@@ -10,6 +10,7 @@ Needs numpy and ffmpeg (with libvorbis).
 """
 import json
 import os
+import sys
 import subprocess
 import tempfile
 import wave
@@ -158,6 +159,10 @@ TRACKS = {
     "music_void": dict(seed=73, root=46, mode="phrygian", bpm=128, progression=[0, 1, 0, 1, 5, 4, 1, 0], style=1),
     "music_harbor": dict(seed=89, root=53, mode="dorian", bpm=112, progression=[0, 3, 6, 4, 0, 3, 5, 4]),
     "music_sakura": dict(seed=97, root=60, mode="major", bpm=126, progression=[0, 5, 3, 4, 0, 5, 1, 4]),
+    "music_nightfall": dict(seed=131, root=50, mode="harmonic", bpm=138, progression=[0, 0, 5, 4, 0, 0, 3, 4], style=1),
+    "music_nightfall_boss": dict(seed=149, root=48, mode="phrygian", bpm=152, progression=[0, 1, 0, 1, 6, 5, 4, 1], style=1),
+    "music_royal": dict(seed=163, root=55, mode="dorian", bpm=104, progression=[0, 3, 1, 4, 0, 3, 6, 4], style=2),
+    "music_royal_shop": dict(seed=173, root=58, mode="major", bpm=112, progression=[0, 5, 1, 4, 2, 5, 1, 4]),
 }
 
 
@@ -180,7 +185,10 @@ def main():
     sounds_json = os.path.join(ROOT, "sounds.json")
     with open(sounds_json) as f:
         table = json.load(f)
+    only = set(sys.argv[1:])
     for name, spec in TRACKS.items():
+        if only and name not in only:
+            continue
         write(name, track(**spec))
         table["arcade." + name] = {"sounds": [{"name": "skyblocks:arcade/" + name, "stream": True}]}
     with open(sounds_json, "w") as f:
