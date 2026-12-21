@@ -24,7 +24,7 @@ public class RoyalRush extends ArcadeGame {
     private static final int ROUNDS = 5;
     private static final int[] TARGET = {300, 800, 2000, 5000, 11000};
     private static final float[] TABLE_X = {1.0F, 1.5F, 2.0F};
-    private static final String[] TABLE_NAME = {"SMALL TABLE", "BIG TABLE", "BOSS TABLE"};
+    private static final String[] TABLE_NAME = {"TABLE 1", "TABLE 2", "BOSS"};
 
     private static final String[] BOSSES = {"THE HUSH", "THE NEEDLE", "THE WALL", "THE DRAIN", "THE MIST", "THE SQUEEZE", "THE TAX", "THE FLOOR"};
     private static final String[] BOSS_RULE = {"HEARTS DON'T SCORE", "ONE PLAY ONLY", "HALF AS HIGH AGAIN", "NO DISCARDS", "FACES COME FACE DOWN",
@@ -359,10 +359,18 @@ public class RoyalRush extends ArcadeGame {
     // ---- the autopilot (the render test; and checking it can be won)
 
     /** (the render test: so many moves made by the autopilot; then, if asked, a hand played and caught mid-count) */
-    public void testRun(int moves, boolean scoring) {
+    public void testRun(int moves, boolean scoring, boolean shop) {
         for (int m = 0; m < moves && !over; m++) {
             autoStep();
             for (int t = 0; t < 900 && phase == Phase.SCORING; t++) tick();
+        }
+        if (shop) {
+            for (int m = 0; m < 200 && phase != Phase.SHOP && !over; m++) {
+                autoStep();
+                for (int t = 0; t < 900 && phase == Phase.SCORING; t++) tick();
+            }
+            frozen = true;
+            return;
         }
         if (scoring && phase == Phase.PLAY) {
             autoStep();
@@ -782,7 +790,7 @@ public class RoyalRush extends ArcadeGame {
 
     // ================================================================ drawing
 
-    private static final int CW = 20, CH = 28, HAND_Y = 112, PLAYED_Y = 62, OWN_Y = 104, CHARMS_Y = 14;
+    private static final int CW = 20, CH = 28, HAND_Y = 112, PLAYED_Y = 72, OWN_Y = 104, CHARMS_Y = 14;
     private static final int[] BTN_PLAY = {138, 90, 52, 11}, BTN_DISCARD = {80, 90, 54, 11}, BTN_SORT = {62, 90, 16, 11};
     private static final int FELT = 0xFF0E3A2A, FELT_DARK = 0xFF0A2A1E, CHIP_BLUE = 0xFF2A7AD8, MULT_RED = 0xFFD8402A;
 
@@ -937,7 +945,7 @@ public class RoyalRush extends ArcadeGame {
         g.fill(x0 + 20, y0 + 30, x0 + W - 20, y0 + 96, 0xF0081810);
         g.fill(x0 + 20, y0 + 30, x0 + W - 20, y0 + 31, 0xFFFFD84A);
         g.fill(x0 + 20, y0 + 95, x0 + W - 20, y0 + 96, 0xFFFFD84A);
-        centred(g, font, "ROUND " + (round + 1) + "  -  " + TABLE_NAME[table], x0 + W / 2, y0 + 36, 0xFFFFE07A);
+        centred(g, font, "ROUND " + (round + 1) + "  -  " + (table == 2 ? "THE BOSS TABLE" : TABLE_NAME[table]), x0 + W / 2, y0 + 36, 0xFFFFE07A);
         if (table == 2) {
             centred(g, font, BOSSES[boss], x0 + W / 2, y0 + 52, 0xFFFF6A7A);
             centred(g, font, BOSS_RULE[boss], x0 + W / 2, y0 + 63, 0xFFFFFFFF);
@@ -978,9 +986,9 @@ public class RoyalRush extends ArcadeGame {
     }
 
     private void drawShop(GuiGraphics g, Font font, int x0, int y0) {
-        g.drawString(font, "THE SHOP", x0 + 66, y0 + 3, 0xFFFFE07A, false);
-        String c = "$" + coins;
-        g.drawString(font, c, x0 + 140 - font.width(c), y0 + 3, 0xFFFFD84A, false);
+        g.drawString(font, "THE SHOP", x0 + 6, y0 + 13, 0xFFFFE07A, false);
+        String c = "COINS $" + coins;
+        g.drawString(font, c, x0 + W - 6 - font.width(c), y0 + 13, 0xFFFFD84A, false);
         for (int i = 0; i < 6; i++) {
             int[] b = shopBox(i);
             boolean on = shopRow == 0 && shopCursor == i;
@@ -1042,7 +1050,7 @@ public class RoyalRush extends ArcadeGame {
             line = "FRESH CHARMS AND ALMANACS";
         } else {
             title = "ON TO THE NEXT TABLE";
-            line = table == 2 ? "ROUND " + (round + 2) + " AWAITS" : (table == 1 ? "THE BOSS AWAITS" : "THE BIG TABLE AWAITS");
+            line = table == 2 ? "ROUND " + (round + 2) + " AWAITS" : (table == 1 ? "THE BOSS AWAITS" : "TABLE 2 AWAITS");
         }
         g.fill(x0 + 2, y0 + 78, x0 + W - 2, y0 + 100, 0xCC06180F);
         g.drawString(font, fit(font, title, W - 10), x0 + 6, y0 + 80, 0xFFFFE07A, false);

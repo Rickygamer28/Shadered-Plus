@@ -366,6 +366,9 @@ public final class PulseTrack {
         float[] strengthsKept = new float[hits.size()];
         for (int i = 0; i < hits.size(); i++) strengthsKept[i] = hits.get(i)[1];
         float chordCut = percentile(strengthsKept, 0.92F);
+        float bassCut = percentile(strengthsKept, 0.85F);
+        float phraseLen = 16 * 60.0F / Math.max(60, Math.min(200, L.bpm));
+        int curPhrase = -1, shape = 5, lastShape = -1, beatInPhrase = 0;
         List<Block> blocks = new ArrayList<>();
         int prevLane = lanes / 2, run = 0, prevColour = 2;
         float prevT = -1;
@@ -374,23 +377,50 @@ public final class PulseTrack {
             int band = (int) h[2];
             int si = Math.min(n - 1, Math.round(t * HZ));
             float ht = heat[si];
-            // the lane: by what made the sound (bass in the middle, the others out to the sides), kept reachable
-            int want;
-            if (lanes == 3) {
-                want = switch (band) {
-                    case 0 -> 1;
-                    case 1 -> 0;
-                    case 2 -> 2;
-                    default -> rnd.nextBoolean() ? 0 : 2;
-                };
-            } else {
-                want = switch (band) {
-                    case 0 -> 2;
-                    case 1 -> rnd.nextBoolean() ? 1 : 3;
-                    case 2 -> rnd.nextBoolean() ? 1 : 3;
-                    default -> rnd.nextBoolean() ? 0 : 4;
-                };
+            // the lane: each phrase (four bars) has a shape of its own - steps up, steps down, a zigzag, the edges in turn,
+            // or the sound's own place (bass in the middle, the others out to the sides) - kept reachable
+            int phrase = (int) (t / phraseLen);
+            if (phrase != curPhrase) {
+                curPhrase = phrase;
+                java.util.Random pr = new java.util.Random(seed * 131 + phrase * 977L);
+                shape = pr.nextInt(6);
+                if (shape == lastShape) shape = (shape + 1 + pr.nextInt(5)) % 6;
+                lastShape = shape;
+                beatInPhrase = 0;
             }
+            int nth = beatInPhrase++;
+            int mid = lanes / 2, want;
+            switch (shape) {
+                case 0 -> want = nth % lanes; // stairs up
+                case 1 -> want = lanes - 1 - nth % lanes; // stairs down
+                case 2 -> { // zigzag round the middle
+                    int[] z = lanes == 3 ? new int[] {1, 0, 1, 2} : new int[] {2, 1, 2, 3, 2, 0, 2, 4};
+                    want = z[nth % z.length];
+                }
+                case 3 -> want = lanes == 3 ? (nth % 2 == 0 ? 0 : 2) : (nth % 4 < 2 ? (nth % 2 == 0 ? 1 : 3) : (nth % 2 == 0 ? 0 : 4)); // the edges in turn
+                case 4 -> { // pairs: two in a lane, then over
+                    int[] z = lanes == 3 ? new int[] {0, 0, 2, 2, 1, 1} : new int[] {1, 1, 3, 3, 0, 0, 4, 4, 2, 2};
+                    want = z[nth % z.length];
+                }
+                default -> { // the sound's own place
+                    if (lanes == 3) {
+                        want = switch (band) {
+                            case 0 -> 1;
+                            case 1 -> nth % 2 == 0 ? 0 : 2;
+                            case 2 -> nth % 2 == 0 ? 2 : 0;
+                            default -> rnd.nextBoolean() ? 0 : 2;
+                        };
+                    } else {
+                        want = switch (band) {
+                            case 0 -> 2;
+                            case 1, 2 -> rnd.nextBoolean() ? 1 : 3;
+                            default -> rnd.nextBoolean() ? 0 : 4;
+                        };
+                    }
+                }
+            }
+            // a big bass hit pulls to the middle, whatever the shape
+            if (band == 0 && h[1] >= bassCut && shape != 5) want = mid;
             if (want == prevLane && ++run >= 3) { // (not the same lane over and over)
                 want = Math.max(0, Math.min(lanes - 1, want + (rnd.nextBoolean() ? 1 : -1)));
                 run = 0;

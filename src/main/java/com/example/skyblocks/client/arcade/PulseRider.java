@@ -366,7 +366,7 @@ public class PulseRider extends ArcadeGame {
         for (int[] col : grid) java.util.Arrays.fill(col, -1);
         for (PulseTrack.Block b : tr.blocks) b.state = 0;
         state = State.RIDE;
-        float seek = testSource != null ? Math.min(testSeek, tr.duration - 5) : 0;
+        float seek = testSource == null ? 0 : testSeek < 0 ? tr.duration - 0.5F : Math.min(testSeek, tr.duration - 5);
         if (seek > 0) {
             for (PulseTrack.Block b : tr.blocks) {
                 if (b.time >= seek) break;
@@ -674,20 +674,23 @@ public class PulseRider extends ArcadeGame {
 
     // ---- the menu
 
+    private static final int MENU_TOP = 37, MENU_ROWS = 9;
+
     private int menuRowAt(double y) {
-        int top = 30;
-        if (y >= 14 && y < 22) return 0;
-        if (y >= 22 && y < 30) return 1;
-        int row = (int) ((y - top) / 10) + scroll;
-        return y >= top && row < items.size() ? row + 2 : -1;
+        if (y >= 13 && y < 23) return 0;
+        if (y >= 23 && y < 33) return 1;
+        int row = (int) ((y - MENU_TOP) / 10) + scroll;
+        return y >= MENU_TOP && row < items.size() ? row + 2 : -1;
     }
 
     private void drawMenu(GuiGraphics g, Font font, int x0, int y0) {
-        // a slow neon backdrop
+        // a slow neon backdrop, a dark glass over it for the list
         backdrop(g, x0, y0, 0.25F, ticks / 60.0F);
-        g.drawString(font, (sel == 0 ? "> " : "  ") + "MODE   < " + MODES[mode] + " >", x0 + 6, y0 + 14, sel == 0 ? 0xFFFFE74A : 0xFFB8C2D2, false);
-        g.drawString(font, (sel == 1 ? "> " : "  ") + "LEVEL  < " + LEVELS[level] + " >", x0 + 6, y0 + 22, sel == 1 ? 0xFFFFE74A : 0xFFB8C2D2, false);
-        int top = 30, rows = 9;
+        g.fill(x0 + 2, y0 + 12, x0 + W - 2, y0 + H - 12, 0xC0080614);
+        g.drawString(font, (sel == 0 ? "> " : "  ") + "MODE   < " + MODES[mode] + " >", x0 + 5, y0 + 14, sel == 0 ? 0xFFFFE74A : 0xFFB8C2D2, false);
+        g.drawString(font, (sel == 1 ? "> " : "  ") + "LEVEL  < " + LEVELS[level] + " >", x0 + 5, y0 + 24, sel == 1 ? 0xFFFFE74A : 0xFFB8C2D2, false);
+        g.fill(x0 + 4, y0 + 34, x0 + W - 4, y0 + 35, 0x55FF4FD8);
+        int top = MENU_TOP, rows = MENU_ROWS;
         int s = sel - 2;
         if (s >= 0) {
             if (s < scroll) scroll = s;
@@ -698,22 +701,22 @@ public class PulseRider extends ArcadeGame {
             Item it = items.get(i + scroll);
             boolean on = i + scroll == s;
             int y = y0 + top + i * 10;
-            if (on) g.fill(x0 + 3, y - 1, x0 + W - 3, y + 9, 0x66FF4FD8);
+            if (on) g.fill(x0 + 3, y - 1, x0 + W - 3, y + 9, 0x88FF4FD8);
             String label = it.title().toUpperCase(java.util.Locale.ROOT);
             int best = it.source().isEmpty() ? 0 : PulseLibrary.best(it.source(), mode, level);
             String right = best > 0 ? Integer.toString(best) : "";
-            int maxW = W - 14 - (right.isEmpty() ? 0 : font.width(right) + 6);
+            int maxW = W - 16 - (right.isEmpty() ? 0 : font.width(right) + 6);
             while (font.width(label) > maxW && label.length() > 3) label = label.substring(0, label.length() - 2);
             g.drawString(font, label, x0 + 6, y, it.source().isEmpty() ? 0xFF7FFFD4 : it.disc() ? 0xFFC9B3FF : 0xFFFFFFFF, false);
-            if (!right.isEmpty()) g.drawString(font, right, x0 + W - 6 - font.width(right), y, 0xFFFFD62A, false);
+            if (!right.isEmpty()) g.drawString(font, right, x0 + W - 7 - font.width(right), y, 0xFFFFD62A, false);
         }
         if (items.size() > rows) {
-            int barH = Math.max(6, rows * 90 / items.size());
-            int barY = y0 + top + (int) ((90 - barH) * (scroll / (float) Math.max(1, items.size() - rows)));
-            g.fill(x0 + W - 2, barY, x0 + W - 1, barY + barH, 0x88FFFFFF);
+            int barH = Math.max(6, rows * rows * 10 / items.size());
+            int barY = y0 + top + (int) ((rows * 10 - barH) * (scroll / (float) Math.max(1, items.size() - rows)));
+            g.fill(x0 + W - 4, barY, x0 + W - 3, barY + barH, 0x88FFFFFF);
         }
         String hint = mode == PulseTrack.MONO ? "MONO: CATCH COLOURS, DODGE GREY" : "CLASSIC: MATCH 3+ IN YOUR GRID";
-        g.drawString(font, hint, x0 + W / 2 - font.width(hint) / 2, y0 + H - 11, 0xFF8A96AA, false);
+        g.drawString(font, hint, x0 + W / 2 - font.width(hint) / 2, y0 + H - 10, 0xFF8A96AA, false);
     }
 
     private void drawLoading(GuiGraphics g, Font font, int x0, int y0) {
