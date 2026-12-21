@@ -1068,7 +1068,7 @@ public final class AquariumRenderer {
                 double bd = 1e9;
                 for (int k = 0; k < at.length; k++) {
                     if (at[k] == null || taken[k] && !low) continue;
-                    if (low && at[k][1] > 0.2) continue; // (the bottom creatures only get what reaches the sand)
+                    if (low && at[k][1] > groundH(floor, at[k][0], at[k][2]) + 0.08) continue; // (the bottom creatures only get what reaches the sand)
                     double x = at[k][0] - x0, y = at[k][1] - y0, z = at[k][2] - z0, d = x * x + y * y * (low ? 0 : 1) + z * z;
                     if (d < bd) { bd = d; best = k; }
                 }
@@ -1635,7 +1635,7 @@ public final class AquariumRenderer {
                 lx = dx / dy;
                 lz = dz / dy;
             }
-            double height = Math.max(y - 0.12, 0.0);
+            double height = Math.max(y - groundH(floor, x, z), 0.0);
             double sx = x + lx * height, sz = z + lz * height; // (where its shadow falls)
             double fx = FISH_DATA[o + 4], fz = FISH_DATA[o + 6], fl = Math.hypot(fx, fz);
             if (fl < 1e-4) { fx = 1; fz = 0; fl = 1; }

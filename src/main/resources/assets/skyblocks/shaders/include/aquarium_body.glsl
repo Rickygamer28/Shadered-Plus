@@ -1949,10 +1949,12 @@ void main() {
         vec3 beam = vec3(0.0);
         float seen = max(hitT - tEnter, 0.0);
         float surf = BoxSize.y - 0.06;
-        float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-        const int NB = 7;
+        // (interleaved gradient noise: an even scatter, not grain; more samples over a long way through a big tank)
+        float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        int NB = int(clamp(seen * 2.2, 7.0, 12.0));
         float dtb = seen / float(NB);
-        for (int k = 0; k < NB; k++) {
+        for (int k = 0; k < 12; k++) {
+            if (k >= NB) break;
             float tt = tEnter + (float(k) + jit) * dtb;
             vec3 q = ro - BoxMin + rd * tt;
             if (q.y > surf) continue;
