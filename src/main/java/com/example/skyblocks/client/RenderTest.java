@@ -97,6 +97,7 @@ public final class RenderTest {
             "setblock -3 -60 31 skyblocks:hologram_projector[size=2]{mode:1,player:[I;1,2,3,4],playerName:\"Steve\"}",
             "setblock 0 -60 31 skyblocks:hologram_projector[size=2]{mode:2,mob:\"minecraft:fox\",colour:16752190}",
             "setblock 3 -60 31 skyblocks:hologram_projector[size=2]{mode:0,shown:{id:\"minecraft:diamond_sword\",count:1},colour:8453888}",
+            "forceload add 1690 -10 1722 12",
             // a room with a big aquarium (5 x 3 x 2): planks floor, a wall behind, a sea lantern over it (for the beams)
             "fill 1696 -61 -2 1708 -61 8 minecraft:spruce_planks",
             "fill 1696 -60 -2 1708 -53 -2 minecraft:white_concrete",
