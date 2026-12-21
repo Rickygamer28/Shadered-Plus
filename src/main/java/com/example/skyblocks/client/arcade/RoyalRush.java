@@ -909,12 +909,12 @@ public class RoyalRush extends ArcadeGame {
                 int px, py;
                 if (cur.card() >= 0) {
                     px = startX + cur.card() * span + CW / 2;
-                    py = y0 + PLAYED_Y - 6;
+                    py = y0 + PLAYED_Y - 1;
                 } else {
                     px = x0 + charmX(cur.charm()) + 11;
                     py = y0 + CHARMS_Y + 24;
                 }
-                int rise = Math.round(Math.min(stepTime, 0.2F) * 20);
+                int rise = Math.round(Math.min(stepTime, 0.2F) * 12);
                 popup(g, font, cur.text(), px, py - rise, cur.colour());
                 if (cur.card() >= 0 && cur.charm() >= 0) { // (the charm that answered it, flashing)
                     g.fill(x0 + charmX(cur.charm()) - 1, y0 + CHARMS_Y - 1, x0 + charmX(cur.charm()) + 23, y0 + CHARMS_Y + 23, 0x66FFFFFF);

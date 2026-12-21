@@ -907,7 +907,7 @@ public class PulseRider extends ArcadeGame {
             centred(g, font, "GRADE " + grade + (newBest ? "  - NEW BEST!" : ""), x0 + W / 2, y0 + 16, newBest ? 0xFFFFE74A : 0xFFFFFFFF);
             centred(g, font, caught + "/" + total + " CAUGHT" + (tr.mode == PulseTrack.MONO ? "  " + greysHit + " GREY" : ""), x0 + W / 2, y0 + 28,
                     0xFFB8C2D2);
-            centred(g, font, (newBest ? "WAS " + bestBefore : "BEST " + Math.max(bestBefore, score)) + "   CHAIN " + bestStreak, x0 + W / 2, y0 + 104,
+            centred(g, font, (newBest ? "WAS " + bestBefore : "BEST " + Math.max(bestBefore, score)) + "   CHAIN " + bestStreak, x0 + W / 2, y0 + 40,
                     0xFF8A96AA);
         }
     }
