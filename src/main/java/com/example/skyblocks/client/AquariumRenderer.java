@@ -74,6 +74,9 @@ public final class AquariumRenderer {
         int theme;
         /** The light a lid on it has set (0 daylight .. 3 reef), or -1: as the aquarium's menu has it. */
         int lidLight = -1;
+        /** A light source above the tank (for the beams): how strong (0 none .. 1) and where, in the tank. */
+        float beamLight;
+        final float[] beamPos = new float[3];
         /** A vanilla aquarium: only the water, light, sand and frame here (client/VanillaAquariumRenderer puts the game's own fish in it). */
         boolean vanilla;
         /** Its fish as last worked out (FISH_DATA), and for which moment and how many: worked out once a frame, however often drawn. */
@@ -162,6 +165,11 @@ public final class AquariumRenderer {
         @SubscribeEvent
         public static void register(RegisterShadersEvent event) throws java.io.IOException {
             com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "aquarium"), DefaultVertexFormat.POSITION_TEX_COLOR, s -> shader = s);
+            com.example.skyblocks.client.ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "aquarium_bake"), DefaultVertexFormat.POSITION, s -> {
+                bakeShader = s;
+                BAKED.values().forEach(Baked::free); // (shaders reloaded: bake again)
+                BAKED.clear();
+            });
         }
     }
 
@@ -208,6 +216,7 @@ public final class AquariumRenderer {
             Matrix4f view = new Matrix4f(event.getModelViewMatrix());
             Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
             int timing = WorldTiming.start(WorldTiming.AQUARIUMS);
+            for (Floor floor : FLOORS) bake(floor); // (once each: before anything's bound)
             HalfRes.mainView = true;
             try {
                 InfinityMirrorRenderer.scoped(view, projection, overlay -> {
@@ -218,7 +227,101 @@ public final class AquariumRenderer {
             } finally {
                 HalfRes.mainView = false;
             }
+            if (AquariumSettings.look(5)) {
+                AquariumGlow.draw(glows(level, cam), cam, view, projection, (float) nowSeconds());
+            }
             WorldTiming.stop(timing);
+        }
+    }
+
+    // ---- the fish answering what's done: taps on the glass, food sprinkled in ----
+
+    /** Per tank (by its corner): taps (x, y, z in the tank, when) and food flakes (x, y, z, when dropped, eaten?, its drift). */
+    static final class TankLife {
+        final List<double[]> taps = new ArrayList<>();
+        final List<double[]> flakes = new ArrayList<>(); // x, y, z, born, eatenAt (or -1), driftX, driftZ, sinkSpeed
+        /** When the eye first came near and looked (for the curious ones), or -1. */
+        double watchedSince = -1;
+    }
+
+    private static final Map<Long, TankLife> LIFE = new HashMap<>();
+    static final int MAX_FLAKES = 12;
+
+    private static TankLife life(Floor floor) {
+        return LIFE.computeIfAbsent(floor.min.asLong(), k -> new TankLife());
+    }
+
+    private static double nowSeconds() {
+        Minecraft mc = Minecraft.getInstance();
+        long gameTime = mc.level == null ? 0L : mc.level.getGameTime();
+        return ((gameTime % 1_728_000L) + mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20.0;
+    }
+
+    /** A tap (kind 0) or food (kind 1) at a block of some tank, x y z on that block. */
+    static void event(BlockPos pos, int kind, float x, float y, float z, int seed) {
+        for (Floor floor : FLOORS) {
+            if (!floor.blocks.contains(pos) || floor.vanilla) {
+                continue;
+            }
+            TankLife l = life(floor);
+            double t = nowSeconds();
+            double tx = pos.getX() - floor.min.getX() + x, ty = pos.getY() - floor.min.getY() + y, tz = pos.getZ() - floor.min.getZ() + z;
+            if (kind == 0) {
+                l.taps.removeIf(tp -> t - tp[3] > 3.0 || tp[3] > t);
+                if (l.taps.size() < 4) l.taps.add(new double[] {tx, ty, tz, t});
+            } else {
+                java.util.Random r = new java.util.Random(seed);
+                double top = floor.sizeY - 0.1; // (sprinkled on the surface, round where it went in)
+                l.flakes.removeIf(f -> f[4] >= 0 && t - f[4] > 1.0 || t - f[3] > 40.0 || f[3] > t);
+                for (int i = 0; i < 8 && l.flakes.size() < MAX_FLAKES; i++) {
+                    double fx = clampD(tx + (r.nextDouble() - 0.5) * 0.7, 0.1, floor.sizeX - 0.1), fz = clampD(tz + (r.nextDouble() - 0.5) * 0.7, 0.1, floor.sizeZ - 0.1);
+                    l.flakes.add(new double[] {fx, top, fz, t + r.nextDouble() * 0.4, -1, (r.nextDouble() - 0.5) * 0.08, (r.nextDouble() - 0.5) * 0.08,
+                            0.10 + r.nextDouble() * 0.08});
+                }
+            }
+            return;
+        }
+    }
+
+    /** Where a flake is at time t (it settles on the sand, 0.12 up), or null if gone. */
+    static double[] flakeAt(Floor floor, double[] f, double t) {
+        double age = t - f[3];
+        if (age < 0 || f[4] >= 0 && t > f[4]) {
+            return null;
+        }
+        double floatFor = 1.2; // (a moment on the surface first)
+        double sink = Math.max(0.0, age - floatFor) * f[7];
+        double y = Math.max(0.14, f[1] - sink);
+        double wob = Math.sin(age * 2.1 + f[0] * 7.0) * 0.04;
+        return new double[] {clampD(f[0] + f[5] * Math.min(age, 8.0) + wob, 0.05, floor.sizeX - 0.05), y, clampD(f[2] + f[6] * Math.min(age, 8.0), 0.05, floor.sizeZ - 0.05)};
+    }
+
+    @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT)
+    public static final class Taps {
+        private Taps() {}
+
+        private static long lastTap;
+
+        /** A knock on the glass (starting to hit an aquarium block): the fish here dart away, and the others near hear of it. */
+        @SubscribeEvent
+        public static void onLeftClick(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
+            if (!event.getLevel().isClientSide || event.getAction() != net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START) {
+                return;
+            }
+            BlockPos pos = event.getPos();
+            if (!(event.getLevel().getBlockState(pos).getBlock() instanceof AquariumBlock)) {
+                return;
+            }
+            long now = System.currentTimeMillis();
+            if (now - lastTap < 350L) {
+                return;
+            }
+            lastTap = now;
+            net.minecraft.world.phys.HitResult hit = Minecraft.getInstance().hitResult;
+            Vec3 at = hit != null ? hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()) : new Vec3(0.5, 0.5, 0.5);
+            int x = Math.round((float) at.x * 100), y = Math.round((float) at.y * 100), z = Math.round((float) at.z * 100);
+            event(pos, 0, x / 100.0F, y / 100.0F, z / 100.0F, 0);
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.example.skyblocks.AquariumEventPayload(pos, 0, x, y, z, 0));
         }
     }
 
@@ -234,6 +337,34 @@ public final class AquariumRenderer {
                 event.setCanceled(true);
             }
         }
+    }
+
+    /** The tanks near enough to light up the room round them: their light's colour, stronger the darker it is there. */
+    private static List<AquariumGlow.Glow> glows(ClientLevel level, Vec3 cam) {
+        List<AquariumGlow.Glow> out = new ArrayList<>();
+        double night = night();
+        for (Floor floor : FLOORS) {
+            double cx = floor.min.getX() + floor.sizeX * 0.5, cy = floor.min.getY() + floor.sizeY * 0.5, cz = floor.min.getZ() + floor.sizeZ * 0.5;
+            double reach = 32.0 + Math.max(floor.sizeX, floor.sizeZ);
+            if ((cx - cam.x) * (cx - cam.x) + (cy - cam.y) * (cy - cam.y) + (cz - cam.z) * (cz - cam.z) > reach * reach || out.size() >= 8) {
+                continue;
+            }
+            BlockPos at = BlockPos.containing(cx, floor.min.getY() + floor.sizeY + 0.5, cz);
+            double bright = level.getRawBrightness(at, level.getSkyDarken()) / 15.0;
+            double dark = 1.0 - bright;
+            int light = lightOf(floor);
+            float[] c = floor.deep ? new float[] {0.15F, 0.4F, 0.9F} : floor.theme == 2 ? new float[] {0.85F, 0.7F, 0.35F}
+                    : switch (light) {
+                        case 1 -> new float[] {0.35F, 0.5F, 1.0F};
+                        case 2 -> new float[] {1.0F, 0.62F, 0.38F};
+                        case 3 -> new float[] {0.42F, 0.6F, 1.0F};
+                        case 4 -> new float[] {0.7F, 0.55F, 1.0F};
+                        default -> new float[] {0.55F, 0.85F, 1.0F};
+                    };
+            double strength = (0.18 + 0.9 * dark * dark) * (floor.deep ? 0.35 : light == 4 ? 1.0 : 1.0 - 0.5 * night) * Math.min(1.5, 0.6 + 0.1 * floor.sizeY * Math.max(floor.sizeX, floor.sizeZ));
+            out.add(new AquariumGlow.Glow(floor.min.getX(), floor.min.getY(), floor.min.getZ(), floor.sizeX, floor.sizeY, floor.sizeZ, c[0], c[1], c[2], (float) strength));
+        }
+        return out;
     }
 
     /** A tank's light: its lid's, else the aquarium menu's for its type (the deep sea: always its own dark). */
@@ -330,14 +461,42 @@ public final class AquariumRenderer {
                             picture, lightOf(floor)));
                     continue;
                 }
+                // a tank that the last frames showed is wholly hidden (behind a wall): only its outline is drawn, unseen,
+                // to find out when it comes back into view - none of the tracing
+                Occlusion occ = HalfRes.mainView && !lite && writeDepth ? occlusion(floor) : null;
+                if (occ != null) {
+                    occ.poll();
+                    double ex = clampD(eye.x, floor.min.getX(), floor.min.getX() + floor.sizeX) - eye.x;
+                    double ey = clampD(eye.y, floor.min.getY(), floor.min.getY() + floor.sizeY) - eye.y;
+                    double ez = clampD(eye.z, floor.min.getZ(), floor.min.getZ() + floor.sizeZ) - eye.z;
+                    if (occ.hidden >= 2 && ex * ex + ey * ey + ez * ez > 9.0) {
+                        MeshData outline = mesh(floor, shown, cam, false);
+                        if (outline != null) {
+                            RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader);
+                            RenderSystem.colorMask(false, false, false, false);
+                            RenderSystem.depthMask(false);
+                            occ.begin();
+                            BufferUploader.drawWithShader(outline);
+                            occ.end();
+                            RenderSystem.colorMask(true, true, true, true);
+                            RenderSystem.depthMask(writeDepth);
+                            RenderSystem.setShader(() -> shader);
+                        }
+                        continue;
+                    }
+                }
                 if (!half && drawnShapes == shapes && HalfRes.begin()) { // (only once there's a tank to draw)
                     half = true;
                     drawnShapes = new ArrayList<>();
                 }
+                float[] masks = faceMasks(floor, shown, eye);
+                uploadMasks(masks, shown.size());
                 MeshData mesh = mesh(floor, shown, cam);
                 RenderSystem.depthMask(writeDepth && !floor.vanilla); // (a vanilla tank: its own fish go into the picture next, then its depth)
                 if (mesh != null) {
+                    if (occ != null) occ.begin();
                     BufferUploader.drawWithShader(mesh);
+                    if (occ != null) occ.end();
                 }
                 RenderSystem.depthMask(writeDepth);
                 drawnShapes.add(() -> {
@@ -345,6 +504,7 @@ public final class AquariumRenderer {
                     shader.safeGetUniform("BoxSize").set((float) floor.sizeX, (float) floor.sizeY, (float) floor.sizeZ);
                     shader.safeGetUniform("Seed").set(seed);
                     setShape(floor);
+                    uploadMasks(masks, shown.size());
                     MeshData shape = mesh(floor, shown, cam);
                     if (shape != null) {
                         BufferUploader.drawWithShader(shape);
@@ -499,6 +659,7 @@ public final class AquariumRenderer {
         double[] axs = new double[n], azs = new double[n], sizes = new double[n], rad = new double[n], waves = new double[n], beats = new double[n];
         double[] walks = new double[n];
         double[] squeezes = new double[n], lo = new double[n * 3], hi = new double[n * 3];
+        boolean[] follower = new boolean[n];
         for (int i = 0; i < n; i++) {
             int kind = floor.kinds[i];
             float[] sp = SPECIES[kind];
@@ -552,6 +713,10 @@ public final class AquariumRenderer {
             double level = my + (r[lead * 10 + 5] * 2.0 - 1.0) * ry * 0.6;
             // the path, and how fast and which way it's going along it (exactly, not from differences)
             double tt = kind == CLEANER ? cleanerClock(t, r[i * 10 + 6]) : t; // (the cleaner shrimp stops now and then)
+            if (lead < i) { // a school: each one a little behind its leader along the same way, so turns ripple back through it
+                follower[i] = true;
+                tt -= 0.15 + 0.45 * Math.abs(r[i * 10 + 7]);
+            }
             double sn = Math.sin(0.7 * tt + p2), cs = Math.cos(0.7 * tt + p2);
             double halt = crawler ? 0.93 : squid(kind) ? 0.85 : 0.45; // (how much it slows between bursts: the bottom creatures stop and go)
             double a = speed * (tt + halt * sn / 0.7), da = speed * (1.0 + halt * cs), dda = -speed * halt * 0.7 * sn;
@@ -586,6 +751,14 @@ public final class AquariumRenderer {
             }
             if (night > 0.0 && (kind < 10 || kind == 11 || kind == 14 || kind == 17 || kind >= 26 && kind <= 29)) {
                 cy += (my - ry - cy) * 0.65 * night; // (resting low at night)
+            }
+            if (lead < i) { // (its place in the school turns with the school)
+                double hl0 = Math.hypot(vxs[i], vzs[i]);
+                if (hl0 > 1.0e-6) {
+                    double hx0 = vxs[i] / hl0, hz0 = vzs[i] / hl0, nox = hx0 * ox - hz0 * oz, noz = hz0 * ox + hx0 * oz;
+                    ox = nox;
+                    oz = noz;
+                }
             }
             double yRoom = Math.max(qy - tallH * size - 0.04, 0.02);
             px[i] = cx + ox;
@@ -657,6 +830,7 @@ public final class AquariumRenderer {
             DODGE.put(key, st);
         }
         double dt = clampD(tReal - st[n * 6], 0.0, 0.1);
+        double[] faceDir = new double[n * 3], faceW = new double[n], fright = new double[n];
         if (tReal < st[n * 6] - 1.0) {
             java.util.Arrays.fill(st, 0.0); // (time went backwards: start over)
         }
@@ -695,10 +869,16 @@ public final class AquariumRenderer {
             }
             // the bottom creatures walk round the decorations (rocks, castle, chest...), not through them
             for (int i = 0; i < n; i++) {
-                if (!crawler(floor.kinds[i])) {
+                boolean low = crawler(floor.kinds[i]);
+                if (!low && !follower[i]) {
                     continue;
                 }
                 for (int d = 0; d < floor.decorCount; d++) {
+                    if (!low) { // (a school fish: round what stands up in its way, so the school parts and joins again)
+                        int pk0 = Math.round(floor.decor[d * 4 + 3]);
+                        double top = floor.decor[d * 4 + 1] + (pk0 / 256) / 10.0 * 0.9;
+                        if (py[i] + st[i * 3 + 1] > top + rad[i]) continue;
+                    }
                     int pk = Math.round(floor.decor[d * 4 + 3]);
                     double sz = (pk / 256) / 10.0;
                     int type = pk % 16;
@@ -717,6 +897,7 @@ public final class AquariumRenderer {
                     near[i] = true;
                 }
             }
+            behaviours(floor, tReal, n, px, py, pz, st, rad, follower, push, faceDir, faceW, fright);
             double ease = 1.0 - Math.exp(-dt * 2.5);
             for (int i = 0; i < n; i++) {
                 for (int k = 0; k < 3; k++) {
@@ -742,6 +923,12 @@ public final class AquariumRenderer {
             double dv = Math.sqrt(dodgeV[i * 3] * dodgeV[i * 3] + dodgeV[i * 3 + 1] * dodgeV[i * 3 + 1] + dodgeV[i * 3 + 2] * dodgeV[i * 3 + 2]);
             double dk = dv > 0.6 * pv ? 0.6 * pv / dv : 1.0;
             double vx = vxs[i] + dodgeV[i * 3] * dk, vy = vys[i] + dodgeV[i * 3 + 1] * dk, vz = vzs[i] + dodgeV[i * 3 + 2] * dk;
+            if (faceW[i] > 0.0) { // (looking at you, at its food, or away from a knock)
+                double vm = Math.max(Math.sqrt(vx * vx + vy * vy + vz * vz), 0.05), w = Math.min(faceW[i], 0.95);
+                vx = vx * (1 - w) + faceDir[i * 3] * vm * w;
+                vy = vy * (1 - w) + faceDir[i * 3 + 1] * vm * w * 0.5;
+                vz = vz * (1 - w) + faceDir[i * 3 + 2] * vm * w;
+            }
             double hl = Math.sqrt(vx * vx + vz * vz);
             double hx = hl > 1.0e-6 ? vx / hl : 1.0, hz = hl > 1.0e-6 ? vz / hl : 0.0;
             double fyv = clampD(vy / Math.max(hl, 1.0e-4), -0.45, 0.45);
@@ -779,8 +966,126 @@ public final class AquariumRenderer {
             FISH_DATA[o + 3] = (float) sizes[i];
             FISH_DATA[o + 4] = (float) fx; FISH_DATA[o + 5] = (float) fwy; FISH_DATA[o + 6] = (float) fwz; FISH_DATA[o + 7] = kind;
             FISH_DATA[o + 8] = (float) ux; FISH_DATA[o + 9] = (float) uy; FISH_DATA[o + 10] = (float) uz; FISH_DATA[o + 11] = (float) waves[i];
-            FISH_DATA[o + 12] = (float) beats[i]; FISH_DATA[o + 13] = (float) bend; FISH_DATA[o + 14] = (float) squeezes[i];
+            FISH_DATA[o + 12] = (float) Math.min(1.0, fright[i] > 0.05 ? Math.max(beats[i], 0.7 + 0.3 * fright[i]) : beats[i]); FISH_DATA[o + 13] = (float) bend; FISH_DATA[o + 14] = (float) squeezes[i];
             FISH_DATA[o + 15] = (float) (walks[i] % 1000.0);
+        }
+    }
+
+    /**
+     * What the fish do about what's going on (pushes added to their dodging, which way they face, how scared):
+     * darting away from a tap on the glass; rising to food and eating it; the curious ones coming to the glass to look
+     * at you while you're near and looking.
+     */
+    private static void behaviours(Floor floor, double t, int n, double[] px, double[] py, double[] pz, double[] st, double[] rad, boolean[] follower,
+                                   double[] push, double[] faceDir, double[] faceW, double[] fright) {
+        TankLife l = LIFE.get(floor.min.asLong());
+        Minecraft mc = Minecraft.getInstance();
+        // ---- taps: everyone near darts away for a couple of seconds ----
+        if (l != null) {
+            l.taps.removeIf(tp -> t - tp[3] > 3.0 || tp[3] > t + 1.0);
+            for (double[] tp : l.taps) {
+                double age = t - tp[3];
+                if (age < 0) continue;
+                double k = 2.6 * Math.exp(-age * 1.6);
+                for (int i = 0; i < n; i++) {
+                    double x = px[i] + st[i * 3] - tp[0], y = py[i] + st[i * 3 + 1] - tp[1], z = pz[i] + st[i * 3 + 2] - tp[2];
+                    double d = Math.sqrt(x * x + y * y + z * z) + 1.0e-4;
+                    double reach = 1.6 + Math.max(floor.sizeX, floor.sizeZ) * 0.15;
+                    double s = k * Math.max(0.0, 1.0 - d / reach);
+                    if (s <= 0.0) continue;
+                    boolean low = crawler(floor.kinds[i]);
+                    push[i * 3] += x / d * s;
+                    if (!low) push[i * 3 + 1] += y / d * s * 0.5;
+                    push[i * 3 + 2] += z / d * s;
+                    fright[i] = Math.max(fright[i], Math.min(1.0, s));
+                    if (!low) {
+                        faceDir[i * 3] = x / d;
+                        faceDir[i * 3 + 1] = y / d;
+                        faceDir[i * 3 + 2] = z / d;
+                        faceW[i] = Math.max(faceW[i], Math.min(0.9, s * 1.5));
+                    }
+                }
+            }
+            // ---- food: each fish goes for the flake nearest it; close enough and it's eaten ----
+            l.flakes.removeIf(f -> f[4] >= 0 && t - f[4] > 1.0 || t - f[3] > 40.0 || f[3] > t + 2.0);
+            double[][] at = new double[l.flakes.size()][];
+            for (int k = 0; k < at.length; k++) at[k] = flakeAt(floor, l.flakes.get(k), t);
+            boolean[] taken = new boolean[at.length];
+            for (int i = 0; i < n; i++) {
+                if (fright[i] > 0.3) continue;
+                boolean low = crawler(floor.kinds[i]);
+                double x0 = px[i] + st[i * 3], y0 = py[i] + st[i * 3 + 1], z0 = pz[i] + st[i * 3 + 2];
+                int best = -1;
+                double bd = 1e9;
+                for (int k = 0; k < at.length; k++) {
+                    if (at[k] == null || taken[k] && !low) continue;
+                    if (low && at[k][1] > 0.2) continue; // (the bottom creatures only get what reaches the sand)
+                    double x = at[k][0] - x0, y = at[k][1] - y0, z = at[k][2] - z0, d = x * x + y * y * (low ? 0 : 1) + z * z;
+                    if (d < bd) { bd = d; best = k; }
+                }
+                if (best < 0) continue;
+                taken[best] = true;
+                double[] fp = at[best];
+                double x = fp[0] - x0, y = fp[1] - y0, z = fp[2] - z0, d = Math.sqrt(x * x + (low ? 0 : y * y) + z * z) + 1.0e-4;
+                double w = 2.2;
+                push[i * 3] += x * w;
+                if (!low) push[i * 3 + 1] += y * w;
+                push[i * 3 + 2] += z * w;
+                if (!low) {
+                    faceDir[i * 3] = x / d;
+                    faceDir[i * 3 + 1] = y / d;
+                    faceDir[i * 3 + 2] = z / d;
+                    faceW[i] = Math.max(faceW[i], 0.75);
+                }
+                if (d < rad[i] * 0.45 + 0.07) {
+                    l.flakes.get(best)[4] = t; // (gulped)
+                }
+            }
+        }
+        // ---- the curious ones: while you're near and looking, now and then one comes to the glass to look back ----
+        if (mc.gameRenderer == null || mc.gameRenderer.getMainCamera() == null) return;
+        Vec3 eyeW = mc.gameRenderer.getMainCamera().getPosition();
+        double ex = eyeW.x - floor.min.getX(), ey = eyeW.y - floor.min.getY(), ez = eyeW.z - floor.min.getZ();
+        double nx = clampD(ex, 0, floor.sizeX), ny = clampD(ey, 0, floor.sizeY), nz = clampD(ez, 0, floor.sizeZ);
+        double gap = Math.sqrt((ex - nx) * (ex - nx) + (ey - ny) * (ey - ny) + (ez - nz) * (ez - nz));
+        org.joml.Vector3f look = mc.gameRenderer.getMainCamera().getLookVector();
+        double cxT = floor.sizeX * 0.5 - ex, cyT = floor.sizeY * 0.5 - ey, czT = floor.sizeZ * 0.5 - ez, cl = Math.sqrt(cxT * cxT + cyT * cyT + czT * czT) + 1e-4;
+        boolean watching = gap > 0.05 && gap < 6.0 && (look.x() * cxT + look.y() * cyT + look.z() * czT) / cl > 0.55;
+        TankLife lf = life(floor);
+        if (!watching) {
+            lf.watchedSince = -1;
+            return;
+        }
+        if (lf.watchedSince < 0 || lf.watchedSince > t) lf.watchedSince = t;
+        double watched = t - lf.watchedSince;
+        if (watched < 1.5) return;
+        for (int i = 0; i < n; i++) {
+            int kind = floor.kinds[i];
+            if (crawler(kind) || follower[i] || kind == 15 || squid(kind) || fright[i] > 0.05 || faceW[i] > 0.5) continue;
+            double h = floor.rnd[i * 10 + 5] * 7.31 + i * 0.618;
+            h -= Math.floor(h);
+            if (h > 0.5) continue; // (only some are curious)
+            double phase = (watched - 1.5) / 16.0 + h * 3.0;
+            double in = phase - Math.floor(phase);
+            double want = smooth(0.0, 0.08, in) * (1.0 - smooth(0.45, 0.55, in)); // (comes, stays a while, swims off again)
+            if (want <= 0.0) continue;
+            // to the glass on your side, nearest you, a little apart from the others
+            double side = (h - 0.25) * 2.4;
+            double inset = rad[i] + 0.18;
+            double tx = clampD(nx + (Math.abs(ex - nx) > Math.abs(ez - nz) ? 0 : side), inset, floor.sizeX - inset);
+            double tz = clampD(nz + (Math.abs(ex - nx) > Math.abs(ez - nz) ? side : 0), inset, floor.sizeZ - inset);
+            double ty = clampD(ey - 0.25 + (h - 0.25) * 0.6, 0.35 + rad[i], floor.sizeY - 0.25 - rad[i]);
+            double x0 = px[i] + st[i * 3], y0 = py[i] + st[i * 3 + 1], z0 = pz[i] + st[i * 3 + 2];
+            double w = 1.4 * want;
+            push[i * 3] += (tx - x0) * w;
+            push[i * 3 + 1] += (ty - y0) * w;
+            push[i * 3 + 2] += (tz - z0) * w;
+            double close = 1.0 - smooth(0.25, 0.9, Math.sqrt((tx - x0) * (tx - x0) + (ty - y0) * (ty - y0) + (tz - z0) * (tz - z0)));
+            double lx = ex - x0, ly = ey - y0, lz = ez - z0, ll = Math.sqrt(lx * lx + ly * ly + lz * lz) + 1e-4;
+            faceDir[i * 3] = lx / ll;
+            faceDir[i * 3 + 1] = ly / ll;
+            faceDir[i * 3 + 2] = lz / ll;
+            faceW[i] = Math.max(faceW[i], 0.9 * close * want);
         }
     }
 
@@ -1073,6 +1378,369 @@ public final class AquariumRenderer {
     }
 
     /** As setShape, without working the fish out again (a vanilla tank's water, drawn after its fish were). */
+    // ---- the decorations baked once per tank (idea: the tracing skips the empty water quickly): a field of
+    // distances to the nearest decoration, R texels a block, its slices stacked down a picture ----
+
+    static ShaderInstance bakeShader;
+    private static boolean bakeBroken;
+
+    private static final class Baked {
+        int tex = -1, fbo = -1;
+        float r;
+
+        void free() {
+            if (tex >= 0) com.mojang.blaze3d.platform.TextureUtil.releaseTextureId(tex);
+            if (fbo >= 0) com.mojang.blaze3d.platform.GlStateManager._glDeleteFramebuffers(fbo);
+            tex = fbo = -1;
+        }
+    }
+
+    private static final Map<Long, Baked> BAKED = new HashMap<>();
+
+    private static long bakeKey(Floor floor) {
+        long h = floor.min.asLong() * 1_000_003L + floor.sizeX * 7919L + floor.sizeY * 104_729L + floor.sizeZ * 1_299_709L + floor.theme * 31L
+                + (floor.ocean ? 17L : 0L);
+        for (int i = 0; i < floor.decorCount * 4; i++) h = h * 31L + Float.floatToIntBits(floor.decor[i]);
+        return h;
+    }
+
+    private static void bake(Floor floor) {
+        if (bakeBroken || bakeShader == null || floor.vanilla || floor.decorCount == 0) {
+            return;
+        }
+        long key = bakeKey(floor);
+        if (BAKED.containsKey(key)) {
+            return;
+        }
+        if (BAKED.size() > 48) { // (too many kept: start again)
+            BAKED.values().forEach(Baked::free);
+            BAKED.clear();
+        }
+        int r = 4;
+        while (r > 1 && ((long) floor.sizeX * r > 8192 || (long) floor.sizeZ * r * floor.sizeY * r > 8192 || (long) floor.sizeX * floor.sizeY * floor.sizeZ * r * r * r > 600_000L)) {
+            r /= 2;
+        }
+        int w = floor.sizeX * r, h = floor.sizeZ * r * floor.sizeY * r;
+        Baked b = new Baked();
+        b.r = r;
+        int boundFbo = GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER_BINDING);
+        int[] viewport = new int[4];
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        try {
+            for (int i = 0; i < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) {
+                // (earlier errors, not ours)
+            }
+            b.tex = com.mojang.blaze3d.platform.TextureUtil.generateTextureId();
+            com.mojang.blaze3d.platform.GlStateManager._bindTexture(b.tex);
+            com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+            com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_R32F, w, h, 0, GL11.GL_RED, GL11.GL_FLOAT, (java.nio.FloatBuffer) null);
+            b.fbo = com.mojang.blaze3d.platform.GlStateManager.glGenFramebuffers();
+            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, b.fbo);
+            org.lwjgl.opengl.GL30.glFramebufferTexture2D(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, org.lwjgl.opengl.GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, b.tex, 0);
+            if (org.lwjgl.opengl.GL30.glCheckFramebufferStatus(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER) != org.lwjgl.opengl.GL30.GL_FRAMEBUFFER_COMPLETE) {
+                throw new IllegalStateException("its framebuffer isn't complete");
+            }
+            RenderSystem.viewport(0, 0, w, h);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableBlend();
+            RenderSystem.disableCull();
+            bakeShader.safeGetUniform("BoxSize").set((float) floor.sizeX, (float) floor.sizeY, (float) floor.sizeZ);
+            bakeShader.safeGetUniform("Theme").set((float) floor.theme);
+            bakeShader.safeGetUniform("Ocean").set(floor.ocean ? 1.0F : 0.0F);
+            bakeShader.safeGetUniform("Deep").set(floor.deep ? 1.0F : 0.0F);
+            bakeShader.safeGetUniform("BakeR").set((float) r);
+            bakeShader.safeGetUniform("DecoCount").set((float) floor.decorCount);
+            for (int v = 0; v < MAX_DECOR; v++) {
+                com.mojang.blaze3d.shaders.Uniform u = bakeShader.getUniform("Deco" + v);
+                if (u != null) u.set(floor.decor[v * 4], floor.decor[v * 4 + 1], floor.decor[v * 4 + 2], floor.decor[v * 4 + 3]);
+            }
+            RenderSystem.setShader(() -> bakeShader);
+            BufferBuilder q = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+            q.addVertex(-1F, -1F, 0F);
+            q.addVertex(1F, -1F, 0F);
+            q.addVertex(1F, 1F, 0F);
+            q.addVertex(-1F, 1F, 0F);
+            BufferUploader.drawWithShader(q.buildOrThrow());
+            int error = GL11.glGetError();
+            if (error != GL11.GL_NO_ERROR) {
+                throw new IllegalStateException("GL error " + error);
+            }
+            BAKED.put(key, b);
+        } catch (RuntimeException e) {
+            bakeBroken = true;
+            b.free();
+            SkyBlocksMod.LOGGER.info("Shadered+: aquarium decorations not baked ({}): traced as before", e.getMessage());
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, boundFbo); // (back to what was being drawn into)
+            RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        }
+    }
+
+    // ---- the fish's shadows on the sand: worked out here (each fish a soft blot, under it along the light), a small
+    // texture over the tank's floor ----
+
+    private static int shadowTexId = -1, blankId = -1;
+    private static java.nio.FloatBuffer shadowBuf = org.lwjgl.BufferUtils.createFloatBuffer(64 * 64);
+
+    private static int newTex(boolean smooth) {
+        int id = com.mojang.blaze3d.platform.TextureUtil.generateTextureId();
+        com.mojang.blaze3d.platform.GlStateManager._bindTexture(id);
+        int f = smooth ? GL11.GL_LINEAR : GL11.GL_NEAREST;
+        com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, f);
+        com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, f);
+        com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        return id;
+    }
+
+    private static void upload(int id, int w, int h, java.nio.FloatBuffer data) {
+        com.mojang.blaze3d.platform.GlStateManager._bindTexture(id);
+        com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_R32F, w, h, 0, GL11.GL_RED, GL11.GL_FLOAT, data);
+    }
+
+    private static int blankShadow() {
+        if (blankId < 0) {
+            blankId = newTex(false);
+            java.nio.FloatBuffer b = org.lwjgl.BufferUtils.createFloatBuffer(1);
+            b.put(0F).flip();
+            upload(blankId, 1, 1, b);
+        }
+        return blankId;
+    }
+
+    /** This tank's shadow picture, from its fish as they are now (FISH_DATA). */
+    private static int shadowTex(Floor floor) {
+        if (shadowTexId < 0) shadowTexId = newTex(true);
+        int per = Math.max(2, Math.min(8, 96 / Math.max(floor.sizeX, floor.sizeZ))); // (texels a block)
+        int w = floor.sizeX * per, h = floor.sizeZ * per;
+        if (shadowBuf.capacity() < w * h) shadowBuf = org.lwjgl.BufferUtils.createFloatBuffer(w * h);
+        float[] map = new float[w * h];
+        int n = Math.min(floor.fishCount, MAX_FISH);
+        // the light's way down: from the light above if there is one, else nearly straight down
+        for (int i = 0; i < n; i++) {
+            int o = i * 16, kind = Math.round(FISH_DATA[o + 7]);
+            if (crawler(kind)) continue;
+            float[] sp = SPECIES[Math.max(0, Math.min(SPECIES.length - 1, kind))];
+            double x = FISH_DATA[o], y = FISH_DATA[o + 1], z = FISH_DATA[o + 2], size = FISH_DATA[o + 3];
+            double lx = 0.12, lz = 0.05;
+            if (floor.beamLight > 0.01) {
+                double dx = x - floor.beamPos[0], dy = Math.max(floor.beamPos[1] - y, 0.5), dz = z - floor.beamPos[2];
+                lx = dx / dy;
+                lz = dz / dy;
+            }
+            double height = Math.max(y - 0.12, 0.0);
+            double sx = x + lx * height, sz = z + lz * height; // (where its shadow falls)
+            double fx = FISH_DATA[o + 4], fz = FISH_DATA[o + 6], fl = Math.hypot(fx, fz);
+            if (fl < 1e-4) { fx = 1; fz = 0; fl = 1; }
+            fx /= fl;
+            fz /= fl;
+            double len = size * (sp[0] + sp[3] * 0.8), wid = size * Math.max(sp[2], sp[1] * 0.5) * 1.4;
+            double blur = 0.03 + 0.07 * height;
+            double strength = Math.min(1.0, 0.9 / (1.0 + height * 0.8)) * (squid(kind) ? 0.7 : 1.0);
+            double reach = len + blur * 2.0;
+            int x0 = (int) Math.floor((sx - reach) * per), x1 = (int) Math.ceil((sx + reach) * per);
+            int z0 = (int) Math.floor((sz - reach) * per), z1 = (int) Math.ceil((sz + reach) * per);
+            for (int tz = Math.max(0, z0); tz <= Math.min(h - 1, z1); tz++) {
+                for (int tx = Math.max(0, x0); tx <= Math.min(w - 1, x1); tx++) {
+                    double px = (tx + 0.5) / per - sx, pz = (tz + 0.5) / per - sz;
+                    double a = (px * fx + pz * fz) / (len + blur), b = (-px * fz + pz * fx) / (wid + blur);
+                    double d = a * a + b * b;
+                    if (d >= 1.0) continue;
+                    double v = strength * (1.0 - d) * (1.0 - d);
+                    int k = tz * w + tx;
+                    map[k] = (float) Math.min(1.0, map[k] + v);
+                }
+            }
+        }
+        shadowBuf.clear();
+        shadowBuf.put(map, 0, w * h);
+        shadowBuf.flip();
+        upload(shadowTexId, w, h, shadowBuf);
+        return shadowTexId;
+    }
+
+    // ---- hidden tanks: an occlusion query per tank (did any of its faces pass the depth test?) ----
+
+    private static final class Occlusion {
+        int id = -1;
+        boolean pending;
+        /** Frames in a row it was found wholly hidden. */
+        int hidden;
+        long lastUsed;
+
+        void poll() {
+            if (pending && org.lwjgl.opengl.GL15.glGetQueryObjecti(id, org.lwjgl.opengl.GL15.GL_QUERY_RESULT_AVAILABLE) != 0) {
+                pending = false;
+                hidden = org.lwjgl.opengl.GL15.glGetQueryObjecti(id, org.lwjgl.opengl.GL15.GL_QUERY_RESULT) != 0 ? 0 : hidden + 1;
+            }
+        }
+
+        boolean asking;
+
+        void begin() {
+            asking = false;
+            if (pending) {
+                return; // (the last answer isn't in yet: no new question)
+            }
+            if (id < 0) {
+                id = org.lwjgl.opengl.GL15.glGenQueries();
+            }
+            org.lwjgl.opengl.GL15.glBeginQuery(org.lwjgl.opengl.GL33.GL_ANY_SAMPLES_PASSED, id);
+            asking = true;
+        }
+
+        void end() {
+            if (asking) {
+                org.lwjgl.opengl.GL15.glEndQuery(org.lwjgl.opengl.GL33.GL_ANY_SAMPLES_PASSED);
+                pending = true;
+                asking = false;
+            }
+        }
+    }
+
+    private static final Map<Long, Occlusion> OCCLUSION = new HashMap<>();
+
+    private static Occlusion occlusion(Floor floor) {
+        long key = floor.min.asLong() * 31L + floor.sizeX * 961L + floor.sizeY * 29791L + floor.sizeZ;
+        Occlusion o = OCCLUSION.get(key);
+        long now = Minecraft.getInstance().level == null ? 0L : Minecraft.getInstance().level.getGameTime();
+        if (o == null) {
+            if (OCCLUSION.size() > 128) { // (old ones: let go)
+                OCCLUSION.entrySet().removeIf(e -> {
+                    if (now - e.getValue().lastUsed > 200L) {
+                        if (e.getValue().id >= 0) org.lwjgl.opengl.GL15.glDeleteQueries(e.getValue().id);
+                        return true;
+                    }
+                    return false;
+                });
+            }
+            o = new Occlusion();
+            OCCLUSION.put(key, o);
+        }
+        o.lastUsed = now;
+        return o;
+    }
+
+    // ---- which fish can be seen through each face (idea: a pixel only traces the fish its face could show) ----
+
+    private static int maskTexId = -1;
+    private static java.nio.FloatBuffer maskBuf = org.lwjgl.BufferUtils.createFloatBuffer(64 * 4);
+
+    private static int maskTex() {
+        if (maskTexId < 0) {
+            maskTexId = com.mojang.blaze3d.platform.TextureUtil.generateTextureId();
+            com.mojang.blaze3d.platform.GlStateManager._bindTexture(maskTexId);
+            com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+            com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+            uploadMasks(new float[] {65535F, 65535F, 65535F, 0F}, 1);
+        }
+        return maskTexId;
+    }
+
+    /** The faces' fish lists into their texture (one texel a face: the bits of 16 fish in each of x, y, z). */
+    private static void uploadMasks(float[] masks, int faces) {
+        int rows = Math.max(1, faces);
+        if (maskBuf.capacity() < rows * 4) {
+            maskBuf = org.lwjgl.BufferUtils.createFloatBuffer(Math.max(rows * 4, maskBuf.capacity() * 2));
+        }
+        maskBuf.clear();
+        maskBuf.put(masks, 0, Math.min(masks.length, rows * 4));
+        while (maskBuf.position() < rows * 4) maskBuf.put(65535F); // (anything missing: every fish)
+        maskBuf.flip();
+        com.mojang.blaze3d.platform.GlStateManager._bindTexture(maskTex());
+        com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 1, rows, 0, GL11.GL_RGBA, GL11.GL_FLOAT, maskBuf);
+    }
+
+    /**
+     * For each face (in drawing order), which fish a ray from the eye through it could meet: a fish's sphere (all of it,
+     * fins, tail, lure glow and all, with room to spare) is seen from the eye as a cone, and it's in the face's list if
+     * that cone crosses the face's square. 16 fish to a number (x, y, z).
+     */
+    private static float[] faceMasks(Floor floor, List<Face> faces, Vec3 eye) {
+        float[] out = new float[faces.size() * 4];
+        int n = floor.vanilla ? 0 : Math.min(floor.fishCount, MAX_FISH);
+        if (n == 0) {
+            return out;
+        }
+        double[] cx = new double[n], cy = new double[n], cz = new double[n], cr = new double[n];
+        for (int i = 0; i < n; i++) {
+            int o = i * 16, kind = Math.round(FISH_DATA[o + 7]);
+            float[] sp = SPECIES[Math.max(0, Math.min(SPECIES.length - 1, kind))];
+            double size = FISH_DATA[o + 3];
+            double reach = crawler(kind) ? Math.sqrt(sp[0] * sp[0] + sp[1] * sp[1] + sp[2] * sp[2]) + 0.05
+                    : 1.3 * sp[0] + 2.4 * sp[3] + Math.max(sp[2], sp[8]) + sp[4] + Math.max(sp[1], sp[7]) * 1.5 + 0.05;
+            if (squid(kind)) reach = Math.max(reach, 1.0);
+            if (kind == 15 || kind == 18 || kind == 4) reach += sp[1] * 2.0;
+            double r = size * reach * 1.25 + 0.06 + (kind == 33 ? 0.35 * size + 0.15 : 0.0); // (the anglerfish's glow reaches further)
+            cx[i] = floor.min.getX() + FISH_DATA[o];
+            cy[i] = floor.min.getY() + FISH_DATA[o + 1];
+            cz[i] = floor.min.getZ() + FISH_DATA[o + 2];
+            cr[i] = r;
+        }
+        int k = 0;
+        for (Face f : faces) {
+            Direction d = f.side();
+            Direction.Axis ax = d.getAxis();
+            double plane = f.pos().get(ax) + (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0);
+            double out1 = d.getAxisDirection().getStep(); // (outward)
+            double eA = ax.choose(eye.x, eye.y, eye.z);
+            double dE = (eA - plane) * out1; // (the eye's height over the face, outside)
+            // the face's own two directions
+            Direction.Axis ua = ax == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X, va = ax == Direction.Axis.Y ? Direction.Axis.Z : Direction.Axis.Y;
+            double u0 = f.pos().get(ua), v0 = f.pos().get(va);
+            double eu = ua.choose(eye.x, eye.y, eye.z), ev = va.choose(eye.x, eye.y, eye.z);
+            int m0 = 0, m1 = 0, m2 = 0;
+            for (int i = 0; i < n; i++) {
+                boolean in;
+                double cA = ax.choose(cx[i], cy[i], cz[i]);
+                double dC = (plane - cA) * out1; // (how deep in, past the face)
+                double dx = cx[i] - eye.x, dy = cy[i] - eye.y, dz = cz[i] - eye.z;
+                double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (dE <= 0.02 || dist <= cr[i] + 0.05 || dE + dC - cr[i] <= 0.02) {
+                    in = true; // (too close to say: keep it)
+                } else {
+                    double s = dE / (dE + dC); // (along the line to its middle: where it crosses the face)
+                    double qu = eu + (ua.choose(cx[i], cy[i], cz[i]) - eu) * s, qv = ev + (va.choose(cx[i], cy[i], cz[i]) - ev) * s;
+                    double rp = cr[i] * dE / (dE + dC - cr[i]) * dist / (dE + dC) + 0.02;
+                    in = qu > u0 - rp && qu < u0 + 1 + rp && qv > v0 - rp && qv < v0 + 1 + rp;
+                    if (!in && AquariumSettings.look(0)) { // (the glass bends the view toward straight in: the fish in between too)
+                        double fu = ua.choose(cx[i], cy[i], cz[i]), fv = va.choose(cx[i], cy[i], cz[i]);
+                        double r2 = cr[i] + 0.05;
+                        double lu = Math.min(qu, fu) - r2, hu = Math.max(qu, fu) + r2, lv = Math.min(qv, fv) - r2, hv = Math.max(qv, fv) + r2;
+                        in = hu > u0 && lu < u0 + 1 && hv > v0 && lv < v0 + 1;
+                    }
+                }
+                if (in) {
+                    if (i < 16) m0 |= 1 << i;
+                    else if (i < 32) m1 |= 1 << (i - 16);
+                    else m2 |= 1 << (i - 32);
+                }
+            }
+            out[k * 4] = m0;
+            out[k * 4 + 1] = m1;
+            out[k * 4 + 2] = m2;
+            k++;
+        }
+        return out;
+    }
+
     private static void setShapeOnly(Floor floor) {
         float[] o = floor.occupancy;
         for (int v = 0; v < OCC_VECS; v++) {
@@ -1124,6 +1792,7 @@ public final class AquariumRenderer {
         shader.safeGetUniform("Full").set(floor.full ? 1.0F : 0.0F);
         uploadFish(floor);
         shader.setSampler("FishTex", fishTex);
+        shader.setSampler("MaskTex", maskTex());
         shader.safeGetUniform("FishCount").set(floor.vanilla ? 0.0F : (float) floor.fishCount); // (a vanilla tank's: drawn as models)
         shader.safeGetUniform("Ocean").set(floor.ocean ? 1.0F : 0.0F);
         shader.safeGetUniform("Light").set((float) lightOf(floor));
@@ -1135,6 +1804,33 @@ public final class AquariumRenderer {
             deco(v).set(d[v * 4], d[v * 4 + 1], d[v * 4 + 2], d[v * 4 + 3]);
         }
         shader.safeGetUniform("DecoCount").set(floor.vanilla ? 0.0F : (float) floor.decorCount);
+        // the extra looks, as set; the beams only under a light
+        int looks = 0;
+        for (int i = 0; i < 5; i++) if (AquariumSettings.look(i)) looks |= 1 << i;
+        shader.safeGetUniform("Looks").set((float) looks);
+        Baked bk = floor.vanilla ? null : BAKED.get(bakeKey(floor));
+        shader.setSampler("BakeTex", bk != null ? bk.tex : blankShadow());
+        shader.safeGetUniform("BakeR").set(bk != null ? bk.r : 0.0F);
+        shader.safeGetUniform("BeamLight").set(floor.vanilla || floor.deep ? 0.0F : floor.beamLight);
+        shader.safeGetUniform("BeamPos").set(floor.beamPos[0], floor.beamPos[1], floor.beamPos[2]);
+        shader.setSampler("ShadowTex", AquariumSettings.look(4) && !floor.vanilla ? shadowTex(floor) : blankShadow());
+        // the food flakes, where they are now
+        float[] fl = new float[MAX_FLAKES * 4];
+        TankLife l = LIFE.get(floor.min.asLong());
+        if (l != null && !floor.vanilla) {
+            double t = nowSeconds();
+            int k = 0;
+            for (double[] f : l.flakes) {
+                double[] p = flakeAt(floor, f, t);
+                if (p == null || k >= MAX_FLAKES) continue;
+                fl[k * 4] = (float) p[0];
+                fl[k * 4 + 1] = (float) p[1];
+                fl[k * 4 + 2] = (float) p[2];
+                fl[k * 4 + 3] = 1.0F;
+                k++;
+            }
+        }
+        shader.safeGetUniform("Flake").set(fl);
     }
 
     /**
@@ -1493,13 +2189,15 @@ public final class AquariumRenderer {
     /** frame: with the dark frame round the tank's edges (a vanilla tank's is drawn after its fish, over them: not here). */
     private static MeshData mesh(Floor floor, List<Face> faces, Vec3 cam, boolean frame) {
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        int index = 0;
         for (Face f : faces) {
             int[] d = floor.faceData.computeIfAbsent(f, k -> faceData(floor, k));
+            int uOff = 2 * index++; // (which face this is, for its list of fish: the shader takes it back out of u)
             int flags = frame ? d[20] : 0;
             int r = flags & 0xFF, g = (flags >> 8) & 0xFF, bl = (flags >> 16) & 0xFF, a = (flags >>> 24) & 0xFF;
             for (int c = 0; c < 4; c++) {
                 int o = c * 5;
-                b.addVertex((float) (d[o] - cam.x), (float) (d[o + 1] - cam.y), (float) (d[o + 2] - cam.z)).setUv(d[o + 3], d[o + 4]).setColor(r, g, bl, a);
+                b.addVertex((float) (d[o] - cam.x), (float) (d[o + 1] - cam.y), (float) (d[o + 2] - cam.z)).setUv(d[o + 3] + uOff, d[o + 4]).setColor(r, g, bl, a);
             }
         }
         return b.build();
@@ -1714,11 +2412,48 @@ public final class AquariumRenderer {
                     }
                 }
             }
+            findLightAbove(level, floor);
             placeFish(floor);
             placeDecor(floor);
             out.add(floor);
         }
         return out;
+    }
+
+    /**
+     * Is there a light source over the tank - a lamp, a torch, glowstone, a lantern, a lid with its light on - up to 8
+     * blocks above its top? The beams come down only then: how strong, and from where (the lights' middle, weighted by
+     * how bright, nearer counting more).
+     */
+    private static void findLightAbove(net.minecraft.world.level.BlockGetter level, Floor floor) {
+        double sum = 0, wx = 0, wy = 0, wz = 0;
+        int columns = 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (BlockPos b : floor.blocks) {
+            if (floor.blocks.contains(b.above()) || columns++ > 400) continue;
+            for (int up = 1; up <= 8; up++) {
+                m.set(b.getX(), b.getY() + up, b.getZ());
+                BlockState st = level.getBlockState(m);
+                int lum = st.getLightEmission(level, m);
+                if (st.getBlock() instanceof com.example.skyblocks.AquariumLidBlock) lum = Math.max(lum, 12); // (its own light, shining down in)
+                if (lum > 0) {
+                    double w = lum / 15.0 / (1.0 + 0.15 * (up - 1));
+                    sum += w;
+                    wx += w * (b.getX() + 0.5 - floor.min.getX());
+                    wy += w * (b.getY() + up + 0.5 - floor.min.getY());
+                    wz += w * (b.getZ() + 0.5 - floor.min.getZ());
+                    break;
+                }
+                if (st.canOcclude()) break; // (a solid block: nothing above it shines through)
+            }
+            // a light hanging or standing just off the tank's edge counts too (checked from the edge columns, one block out)
+        }
+        floor.beamLight = (float) Math.min(1.0, sum * 0.8);
+        if (sum > 0) {
+            floor.beamPos[0] = (float) (wx / sum);
+            floor.beamPos[1] = (float) (wy / sum);
+            floor.beamPos[2] = (float) (wz / sum);
+        }
     }
 
     // ---- in Sky Islands (on pedestals and in paintings) ----

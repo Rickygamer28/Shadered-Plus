@@ -26,6 +26,11 @@ public final class ClientAccess {
         }
     }
 
+    /** An aquarium tapped or fed (by someone near): its fish answer. */
+    public static void aquariumEvent(net.minecraft.core.BlockPos pos, int kind, float x, float y, float z, int seed) {
+        AquariumRenderer.event(pos, kind, x, y, z, seed);
+    }
+
     public static void openAquarium(boolean ocean, boolean deep, int theme) {
         Minecraft.getInstance().setScreen(new AquariumScreen(ocean, deep, theme));
     }

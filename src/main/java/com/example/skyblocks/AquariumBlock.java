@@ -100,6 +100,35 @@ public class AquariumBlock extends TransparentBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /**
+     * Food for the fish: anything edible, seeds, kelp or seagrass - one used (unless in creative), sprinkled in where
+     * clicked, a little splash. (Sneak and it's the fish menu, as with an empty hand.)
+     */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown() || !fishFood(stack)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            net.minecraft.world.phys.Vec3 at = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+            com.example.skyblocks.AquariumEventPayload p = new com.example.skyblocks.AquariumEventPayload(pos, 1, Math.round((float) at.x * 100),
+                    Math.round((float) at.y * 100), Math.round((float) at.z * 100), level.random.nextInt(1 << 20));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk((net.minecraft.server.level.ServerLevel) level, new net.minecraft.world.level.ChunkPos(pos), p);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.GENERIC_SPLASH, net.minecraft.sounds.SoundSource.BLOCKS, 0.25F, 1.6F);
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** What the fish will eat. */
+    public static boolean fishFood(ItemStack stack) {
+        return stack.has(net.minecraft.core.component.DataComponents.FOOD) || stack.is(net.minecraft.world.item.Items.WHEAT_SEEDS)
+                || stack.is(net.minecraft.world.item.Items.KELP) || stack.is(net.minecraft.world.item.Items.DRIED_KELP)
+                || stack.is(net.minecraft.world.item.Items.SEAGRASS) || stack.is(net.minecraft.world.item.Items.BEETROOT_SEEDS)
+                || stack.is(net.minecraft.world.item.Items.MELON_SEEDS) || stack.is(net.minecraft.world.item.Items.PUMPKIN_SEEDS);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(theme == 1 ? "tooltip.skyblocks.reef_aquarium" : theme == 2 ? "tooltip.skyblocks.jungle_aquarium"

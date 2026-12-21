@@ -101,6 +101,8 @@ public class AquariumScreen extends Screen {
             AquariumSettings.setNightMode(!AquariumSettings.nightMode());
             b.setMessage(nightLabel());
         }).bounds(left() + 180, y, 116, 20).tooltip(Tooltip.create(Component.translatable("screen.skyblocks.aquarium_night_tip"))).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.aquarium_looks"), b -> minecraft.setScreen(new AquariumLooksScreen(this)))
+                .bounds(left() + PANEL_W - 88, y - 24, 76, 20).tooltip(Tooltip.create(Component.translatable("screen.skyblocks.aquarium_looks_tip"))).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
                 .bounds(left() + PANEL_W - 88, y, 76, 20).build());
     }

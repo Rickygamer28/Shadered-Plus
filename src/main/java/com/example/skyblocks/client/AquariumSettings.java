@@ -24,6 +24,9 @@ public final class AquariumSettings {
     /** The tanks' light (normal, ocean): 0 daylight, 1 moonlight, 2 sunset, 3 reef, 4 jellies (glowing moon jellyfish). */
     public static final String[] LIGHTS = {"daylight", "moonlight", "sunset", "reef", "jellies"};
     private static final int[] LIGHT = new int[2];
+    /** The tanks' extra looks, each on or off: 0 real glass, 1 the surface from below, 2 light beams (under a light), 3 floating specks, 4 fish shadows, 5 the room lit by the tank. */
+    public static final String[] LOOKS = {"glass", "surface", "beams", "specks", "shadows", "room_glow"};
+    private static final boolean[] LOOK = new boolean[LOOKS.length];
 
     private AquariumSettings() {}
 
@@ -37,6 +40,7 @@ public final class AquariumSettings {
         }
         loaded = true;
         java.util.Arrays.fill(ENABLED, true);
+        java.util.Arrays.fill(LOOK, true);
         Path f = file();
         if (!Files.exists(f)) {
             return;
@@ -48,6 +52,9 @@ public final class AquariumSettings {
                 ENABLED[i] = !"false".equalsIgnoreCase(p.getProperty(NAMES[i], "true").trim());
             }
             nightMode = !"false".equalsIgnoreCase(p.getProperty("night_mode", "true").trim());
+            for (int i = 0; i < LOOKS.length; i++) {
+                LOOK[i] = !"false".equalsIgnoreCase(p.getProperty("look_" + LOOKS[i], "true").trim());
+            }
             for (int o = 0; o < 2; o++) {
                 LIGHT[o] = Math.max(0, java.util.Arrays.asList(LIGHTS).indexOf(p.getProperty(o == 0 ? "light" : "ocean_light", "daylight").trim()));
             }
@@ -79,6 +86,17 @@ public final class AquariumSettings {
         save();
     }
 
+    public static boolean look(int i) {
+        load();
+        return LOOK[i];
+    }
+
+    public static void setLook(int i, boolean on) {
+        load();
+        LOOK[i] = on;
+        save();
+    }
+
     public static void setNightMode(boolean on) {
         load();
         nightMode = on;
@@ -97,6 +115,9 @@ public final class AquariumSettings {
         p.setProperty("night_mode", Boolean.toString(nightMode));
         p.setProperty("light", LIGHTS[LIGHT[0]]);
         p.setProperty("ocean_light", LIGHTS[LIGHT[1]]);
+        for (int i = 0; i < LOOKS.length; i++) {
+            p.setProperty("look_" + LOOKS[i], Boolean.toString(LOOK[i]));
+        }
         for (int i = 0; i < NAMES.length; i++) {
             p.setProperty(NAMES[i], Boolean.toString(ENABLED[i]));
         }
