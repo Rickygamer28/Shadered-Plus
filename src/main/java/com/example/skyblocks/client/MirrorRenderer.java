@@ -2236,6 +2236,7 @@ public final class MirrorRenderer {
     // view moved, or every few frames (chunks loading) - going through every section round you, for each mirror, each
     // frame, was a good part of what mirrors cost ----
     private static final int SECTIONS_FRESH = 10;
+    private static Object sectionsGeneration;
     private static final java.util.LinkedHashMap<Long, Object[]> SECTIONS = new java.util.LinkedHashMap<>(16, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, Object[]> eldest) {
@@ -2255,6 +2256,14 @@ public final class MirrorRenderer {
         key = (key ^ Double.doubleToLongBits(Math.round(x * 64.0) / 64.0)) * 1099511628211L;
         key = (key ^ Double.doubleToLongBits(Math.round(y * 64.0) / 64.0)) * 1099511628211L;
         key = (key ^ Double.doubleToLongBits(Math.round(z * 64.0) / 64.0)) * 1099511628211L;
+        Object generation = MirrorChunks.sectionsGeneration();
+        if (generation == null) {
+            return MirrorChunks.sections(frustum); // (can't tell when the game reloads its sections: never kept)
+        }
+        if (generation != sectionsGeneration) { // (the game made its sections anew: none kept from before)
+            sectionsGeneration = generation;
+            SECTIONS.clear();
+        }
         Object[] hit = SECTIONS.get(key);
         if (hit != null && frame - (Long) hit[0] < SECTIONS_FRESH && frame >= (Long) hit[0]) {
             return (List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>) hit[1];

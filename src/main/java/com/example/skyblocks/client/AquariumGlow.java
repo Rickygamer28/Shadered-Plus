@@ -71,6 +71,10 @@ public final class AquariumGlow {
                 depth.resize(main.width, main.height, Minecraft.ON_OSX);
                 depth.setFilterMode(GL11.GL_NEAREST);
             }
+            if (main.isStencilEnabled() && !depth.isStencilEnabled()) { // (the screen given a stencil since: the same again here)
+                depth.enableStencil();
+                CHECK.reset();
+            }
             boolean checking = CHECK.begin(); // (only the first few times: each check stalls the driver)
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, depth.frameBufferId);

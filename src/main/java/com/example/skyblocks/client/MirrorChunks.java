@@ -37,7 +37,7 @@ import org.joml.Matrix4f;
  */
 final class MirrorChunks {
     private static boolean looked, broken;
-    private static Field visibleField, graphField, dispatcherField;
+    private static Field visibleField, graphField, dispatcherField, viewAreaField;
     private static Method inFrustum;
     private static int builtThisFrame;
     private static long buildFrame = -1;
@@ -58,6 +58,8 @@ final class MirrorChunks {
                     graphField = f;
                 } else if (t == SectionRenderDispatcher.class) {
                     dispatcherField = f;
+                } else if (t == net.minecraft.client.renderer.ViewArea.class) {
+                    viewAreaField = f;
                 } else if (f.getName().equals("visibleSections")) {
                     visibleField = f;
                 }
@@ -83,6 +85,7 @@ final class MirrorChunks {
             }
             if (visibleField != null) visibleField.setAccessible(true);
             if (dispatcherField != null) dispatcherField.setAccessible(true);
+            if (viewAreaField != null) viewAreaField.setAccessible(true);
             broken = visibleField == null;
             if (inFrustum == null) {
                 SkyBlocksMod.LOGGER.info("Shadered+ mirrors: the chunk graph wasn't found; mirrors use the main view's chunks");
@@ -124,6 +127,19 @@ final class MirrorChunks {
             out.clear();
         }
         return out;
+    }
+
+    /**
+     * The game's current set of chunk sections (made anew when it reloads them - F3+A, a new render distance, another
+     * world): a list of sections kept from before such a reload must not be drawn. Null if it can't be told.
+     */
+    static Object sectionsGeneration() {
+        look();
+        try {
+            return viewAreaField == null ? null : viewAreaField.get(Minecraft.getInstance().levelRenderer);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     /** Whether mirrors draw their blocks here (false: the game's own way, as before). */

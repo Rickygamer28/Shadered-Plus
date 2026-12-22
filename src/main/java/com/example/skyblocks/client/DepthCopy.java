@@ -14,6 +14,7 @@ final class DepthCopy {
     // each question stalls it)
     private int knownDraw = -1, knownName = -1, knownType, knownFormat;
     private final GlCheck check = new GlCheck();
+    private int uses;
 
     /** The copy's texture (valid after copy() said true). */
     int texture() {
@@ -26,7 +27,7 @@ final class DepthCopy {
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         try {
             int type, name, fmt;
-            if (draw == knownDraw && draw != 0) {
+            if (draw == knownDraw && draw != 0 && ++uses % 600 != 0) { // (asked again now and then all the same)
                 type = knownType;
                 name = knownName;
                 fmt = knownFormat;
