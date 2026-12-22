@@ -1084,6 +1084,11 @@ public final class RenderTest {
                             if (mirrorUi) {
                                 where = where.substring(9);
                                 mc.options.hideGui = false;
+                                if (mc.getSingleplayerServer() != null) { // (an empty hand: what opens the menu)
+                                    var server = mc.getSingleplayerServer();
+                                    server.execute(() -> server.getPlayerList().getPlayers().get(0)
+                                            .setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY));
+                                }
                             } else if (mc.screen instanceof MirrorModeScreen) {
                                 mc.setScreen(null);
                             }
