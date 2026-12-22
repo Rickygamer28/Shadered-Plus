@@ -1329,7 +1329,7 @@ vec3 mirrorView(vec3 p, vec3 rr, float t) {
     } else {
         vec3 q = p + rr * tq;
         int ax = tFar.x <= tFar.z ? 0 : 2;
-        c = q.y > BoxSize.y - 0.1 ? vec3(0.4, 0.75, 0.85) : glassBack(q, ax, t);
+        c = q.y > BoxSize.y - 0.1 ? vec3(0.4, 0.75, 0.85) * (Deep > 0.5 ? 0.06 : 1.0 - 0.75 * Night) : glassBack(q, ax, t);
     }
     vec3 wc = Ocean > 0.5 ? vec3(0.02, 0.2, 0.36) : vec3(0.06, 0.32, 0.42);
     if (Theme > 1.5) wc = vec3(0.12, 0.13, 0.05);
@@ -1769,6 +1769,7 @@ void main() {
         hitT = tExit;
         vec3 p = hitPos;
         bool onSand = entry.y < groundH(entry.xz) && entry.y > 0.0;
+        bool cut = onSand; // (the sand seen from the side, cut off by the glass: layers, not the top's ripples and plants)
         if (onSand) {
             p = entry; // (the side of the sand layer, right at the glass)
             hitT = tEnter;
@@ -1834,7 +1835,11 @@ void main() {
                 lq = vec2(cos(la) * lq.x + sin(la) * lq.y, -sin(la) * lq.x + cos(la) * lq.y);
                 if (lh.y > 0.72 && length(lq * vec2(1.0, 2.2)) < 0.22) col = mix(vec3(0.42, 0.22, 0.08), vec3(0.55, 0.36, 0.12), lh.x);
             }
-            if (look(256)) { // sand detail: ripples combed by the water, little pebbles here and there
+            if (cut) { // (darker the deeper below the ground's top, in faint layers)
+                float below = max(groundH(p.xz) - p.y, 0.0);
+                col *= 0.68 + 0.3 * exp(-below * 14.0) + 0.05 * sin(p.y * 95.0 + 3.0 * fbm(p.xz * 2.5));
+            }
+            if (look(256) && !cut) { // sand detail: ripples combed by the water, little pebbles here and there
                 vec2 rq = p.xz * vec2(1.0, 0.6);
                 float rw = rq.x * 7.0 + 1.6 * sin(rq.y * 2.3 + Seed) + 0.8 * fbm(p.xz * 1.5);
                 float ripple = sin(rw);
@@ -1853,20 +1858,20 @@ void main() {
                     col *= 0.8; // (its little shadow)
                 }
             }
-            if (look(512)) { // (the hills: lit on their tops, darker in the dips and on their slopes)
+            if (look(512) && !cut) { // (the hills: lit on their tops, darker in the dips and on their slopes)
                 vec2 e = vec2(0.05, 0.0);
                 vec3 gn = normalize(vec3(groundH(p.xz - e.xy) - groundH(p.xz + e.xy), 0.1, groundH(p.xz - e.yx) - groundH(p.xz + e.yx)));
                 col *= 0.62 + 0.45 * pow(max(dot(gn, normalize(vec3(0.45, 0.8, 0.35))), 0.0), 1.5) + 0.16 * (p.y - 0.12) / max(groundA(), 0.01) - 0.05;
             }
-            if (look(2048) && Deep < 0.5 && Theme < 1.5) { // carpet plants: low bright-green patches growing over the sand
+            if (look(2048) && Deep < 0.5 && Theme < 1.5 && !cut) { // carpet plants: low bright-green patches growing over the sand
                 float cp = fbm(p.xz * 1.3 + Seed * 0.37);
                 if (cp > 0.62) {
                     float tuft = hash22(floor(p.xz * 55.0)).x;
                     col = mix(col, vec3(0.22, 0.5, 0.14) * (0.75 + 0.5 * tuft), smoothstep(0.62, 0.68, cp) * (0.75 + 0.25 * tuft));
                 }
             }
-            col += vec3(0.6, 0.85, 1.0) * caustics(p.xz, t) * (Theme > 1.5 ? 0.25 : 0.55);
-            if (look(1024)) { // shadows under things: the sand darker round each decoration where it stands
+            col += vec3(0.6, 0.85, 1.0) * caustics(p.xz, t) * (Theme > 1.5 ? 0.25 : 0.55) * (cut ? 0.2 : 1.0);
+            if (look(1024) && !cut) { // shadows under things: the sand darker round each decoration where it stands
                 float near = 9.0;
                 if (BakeR > 0.5) {
                     near = bakedDist(p + vec3(0.0, 0.05, 0.0));
@@ -1881,7 +1886,7 @@ void main() {
                 }
                 col *= 0.55 + 0.45 * smoothstep(0.0, 0.16, near);
             }
-            if (look(16)) col *= 1.0 - 0.5 * texture(ShadowTex, clamp(p.xz / BoxSize.xz, 0.0, 1.0)).r; // (the fish's shadows)
+            if (look(16) && !cut) col *= 1.0 - 0.5 * texture(ShadowTex, clamp(p.xz / BoxSize.xz, 0.0, 1.0)).r; // (the fish's shadows)
             if (Deep > 0.5) { // (the deep sea floor: grey ooze, no sunlight playing on it)
                 col = mix(vec3(0.3, 0.32, 0.36), vec3(0.42, 0.43, 0.46), fbm(p.xz * 9.0)) * pebble;
             }
@@ -1977,9 +1982,9 @@ void main() {
         float surf = BoxSize.y - 0.06;
         // (interleaved gradient noise: an even scatter, not grain; more samples over a long way through a big tank)
         float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-        int NB = int(clamp(seen * 2.2, 7.0, 12.0));
+        int NB = int(clamp(seen * 2.5, 7.0, 14.0));
         float dtb = seen / float(NB);
-        for (int k = 0; k < 12; k++) {
+        for (int k = 0; k < 14; k++) {
             if (k >= NB) break;
             float tt = tEnter + (float(k) + jit) * dtb;
             vec3 q = ro - BoxMin + rd * tt;
@@ -1995,7 +2000,7 @@ void main() {
             c = c * 1.6;
             float depth = clamp((surf - q.y) / max(surf, 0.5), 0.0, 1.0);
             float near = 1.0 / (1.0 + 0.15 * dot(toL.xz, toL.xz));
-            beam += vec3(c * c * c) * (1.0 - 0.55 * depth) * near * exp(-(tt - tEnter) * 0.25);
+            beam += vec3(c * c * 1.15) * (1.0 - 0.55 * depth) * near * exp(-(tt - tEnter) * 0.25); // (squared, not cubed: softer shafts, less grain)
         }
         vec3 bc = Light > 2.5 && Light < 3.5 ? vec3(0.55, 0.75, 1.0) : Light > 1.5 && Light < 2.5 ? vec3(1.0, 0.75, 0.5) : vec3(0.8, 0.93, 1.0);
         col += bc * beam * dtb * 0.85 * BeamLight * (1.0 - 0.6 * Night);
