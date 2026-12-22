@@ -100,7 +100,7 @@ public final class AquariumRenderer {
         double p1 = frac(seed * 0.123) * Math.PI * 2.0, p2 = frac(seed * 0.271) * Math.PI * 2.0, p3 = frac(seed * 0.419) * Math.PI * 2.0, p4 = frac(seed * 0.587) * Math.PI * 2.0;
         double h = 0.5 + 0.24 * Math.sin(ux * kx + p1) * Math.sin(uz * kz + p2) + 0.16 * Math.sin(ux * (kx + 1.0) + uz * kz + p3) + 0.1 * Math.sin(ux * kx - uz * (kz + 1.0) + p4);
         double edge = Math.min(Math.min(x, floor.sizeX - x), Math.min(z, floor.sizeZ - z));
-        h += 0.25 * (1.0 - smooth(0.0, 0.9, edge));
+        h += 0.12 * (1.0 - smooth(0.0, 0.9, edge));
         return 0.12 + amp * clampD(h, 0.0, 1.2);
     }
 

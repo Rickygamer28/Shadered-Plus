@@ -84,7 +84,7 @@ float groundH(vec2 xz) {
     float p1 = fract(Seed * 0.123) * 6.2831853, p2 = fract(Seed * 0.271) * 6.2831853, p3 = fract(Seed * 0.419) * 6.2831853, p4 = fract(Seed * 0.587) * 6.2831853;
     float h = 0.5 + 0.24 * sin(u.x * kx + p1) * sin(u.y * kz + p2) + 0.16 * sin(u.x * (kx + 1.0) + u.y * kz + p3) + 0.1 * sin(u.x * kx - u.y * (kz + 1.0) + p4);
     float edge = min(min(xz.x, BoxSize.x - xz.x), min(xz.y, BoxSize.z - xz.y));
-    h += 0.25 * (1.0 - smoothstep(0.0, 0.9, edge)); // (a little bank up against the glass)
+    h += 0.12 * (1.0 - smoothstep(0.0, 0.9, edge)); // (a little bank up against the glass)
     return 0.12 + groundA() * clamp(h, 0.0, 1.2);
 }
 uniform vec4 Drift;        // a piece of driftwood on the bottom: where (in the tank), and turn + 16 * size * 10 (0: none)
@@ -1823,17 +1823,18 @@ void main() {
         } else if (down || onSand) {
             // sand with pebbles, lit by the moving light patterns
             // a fine, lighter grain (no dark patches: they looked like shadows)
-            float pebble = 0.94 + 0.1 * hash22(floor(p.xz * 30.0)).x;
+            vec2 sq = cut ? vec2(p.x + p.z, p.y * 2.0) : p.xz; // (on the sand's side its grain runs across it: no stripes straight down)
+            float pebble = 0.94 + 0.1 * hash22(floor(sq * 30.0)).x;
             col = vec3(0.85, 0.75, 0.52) * pebble * 0.82;
             if (Theme > 0.5 && Theme < 1.5) col = vec3(0.97, 0.94, 0.86) * pebble * 0.85; // (the reef's white coral sand)
             if (Theme > 1.5) { // (the river's dark sand, with leaves fallen in)
-                col = mix(vec3(0.36, 0.27, 0.17), vec3(0.24, 0.18, 0.11), fbm(p.xz * 7.0)) * pebble;
+                col = mix(vec3(0.36, 0.27, 0.17), vec3(0.24, 0.18, 0.11), fbm(sq * 7.0)) * pebble;
                 vec2 lc = floor(p.xz * 6.0);
                 vec2 lh = hash22(lc + 9.1);
                 vec2 lq = fract(p.xz * 6.0) - 0.5 - (lh - 0.5) * 0.4;
                 float la = lh.x * 6.28;
                 lq = vec2(cos(la) * lq.x + sin(la) * lq.y, -sin(la) * lq.x + cos(la) * lq.y);
-                if (lh.y > 0.72 && length(lq * vec2(1.0, 2.2)) < 0.22) col = mix(vec3(0.42, 0.22, 0.08), vec3(0.55, 0.36, 0.12), lh.x);
+                if (lh.y > 0.72 && !cut && length(lq * vec2(1.0, 2.2)) < 0.22) col = mix(vec3(0.42, 0.22, 0.08), vec3(0.55, 0.36, 0.12), lh.x);
             }
             if (cut) { // (darker the deeper below the ground's top, in faint layers)
                 float below = max(groundH(p.xz) - p.y, 0.0);
@@ -1870,7 +1871,7 @@ void main() {
                     col = mix(col, vec3(0.22, 0.5, 0.14) * (0.75 + 0.5 * tuft), smoothstep(0.62, 0.68, cp) * (0.75 + 0.25 * tuft));
                 }
             }
-            col += vec3(0.6, 0.85, 1.0) * caustics(p.xz, t) * (Theme > 1.5 ? 0.25 : 0.55) * (cut ? 0.2 : 1.0);
+            col += vec3(0.6, 0.85, 1.0) * caustics(p.xz, t) * (Theme > 1.5 ? 0.25 : 0.55) * (cut ? 0.0 : 1.0);
             if (look(1024) && !cut) { // shadows under things: the sand darker round each decoration where it stands
                 float near = 9.0;
                 if (BakeR > 0.5) {
@@ -2104,8 +2105,8 @@ void main() {
         col += vec3(0.9, 0.95, 1.0) * sheen * 0.035 * (1.0 - Night * 0.7);
         float eu = min(mix(9.0, faceUV.x, edges.r), mix(9.0, 1.0 - faceUV.x, edges.g));
         float ev = min(mix(9.0, faceUV.y, edges.b), mix(9.0, 1.0 - faceUV.y, edges.a));
-        float edgeAmt = smoothstep(0.16, 0.05, min(eu, ev));
-        col = mix(col, col * vec3(0.55, 0.86, 0.72) + vec3(0.02, 0.06, 0.045), edgeAmt * 0.85);
+        float edgeAmt = smoothstep(0.12, 0.05, min(eu, ev));
+        col = mix(col, col * vec3(0.62, 0.86, 0.76) + vec3(0.01, 0.03, 0.025), edgeAmt * 0.55); // (subtle: strong, it read as a glowing line along the sand)
     }
 
     // ---- the frame round the tank's edges ----
