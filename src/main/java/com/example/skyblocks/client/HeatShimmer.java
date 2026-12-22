@@ -74,6 +74,11 @@ public final class HeatShimmer {
     }
 
     @SubscribeEvent
+    private static boolean maybeHot(BlockState s) {
+        return s.getBlock() instanceof BaseFireBlock || s.getBlock() instanceof CampfireBlock || s.getBlock() instanceof AbstractFurnaceBlock
+                || s.getFluidState().is(FluidTags.LAVA);
+    }
+
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -84,10 +89,39 @@ public final class HeatShimmer {
         BlockPos at = mc.player.blockPosition();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(), above = new BlockPos.MutableBlockPos();
         List<float[]> found = new ArrayList<>();
-        for (int dy = -UP; dy <= UP; dy++) {
+        // (only the chunk sections that could have something hot in them gone through block by block - asked of each
+        // section's own list of what's in it - not some eleven thousand blocks every half second)
+        int sx0 = (at.getX() - RANGE) >> 4, sy0 = (at.getY() - UP) >> 4, sz0 = (at.getZ() - RANGE) >> 4;
+        int sx1 = (at.getX() + RANGE) >> 4, sy1 = (at.getY() + UP) >> 4, sz1 = (at.getZ() + RANGE) >> 4;
+        boolean[] hot = new boolean[(sx1 - sx0 + 1) * (sy1 - sy0 + 1) * (sz1 - sz0 + 1)];
+        boolean any = false;
+        for (int sx = sx0; sx <= sx1; sx++) {
+            for (int sz = sz0; sz <= sz1; sz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunk(sx, sz, false);
+                for (int sy = sy0; sy <= sy1; sy++) {
+                    boolean h = false;
+                    if (chunk != null) {
+                        int idx = level.getSectionIndexFromSectionY(sy);
+                        if (idx >= 0 && idx < chunk.getSections().length) {
+                            net.minecraft.world.level.chunk.LevelChunkSection sec = chunk.getSections()[idx];
+                            h = sec != null && !sec.hasOnlyAir() && sec.maybeHas(HeatShimmer::maybeHot);
+                        }
+                    }
+                    for (long m : MARKED) {
+                        if (!h && BlockPos.getX(m) >> 4 == sx && BlockPos.getY(m) >> 4 == sy && BlockPos.getZ(m) >> 4 == sz) h = true;
+                    }
+                    hot[((sx - sx0) * (sy1 - sy0 + 1) + (sy - sy0)) * (sz1 - sz0 + 1) + (sz - sz0)] = h;
+                    any |= h;
+                }
+            }
+        }
+        for (int dy = -UP; dy <= UP && any; dy++) {
             for (int dx = -RANGE; dx <= RANGE; dx++) {
                 for (int dz = -RANGE; dz <= RANGE; dz++) {
                     p.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
+                    if (!hot[(((p.getX() >> 4) - sx0) * (sy1 - sy0 + 1) + ((p.getY() >> 4) - sy0)) * (sz1 - sz0 + 1) + ((p.getZ() >> 4) - sz0)]) {
+                        continue;
+                    }
                     BlockState s = level.getBlockState(p);
                     float[] sheet = null;
                     if (s.getBlock() instanceof BaseFireBlock) {
