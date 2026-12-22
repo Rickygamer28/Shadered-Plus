@@ -1159,7 +1159,7 @@ public final class MirrorRenderer {
                 models = !withBlockEntities ? List.of() : IslandCatBatch.capture(() -> {
                     for (BlockEntity be : NEARBY_BLOCK_ENTITIES) {
                         BlockPos pos = be.getBlockPos();
-                        if (wall.distance(Vec3.atCenterOf(pos)) < -0.5) {
+                        if (be.isRemoved() || wall.distance(Vec3.atCenterOf(pos)) < -0.5) { // (gone since the list was made)
                             continue;
                         }
                         var renderer = blockEntities.getRenderer(be);
@@ -1237,7 +1237,26 @@ public final class MirrorRenderer {
     /**
      * The block entities near the camera, for mirrors (every mod's: what some queue for later is handled when drawing).
      */
+    // (kept a few frames while you and the portals' far ends stay about where they were: every block entity in every
+    // chunk round you, gone through every frame, was a fair part of a mirror's cost)
+    private static long gatheredFrame = -100;
+    private static ClientLevel gatheredLevel;
+    private static final List<Vec3> GATHERED_AROUND = new ArrayList<>();
+
     private static void gatherBlockEntities(ClientLevel level, List<Vec3> around) {
+        if (level == gatheredLevel && frame - gatheredFrame < 10 && frame >= gatheredFrame && around.size() == GATHERED_AROUND.size()) {
+            boolean same = true;
+            for (int i = 0; i < around.size() && same; i++) {
+                same = around.get(i).distanceToSqr(GATHERED_AROUND.get(i)) < 1.0;
+            }
+            if (same) {
+                return;
+            }
+        }
+        gatheredFrame = frame;
+        gatheredLevel = level;
+        GATHERED_AROUND.clear();
+        GATHERED_AROUND.addAll(around);
         NEARBY_BLOCK_ENTITIES.clear();
         Set<Long> chunks = new HashSet<>();
         for (int i = 0; i < around.size(); i++) {
