@@ -1759,6 +1759,17 @@ void main() {
         }
     }
 
+    // ---- in through the glass below the sand's top (the side, or the bottom seen from under the tank): the sand is the
+    // first thing there - nothing behind it shows through it (before, from below, the fish and decorations did) ----
+    if (entry.y < groundH(entry.xz) && entry.y > -0.02) {
+        deco = false;
+        fish = false;
+        fishAlpha = 1.0;
+        bubbleT = 1.0e9;
+        glow = vec3(0.0);
+        lureHalo = vec3(0.0);
+    }
+
     // ---- what the ray reaches: a fish, or the sand / back glass / surface ----
     float fishT = hitT;
     if (deco) {

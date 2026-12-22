@@ -506,6 +506,23 @@ public final class AquariumRenderer {
                             BufferUploader.drawWithShader(later);
                             if (vocc != null) vocc.end();
                         }
+                        // seen from under the tank: its bottom into the depth, so its fish and decoration models (drawn
+                        // next) stay behind the sand, not over it
+                        if (eye.y < floor.min.getY()) {
+                            List<Face> bottoms = new ArrayList<>();
+                            for (Face f : shown) if (f.side() == Direction.DOWN) bottoms.add(f);
+                            MeshData under = bottoms.isEmpty() ? null : mesh(floor, bottoms, cam, false);
+                            if (under != null) {
+                                boolean wrote = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+                                RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionShader);
+                                RenderSystem.colorMask(false, false, false, false);
+                                RenderSystem.depthMask(true);
+                                BufferUploader.drawWithShader(under);
+                                RenderSystem.colorMask(true, true, true, true);
+                                RenderSystem.depthMask(wrote);
+                                RenderSystem.setShader(() -> shader);
+                            }
+                        }
                     };
                     VANILLA_JOBS.add(new VanillaJob(floor.min, floor.ocean, java.util.Arrays.copyOf(FISH_DATA, floor.fishCount * 16), floor.fishCount,
                             java.util.Arrays.copyOf(floor.decor, floor.decorCount * 4), floor.decorCount, faceCorners(floor), frameStrips(floor, shown), floor.blocks,
