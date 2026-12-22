@@ -1768,8 +1768,11 @@ void main() {
     } else {
         hitT = tExit;
         vec3 p = hitPos;
-        bool onSand = entry.y < groundH(entry.xz) && entry.y > 0.0;
+        // (in through the glass below the sand's top - the side, or the bottom seen from under the tank: the sand itself,
+        // pressed against the glass; before, from below, the sand wasn't there and you saw up into the water)
+        bool onSand = entry.y < groundH(entry.xz) && entry.y > -0.02;
         bool cut = onSand; // (the sand seen from the side, cut off by the glass: layers, not the top's ripples and plants)
+        bool underside = cut && entry.y < 0.01; // (seen from under the tank)
         if (onSand) {
             p = entry; // (the side of the sand layer, right at the glass)
             hitT = tEnter;
@@ -1823,7 +1826,7 @@ void main() {
         } else if (down || onSand) {
             // sand with pebbles, lit by the moving light patterns
             // a fine, lighter grain (no dark patches: they looked like shadows)
-            vec2 sq = cut ? vec2(p.x + p.z, p.y * 2.0) : p.xz; // (on the sand's side its grain runs across it: no stripes straight down)
+            vec2 sq = cut && !underside ? vec2(p.x + p.z, p.y * 2.0) : p.xz; // (on the sand's side its grain runs across it: no stripes straight down)
             float pebble = 0.94 + 0.1 * hash22(floor(sq * 30.0)).x;
             col = vec3(0.85, 0.75, 0.52) * pebble * 0.82;
             if (Theme > 0.5 && Theme < 1.5) col = vec3(0.97, 0.94, 0.86) * pebble * 0.85; // (the reef's white coral sand)
@@ -1838,7 +1841,7 @@ void main() {
             }
             if (cut) { // (darker the deeper below the ground's top, in faint layers)
                 float below = max(groundH(p.xz) - p.y, 0.0);
-                col *= 0.68 + 0.3 * exp(-below * 14.0) + 0.05 * sin(p.y * 95.0 + 3.0 * fbm(p.xz * 2.5));
+                col *= underside ? 0.62 + 0.08 * fbm(p.xz * 9.0) : 0.68 + 0.3 * exp(-below * 14.0) + 0.05 * sin(p.y * 95.0 + 3.0 * fbm(p.xz * 2.5));
             }
             if (look(256) && !cut) { // sand detail: ripples combed by the water, little pebbles here and there
                 vec2 rq = p.xz * vec2(1.0, 0.6);
