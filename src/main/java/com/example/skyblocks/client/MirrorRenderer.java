@@ -175,6 +175,7 @@ public final class MirrorRenderer {
         double takenX = Double.NaN, takenY, takenZ;
         int takenW, takenH;
         long takenTick = Long.MIN_VALUE, takenBlocks = -1, takenFrame = -1000;
+        final float[] takenFog = new float[6];
         /** The sky and far blocks alone, as last drawn (MirrorSettings.farSnapshot): only the near part drawn again. */
         TextureTarget far;
         boolean farValid;
@@ -638,8 +639,14 @@ public final class MirrorRenderer {
         boolean farLess = MirrorSettings.farLess();
         boolean still = MirrorSettings.still() && !irisNow; // (a shader pack's waving leaves and water move every frame)
         stillParticles = null;
+        // (the fog as the frame starts: it fades in and out over time - under water, say - and the pictures with it)
+        float[] fogColour = RenderSystem.getShaderFogColor();
+        System.arraycopy(fogColour, 0, frameFog, 0, 4);
+        frameFog[4] = RenderSystem.getShaderFogStart();
+        frameFog[5] = RenderSystem.getShaderFogEnd();
+        MODES_NOW.clear();
         for (Node node : all) {
-            node.mode = modeOf(level, node.path.get(0));
+            node.mode = MODES_NOW.computeIfAbsent(node.path.get(0), w -> modeOf(level, w));
             node.band = 0;
             if (farLess && !LINKS.containsKey(node.wall)) {
                 List<BlockPos> faces = WALLS.get(node.wall);
@@ -952,8 +959,13 @@ public final class MirrorRenderer {
 
     /** Whether the node would be drawn from just where it was last drawn, in the same tick, nothing changed since. */
     private static boolean sameShot(Node n, long tick) {
-        return n.takenTick == tick && n.takenBlocks == blockChanges && sameView(n);
+        return n.takenTick == tick && n.takenBlocks == blockChanges && java.util.Arrays.equals(n.takenFog, frameFog) && sameView(n);
     }
+
+    /** The fog as this frame's mirrors began (colour, start, end): a picture under other fog isn't the same picture. */
+    private static final float[] frameFog = new float[6];
+    /** Each mirror's mode this frame (looked up once a frame). */
+    private static final Map<Wall, Integer> MODES_NOW = new HashMap<>();
 
     /** Whether the node is seen just as when it was last drawn (the camera hasn't moved or turned since). */
     private static boolean sameView(Node n) {
@@ -977,6 +989,7 @@ public final class MirrorRenderer {
         n.takenH = n.target.height;
         n.takenTick = tick;
         n.takenBlocks = blockChanges;
+        System.arraycopy(frameFog, 0, n.takenFog, 0, 6);
         n.takenFrame = frame;
     }
 

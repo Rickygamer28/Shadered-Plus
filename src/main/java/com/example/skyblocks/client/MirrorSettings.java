@@ -105,6 +105,14 @@ public final class MirrorSettings {
     /** A mirror's mode (key: its world and wall - MirrorRenderer.modeKey). */
     public static int mode(String key) {
         load();
+        String all = System.getenv("SKYBLOCKS_MIRROR_MODE"); // (the render test: every mirror in one mode)
+        if (all != null && !all.isBlank()) {
+            try {
+                return Math.max(HIGH, Math.min(LOW, Integer.parseInt(all.trim())));
+            } catch (NumberFormatException ignored) {
+                // (as saved)
+            }
+        }
         Integer m = MODES.get(key);
         return m == null ? HIGH : m;
     }
