@@ -358,6 +358,11 @@ public final class InfinityMirrorRenderer {
      * Inside a mirror's picture: the infinity blocks it sees, drawn from the mirrored eye at (ex, ey, ez) with the
      * mirror's model-view (already set, with its projection), so they're seen in the mirror as they would be from there.
      */
+    /** Whether any are near (a mirror's picture with them in it changes every frame). */
+    static boolean any() {
+        return !world.isEmpty();
+    }
+
     static void drawInMirror(double ex, double ey, double ez, Matrix4f modelView, Matrix4f projection) {
         if (world.isEmpty()) {
             return;

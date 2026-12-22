@@ -145,6 +145,11 @@ public final class DanceFloorRenderer {
     }
 
     /** Inside a mirror's picture: the floors seen from the mirrored eye. */
+    /** Whether any are near (a mirror's picture with them in it changes every frame). */
+    static boolean any() {
+        return !FLOORS.isEmpty();
+    }
+
     static void drawInMirror(double ex, double ey, double ez, Matrix4f modelView, Matrix4f projection) {
         if (FLOORS.isEmpty() || shader == null || Minecraft.getInstance().level == null) {
             return;

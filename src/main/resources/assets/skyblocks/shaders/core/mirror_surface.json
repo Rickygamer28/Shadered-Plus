@@ -9,6 +9,8 @@
         { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
         { "name": "GameTime", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "MirrorTexMax", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
-        { "name": "MirrorTexMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] }
+        { "name": "MirrorTexMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "Sharpen", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Looks", "type": "float", "count": 1, "values": [ 0.0 ] }
     ]
 }

@@ -11,9 +11,13 @@ uniform sampler2D Sampler0;
 // how far into the picture it was drawn (the rest is left over from before)
 uniform vec2 MirrorTexMax;
 uniform float GameTime;
+// sharpening (drawn smaller: the Medium and Low modes)
+uniform float Sharpen;
+uniform float Looks; // 1: real glass, 2: glow in the reflection (MirrorSettings)
 
 in vec4 pictureClip;
 in vec2 faceUv;
+in vec3 viewPos;
 flat in vec3 faceCode;
 
 out vec4 fragColor;
@@ -24,10 +28,65 @@ float hash11(float n) {
 
 vec3 reflection(vec2 shift) {
     vec2 uv = pictureClip.xy / pictureClip.w * 0.5 + 0.5 + shift;
-    return texture(Sampler0, clamp(uv, vec2(0.0), MirrorTexMax)).rgb;
+    vec3 c = texture(Sampler0, clamp(uv, vec2(0.0), MirrorTexMax)).rgb;
+    if (Sharpen > 0.0) {
+        // drawn smaller (the Medium and Low modes): sharpened back up, against the four pixels round it
+        vec2 px = 1.0 / vec2(textureSize(Sampler0, 0));
+        vec3 n = texture(Sampler0, clamp(uv + vec2(px.x, 0.0), vec2(0.0), MirrorTexMax)).rgb
+               + texture(Sampler0, clamp(uv - vec2(px.x, 0.0), vec2(0.0), MirrorTexMax)).rgb
+               + texture(Sampler0, clamp(uv + vec2(0.0, px.y), vec2(0.0), MirrorTexMax)).rgb
+               + texture(Sampler0, clamp(uv - vec2(0.0, px.y), vec2(0.0), MirrorTexMax)).rgb;
+        c = clamp(c + (c - n * 0.25) * Sharpen, 0.0, 1.0);
+    }
+    return c;
+}
+
+// real glass (a look of its own, on or off): a mirror's silvering is behind a sheet of glass - a faint green-grey tint
+// and a little light lost, more reflected at a slant, and its outer edge bevelled (another bit of the room, darker,
+// a bright line where the bevel meets the flat)
+float slant; // (how much at a slant the face is seen: worked out first thing, before anything is discarded)
+
+vec3 glass(vec3 c, vec2 p, int edges) {
+    if ((int(Looks + 0.5) & 1) == 0) return c;
+    float fres = slant;
+    vec3 g = c * vec3(0.9, 0.95, 0.93) * (0.94 + 0.06 * fres) + vec3(0.012, 0.016, 0.016);
+    float left = (edges & 1) != 0 ? 9.0 : p.x;
+    float right = (edges & 2) != 0 ? 9.0 : 1.0 - p.x;
+    float bottom = (edges & 4) != 0 ? 9.0 : p.y;
+    float top = (edges & 8) != 0 ? 9.0 : 1.0 - p.y;
+    float m = min(min(left, right), min(bottom, top)); // (blocks from the mirror's outer edge)
+    const float W = 0.045;
+    float bevel = 1.0 - smoothstep(W * 0.85, W, m);
+    vec2 bend = vec2(left < right ? 1.0 : -1.0, bottom < top ? 1.0 : -1.0) * 0.012;
+    g = mix(g, reflection(bend) * vec3(0.62, 0.67, 0.65) + vec3(0.05, 0.06, 0.06), bevel * 0.7);
+    g += vec3(0.9, 0.95, 0.95) * (1.0 - smoothstep(0.0, 0.004, abs(m - W))) * 0.22;
+    return g;
+}
+
+// glow in the reflection (a look of its own): lamps, torches, lava and the like seen in the mirror get the soft halo
+// they'd have in a real one. Bright points nearby spill a little light over this one - most in the dark, where a halo
+// shows; little in daylight, where white blocks and the sky are bright too and shouldn't bloom
+vec3 glow(vec3 c) {
+    if ((int(Looks + 0.5) & 2) == 0) return c;
+    vec2 uv = pictureClip.xy / pictureClip.w * 0.5 + 0.5;
+    vec3 halo = vec3(0.0);
+    float around = 0.0;
+    const float turn = 0.26; // (the two rings' points between each other's)
+    for (int i = 0; i < 12; i++) {
+        float a = float(i) * 0.5236 + turn;
+        float r = (i % 2 == 0) ? 0.009 : 0.022;
+        vec3 t = texture(Sampler0, clamp(uv + vec2(cos(a), sin(a)) * r, vec2(0.0), MirrorTexMax)).rgb;
+        float l = dot(t, vec3(0.2126, 0.7152, 0.0722));
+        around += l;
+        halo += t * smoothstep(0.78, 0.98, l) * (r < 0.015 ? 1.0 : 0.55);
+    }
+    float dark = 1.0 - smoothstep(0.25, 0.6, around / 12.0);
+    return min(c + halo * (0.06 * dark), vec3(1.0));
 }
 
 void main() {
+    vec3 n = normalize(cross(dFdx(viewPos), dFdy(viewPos)));
+    slant = pow(1.0 - clamp(abs(dot(n, normalize(viewPos))), 0.0, 1.0), 5.0);
     int kind = int(faceCode.x + 0.5);
     float seed = faceCode.y;
     int edges = int(faceCode.z + 0.5);
@@ -70,7 +129,7 @@ void main() {
             fragColor = vec4(gold, 1.0);
             return;
         }
-        vec3 c = reflection(vec2(0.0));
+        vec3 c = glass(glow(reflection(vec2(0.0))), p, 15); // (the round mirror's own ring is its edge)
         c *= 1.0 - 0.25 * smoothstep(0.36, 0.43, r); // (a soft edge to the glass)
         fragColor = vec4(c, 1.0);
         return;
@@ -121,7 +180,7 @@ void main() {
         // each shard tilted: its reflection shifted, and turned a little across it
         vec2 shift = rnd * 0.035 + vec2(-d.y, d.x) * (hash11(shard * 5.3) - 0.5) * 0.06;
         shift *= smoothstep(0.0, 0.04, r);
-        vec3 c = reflection(shift) * (0.82 + 0.25 * hash11(shard * 4.1));
+        vec3 c = glow(reflection(shift)) * (0.82 + 0.25 * hash11(shard * 4.1));
         // fallen out: the dark back of the frame showing
         bool gone = ring >= 1.0 && ring <= 2.0 && hash11(shard * 9.1) < 0.1;
         if (gone) {
@@ -171,7 +230,7 @@ void main() {
             fragColor = vec4(min(c, vec3(1.0)), 1.0);
             return;
         }
-        c = reflection(vec2(0.0));
+        c = glass(glow(reflection(vec2(0.0))), p, 15); // (its frame is its edge)
         // the bulbs' warm light on the glass near the frame
         float near = min(min(left, right), top);
         c += vec3(0.25, 0.18, 0.08) * exp(-(near - 1.0) * 3.0) * 0.6;
@@ -179,5 +238,5 @@ void main() {
         return;
     }
 
-    fragColor = vec4(reflection(vec2(0.0)), 1.0);
+    fragColor = vec4(glass(glow(reflection(vec2(0.0))), p, edges), 1.0);
 }

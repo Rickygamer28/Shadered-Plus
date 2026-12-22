@@ -28,6 +28,7 @@
     "MirrorStageEventsMixin",
     "ModRenderTypesMixin",
     "MoonSkyMixin",
+    "ParticleEngineAccessor",
     "PortalParticlesMixin",
     "SkyblockBatchDataMixin",
     "SkyblockEntityRendererMixin",

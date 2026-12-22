@@ -168,6 +168,18 @@ public final class MirrorRenderer {
         final List<Node> children = new ArrayList<>();
         /** Mirrors seen in this one past the limits (too many, too small): shown with the latest picture there is. */
         final List<Wall> overflow = new ArrayList<>();
+        // how its picture was last really drawn: seen from the same place, the same tick, nothing changed - the same
+        // picture (MirrorSettings.still), and the same far part (MirrorSettings.farSnapshot)
+        final Matrix4f takenView = new Matrix4f(), takenClip = new Matrix4f();
+        float[] takenRect;
+        double takenX = Double.NaN, takenY, takenZ;
+        int takenW, takenH;
+        long takenTick = Long.MIN_VALUE, takenBlocks = -1, takenFrame = -1000;
+        /** The sky and far blocks alone, as last drawn (MirrorSettings.farSnapshot): only the near part drawn again. */
+        TextureTarget far;
+        boolean farValid;
+        /** How far its mirror is (0 near, 1 from 20 blocks, 2 from 40: MirrorSettings.farLess), and its mirror's mode. */
+        int band, mode;
 
         Node(List<Wall> path) {
             this.path = path;
@@ -194,6 +206,8 @@ public final class MirrorRenderer {
         double rx, ry, rz;
         /** How far into the picture it was drawn (fractions; the rest: left over from before): looked up only within. */
         float maxU = 1.0F, maxV = 1.0F;
+        /** How much the mirror's face sharpens it (drawn smaller in the Medium and Low modes). */
+        float sharpen;
     }
 
     /**
@@ -238,6 +252,7 @@ public final class MirrorRenderer {
         }
     }
     private static long frame;
+    private static long blockChanges;
     private static MirrorBuffers entityBuffers;
     private static boolean rendering;
     private static boolean warnedSky, warnedFail;
@@ -247,6 +262,7 @@ public final class MirrorRenderer {
 
     /** A block changed on the client: rescan straight away if it's a mirror or next to one. */
     public static void blockChanged(ClientLevel level, BlockPos pos, BlockState oldState, BlockState newState) {
+        blockChanges++; // (a picture from before isn't the same picture any more)
         InfinityMirrorRenderer.blockChanged(level, pos, oldState, newState);
         DanceFloorRenderer.blockChanged(oldState, newState);
         AquariumRenderer.blockChanged(oldState, newState);
@@ -279,7 +295,11 @@ public final class MirrorRenderer {
             return true;
         }
         float x = (float) ((sx << 4) - cullX), y = (float) ((sy << 4) - cullY), z = (float) ((sz << 4) - cullZ);
-        return cull.testAab(x - 1, y - 1, z - 1, x + 17, y + 17, z + 17);
+        if (!cull.testAab(x - 1, y - 1, z - 1, x + 17, y + 17, z + 17)) {
+            return false;
+        }
+        int part = layerPart;
+        return part == 0 || (part == 1) == farPart(sx << 4, sy << 4, sz << 4, cullX, cullY, cullZ);
     }
 
     private static void cullChunks(FrustumIntersection cull, double x, double y, double z) {
@@ -304,6 +324,26 @@ public final class MirrorRenderer {
             skipped("the world's cutout stage ran " + stageRuns + " times this frame", LAST_DRAWN.iterator().next());
         }
         stageRuns = 0;
+    }
+
+    /** Crouch and right-click a mirror with an empty hand: its performance mode, and the mirrors' looks (MirrorModeScreen). */
+    @SubscribeEvent
+    public static void onUseMirror(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (!event.getLevel().isClientSide() || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
+                || !(event.getLevel() instanceof ClientLevel level)) {
+            return;
+        }
+        net.minecraft.world.entity.player.Player player = event.getEntity();
+        if (!player.isSecondaryUseActive() || !player.getMainHandItem().isEmpty() || player != Minecraft.getInstance().player) {
+            return;
+        }
+        Wall wall = wallAt(level, event.getPos(), event.getFace() == null ? Direction.UP : event.getFace());
+        if (wall == null) {
+            return;
+        }
+        Minecraft.getInstance().setScreen(new MirrorModeScreen(modeKey(level, wall)));
+        event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        event.setCanceled(true);
     }
 
     /** Set by "/shaderedplus mirrorpicture": the biggest mirror's picture is saved into the screenshots folder. */
@@ -592,6 +632,21 @@ public final class MirrorRenderer {
         for (Node node : all) {
             prepare(node, main, false);
         }
+        // each picture's mirror: its mode (MirrorSettings: its own choice), how far it is (the way the light goes: from
+        // the eye mirrored in it, to its nearest point)
+        long tick = time;
+        boolean farLess = MirrorSettings.farLess();
+        boolean still = MirrorSettings.still() && !irisNow; // (a shader pack's waving leaves and water move every frame)
+        stillParticles = null;
+        for (Node node : all) {
+            node.mode = modeOf(level, node.path.get(0));
+            node.band = 0;
+            if (farLess && !LINKS.containsKey(node.wall)) {
+                List<BlockPos> faces = WALLS.get(node.wall);
+                double d = faces == null ? 0.0 : Math.sqrt(distanceSq(bounds(node.wall, faces), node.chain.rx, node.chain.ry, node.chain.rz));
+                node.band = d >= FAR_BAND_2 ? 2 : d >= FAR_BAND_1 ? 1 : 0;
+            }
+        }
         List<Node> order = new ArrayList<>(all);
         Node biggest = all.isEmpty() ? null : all.get(0);
         order.sort(Comparator.comparingDouble(n -> -priority(n, n == biggest)));
@@ -600,9 +655,16 @@ public final class MirrorRenderer {
         List<Node> chosen = new ArrayList<>();
         float spent = 0.0F;
         for (Node node : order) {
+            // far mirrors (and the bounces in a mirror set to Low) are drawn every few frames, on their turn
+            int every = Math.max(node.band + 1, node.depth > 1 && node.mode == MirrorSettings.LOW ? 2 : 1);
+            if (node.valid && every > 1 && frame - node.renderedFrame < every) {
+                continue;
+            }
             float sc = scaleFor(node);
-            float cost = Math.max(area(grow(node.rect, RECT_MARGIN)), 0.002F) * sc * sc + PICTURE_COST;
-            boolean must = node == biggest || !node.valid || node.depth == 1 || node.area >= EVERY_FRAME_AREA;
+            // (a picture that will be the same as the one it has costs nothing)
+            boolean same = still && sameShot(node, tick) && stillView(mc, level, node, partialTick);
+            float cost = same ? 0.0F : Math.max(area(grow(node.rect, RECT_MARGIN)), 0.002F) * sc * sc + PICTURE_COST;
+            boolean must = node == biggest || !node.valid || every > 1 || node.depth == 1 || node.area >= EVERY_FRAME_AREA;
             if (chosen.size() < MAX_DRAWS && (spent + cost <= PIXEL_BUDGET || must)) {
                 chosen.add(node);
                 spent += cost;
@@ -611,6 +673,14 @@ public final class MirrorRenderer {
         chosen.sort(Comparator.comparingInt(n -> -n.depth)); // (deeper first: a picture shows the newest ones inside it)
         MirrorTiming.counts(chosen.size(), all.size());
         for (Node node : chosen) {
+            // the same view, the same tick, nothing in it that moves, the mirrors in it not drawn again since: the
+            // picture it has is the one it would get
+            if (still && sameShot(node, tick) && insideOlder(node) && stillView(mc, level, node, partialTick)) {
+                node.renderedFrame = frame;
+                node.renderedArea = node.area;
+                node.renderedRect = grow(node.rect, RECT_MARGIN);
+                continue;
+            }
             try {
                 prepare(node, main, true); // (a new size only right before drawing: no frame without a picture)
                 renderNode(mc, level, camera, node, projection, partialTick, true);
@@ -618,6 +688,7 @@ public final class MirrorRenderer {
                 node.renderedFrame = frame;
                 node.renderedArea = node.area;
                 node.renderedRect = grow(node.rect, RECT_MARGIN);
+                remember(node, tick);
             } catch (RuntimeException ex) {
                 skipped("drawing failed: " + ex, node.wall);
                 if (!warnedFail) {
@@ -656,6 +727,9 @@ public final class MirrorRenderer {
             if (frame - e.getValue().usedFrame > 200) {
                 if (e.getValue().target != null) { // (a mirror found but never needed has no picture)
                     e.getValue().target.destroyBuffers();
+                }
+                if (e.getValue().far != null) {
+                    e.getValue().far.destroyBuffers();
                 }
                 return true;
             }
@@ -813,12 +887,214 @@ public final class MirrorRenderer {
      */
     private static float scaleFor(Node n) {
         // full sharpness for the mirrors themselves (only the part on screen is drawn, so a small mirror is cheap
-        // anyway); bounces a bit less sharp each, and tiny ones at half
+        // anyway); bounces a bit less sharp each, and tiny ones at half; all of it smaller in the Medium and Low modes
+        float mode = n.mode == MirrorSettings.LOW ? 0.5F : n.mode == MirrorSettings.MEDIUM ? 0.75F : 1.0F;
         if (n.depth == 1) {
-            return 1.0F;
+            return mode;
         }
         float tier = n.area < 0.004F ? 0.5F : 1.0F;
-        return tier * (float) Math.pow(BOUNCE_SCALE, n.depth - 1);
+        return mode * tier * (float) Math.pow(BOUNCE_SCALE, n.depth - 1);
+    }
+
+    /** Far mirrors (MirrorSettings.farLess): from here every 2nd frame, without particles or small mobs... */
+    private static final double FAR_BAND_1 = 20.0;
+    /** ...from here every 3rd, only big things. */
+    private static final double FAR_BAND_2 = 40.0;
+    /** The far part of a picture kept on its own (MirrorSettings.farSnapshot): chunk sections at least this far from the eye. */
+    private static final double FAR_PART = 24.0;
+
+    private static double distanceSq(AABB b, double x, double y, double z) {
+        double dx = Math.max(Math.max(b.minX - x, x - b.maxX), 0.0);
+        double dy = Math.max(Math.max(b.minY - y, y - b.maxY), 0.0);
+        double dz = Math.max(Math.max(b.minZ - z, z - b.maxZ), 0.0);
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** Whether the chunk section with its corner at (x, y, z) is in the far part (all of it far from the eye). */
+    private static boolean farPart(int x, int y, int z, double ex, double ey, double ez) {
+        double dx = Math.max(Math.max(x - ex, ex - (x + 16)), 0.0);
+        double dy = Math.max(Math.max(y - ey, ey - (y + 16)), 0.0);
+        double dz = Math.max(Math.max(z - ez, ez - (z + 16)), 0.0);
+        return dx * dx + dy * dy + dz * dz >= FAR_PART * FAR_PART;
+    }
+
+    /** A mirror's mode, by its world and its wall (kept on this computer: MirrorSettings). */
+    private static int modeOf(ClientLevel level, Wall wall) {
+        return wall.portal() != -1L ? MirrorSettings.HIGH : MirrorSettings.mode(modeKey(level, wall));
+    }
+
+    static String modeKey(ClientLevel level, Wall wall) {
+        Minecraft mc = Minecraft.getInstance();
+        String world;
+        if (mc.getSingleplayerServer() != null) {
+            world = "sp/" + mc.getSingleplayerServer().getWorldData().getLevelName();
+        } else if (mc.getCurrentServer() != null) {
+            world = "mp/" + mc.getCurrentServer().ip;
+        } else {
+            world = "?";
+        }
+        return world + "/" + level.dimension().location() + "/" + wall.facing().getName() + "/" + wall.coord();
+    }
+
+    /** The mirror's wall at the clicked face of a mirror block (null: not a mirror's face). */
+    static Wall wallAt(ClientLevel level, BlockPos pos, Direction face) {
+        BlockState here = level.getBlockState(pos);
+        if (!isMirror(here)) {
+            return null;
+        }
+        if (here.getBlock() instanceof com.example.skyblocks.RoundMirrorBlock) {
+            Direction d = here.getValue(com.example.skyblocks.RoundMirrorBlock.FACING);
+            return new Wall(d, pos.get(d.getAxis()) + (d.getAxisDirection() == Direction.AxisDirection.POSITIVE
+                    ? com.example.skyblocks.RoundMirrorBlock.THICK : 1.0 - com.example.skyblocks.RoundMirrorBlock.THICK));
+        }
+        return new Wall(face, pos.get(face.getAxis()) + (face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0));
+    }
+
+    /** Whether the node would be drawn from just where it was last drawn, in the same tick, nothing changed since. */
+    private static boolean sameShot(Node n, long tick) {
+        return n.takenTick == tick && n.takenBlocks == blockChanges && sameView(n);
+    }
+
+    /** Whether the node is seen just as when it was last drawn (the camera hasn't moved or turned since). */
+    private static boolean sameView(Node n) {
+        Chain c = n.chain;
+        return n.valid && n.target != null && c != null
+                && c.rx == n.takenX && c.ry == n.takenY && c.rz == n.takenZ
+                && n.target.width == n.takenW && n.target.height == n.takenH
+                && java.util.Arrays.equals(n.rect, n.takenRect)
+                && c.modelView.equals(n.takenView) && c.clipped.equals(n.takenClip);
+    }
+
+    private static void remember(Node n, long tick) {
+        Chain c = n.chain;
+        n.takenView.set(c.modelView);
+        n.takenClip.set(c.clipped);
+        n.takenRect = n.rect == null ? null : n.rect.clone();
+        n.takenX = c.rx;
+        n.takenY = c.ry;
+        n.takenZ = c.rz;
+        n.takenW = n.target.width;
+        n.takenH = n.target.height;
+        n.takenTick = tick;
+        n.takenBlocks = blockChanges;
+        n.takenFrame = frame;
+    }
+
+    /** Whether no mirror seen in this one has a newer picture than this one's (it shows their pictures). */
+    private static boolean insideOlder(Node n) {
+        for (Node child : n.children) {
+            Node shown = child.valid ? child : NODES.get(List.of(child.wall));
+            if (shown != null && shown.takenFrame > n.takenFrame) {
+                return false;
+            }
+        }
+        for (Wall w : n.overflow) {
+            List<Wall> path = new ArrayList<>(n.path);
+            path.add(w);
+            Node shown = NODES.get(path);
+            Node own = NODES.get(List.of(w));
+            if ((shown != null && shown.takenFrame > n.takenFrame) || (own != null && own.takenFrame > n.takenFrame)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Particles near you this frame (boxes, relative to nothing), for stillView: gathered once a frame when needed. */
+    private static List<AABB> stillParticles;
+
+    /**
+     * Whether nothing in the node's view moves between frames of one tick: no mobs or items (they're drawn where they
+     * are between ticks, and breathe), no block entities that move (chests opening, banners, Shadered's models...),
+     * no particles, rain or snow, none of Shadered+'s traced blocks (aquariums, dance floors, infinity mirrors) or skies.
+     */
+    private static boolean stillView(Minecraft mc, ClientLevel level, Node node, float partialTick) {
+        Chain c = node.chain;
+        if (level.getRainLevel(partialTick) > 0.0F || PortalSkyRenderer.any()) {
+            return false;
+        }
+        if ((node.depth <= 2 || node.area >= 0.01F) && (AquariumRenderer.any() || DanceFloorRenderer.any() || InfinityMirrorRenderer.any())) {
+            return false;
+        }
+        Wall wall = viewWall(node.wall);
+        FrustumIntersection seen = c.seen;
+        double rx = c.rx, ry = c.ry, rz = c.rz;
+        for (Near near : NEARBY_ENTITIES) {
+            double front = wall.distance(new Vec3(near.x(), near.y(), near.z()));
+            if (front < -0.5 || front > ENTITY_RANGE) {
+                continue;
+            }
+            if (near.entity().noCulling) {
+                return false;
+            }
+            AABB box = near.entity().getBoundingBoxForCulling().inflate(0.5).move(-rx, -ry, -rz);
+            if (seen.testAab((float) box.minX, (float) box.minY, (float) box.minZ, (float) box.maxX, (float) box.maxY, (float) box.maxZ)) {
+                return false;
+            }
+        }
+        var blockEntities = mc.getBlockEntityRenderDispatcher();
+        for (BlockEntity be : NEARBY_BLOCK_ENTITIES) {
+            BlockPos pos = be.getBlockPos();
+            if (be.isRemoved() || wall.distance(Vec3.atCenterOf(pos)) < -0.5 || stillBlockEntity(be)) {
+                continue;
+            }
+            var renderer = blockEntities.getRenderer(be);
+            if (renderer == null) {
+                continue;
+            }
+            AABB box = renderer.getRenderBoundingBox(be).move(-rx, -ry, -rz);
+            if (seen.testAab((float) box.minX, (float) box.minY, (float) box.minZ, (float) box.maxX, (float) box.maxY, (float) box.maxZ)) {
+                return false;
+            }
+        }
+        if (node.depth <= 3) {
+            if (stillParticles == null) {
+                stillParticles = new ArrayList<>();
+                Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+                try {
+                    for (var queue : ((com.example.skyblocks.mixin.ParticleEngineAccessor) mc.particleEngine).skyblocks$particles().values()) {
+                        for (net.minecraft.client.particle.Particle p : queue) {
+                            AABB b = p.getBoundingBox();
+                            if (b.getCenter().distanceToSqr(cam) <= ENTITY_RANGE * ENTITY_RANGE * 4) {
+                                stillParticles.add(b.inflate(0.5));
+                            }
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    stillParticles.add(AABB.ofSize(cam, 1e6, 1e6, 1e6)); // (can't tell: as if there were some everywhere)
+                }
+            }
+            for (AABB b : stillParticles) {
+                if (wall.distance(b.getCenter()) < -1.0) {
+                    continue;
+                }
+                AABB box = b.move(-rx, -ry, -rz);
+                if (seen.testAab((float) box.minX, (float) box.minY, (float) box.minZ, (float) box.maxX, (float) box.maxY, (float) box.maxZ)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Block entities whose look doesn't change between frames as they are now (closed chests, signs, beds...). */
+    private static boolean stillBlockEntity(BlockEntity be) {
+        if (be instanceof net.minecraft.world.level.block.entity.SignBlockEntity
+                || be instanceof net.minecraft.world.level.block.entity.BedBlockEntity
+                || be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity
+                || be instanceof net.minecraft.world.level.block.entity.CampfireBlockEntity) {
+            return true;
+        }
+        if (be instanceof net.minecraft.world.level.block.entity.LidBlockEntity lid) {
+            return lid.getOpenNess(0.0F) == lid.getOpenNess(1.0F);
+        }
+        if (be instanceof net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity box) {
+            return box.getProgress(0.0F) == box.getProgress(1.0F);
+        }
+        if (be instanceof net.minecraft.world.level.block.entity.BellBlockEntity bell) {
+            return !bell.shaking;
+        }
+        return false;
     }
 
     /**
@@ -957,15 +1233,32 @@ public final class MirrorRenderer {
 
         rendering = true;
         MirrorTiming.start(MirrorTiming.SKY);
+        boolean own = !SODIUM && MirrorChunks.works();
+        // the far part kept on its own (MirrorSettings.farSnapshot): the sky and the far chunk sections, the same while
+        // the mirror is seen from the same place in the same tick - then only what's near is drawn again over it
+        // (only while the view stays put - standing still - when the far part will be used again: while moving it's
+        // all drawn at once, as ever)
+        boolean layered = MirrorSettings.farSnapshot() && !farBroken && node.depth == 1 && !LINKS.containsKey(node.wall)
+                && (own || SODIUM) && !com.example.skyblocks.client.iris.IrisIslandTarget.active() && sameView(node);
+        boolean reuseFar = layered && node.farValid && node.far != null && node.far.width == target.width
+                && node.far.height == target.height && sameShot(node, level.getGameTime());
+        if (!layered) {
+            node.farValid = false;
+        }
         // the sky's colour first (what the main view is cleared to), then the sky itself on top
         float[] fog = RenderSystem.getShaderFogColor();
         target.setClearColor(fog[0], fog[1], fog[2], 1);
         float[] drawRect = grow(node.rect, RECT_MARGIN); // (where the mirror is on screen: for skipping what's tiny in it)
         RenderSystem.disableScissor();
-        target.clear(Minecraft.ON_OSX);
+        if (reuseFar && !copyPicture(node.far, target)) {
+            reuseFar = false;
+        }
+        if (!reuseFar) {
+            target.clear(Minecraft.ON_OSX);
+        }
         rebindPicture(); // (and only the mirror's part from here on)
         GL11.glFrontFace(GL11.GL_CCW);
-        try {
+        if (!reuseFar) try {
             RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
             float far = mc.gameRenderer.getRenderDistance();
             // the sky dome is seen from inside: no face culling for it; the sky is drawn with whatever shader is set
@@ -998,18 +1291,53 @@ public final class MirrorRenderer {
         cullChunks(inRect, rx, ry, rz);
         MirrorTiming.start(MirrorTiming.BLOCKS);
         // without Sodium: this mirror's own sections (all round you, in its view), not the main view's every one
-        boolean own = !SODIUM && MirrorChunks.works();
         List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> sections = own ? cachedSections(frustum, modelView, rectClip, rx, ry, rz) : List.of();
         if (own) {
             MirrorChunks.build(sections, frame);
         }
-        for (RenderType layer : new RenderType[] {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()}) {
+        List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> nearSections = sections;
+        if (layered) {
+            // the far sections first, kept with the sky (unless kept from before); then the near ones over them, the
+            // depth test as ever deciding what's in front
+            List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> farSections = new ArrayList<>();
             if (own) {
-                MirrorChunks.draw(layer, sections, rx, ry, rz, modelView, clipped);
-            } else {
-                chunks.skyblocks$renderSectionLayer(layer, rx, ry, rz, modelView, clipped);
+                nearSections = new ArrayList<>();
+                for (var section : sections) {
+                    BlockPos o = section.getOrigin();
+                    (farPart(o.getX(), o.getY(), o.getZ(), rx, ry, rz) ? farSections : nearSections).add(section);
+                }
             }
-            rebindPicture(); // (with a shader pack, Iris binds its own framebuffers around chunk drawing)
+            if (!reuseFar) {
+                layerPart = 1;
+                try {
+                    drawOpaqueLayers(chunks, own, farSections, rx, ry, rz, modelView, clipped);
+                } finally {
+                    layerPart = 0;
+                }
+                if (node.far == null) {
+                    node.far = newTarget(target.width, target.height);
+                } else {
+                    resize(node.far, target.width, target.height);
+                }
+                node.farValid = copyPicture(target, node.far);
+                rebindPicture();
+            }
+            layerPart = 2;
+        }
+        try {
+            drawOpaqueLayers(chunks, own, nearSections, rx, ry, rz, modelView, clipped);
+        } finally {
+            layerPart = 0;
+        }
+        // (mobs and block entities in sections the game's chunk search found hidden from you - behind walls - aren't
+        // drawn: their blocks aren't either. MirrorSettings.hidden)
+        hiddenSections = null;
+        if (MirrorSettings.hidden()) {
+            if (own) {
+                hiddenSections = sectionSet(sections);
+            } else if (SODIUM && !com.example.skyblocks.client.iris.IrisIslandTarget.active()) {
+                hiddenSections = SODIUM_SET;
+            }
         }
         // mobs in front of the wall, you included, with their shadows; block entities
         MirrorTiming.start(MirrorTiming.MOBS);
@@ -1087,7 +1415,9 @@ public final class MirrorRenderer {
         effects(mc, camera, eye, node, modelView, clipped, frustum, rx, ry, rz, partialTick, true);
         GL11.glFrontFace(frontFace);
         MirrorTiming.end();
+        hiddenSections = null;
 
+        node.shot.sharpen = node.mode == MirrorSettings.LOW ? 0.6F : node.mode == MirrorSettings.MEDIUM ? 0.35F : 0.0F;
         node.shot.projModel.set(projection).mul(modelView); // (the oblique cut only changes depth: x, y and w are the projection's)
         node.shot.maxU = node.usedW;
         node.shot.maxV = node.usedH;
@@ -1096,6 +1426,138 @@ public final class MirrorRenderer {
         node.shot.rz = rz;
         Matrix4f culling = rectOnly(grow(node.rect, CHUNK_MARGIN)).mul(c.clipped).mul(modelView).translate((float) (cam.x - rx), (float) (cam.y - ry), (float) (cam.z - rz));
         node.view = new MirrorCulling.View(new FrustumIntersection(culling));
+    }
+
+    /** Which chunk sections a far-part picture draws: 0 all, 1 only the far ones, 2 only the near ones (sectionInMirror). */
+    private static int layerPart;
+    private static boolean farBroken;
+    private static final GlCheck COPY_CHECK = new GlCheck();
+
+    private static void drawOpaqueLayers(LevelRendererInvoker chunks, boolean own,
+                                         List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> sections,
+                                         double rx, double ry, double rz, Matrix4f modelView, Matrix4f clipped) {
+        for (RenderType layer : new RenderType[] {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()}) {
+            if (own) {
+                MirrorChunks.draw(layer, sections, rx, ry, rz, modelView, clipped);
+            } else {
+                chunks.skyblocks$renderSectionLayer(layer, rx, ry, rz, modelView, clipped);
+            }
+            rebindPicture(); // (with a shader pack, Iris binds its own framebuffers around chunk drawing)
+        }
+    }
+
+    /** One picture copied onto another of the same size (colour, depth, stencil). False (and no more far parts) if it fails. */
+    private static boolean copyPicture(TextureTarget from, TextureTarget to) {
+        if (from.width != to.width || from.height != to.height) {
+            return false;
+        }
+        RenderSystem.disableScissor();
+        boolean checking = COPY_CHECK.begin();
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
+        int bits = GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | (from.isStencilEnabled() && to.isStencilEnabled() ? GL11.GL_STENCIL_BUFFER_BIT : 0);
+        org.lwjgl.opengl.GL30.glBlitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, bits, GL11.GL_NEAREST);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, 0);
+        int error = COPY_CHECK.end(checking);
+        rebindPicture();
+        if (error != GL11.GL_NO_ERROR) {
+            farBroken = true;
+            SkyBlocksMod.LOGGER.warn("Shadered+ mirrors: couldn't keep the far part of a picture (GL error {}); drawing it all each time", error);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Sections the mobs and block entities being drawn may be in (MirrorSettings.hidden): those the game's chunk search
+     * found (behind a wall: not), null for no such check. With Sodium: SODIUM_SET, asked of Sodium itself.
+     */
+    private static it.unimi.dsi.fastutil.longs.LongSet hiddenSections;
+    private static final it.unimi.dsi.fastutil.longs.LongSet SODIUM_SET = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(0);
+    private static List<?> setFor;
+    private static it.unimi.dsi.fastutil.longs.LongOpenHashSet setOf;
+
+    private static it.unimi.dsi.fastutil.longs.LongSet sectionSet(List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> sections) {
+        if (sections == setFor && setOf != null) {
+            return setOf; // (the same list as last time: cachedSections)
+        }
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet set = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(sections.size() * 2);
+        for (var section : sections) {
+            BlockPos o = section.getOrigin();
+            set.add(SectionPos.asLong(o.getX() >> 4, o.getY() >> 4, o.getZ() >> 4));
+        }
+        setFor = sections;
+        setOf = set;
+        return set;
+    }
+
+    private static java.lang.invoke.MethodHandle sodiumInstance, sodiumBoxVisible;
+    private static boolean sodiumLooked;
+
+    /** Whether the box (world coordinates) is in a section the chunk search found (true when it can't be told). */
+    private static boolean sectionsShow(AABB box) {
+        it.unimi.dsi.fastutil.longs.LongSet set = hiddenSections;
+        if (set == null) {
+            return true;
+        }
+        if (set == SODIUM_SET) {
+            return sodiumShows(box);
+        }
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || box.minY < level.getMinBuildHeight() || box.maxY > level.getMaxBuildHeight()) {
+            return true;
+        }
+        int x0 = SectionPos.blockToSectionCoord(box.minX), x1 = SectionPos.blockToSectionCoord(box.maxX);
+        int y0 = SectionPos.blockToSectionCoord(box.minY), y1 = SectionPos.blockToSectionCoord(box.maxY);
+        int z0 = SectionPos.blockToSectionCoord(box.minZ), z1 = SectionPos.blockToSectionCoord(box.maxZ);
+        if ((long) (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 27) {
+            return true; // (something huge: drawn)
+        }
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    if (set.contains(SectionPos.asLong(x, y, z))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean sodiumShows(AABB box) {
+        if (!sodiumLooked) {
+            sodiumLooked = true;
+            try {
+                Class<?> c = Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer");
+                var lookup = java.lang.invoke.MethodHandles.publicLookup();
+                sodiumInstance = lookup.findStatic(c, "instanceNullable", java.lang.invoke.MethodType.methodType(c));
+                sodiumBoxVisible = lookup.findVirtual(c, "isBoxVisible", java.lang.invoke.MethodType.methodType(boolean.class,
+                        double.class, double.class, double.class, double.class, double.class, double.class));
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                sodiumInstance = null;
+                SkyBlocksMod.LOGGER.info("Shadered+ mirrors: Sodium's chunk search can't be asked; mobs behind walls are drawn in mirrors");
+            }
+        }
+        if (sodiumInstance == null) {
+            return true;
+        }
+        try {
+            Object renderer = sodiumInstance.invoke();
+            return renderer == null || (boolean) sodiumBoxVisible.invoke(renderer, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        } catch (Throwable e) {
+            sodiumInstance = null;
+            return true;
+        }
+    }
+
+    /** Far mirrors (MirrorSettings.farLess): small mobs left out from 20 blocks, all but big ones from 40. */
+    private static boolean tooSmallFor(Node node, Entity entity) {
+        if (node.band == 0) {
+            return false;
+        }
+        float w = entity.getBbWidth(), h = entity.getBbHeight();
+        return node.band == 1 ? Math.max(w, h) < 0.9F : (w < 1.4F && h < 1.4F);
     }
 
     private static void renderEntities(Minecraft mc, ClientLevel level, Camera camera, Node node, Matrix4f modelView,
@@ -1126,9 +1588,13 @@ public final class MirrorRenderer {
                     continue;
                 }
                 if (!entity.noCulling) {
-                    AABB box = entity.getBoundingBoxForCulling().inflate(0.5).move(-rx, -ry, -rz);
+                    AABB world = entity.getBoundingBoxForCulling().inflate(0.5);
+                    AABB box = world.move(-rx, -ry, -rz);
                     if (!seen.testAab((float) box.minX, (float) box.minY, (float) box.minZ, (float) box.maxX, (float) box.maxY, (float) box.maxZ)) {
                         continue; // not in this mirror's view
+                    }
+                    if (tooSmallFor(node, entity) || (entity != mc.getCameraEntity() && !sectionsShow(world))) {
+                        continue; // (a far mirror: too small to see; behind a wall)
                     }
                 }
                 try {
@@ -1166,9 +1632,13 @@ public final class MirrorRenderer {
                         if (renderer == null) {
                             continue;
                         }
-                        AABB box = renderer.getRenderBoundingBox(be).move(-rx, -ry, -rz);
+                        AABB worldBox = renderer.getRenderBoundingBox(be);
+                        AABB box = worldBox.move(-rx, -ry, -rz);
                         if (!seen.testAab((float) box.minX, (float) box.minY, (float) box.minZ, (float) box.maxX, (float) box.maxY, (float) box.maxZ)) {
                             continue; // not in this mirror's view
+                        }
+                        if (!sectionsShow(worldBox)) {
+                            continue; // behind a wall (MirrorSettings.hidden)
                         }
                         float[] onScreen = screenRect(toPicture, box, rect);
                         if (onScreen == null || area(onScreen) < TINY * (node.depth >= 3 ? 8.0F : node.depth == 2 ? 2.0F : 1.0F)) {
@@ -1365,7 +1835,7 @@ public final class MirrorRenderer {
         net.minecraft.client.renderer.LightTexture light = mc.gameRenderer.lightTexture();
         try {
             RenderSystem.disableCull(); // (particles, rain: flat, seen from either side)
-            if (node.depth <= 3) { // (deeper bounces are tiny: every particle in the world gone through again for them isn't worth it)
+            if (node.depth <= 3 && node.band == 0) { // (deeper bounces are tiny: every particle in the world gone through again for them isn't worth it; far mirrors too)
                 try {
                     mc.particleEngine.render(light, eye, partialTick, frustum, type -> type.isTranslucent() == seeThrough);
                 } catch (RuntimeException e) {
@@ -1666,6 +2136,8 @@ public final class MirrorRenderer {
         }
         shader.safeGetUniform("MirrorTexMat").set(texMat);
         shader.safeGetUniform("MirrorTexMax").set(shot.maxU, shot.maxV);
+        shader.safeGetUniform("Sharpen").set(shot.sharpen);
+        shader.safeGetUniform("Looks").set((float) ((MirrorSettings.glass() ? 1 : 0) | (MirrorSettings.glow() ? 2 : 0)));
         RenderSystem.setShader(() -> shader);
         RenderSystem.setShaderTexture(0, texture);
         RenderSystem.enableDepthTest();

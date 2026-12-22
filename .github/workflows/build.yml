@@ -18,6 +18,12 @@ on:
       profile:
         description: 'Render test: record a CPU profile of the plain run (Java Flight Recorder): 1 to'
         default: '0'
+      mirror_off:
+        description: 'Render test: mirror options turned off (comma list: glass,glow,still,hidden,far_snapshot,far_less)'
+        default: ''
+      tag:
+        description: 'Render test: added to the pictures branch name (two runs of the same spots side by side)'
+        default: ''
 
 jobs:
   build:
@@ -122,7 +128,7 @@ jobs:
             [ $v = shaders ] && printf 'enableShaders=true\nshaderPack=%s\n' "$PACK" > run/config/iris.properties
             LIMIT=200; [ $v = shaders ] && LIMIT=500
             JTO=""; if [ "${{ inputs.profile || '0' }}" = 1 ] && [ $v = plain ]; then mkdir -p jfr; JTO="-XX:StartFlightRecording=filename=$PWD/jfr/rec_%p.jfr,settings=profile,dumponexit=true"; fi
-            (JAVA_TOOL_OPTIONS="$JTO" SKYBLOCKS_RENDER_TEST=$v SKYBLOCKS_RENDER_FROM=${{ inputs.from || '0' }} SKYBLOCKS_RENDER_TO=${{ inputs.to || '0' }} xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient $EXTRA --no-daemon > client_$v.log 2>&1 &)
+            (JAVA_TOOL_OPTIONS="$JTO" SKYBLOCKS_RENDER_TEST=$v SKYBLOCKS_RENDER_FROM=${{ inputs.from || '0' }} SKYBLOCKS_RENDER_TO=${{ inputs.to || '0' }} SKYBLOCKS_MIRROR_OFF="${{ inputs.mirror_off || '' }}" xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient $EXTRA --no-daemon > client_$v.log 2>&1 &)
             for i in $(seq 1 $LIMIT); do
               sleep 5
               if grep -qE "render test done|Crash report saved|BUILD FAILED" client_$v.log; then sleep 5; break; fi
@@ -141,6 +147,6 @@ jobs:
           ls -S jfr/*.jfr 2>/dev/null | head -1 | xargs -r -I{} cp {} shots/profile.jfr
           cp client.log shots/render.log; cp client_sodium.log shots/render_sodium.log; cp client_shaders.log shots/render_shaders.log; cp server.log shots/server.log 2>/dev/null
           echo "::notice::screenshots: $(ls shots | grep -v _f | tr '\n' ' ')"
-          cd shots && git init -q && git checkout -q -b ci-shots-1.21.1${{ inputs.from && inputs.from != '0' && format('-{0}', inputs.from) || '' }} && git add . \
+          cd shots && git init -q && git checkout -q -b ci-shots-1.21.1${{ inputs.from && inputs.from != '0' && format('-{0}', inputs.from) || '' }}${{ inputs.tag && format('-{0}', inputs.tag) || '' }} && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "render test ${GITHUB_SHA}" \
-            && git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-shots-1.21.1${{ inputs.from && inputs.from != '0' && format('-{0}', inputs.from) || '' }}
+            && git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-shots-1.21.1${{ inputs.from && inputs.from != '0' && format('-{0}', inputs.from) || '' }}${{ inputs.tag && format('-{0}', inputs.tag) || '' }}

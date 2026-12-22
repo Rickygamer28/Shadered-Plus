@@ -115,6 +115,11 @@ public final class PortalSkyRenderer {
      * Inside a mirror's picture (bound, with the mirror's model-view set): the portals' skies seen from the mirrored
      * eye at (ex, ey, ez).
      */
+    /** Whether any portal has a sky (a mirror's picture with one in it changes every frame). */
+    static boolean any() {
+        return !SKIES.isEmpty();
+    }
+
     public static void drawInMirror(ClientLevel level, double ex, double ey, double ez) {
         Map<SkyblockType, List<float[]>> faces = collect(level, new Vec3(ex, ey, ez));
         if (!faces.isEmpty()) {
