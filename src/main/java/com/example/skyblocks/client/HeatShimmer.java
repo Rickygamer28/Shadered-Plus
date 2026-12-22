@@ -73,12 +73,12 @@ public final class HeatShimmer {
         }
     }
 
-    @SubscribeEvent
     private static boolean maybeHot(BlockState s) {
         return s.getBlock() instanceof BaseFireBlock || s.getBlock() instanceof CampfireBlock || s.getBlock() instanceof AbstractFurnaceBlock
                 || s.getFluidState().is(FluidTags.LAVA);
     }
 
+    @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
