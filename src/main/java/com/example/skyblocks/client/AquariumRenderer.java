@@ -1447,7 +1447,6 @@ public final class AquariumRenderer {
         int id = -1;
         double t = -1.0;
         int count = -1;
-        boolean allocated;
         // the tank's own fish-shadow picture, and what it was made from (the same: not made again - in a mirror, say)
         int shadowId = -1, shadowCount = -1;
         double shadowT = -1.0;
@@ -1470,7 +1469,6 @@ public final class AquariumRenderer {
                             com.mojang.blaze3d.platform.TextureUtil.releaseTextureId(old.id);
                         }
                         if (old.shadowId >= 0) {
-                            TEX_SIZE.remove(old.shadowId);
                             com.mojang.blaze3d.platform.TextureUtil.releaseTextureId(old.shadowId);
                         }
                         it.remove();
@@ -1531,12 +1529,9 @@ public final class AquariumRenderer {
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-        if (ft.allocated) { // (the same size each time: filled in place, not made anew)
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 4, MAX_FISH, GL11.GL_RGBA, GL11.GL_FLOAT, FISH_BUF);
-        } else {
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 4, MAX_FISH, 0, GL11.GL_RGBA, GL11.GL_FLOAT, FISH_BUF);
-            ft.allocated = true;
-        }
+        // (made anew each time, not filled in place: the driver can then hand it fresh memory while the last frame's
+        // drawing may still be reading the old - filling in place would make it wait)
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 4, MAX_FISH, 0, GL11.GL_RGBA, GL11.GL_FLOAT, FISH_BUF);
     }
 
     /** As setShape, without working the fish out again (a vanilla tank's water, drawn after its fish were). */
@@ -1664,22 +1659,14 @@ public final class AquariumRenderer {
         return id;
     }
 
-    /** Each shadow texture's size as last made (filled in place while it stays the same). */
-    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap TEX_SIZE = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
-
     private static void upload(int id, int w, int h, java.nio.FloatBuffer data) {
         com.mojang.blaze3d.platform.GlStateManager._bindTexture(id);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-        long size = ((long) w << 32) | (h & 0xFFFFFFFFL);
-        if (TEX_SIZE.containsKey(id) && TEX_SIZE.get(id) == size) {
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, w, h, GL11.GL_RED, GL11.GL_FLOAT, data);
-        } else {
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_R32F, w, h, 0, GL11.GL_RED, GL11.GL_FLOAT, data);
-            TEX_SIZE.put(id, size);
-        }
+        // (made anew, not filled in place: see uploadFish)
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_R32F, w, h, 0, GL11.GL_RED, GL11.GL_FLOAT, data);
     }
 
     private static int blankShadow() {
@@ -1836,7 +1823,7 @@ public final class AquariumRenderer {
 
     // ---- which fish can be seen through each face (idea: a pixel only traces the fish its face could show) ----
 
-    private static int maskTexId = -1, maskRows;
+    private static int maskTexId = -1;
     private static java.nio.FloatBuffer maskBuf = org.lwjgl.BufferUtils.createFloatBuffer(64 * 4);
 
     private static int maskTex() {
@@ -1867,14 +1854,9 @@ public final class AquariumRenderer {
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-        // (made big enough once and filled in place after: only a tank's own faces' rows are ever read)
-        if (rows <= maskRows) {
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 1, rows, GL11.GL_RGBA, GL11.GL_FLOAT, maskBuf);
-        } else {
-            maskRows = Math.max(rows, 64);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 1, maskRows, 0, GL11.GL_RGBA, GL11.GL_FLOAT, (java.nio.FloatBuffer) null);
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 1, rows, GL11.GL_RGBA, GL11.GL_FLOAT, maskBuf);
-        }
+        // (made anew each time, not filled in place: it's changed for each tank while the last one's drawing may still
+        // read it - see uploadFish)
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 1, rows, 0, GL11.GL_RGBA, GL11.GL_FLOAT, maskBuf);
     }
 
     /**
