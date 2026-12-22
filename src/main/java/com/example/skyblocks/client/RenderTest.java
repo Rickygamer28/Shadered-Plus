@@ -965,11 +965,14 @@ public final class RenderTest {
                             boolean crouched = mc.player.isShiftKeyDown();
                             mc.player.input.shiftKeyDown = true;
                             mc.player.setShiftKeyDown(true);
-                            mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                            boolean crouchSeen = mc.player.isSecondaryUseActive();
+                            var useResult = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
                                     new net.minecraft.world.phys.Vec3(-2.5, -59.5, 50.0), net.minecraft.core.Direction.NORTH, new net.minecraft.core.BlockPos(-3, -59, 50), false));
                             mc.player.input.shiftKeyDown = was;
                             mc.player.setShiftKeyDown(crouched);
-                            SkyBlocksMod.LOGGER.info("Shadered+ render test: mirror menu {}", mc.screen instanceof MirrorModeScreen ? "opened" : "NOT opened");
+                            SkyBlocksMod.LOGGER.info("Shadered+ render test: mirror menu {} (crouching {}, hand {}, block {}, result {})",
+                                    mc.screen instanceof MirrorModeScreen ? "opened" : "NOT opened", crouchSeen, mc.player.getMainHandItem(),
+                                    mc.level.getBlockState(new net.minecraft.core.BlockPos(-3, -59, 50)), useResult);
                         }
                         if (ticks == 20 && waveUi && mc.player != null) {
                             // (the wave machine's screen)
