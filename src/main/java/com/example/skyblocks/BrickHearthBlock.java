@@ -89,6 +89,12 @@ public class BrickHearthBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapeCache.get(state);
+    }
+
+    private final ShapeCache shapeCache = new ShapeCache(this::makeShape);
+
+    private VoxelShape makeShape(BlockState state) {
         Direction f = state.getValue(FACING);
         boolean left = state.getValue(LEFT);
         if (state.getValue(HALF) == DoubleBlockHalf.UPPER) {

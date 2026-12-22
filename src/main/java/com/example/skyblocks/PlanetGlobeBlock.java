@@ -40,9 +40,11 @@ public class PlanetGlobeBlock extends Block implements EntityBlock {
         return SHAPE;
     }
 
+    private static final VoxelShape COLLISION = Shapes.or(box(4, 0, 4, 12, 1, 12), box(7, 1, 7, 9, 7, 9));
+
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.or(box(4, 0, 4, 12, 1, 12), box(7, 1, 7, 9, 7, 9));
+        return COLLISION;
     }
 
     @Override

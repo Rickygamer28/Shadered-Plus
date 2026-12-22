@@ -40,6 +40,9 @@ import org.lwjgl.opengl.GL30;
  * With a shader pack on (no late pass) they only give their ordinary light.
  */
 public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlockEntity> {
+    private static final GlCheck CHECK = new GlCheck();
+    private static int lastDraw = -1;
+
     static ShaderInstance shader;
     private static TextureTarget copy;
 
@@ -192,17 +195,21 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
             copy = new TextureTarget(w, h, true, Minecraft.ON_OSX);
         } else if (copy.width != w || copy.height != h) {
             copy.resize(w, h, Minecraft.ON_OSX);
+            CHECK.reset();
         }
         if (main.isStencilEnabled() && !copy.isStencilEnabled()) {
-            copy.enableStencil(); // (the same depth format as the picture's, or its depth can't be copied)
+            copy.enableStencil();
+            CHECK.reset(); // (the same depth format as the picture's, or its depth can't be copied)
         }
-        while (GL11.glGetError() != GL11.GL_NO_ERROR) {
-            // (anything earlier's errors let go)
+        if (draw != lastDraw) { // (another picture drawn into - a mirror's: checked again)
+            lastDraw = draw;
+            CHECK.reset();
         }
+        boolean checking = CHECK.begin(); // (only the first few times: each check stalls the driver)
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, draw);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
         GL30.glBlitFramebuffer(vp[0], vp[1], vp[0] + w, vp[1] + h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-        boolean ok = GL11.glGetError() == GL11.GL_NO_ERROR;
+        boolean ok = CHECK.end(checking) == GL11.GL_NO_ERROR;
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         return ok;

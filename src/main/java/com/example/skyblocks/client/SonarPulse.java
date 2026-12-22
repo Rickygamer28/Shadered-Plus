@@ -59,6 +59,8 @@ import org.lwjgl.opengl.GL30;
  */
 @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class SonarPulse {
+    private static final GlCheck CHECK = new GlCheck();
+
     /** How far it reaches, how fast the ring goes (blocks a second), how long what it finds stays lit after (seconds). */
     private static final float REACH = 40.0F, SPEED = 18.0F, STAYS = 8.0F;
     private static final int MOST_BLOCKS = 4000;
@@ -450,18 +452,18 @@ public final class SonarPulse {
             copy = new TextureTarget(w, h, true, Minecraft.ON_OSX);
         } else if (copy.width != w || copy.height != h) {
             copy.resize(w, h, Minecraft.ON_OSX);
+            CHECK.reset();
         }
         if (main.isStencilEnabled() && !copy.isStencilEnabled()) {
             copy.enableStencil();
+            CHECK.reset();
         }
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        while (GL11.glGetError() != GL11.GL_NO_ERROR) {
-            // (anything earlier's errors let go)
-        }
+        boolean checking = CHECK.begin(); // (only the first few times: each check stalls the driver)
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
         GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-        boolean ok = GL11.glGetError() == GL11.GL_NO_ERROR;
+        boolean ok = CHECK.end(checking) == GL11.GL_NO_ERROR;
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         return ok;

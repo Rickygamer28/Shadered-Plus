@@ -98,6 +98,12 @@ public class MagmaBasinBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapeCache.get(state);
+    }
+
+    private final ShapeCache shapeCache = new ShapeCache(this::makeShape);
+
+    private VoxelShape makeShape(BlockState state) {
         VoxelShape shape = FLOOR;
         if (!state.getValue(NORTH)) shape = Shapes.or(shape, Block.box(0, 0, 0, 16, 14, 2));
         if (!state.getValue(SOUTH)) shape = Shapes.or(shape, Block.box(0, 0, 14, 16, 14, 16));

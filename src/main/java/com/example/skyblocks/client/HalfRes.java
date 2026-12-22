@@ -27,6 +27,8 @@ import org.lwjgl.opengl.GL30;
  * with a shader pack (its own buffers), nor in mirrors (their pictures have their own cheaper look).
  */
 public final class HalfRes {
+    private static final GlCheck CHECK = new GlCheck();
+
     private static TextureTarget target;
     private static ShaderInstance composite;
     private static boolean broken;
@@ -65,17 +67,17 @@ public final class HalfRes {
                     target.enableStencil(); // (the same depth format as the screen's, for copying it)
                 }
                 target.setFilterMode(GL11.GL_NEAREST);
+                CHECK.reset();
             } else if (target.width != w || target.height != h) {
+                CHECK.reset();
                 target.resize(w, h, Minecraft.ON_OSX);
                 target.setFilterMode(GL11.GL_NEAREST);
             }
-            for (int i = 0; i < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) {
-                // (earlier errors, not ours)
-            }
+            boolean checking = CHECK.begin(); // (only the first few times: each check stalls the driver)
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target.frameBufferId);
             GL30.glBlitFramebuffer(0, 0, main.width, main.height, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-            int error = GL11.glGetError();
+            int error = CHECK.end(checking);
             if (error != GL11.GL_NO_ERROR) {
                 broken = true;
                 SkyBlocksMod.LOGGER.info("Shadered+: half-size drawing of aquariums and infinity cubes is off (depth copy failed: {})", error);

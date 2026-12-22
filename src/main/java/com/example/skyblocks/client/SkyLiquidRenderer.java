@@ -45,7 +45,7 @@ public final class SkyLiquidRenderer {
     private static final int RADIUS = 6;
     /** At most this many liquid blocks are drawn (the nearest chunks are searched first). */
     private static final int MAX_BLOCKS = 20000;
-    private static final int RESCAN_TICKS = 4;
+    private static final int RESCAN_TICKS = 20; // (changes near them: at once - see blockChanged)
 
     private static final Map<SkyblockType, List<BlockPos>> FOUND = new LinkedHashMap<>();
     private static int foundCount;
@@ -57,9 +57,37 @@ public final class SkyLiquidRenderer {
     private static long foundHash, builtHash = 1L, changes, builtChanges = -1L;
 
     /** A block changed on the client (MirrorBlockChangeMixin): the faces next to it may change. */
-    public static void blockChanged() {
-        changes++;
+    /**
+     * A block changed on the client: worked out again only if it's a sky liquid or shape, or next to one (its faces) -
+     * not for every block changing anywhere (flowing water, a redstone clock, growing crops: every frame, before).
+     */
+    public static void blockChanged(BlockPos pos, net.minecraft.world.level.block.state.BlockState oldState, net.minecraft.world.level.block.state.BlockState newState) {
+        if (sky(oldState) || sky(newState)) {
+            changes++;
+            return;
+        }
+        if (NEAR.isEmpty()) {
+            return;
+        }
+        if (NEAR.contains(pos.asLong())) {
+            changes++;
+            return;
+        }
+        for (Direction d : Direction.values()) {
+            if (NEAR.contains(BlockPos.offset(pos.asLong(), d))) {
+                changes++;
+                return;
+            }
+        }
     }
+
+    private static boolean sky(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock() instanceof ModSkyShapes.Shape || liquid(state.getFluidState()) != null;
+    }
+
+    /** Where the sky liquids, shapes and painted blocks found are (for telling which block changes matter). */
+    private static long scannedPaint = -1;
+    private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet NEAR = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
 
     @SubscribeEvent
     public static void onStage(RenderLevelStageEvent event) {
@@ -76,6 +104,7 @@ public final class SkyLiquidRenderer {
         int chunkX = SectionPos.blockToSectionCoord(camera.x), chunkZ = SectionPos.blockToSectionCoord(camera.z);
         long time = level.getGameTime();
         if (level != lastLevel || time - lastScan >= RESCAN_TICKS || time < lastScan || changes != builtChanges // (a block placed or broken: at once)
+                || com.example.skyblocks.SkyPaintStore.version != scannedPaint // (a block painted: at once too)
                 || chunkX != lastChunkX || chunkZ != lastChunkZ) {
             scan(level, chunkX, chunkZ, Math.min(RADIUS, mc.options.getEffectiveRenderDistance()));
             // (the faces worked out again only if the liquids or a block changed, or a new chunk is the middle)
@@ -86,6 +115,7 @@ public final class SkyLiquidRenderer {
             }
             lastLevel = level;
             lastScan = time;
+            scannedPaint = com.example.skyblocks.SkyPaintStore.version;
             lastChunkX = chunkX;
             lastChunkZ = chunkZ;
         }
@@ -424,6 +454,7 @@ public final class SkyLiquidRenderer {
                 SkyblockType sky = com.example.skyblocks.SkyPaint.skyOf(e.getValue(), d);
                 if (sky != null) {
                     PAINTED.computeIfAbsent(sky, k -> new ArrayList<>()).add(new long[] {e.getKey(), d.get3DDataValue()});
+                    NEAR.add(e.getKey());
                 }
             }
         }
@@ -475,6 +506,7 @@ public final class SkyLiquidRenderer {
     private static void scan(ClientLevel level, int centerX, int centerZ, int radius) {
         FOUND.clear();
         PAINTED.clear();
+        NEAR.clear();
         foundCount = 0;
         foundHash = 17L + com.example.skyblocks.SkyPaintStore.version * 1000003L;
         // nearest rings first, so the cap drops the far ones
@@ -524,6 +556,7 @@ public final class SkyLiquidRenderer {
                         if (sky != null) {
                             foundHash = foundHash * 31L + (BlockPos.asLong(baseX + x, baseY + y, baseZ + z) ^ mark ^ ((long) sky.ordinal() << 20));
                             FOUND.computeIfAbsent(sky, l -> new ArrayList<>()).add(new BlockPos(baseX + x, baseY + y, baseZ + z));
+                            NEAR.add(BlockPos.asLong(baseX + x, baseY + y, baseZ + z));
                             if (++foundCount >= MAX_BLOCKS) {
                                 return;
                             }

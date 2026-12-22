@@ -35,7 +35,7 @@ public abstract class PortalParticlesMixin {
             target = "Lnet/minecraft/world/level/block/Block;animateTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"),
             require = 0)
     private void skyblocks$noteBlock(Block block, BlockState state, Level level, BlockPos pos, RandomSource random, Operation<Void> original) {
-        skyblocks$animating = PortalSkyRenderer.skyAt(level, pos) != null ? pos.immutable() : null;
+        skyblocks$animating = PortalSkyRenderer.skyAt(level, pos) != null ? pos.immutable() : null; // (quick: it's asked for every block the game animates)
         try {
             original.call(block, state, level, pos, random);
         } finally {

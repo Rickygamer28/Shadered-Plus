@@ -58,6 +58,12 @@ public class KoiPondBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapeCache.get(state);
+    }
+
+    private final ShapeCache shapeCache = new ShapeCache(this::makeShape);
+
+    private VoxelShape makeShape(BlockState state) {
         VoxelShape s = Block.box(0, 0, 0, 16, 1, 16);
         if (!state.getValue(NORTH)) s = Shapes.or(s, Block.box(0, 0, 0, 16, 16, 2));
         if (!state.getValue(SOUTH)) s = Shapes.or(s, Block.box(0, 0, 14, 16, 16, 16));

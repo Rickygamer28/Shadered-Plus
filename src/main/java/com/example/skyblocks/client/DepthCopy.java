@@ -10,6 +10,10 @@ import org.lwjgl.opengl.GL30;
  */
 final class DepthCopy {
     private int tex, fbo, w, h, format;
+    // (what the last framebuffer drawn into held: its depth's format - asked of the driver only when it's another one,
+    // each question stalls it)
+    private int knownDraw = -1, knownName = -1, knownType, knownFormat;
+    private final GlCheck check = new GlCheck();
 
     /** The copy's texture (valid after copy() said true). */
     int texture() {
@@ -21,9 +25,14 @@ final class DepthCopy {
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         try {
-            int type = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
-            int name = type == GL11.GL_NONE ? 0 : GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
-            int fmt;
+            int type, name, fmt;
+            if (draw == knownDraw && draw != 0) {
+                type = knownType;
+                name = knownName;
+                fmt = knownFormat;
+            } else {
+            type = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+            name = type == GL11.GL_NONE ? 0 : GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
             if (type == GL11.GL_TEXTURE) {
                 int prev = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, name);
@@ -36,6 +45,12 @@ final class DepthCopy {
                 GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, prev);
             } else {
                 return false; // (the default framebuffer, or no depth at all: nothing to copy)
+            }
+            knownDraw = draw;
+            knownType = type;
+            knownName = name;
+            knownFormat = fmt;
+            check.reset();
             }
             int[] vp = new int[4];
             GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
@@ -62,14 +77,15 @@ final class DepthCopy {
                 w = vw;
                 h = vh;
                 format = fmt;
+                check.reset();
             }
-            for (int i = 0; i < 16 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) {
-                // (earlier errors cleared: the copy's own is what's checked)
-            }
+            boolean checking = check.begin(); // (the first few times only)
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, draw);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
             GL30.glBlitFramebuffer(vp[0], vp[1], vp[0] + vw, vp[1] + vh, 0, 0, vw, vh, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-            return GL11.glGetError() == GL11.GL_NO_ERROR;
+            boolean ok = check.end(checking) == GL11.GL_NO_ERROR;
+            if (!ok) knownDraw = -1; // (asked again next time)
+            return ok;
         } catch (RuntimeException e) {
             return false;
         } finally {

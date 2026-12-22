@@ -648,23 +648,33 @@ public class QuarryBlockEntity extends BlockEntity {
     }
 
     /** Counts the ores left in the area, a little each tick (what's in loaded chunks), over and over. */
+    private long radarFinished;
+
     private void countOres(ServerLevel level) {
+        if (ry == Integer.MIN_VALUE && radarDone >= 1.0F && level.getGameTime() - radarFinished < 200) {
+            return; // (counted: counted again after a while - not over and over, 4096 blocks every tick, for ever)
+        }
         if (ry == Integer.MIN_VALUE || ry > layer()) {
             ry = layer();
             rx = rz = 0;
             radarCounting.clear();
         }
         long total = (long) width * length * Math.max(1, layer() - bottom() + 1);
-        for (int k = 0; k < 4096; k++) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        Direction f0 = facing(), right0 = f0.getClockWise();
+        for (int k = 0; k < 2048; k++) {
             if (ry < bottom()) {
                 radar.clear();
                 radarCounting.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> radar.put(e.getKey(), e.getValue()));
                 radarDone = 1;
+                radarFinished = level.getGameTime();
                 ry = Integer.MIN_VALUE;
                 sync();
                 return;
             }
-            BlockPos p = at(rx, rz, ry);
+            int jj = rz - (width - 1) / 2; // (as at(), without a new position each block)
+            p.set(worldPosition.getX() + f0.getStepX() * (rx + 1) + right0.getStepX() * jj, ry,
+                    worldPosition.getZ() + f0.getStepZ() * (rx + 1) + right0.getStepZ() * jj);
             if (level.isLoaded(p)) {
                 BlockState s = level.getBlockState(p);
                 if (s.is(Tags.Blocks.ORES)) {

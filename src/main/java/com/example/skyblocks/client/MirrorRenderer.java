@@ -999,7 +999,7 @@ public final class MirrorRenderer {
         MirrorTiming.start(MirrorTiming.BLOCKS);
         // without Sodium: this mirror's own sections (all round you, in its view), not the main view's every one
         boolean own = !SODIUM && MirrorChunks.works();
-        List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> sections = own ? MirrorChunks.sections(frustum) : List.of();
+        List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> sections = own ? cachedSections(frustum, modelView, rectClip, rx, ry, rz) : List.of();
         if (own) {
             MirrorChunks.build(sections, frame);
         }
@@ -2211,5 +2211,37 @@ public final class MirrorRenderer {
             (far ? FAR_WALLS : WALLS).put(wall, new ArrayList<>(a.blocks()));
             LINKS.put(wall, new Link(new Wall(b.facing(), planeB, b.min().asLong()), turns, a.origin(), b.origin()));
         }
+    }
+
+    // ---- each mirror's chunk sections in view: the same while you (and it) stand still, so found again only when its
+    // view moved, or every few frames (chunks loading) - going through every section round you, for each mirror, each
+    // frame, was a good part of what mirrors cost ----
+    private static final int SECTIONS_FRESH = 10;
+    private static final java.util.LinkedHashMap<Long, Object[]> SECTIONS = new java.util.LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, Object[]> eldest) {
+            return size() > 24;
+        }
+    };
+
+    @SuppressWarnings("unchecked")
+    private static List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> cachedSections(
+            net.minecraft.client.renderer.culling.Frustum frustum, Matrix4f modelView, Matrix4f clip, double x, double y, double z) {
+        long key = 1469598103934665603L;
+        float[] m = new float[16];
+        for (Matrix4f mat : new Matrix4f[] {modelView, clip}) {
+            mat.get(m);
+            for (float f : m) key = (key ^ Float.floatToIntBits(Math.round(f * 4096.0F) / 4096.0F)) * 1099511628211L;
+        }
+        key = (key ^ Double.doubleToLongBits(Math.round(x * 64.0) / 64.0)) * 1099511628211L;
+        key = (key ^ Double.doubleToLongBits(Math.round(y * 64.0) / 64.0)) * 1099511628211L;
+        key = (key ^ Double.doubleToLongBits(Math.round(z * 64.0) / 64.0)) * 1099511628211L;
+        Object[] hit = SECTIONS.get(key);
+        if (hit != null && frame - (Long) hit[0] < SECTIONS_FRESH && frame >= (Long) hit[0]) {
+            return (List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>) hit[1];
+        }
+        List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> found = MirrorChunks.sections(frustum);
+        SECTIONS.put(key, new Object[] {frame, found});
+        return found;
     }
 }

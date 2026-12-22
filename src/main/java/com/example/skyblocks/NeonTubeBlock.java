@@ -129,6 +129,12 @@ public class NeonTubeBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapeCache.get(state);
+    }
+
+    private final ShapeCache shapeCache = new ShapeCache(this::makeShape);
+
+    private VoxelShape makeShape(BlockState state) {
         VoxelShape s = Shapes.empty();
         for (Direction d : Direction.values()) {
             if (state.getValue(FACES.get(d))) s = Shapes.or(s, SHAPES.get(d));

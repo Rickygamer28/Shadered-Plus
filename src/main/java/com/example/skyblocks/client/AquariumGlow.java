@@ -30,6 +30,8 @@ import org.lwjgl.opengl.GL30;
  * its own colour). Not with a shader pack.
  */
 public final class AquariumGlow {
+    private static final GlCheck CHECK = new GlCheck();
+
     static final double REACH = 4.0;
     private static ShaderInstance shader;
     private static TextureTarget depth;
@@ -63,17 +65,17 @@ public final class AquariumGlow {
                 depth = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
                 if (main.isStencilEnabled()) depth.enableStencil();
                 depth.setFilterMode(GL11.GL_NEAREST);
+                CHECK.reset();
             } else if (depth.width != main.width || depth.height != main.height) {
+                CHECK.reset();
                 depth.resize(main.width, main.height, Minecraft.ON_OSX);
                 depth.setFilterMode(GL11.GL_NEAREST);
             }
-            for (int i = 0; i < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) {
-                // (earlier errors, not ours)
-            }
+            boolean checking = CHECK.begin(); // (only the first few times: each check stalls the driver)
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, depth.frameBufferId);
             GL30.glBlitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-            int error = GL11.glGetError();
+            int error = CHECK.end(checking);
             main.bindWrite(true);
             if (error != GL11.GL_NO_ERROR) {
                 broken = true;

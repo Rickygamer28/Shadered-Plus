@@ -77,6 +77,12 @@ public class VisualizerBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapeCache.get(state);
+    }
+
+    private final ShapeCache shapeCache = new ShapeCache(this::makeShape);
+
+    private VoxelShape makeShape(BlockState state) {
         return switch (state.getValue(FACING)) {
             case SOUTH -> Block.box(0, 0, 0, 16, 16, 2);
             case EAST -> Block.box(0, 0, 0, 2, 16, 16);

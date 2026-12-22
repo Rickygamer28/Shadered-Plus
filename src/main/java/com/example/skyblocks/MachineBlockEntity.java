@@ -237,6 +237,8 @@ public abstract class MachineBlockEntity extends BlockEntity {
         size = now;
         energy.setCapacity(capacityFor(Math.max(1, size)));
         outlets.clear();
+        outletSides.clear(); // (with it: else the sides went on growing, out of step with the places)
+        receiversAt = -1; // (looked for again at once)
         BlockState s = level.getBlockState(worldPosition);
         if (s.getBlock() instanceof MachineBlock && s.getValue(MachineBlock.FORMED) != (size > 0)) {
             level.setBlock(worldPosition, s.setValue(MachineBlock.FORMED, size > 0), Block.UPDATE_CLIENTS);
@@ -315,15 +317,33 @@ public abstract class MachineBlockEntity extends BlockEntity {
 
     /** Gives up to {@code max} of its energy (from {@code from}) to the machines and cables beside it and its frames. */
     protected int giveEnergy(Battery from, int max) {
-        List<Direction> sides = new ArrayList<>();
-        List<BlockPos> at = outlets(sides);
-        int given = 0;
-        for (int i = 0; i < at.size() && given < max && from.getEnergyStored() > 0; i++) {
-            BlockPos q = at.get(i);
-            if (level.getBlockEntity(q) instanceof MachineFrameBlockEntity || q.equals(worldPosition)) {
-                continue;
+        if (from.getEnergyStored() <= 0 || level == null) {
+            return 0;
+        }
+        // which of the places round it take energy: looked for again only now and then (each a capability lookup, and
+        // a big machine has hundreds round it), the rest of the time only those few asked
+        long now = level.getGameTime();
+        if (receiversAt < 0 || now - receiversAt >= 40 || now < receiversAt) {
+            receiversAt = now;
+            receivers.clear();
+            receiverSides.clear();
+            List<Direction> sides = new ArrayList<>();
+            List<BlockPos> at = outlets(sides);
+            for (int i = 0; i < at.size(); i++) {
+                BlockPos q = at.get(i);
+                if (q.equals(worldPosition) || !level.isLoaded(q) || level.getBlockEntity(q) instanceof MachineFrameBlockEntity) {
+                    continue;
+                }
+                IEnergyStorage next = level.getCapability(Capabilities.EnergyStorage.BLOCK, q, sides.get(i));
+                if (next != null) {
+                    receivers.add(q);
+                    receiverSides.add(sides.get(i));
+                }
             }
-            IEnergyStorage next = level.getCapability(Capabilities.EnergyStorage.BLOCK, q, sides.get(i));
+        }
+        int given = 0;
+        for (int i = 0; i < receivers.size() && given < max && from.getEnergyStored() > 0; i++) {
+            IEnergyStorage next = level.getCapability(Capabilities.EnergyStorage.BLOCK, receivers.get(i), receiverSides.get(i));
             if (next != null && next.canReceive()) {
                 int got = next.receiveEnergy(Math.min(max - given, from.getEnergyStored()), false);
                 from.set(from.getEnergyStored() - got);
@@ -332,6 +352,10 @@ public abstract class MachineBlockEntity extends BlockEntity {
         }
         return given;
     }
+
+    private final List<BlockPos> receivers = new ArrayList<>();
+    private final List<Direction> receiverSides = new ArrayList<>();
+    private long receiversAt = -1;
 
     /** (Changed: saved, and the clients told - not every tick.) */
     protected void sync() {

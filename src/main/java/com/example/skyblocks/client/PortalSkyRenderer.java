@@ -76,8 +76,23 @@ public final class PortalSkyRenderer {
     /** The sky a portal block shows, or null. */
     @Nullable
     public static SkyblockType skyAt(Level level, BlockPos pos) {
-        Map<Long, SkyblockType> map = SKIES.get(level.dimension().location().toString());
-        return map == null ? null : map.get(pos.asLong());
+        if (SKIES.isEmpty()) {
+            return null; // (no portal skies anywhere: asked for every block the game animates, so this must be quick)
+        }
+        Map<Long, SkyblockType> map = SKIES.get(dimensionKey(level));
+        return map == null || map.isEmpty() ? null : map.get(pos.asLong());
+    }
+
+    // (the dimension's name, worked out once per level: not a new string every call)
+    private static Level keyLevel;
+    private static String keyName;
+
+    private static String dimensionKey(Level level) {
+        if (level != keyLevel) {
+            keyLevel = level;
+            keyName = level.dimension().location().toString();
+        }
+        return keyName;
     }
 
     @SubscribeEvent
@@ -110,7 +125,7 @@ public final class PortalSkyRenderer {
     /** Each sky's quads over the portals near {@code camera} (relative to it). */
     private static Map<SkyblockType, List<float[]>> collect(ClientLevel level, Vec3 camera) {
         Map<SkyblockType, List<float[]>> faces = new LinkedHashMap<>();
-        Map<Long, SkyblockType> map = SKIES.get(level.dimension().location().toString());
+        Map<Long, SkyblockType> map = SKIES.get(dimensionKey(level));
         if (map == null || map.isEmpty()) {
             return faces;
         }

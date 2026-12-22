@@ -37,6 +37,8 @@ import org.lwjgl.opengl.GL30;
  */
 @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = Dist.CLIENT)
 public final class HeatShimmer {
+    private static final GlCheck CHECK = new GlCheck();
+
     private static final int RANGE = 14, UP = 6, MAX = 160;
     /** The sheets: x, bottom, z (the middle of their foot), height, half their width. */
     private static final List<float[]> SHEETS = new ArrayList<>();
@@ -184,16 +186,15 @@ public final class HeatShimmer {
             copy.setFilterMode(GL11.GL_LINEAR);
         } else if (copy.width != w || copy.height != h) {
             copy.resize(w, h, Minecraft.ON_OSX);
+            CHECK.reset();
             copy.setFilterMode(GL11.GL_LINEAR);
         }
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        while (GL11.glGetError() != GL11.GL_NO_ERROR) {
-            // (anything earlier's errors let go)
-        }
+        boolean checking = CHECK.begin(); // (only the first few times: each check stalls the driver)
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
         GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
-        boolean ok = GL11.glGetError() == GL11.GL_NO_ERROR;
+        boolean ok = CHECK.end(checking) == GL11.GL_NO_ERROR;
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         return ok;
