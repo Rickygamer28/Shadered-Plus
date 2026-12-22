@@ -1651,6 +1651,9 @@
   "screen.skyblocks.aquarium_look.waterline": "Waterline",
   "screen.skyblocks.aquarium_look.seams": "Glass seams",
   "screen.skyblocks.aquarium_look.side_mirror": "Mirror side glass",
+  "screen.skyblocks.aquarium_look.countershading": "Countershading",
+  "screen.skyblocks.aquarium_look.fish_light": "Light from above",
+  "screen.skyblocks.aquarium_look.individuals": "Individual fish",
   "screen.skyblocks.aquarium_look_tip.plants": "Rows of plants standing in front of the back glass at different depths, swaying: the tank looks deeper",
   "screen.skyblocks.aquarium_look_tip.open_sea": "In the ocean aquarium: the back glass opens onto deep water - light rays, far rocks, a shoal passing",
   "screen.skyblocks.aquarium_look_tip.moss": "Moss in patches over the rocks and driftwood; a soft film of algae in the glass corners and along the waterline",
@@ -1663,5 +1666,8 @@
   "screen.skyblocks.aquarium_look_tip.fish_habits": "Now and then a fish rests near the bottom, pecks at the sand, or hides among the tall plants",
   "screen.skyblocks.aquarium_look_tip.waterline": "The surface's edge on the side glass: a bright wavy line, a little darker just under it, the air above it",
   "screen.skyblocks.aquarium_look_tip.seams": "A bead of dark see-through silicone along the glass joins, with a bright edge beside it",
-  "screen.skyblocks.aquarium_look_tip.side_mirror": "From inside, the side glass is a mirror at a slant (as real glass is): the sand and the far glass reflected in it"
+  "screen.skyblocks.aquarium_look_tip.side_mirror": "From inside, the side glass is a mirror at a slant (as real glass is): the sand and the far glass reflected in it",
+  "screen.skyblocks.aquarium_look_tip.countershading": "Every fish with a darker back fading to a pale belly, as real fish are",
+  "screen.skyblocks.aquarium_look_tip.fish_light": "The fish lit bright from the surface above, rippling light on their backs, and warm from the sand below, the more the nearer to it",
+  "screen.skyblocks.aquarium_look_tip.individuals": "Each fish its own small shifts of colour, pattern and size: a school isn't copies of one fish"
 }

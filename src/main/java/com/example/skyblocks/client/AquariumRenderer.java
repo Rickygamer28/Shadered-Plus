@@ -105,7 +105,7 @@ public final class AquariumRenderer {
     }
 
     static boolean hills(Floor floor) {
-        return AquariumSettings.look(10) && !floor.vanilla && !floor.deep;
+        return AquariumSettings.look(10);
     }
 
     private static double frac(double v) {
@@ -284,7 +284,7 @@ public final class AquariumRenderer {
     /** A tap (kind 0) or food (kind 1) at a block of some tank, x y z on that block. */
     static void event(BlockPos pos, int kind, float x, float y, float z, int seed) {
         for (Floor floor : FLOORS) {
-            if (!floor.blocks.contains(pos) || floor.vanilla) {
+            if (!floor.blocks.contains(pos)) {
                 continue;
             }
             TankLife l = life(floor);
@@ -470,14 +470,41 @@ public final class AquariumRenderer {
                 shader.safeGetUniform("Seed").set(seed);
                 setShape(floor);
                 if (floor.vanilla && writeDepth) { // (its fish as worked out just now, for the models; its water drawn with them)
+                    // (hidden the last frames, behind a wall: only its outline, unseen, to find out when it comes back - not
+                    // its water, nor its fish and decoration models)
+                    Occlusion vocc = HalfRes.mainView && !lite ? occlusion(floor) : null;
+                    if (vocc != null) {
+                        vocc.poll();
+                        double ex = clampD(eye.x, floor.min.getX(), floor.min.getX() + floor.sizeX) - eye.x;
+                        double ey = clampD(eye.y, floor.min.getY(), floor.min.getY() + floor.sizeY) - eye.y;
+                        double ez = clampD(eye.z, floor.min.getZ(), floor.min.getZ() + floor.sizeZ) - eye.z;
+                        if (vocc.hidden >= 2 && ex * ex + ey * ey + ez * ez > 9.0) {
+                            MeshData outline = mesh(floor, shown, cam, false);
+                            if (outline != null) {
+                                RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionShader);
+                                RenderSystem.colorMask(false, false, false, false);
+                                RenderSystem.depthMask(false);
+                                vocc.begin();
+                                BufferUploader.drawWithShader(outline);
+                                vocc.end();
+                                RenderSystem.colorMask(true, true, true, true);
+                                RenderSystem.depthMask(writeDepth);
+                                RenderSystem.setShader(() -> shader);
+                            }
+                            continue;
+                        }
+                    }
+                    int vShadow = vanillaShadow(floor, VANILLA_JOBS.size());
                     Runnable picture = () -> {
                         shader.safeGetUniform("BoxMin").set(mx, my, mz);
                         shader.safeGetUniform("BoxSize").set((float) floor.sizeX, (float) floor.sizeY, (float) floor.sizeZ);
                         shader.safeGetUniform("Seed").set(seed);
-                        setShapeOnly(floor);
+                        setShapeOnly(floor, vShadow);
                         MeshData later = mesh(floor, shown, cam, false); // (built when drawn: the builder is shared)
                         if (later != null) {
+                            if (vocc != null) vocc.begin();
                             BufferUploader.drawWithShader(later);
+                            if (vocc != null) vocc.end();
                         }
                     };
                     VANILLA_JOBS.add(new VanillaJob(floor.min, floor.ocean, java.util.Arrays.copyOf(FISH_DATA, floor.fishCount * 16), floor.fishCount,
@@ -715,7 +742,7 @@ public final class AquariumRenderer {
             // size: mostly middling, now and then a small young one or a big old one (schools more even, the big
             // animals varying most); always made to fit the water it has
             double u = r[i * 10] * 2.0 - 1.0;
-            double spread = school ? 0.35 : kind == 10 || kind == 12 || kind == 13 || kind == 14 || kind == 18 || kind == 19 ? 1.0 : 0.9;
+            double spread = school ? (AquariumSettings.look(21) ? 0.6 : 0.35) : kind == 10 || kind == 12 || kind == 13 || kind == 14 || kind == 18 || kind == 19 ? 1.0 : 0.9;
             double size = (floor.ocean ? 1.0 : 0.9) * (1.0 + spread * 0.5 * u * Math.abs(u));
             if (kind == 18) {
                 size *= 1.9;
@@ -1093,7 +1120,7 @@ public final class AquariumRenderer {
         }
         // ---- habits: now and then a fish rests low near the bottom, pecks at the sand (nose down), or hides among the
         // tall plants a while; then swims on its way again ----
-        if (AquariumSettings.look(15) && !floor.vanilla) {
+        if (AquariumSettings.look(15)) {
             int plants = 0;
             int[] plantAt = new int[8];
             for (int d = 0; d < floor.decorCount && plants < 8; d++) {
@@ -1618,6 +1645,19 @@ public final class AquariumRenderer {
     /** This tank's shadow picture, from its fish as they are now (FISH_DATA). */
     private static int shadowTex(Floor floor) {
         if (shadowTexId < 0) shadowTexId = newTex(true);
+        return shadowInto(floor, shadowTexId);
+    }
+
+    /** Vanilla tanks' fish shadows: each its own texture (their water is drawn later, with their fish models). */
+    private static final int[] VANILLA_SHADOWS = {-1, -1, -1, -1, -1, -1, -1, -1};
+
+    private static int vanillaShadow(Floor floor, int job) {
+        if (!AquariumSettings.look(4) || job >= VANILLA_SHADOWS.length) return blankShadow();
+        if (VANILLA_SHADOWS[job] < 0) VANILLA_SHADOWS[job] = newTex(true);
+        return shadowInto(floor, VANILLA_SHADOWS[job]);
+    }
+
+    private static int shadowInto(Floor floor, int texId) {
         int per = Math.max(2, Math.min(8, 96 / Math.max(floor.sizeX, floor.sizeZ))); // (texels a block)
         int w = floor.sizeX * per, h = floor.sizeZ * per;
         if (shadowBuf.capacity() < w * h) shadowBuf = org.lwjgl.BufferUtils.createFloatBuffer(w * h);
@@ -1662,8 +1702,8 @@ public final class AquariumRenderer {
         shadowBuf.clear();
         shadowBuf.put(map, 0, w * h);
         shadowBuf.flip();
-        upload(shadowTexId, w, h, shadowBuf);
-        return shadowTexId;
+        upload(texId, w, h, shadowBuf);
+        return texId;
     }
 
     // ---- hidden tanks: an occlusion query per tank (did any of its faces pass the depth test?) ----
@@ -1837,19 +1877,14 @@ public final class AquariumRenderer {
         return out;
     }
 
-    private static void setShapeOnly(Floor floor) {
+    private static void setShapeOnly(Floor floor, int shadows) {
         float[] o = floor.occupancy;
         for (int v = 0; v < OCC_VECS; v++) {
             occ(v).set(o[v * 4], o[v * 4 + 1], o[v * 4 + 2], o[v * 4 + 3]);
         }
         shader.safeGetUniform("Full").set(floor.full ? 1.0F : 0.0F);
-        shader.safeGetUniform("FishCount").set(0.0F);
-        shader.safeGetUniform("Ocean").set(floor.ocean ? 1.0F : 0.0F);
-        shader.safeGetUniform("Light").set((float) lightOf(floor));
-        shader.safeGetUniform("Deep").set(0.0F);
-        shader.safeGetUniform("Theme").set((float) floor.theme);
-        shader.safeGetUniform("Night").set((float) night());
-        shader.safeGetUniform("DecoCount").set(0.0F);
+        shader.setSampler("MaskTex", maskTex());
+        shapeUniforms(floor, shadows); // (everything else of its own too: another tank's bake, driftwood or beams never left on it)
     }
 
     /** The shape and decoration uniforms, looked up once per shader (not by name, for every tank, in every picture). */
@@ -1889,6 +1924,11 @@ public final class AquariumRenderer {
         uploadFish(floor);
         shader.setSampler("FishTex", fishTex);
         shader.setSampler("MaskTex", maskTex());
+        shapeUniforms(floor, AquariumSettings.look(4) ? shadowTex(floor) : blankShadow());
+    }
+
+    /** All of a tank's own uniforms but its fish texture (a vanilla tank's picture, drawn later, sets them again: shadows its own). */
+    private static void shapeUniforms(Floor floor, int shadows) {
         shader.safeGetUniform("FishCount").set(floor.vanilla ? 0.0F : (float) floor.fishCount); // (a vanilla tank's: drawn as models)
         shader.safeGetUniform("Ocean").set(floor.ocean ? 1.0F : 0.0F);
         shader.safeGetUniform("Light").set((float) lightOf(floor));
@@ -1900,24 +1940,24 @@ public final class AquariumRenderer {
             deco(v).set(d[v * 4], d[v * 4 + 1], d[v * 4 + 2], d[v * 4 + 3]);
         }
         shader.safeGetUniform("DecoCount").set(floor.vanilla ? 0.0F : (float) floor.decorCount);
+        shader.safeGetUniform("ModelDecos").set(floor.vanilla ? (float) floor.decorCount : 0.0F);
         // the extra looks, as set; the beams only under a light
         int looks = 0;
         for (int i = 0; i < 5; i++) if (AquariumSettings.look(i)) looks |= 1 << i;
         for (int i = 6; i < AquariumSettings.LOOKS.length; i++) if (AquariumSettings.look(i)) looks |= 1 << (i - 1); // (bit 5: the room's glow, not the shader's)
         if (!hills(floor)) looks &= ~512;
-        if (floor.vanilla) looks &= ~(32 | 64 | 2048 | 16384); // (a vanilla tank: no plants, no open sea, no carpet plants)
-        shader.safeGetUniform("Drift").set(floor.vanilla ? 0.0F : floor.drift[0], floor.drift[1], floor.drift[2], floor.vanilla ? 0.0F : floor.drift[3]);
+        shader.safeGetUniform("Drift").set(floor.drift[0], floor.drift[1], floor.drift[2], floor.drift[3]);
         shader.safeGetUniform("Looks").set((float) looks);
         Baked bk = floor.vanilla ? null : BAKED.get(bakeKey(floor));
         shader.setSampler("BakeTex", bk != null ? bk.tex : blankShadow());
         shader.safeGetUniform("BakeR").set(bk != null ? bk.r : 0.0F);
-        shader.safeGetUniform("BeamLight").set(floor.vanilla || floor.deep ? 0.0F : floor.beamLight);
+        shader.safeGetUniform("BeamLight").set(floor.deep ? 0.0F : floor.beamLight); // (the deep sea: no light comes down)
         shader.safeGetUniform("BeamPos").set(floor.beamPos[0], floor.beamPos[1], floor.beamPos[2]);
-        shader.setSampler("ShadowTex", AquariumSettings.look(4) && !floor.vanilla ? shadowTex(floor) : blankShadow());
+        shader.setSampler("ShadowTex", shadows);
         // the food flakes, where they are now
         float[] fl = new float[MAX_FLAKES * 4];
         TankLife l = LIFE.get(floor.min.asLong());
-        if (l != null && !floor.vanilla) {
+        if (l != null) {
             double t = nowSeconds();
             int k = 0;
             for (double[] f : l.flakes) {
@@ -2068,7 +2108,7 @@ public final class AquariumRenderer {
         }
         // a piece of driftwood lying on the bottom (not in the deep sea, nor a tank too small for it)
         java.util.Arrays.fill(floor.drift, 0.0F);
-        if (AquariumSettings.look(12) && !floor.deep && Math.min(floor.sizeX, floor.sizeZ) >= 2 && bottom.size() >= 4) {
+        if (AquariumSettings.look(12) && Math.min(floor.sizeX, floor.sizeZ) >= 2 && bottom.size() >= 4) { // (in the deep sea too: wood that sank)
             java.util.Random dr = new java.util.Random(floor.min.asLong() * 131L + 77L);
             float size = Math.min(0.8F + dr.nextFloat() * 0.5F, 0.45F * Math.min(floor.sizeX, floor.sizeZ));
             float best = -1.0F;

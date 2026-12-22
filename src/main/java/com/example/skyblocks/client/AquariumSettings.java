@@ -27,7 +27,7 @@ public final class AquariumSettings {
     /** The tanks' extra looks, each on or off: 0 real glass, 1 the surface from below, 2 light beams (under a light), 3 floating specks, 4 fish shadows, 5 the room lit by the tank. */
     public static final String[] LOOKS = {"glass", "surface", "beams", "specks", "shadows", "room_glow",
             "plants", "open_sea", "moss", "sand_detail", "hills", "contact_shadows", "new_decor", "bubbles", "fish_shimmer",
-            "fish_habits", "waterline", "seams", "side_mirror"};
+            "fish_habits", "waterline", "seams", "side_mirror", "countershading", "fish_light", "individuals"};
     private static final boolean[] LOOK = new boolean[LOOKS.length];
 
     private AquariumSettings() {}

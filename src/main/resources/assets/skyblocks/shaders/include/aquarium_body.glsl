@@ -91,6 +91,7 @@ uniform vec4 Drift;        // a piece of driftwood on the bottom: where (in the 
 uniform sampler2D BakeTex; // the decorations baked: distances to the nearest, slices stacked (see BAKE below)
 uniform float BakeR;       // texels a block (0: not baked - trace as before)
 uniform float Flake[48];   // food flakes sinking: 4 each (x, y, z in the tank; 1 if there)
+uniform float ModelDecos;  // a vanilla tank's decorations (drawn as models, not here): how many, for the shadows under them
 uniform float DecoCount;   // 1: the ocean tank (big sea animals, deeper water, coral)
 
 in vec3 fragPos;
@@ -1126,7 +1127,22 @@ void shadeFish(int i, float tf, float cover, vec3 rot, vec3 rd, float pixA, floa
         }
         float ao = clamp(1.0 - 0.55 * occ, 0.35, 1.0);
         float rnd = hash11(fi * 13.3);
-        vec3 base = fishColour(kind, q, part, rnd);
+        bool own = look(1048576) && isFish(kind); // individuals: each its own small shifts of pattern and colour
+        vec3 qc = q;
+        if (own && part == 0) qc.xy += (vec2(hash11(fi * 7.31), hash11(fi * 3.17)) - 0.5) * vec2(0.1, 0.07); // (its stripes and spots a little elsewhere)
+        vec3 base = fishColour(kind, qc, part, rnd);
+        if (own) {
+            float h1 = hash11(fi * 5.77) - 0.5, h2 = hash11(fi * 9.13) - 0.5;
+            vec3 k3 = vec3(0.57735);
+            float a = h1 * 0.22; // (a touch warmer or cooler)
+            base = base * cos(a) + cross(k3, base) * sin(a) + k3 * dot(k3, base) * (1.0 - cos(a));
+            float lum = dot(base, vec3(0.3, 0.59, 0.11));
+            base = max(mix(vec3(lum), base, 1.0 + h2 * 0.3) * (1.0 + h2 * 0.16), 0.0); // (a little brighter and bolder, or paler)
+        }
+        if (look(262144) && isFish(kind) && part == 0) { // countershading: a darker back, a pale belly
+            base *= mix(1.0, 0.62, smoothstep(0.0, 0.9, q.y));
+            base = mix(base, base * 0.45 + vec3(0.5, 0.52, 0.5), 0.55 * smoothstep(-0.1, -0.85, q.y));
+        }
         bool isEye = false;
         // the eye
         bool eyed = isFish(kind);
@@ -1173,6 +1189,14 @@ void shadeFish(int i, float tf, float cover, vec3 rot, vec3 rd, float pixA, floa
         vec3 sun = normalize(vec3(0.3, 1.0, 0.2));
         float diff = clamp(dot(n, sun) * 0.5 + 0.5, 0.0, 1.0);
         vec3 amb = mix(vec3(0.24, 0.34, 0.45), vec3(0.6, 0.76, 0.88), n.y * 0.5 + 0.5);
+        bool lit2 = look(524288);
+        if (lit2) { // light from above (bright, a little blue) and from below the sand's own warm light, the more the nearer to it
+            vec3 sandC = Theme > 1.5 ? vec3(0.3, 0.22, 0.14) : Theme > 0.5 ? vec3(0.97, 0.94, 0.86) : vec3(0.85, 0.75, 0.52);
+            if (Deep > 0.5) sandC *= 0.35;
+            float nearG = exp(-max(p.y - groundH(p.xz), 0.0) * 0.9);
+            vec3 below = mix(vec3(0.24, 0.34, 0.45), sandC * 0.62, 0.35 + 0.45 * nearG);
+            amb = mix(below, vec3(0.62, 0.8, 0.95), smoothstep(-0.8, 0.85, n.y));
+        }
         float through = part >= 1 && kind != 13 && !isCrawler(kind) ? max(-dot(n, sun), 0.0) * 0.35 + 0.2 * max(dot(rd, sun), 0.0) : 0.0; // (thin fins let light through)
         float irid = part != 0 ? 0.0 : kind == 3 || kind == 17 ? 0.28 : kind == 6 || kind == 8 ? 0.25 : kind == 11 ? 0.2 : kind == 4 || kind == 27 || isSquid(kind) ? 0.12 : kind == 1 ? 0.1 : 0.0;
         if (look(8192) && isFish(kind) && !isCrawler(kind)) { // fish shimmer: every fish's scales catch a little colour at a slant; the fins glow with the light through them
@@ -1193,7 +1217,7 @@ void shadeFish(int i, float tf, float cover, vec3 rot, vec3 rd, float pixA, floa
             shade += vec3(1.0) * pow(max(dot(reflect(rd, n), vec3(0.0, 1.0, 0.0)), 0.0), 80.0) * 0.8;
             if (look(8192)) shade += vec3(1.0) * pow(max(dot(reflect(rd, n), normalize(vec3(0.4, 1.0, -0.3))), 0.0), 300.0) * 2.0; // (a sharp glint)
         }
-        float caust = caustics(p.xz, t) * max(n.y, 0.0) * (p.y / BoxSize.y);
+        float caust = caustics(p.xz, t) * max(n.y, 0.0) * (p.y / BoxSize.y) * (lit2 ? 2.0 : 1.0); // (rippling light on its back)
         shade += vec3(0.6, 0.9, 1.0) * caust * 0.45 * ao;
         shade += vec3(0.5, 0.8, 1.0) * pow(1.0 - max(dot(n, -rd), 0.0), 3.0) * 0.22; // (light round the edges, from the water)
         if (kind == 33) { // (lit blue by its own lure)
@@ -1287,6 +1311,7 @@ vec3 sandSimple(vec2 xz, float t) {
     vec3 c = vec3(0.85, 0.75, 0.52) * 0.82;
     if (Theme > 0.5 && Theme < 1.5) c = vec3(0.97, 0.94, 0.86) * 0.85;
     if (Theme > 1.5) c = vec3(0.3, 0.22, 0.14);
+    if (Deep > 0.5) return c * 0.12; // (the deep sea's dark silt, no light from above)
     return c + vec3(0.6, 0.85, 1.0) * caustics(xz, t) * (Theme > 1.5 ? 0.2 : 0.45);
 }
 
@@ -1308,7 +1333,8 @@ vec3 mirrorView(vec3 p, vec3 rr, float t) {
     }
     vec3 wc = Ocean > 0.5 ? vec3(0.02, 0.2, 0.36) : vec3(0.06, 0.32, 0.42);
     if (Theme > 1.5) wc = vec3(0.12, 0.13, 0.05);
-    return mix(c, wc, 1.0 - exp(-tq * 0.3)) * 0.95 + vec3(0.03, 0.05, 0.06);
+    if (Deep > 0.5) wc = vec3(0.0, 0.02, 0.06);
+    return mix(c, wc, 1.0 - exp(-tq * 0.3)) * 0.95 + vec3(0.03, 0.05, 0.06) * (Deep > 0.5 ? 0.15 : 1.0);
 }
 
 // plants in layers in front of the far glass (seen through, at their depths): stems with leaf pairs, ribbons of seaweed
@@ -1808,7 +1834,7 @@ void main() {
                 lq = vec2(cos(la) * lq.x + sin(la) * lq.y, -sin(la) * lq.x + cos(la) * lq.y);
                 if (lh.y > 0.72 && length(lq * vec2(1.0, 2.2)) < 0.22) col = mix(vec3(0.42, 0.22, 0.08), vec3(0.55, 0.36, 0.12), lh.x);
             }
-            if (look(256) && Deep < 0.5) { // sand detail: ripples combed by the water, little pebbles here and there
+            if (look(256)) { // sand detail: ripples combed by the water, little pebbles here and there
                 vec2 rq = p.xz * vec2(1.0, 0.6);
                 float rw = rq.x * 7.0 + 1.6 * sin(rq.y * 2.3 + Seed) + 0.8 * fbm(p.xz * 1.5);
                 float ripple = sin(rw);
@@ -1849,7 +1875,7 @@ void main() {
                         vec3 b2;
                         int ty;
                         float an, s2;
-                        if (!decoAt(k, decoCount, b2, ty, an, s2)) break;
+                        if (!decoAt(k, decoCount > 0 ? decoCount : int(ModelDecos + 0.5), b2, ty, an, s2)) break;
                         near = min(near, length(p.xz - b2.xz) - 0.18 * s2);
                     }
                 }
@@ -1883,7 +1909,7 @@ void main() {
             if (Deep > 0.5) col = vec3(0.02, 0.05, 0.1); // (no light from above down here)
         } else {
             col = glassBack(p, exitAxis, t);
-            if (look(131072) && Deep < 0.5) { // the side glass from inside: at a slant, a mirror (of the tank, simply: no second tracing)
+            if (look(131072)) { // the side glass from inside: at a slant, a mirror (of the tank, simply: no second tracing)
                 vec3 gn = exitAxis == 0 ? vec3(sign(rd.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(rd.z));
                 float ci = abs(dot(rd, gn));
                 float m = smoothstep(0.9, 1.0, sqrt(max(0.0, 1.0 - ci * ci)) * 1.33);
@@ -2053,7 +2079,7 @@ void main() {
 
     // ---- the waterline on the side glass: the surface's edge, a bright wavy line with a dark meniscus under it; above
     // it, air behind the glass (clearer, greyer) ----
-    if (look(32768) && Deep < 0.5 && abs(faceN.y) < 0.5) {
+    if (look(32768) && abs(faceN.y) < 0.5) {
         float wl = surface + 0.012 * sin(entry.x * 9.0 + entry.z * 9.0 + t * 2.0) + 0.006 * sin(entry.x * 23.0 - entry.z * 17.0 - t * 3.1);
         float dy = entry.y - wl;
         if (dy > 0.0) col = mix(col, col * 0.8 + vec3(0.12, 0.14, 0.15) * (1.0 - Night * 0.7), smoothstep(0.0, 0.015, dy) * 0.7);
