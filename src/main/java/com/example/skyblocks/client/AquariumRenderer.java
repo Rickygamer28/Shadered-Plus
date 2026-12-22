@@ -1447,6 +1447,11 @@ public final class AquariumRenderer {
         int id = -1;
         double t = -1.0;
         int count = -1;
+        boolean allocated;
+        // the tank's own fish-shadow picture, and what it was made from (the same: not made again - in a mirror, say)
+        int shadowId = -1, shadowCount = -1;
+        double shadowT = -1.0;
+        final float[] shadowLight = new float[4];
     }
 
     private static final java.util.IdentityHashMap<Floor, FishTex> FISH_TEX = new java.util.IdentityHashMap<>();
@@ -1464,6 +1469,10 @@ public final class AquariumRenderer {
                         if (old.id >= 0) {
                             com.mojang.blaze3d.platform.TextureUtil.releaseTextureId(old.id);
                         }
+                        if (old.shadowId >= 0) {
+                            TEX_SIZE.remove(old.shadowId);
+                            com.mojang.blaze3d.platform.TextureUtil.releaseTextureId(old.shadowId);
+                        }
                         it.remove();
                     }
                 }
@@ -1475,10 +1484,15 @@ public final class AquariumRenderer {
     }
 
     /** This tank's fish, this moment, into its fish texture ({@link #fishTex}: the one to bind). */
-    private static void uploadFish(Floor floor) {
+    /** The fish's clock (seconds, this frame). */
+    private static double fishTime() {
         Minecraft mc = Minecraft.getInstance();
         long gameTime = mc.level == null ? 0L : mc.level.getGameTime();
-        double t = ((gameTime % 1_728_000L) + mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20.0;
+        return ((gameTime % 1_728_000L) + mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20.0;
+    }
+
+    private static void uploadFish(Floor floor) {
+        double t = fishTime();
         FishTex ft = fishTexOf(floor, t);
         if (floor.fishCache != null && floor.fishCacheT == t && floor.fishCacheCount == floor.fishCount) {
             // (already worked out this frame - drawn again, in a mirror or as an outline: as it was)
@@ -1517,7 +1531,12 @@ public final class AquariumRenderer {
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 4, MAX_FISH, 0, GL11.GL_RGBA, GL11.GL_FLOAT, FISH_BUF);
+        if (ft.allocated) { // (the same size each time: filled in place, not made anew)
+            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 4, MAX_FISH, GL11.GL_RGBA, GL11.GL_FLOAT, FISH_BUF);
+        } else {
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 4, MAX_FISH, 0, GL11.GL_RGBA, GL11.GL_FLOAT, FISH_BUF);
+            ft.allocated = true;
+        }
     }
 
     /** As setShape, without working the fish out again (a vanilla tank's water, drawn after its fish were). */
@@ -1645,13 +1664,22 @@ public final class AquariumRenderer {
         return id;
     }
 
+    /** Each shadow texture's size as last made (filled in place while it stays the same). */
+    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap TEX_SIZE = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+
     private static void upload(int id, int w, int h, java.nio.FloatBuffer data) {
         com.mojang.blaze3d.platform.GlStateManager._bindTexture(id);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_R32F, w, h, 0, GL11.GL_RED, GL11.GL_FLOAT, data);
+        long size = ((long) w << 32) | (h & 0xFFFFFFFFL);
+        if (TEX_SIZE.containsKey(id) && TEX_SIZE.get(id) == size) {
+            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, w, h, GL11.GL_RED, GL11.GL_FLOAT, data);
+        } else {
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_R32F, w, h, 0, GL11.GL_RED, GL11.GL_FLOAT, data);
+            TEX_SIZE.put(id, size);
+        }
     }
 
     private static int blankShadow() {
@@ -1664,10 +1692,23 @@ public final class AquariumRenderer {
         return blankId;
     }
 
-    /** This tank's shadow picture, from its fish as they are now (FISH_DATA). */
+    /**
+     * This tank's shadow picture, from its fish as they are now (FISH_DATA): each tank its own, made once a frame (drawn
+     * again - in a mirror, or after the half-size pass - the one made already).
+     */
     private static int shadowTex(Floor floor) {
-        if (shadowTexId < 0) shadowTexId = newTex(true);
-        return shadowInto(floor, shadowTexId);
+        double t = fishTime();
+        FishTex ft = fishTexOf(floor, t);
+        float[] light = {(float) floor.beamLight, (float) floor.beamPos[0], (float) floor.beamPos[1], (float) floor.beamPos[2]};
+        if (ft.shadowId >= 0 && ft.shadowT == t && ft.shadowCount == floor.fishCount && java.util.Arrays.equals(light, ft.shadowLight)) {
+            return ft.shadowId;
+        }
+        if (ft.shadowId < 0) ft.shadowId = newTex(true);
+        shadowInto(floor, ft.shadowId);
+        ft.shadowT = t;
+        ft.shadowCount = floor.fishCount;
+        System.arraycopy(light, 0, ft.shadowLight, 0, 4);
+        return ft.shadowId;
     }
 
     /** Vanilla tanks' fish shadows: each its own texture (their water is drawn later, with their fish models). */
@@ -1675,15 +1716,18 @@ public final class AquariumRenderer {
 
     private static int vanillaShadow(Floor floor, int job) {
         if (!AquariumSettings.look(4) || job >= VANILLA_SHADOWS.length) return blankShadow();
-        if (VANILLA_SHADOWS[job] < 0) VANILLA_SHADOWS[job] = newTex(true);
-        return shadowInto(floor, VANILLA_SHADOWS[job]);
+        return shadowTex(floor); // (each tank its own already: kept till its water is drawn)
     }
+
+    private static float[] shadowMap = new float[0];
 
     private static int shadowInto(Floor floor, int texId) {
         int per = Math.max(2, Math.min(8, 96 / Math.max(floor.sizeX, floor.sizeZ))); // (texels a block)
         int w = floor.sizeX * per, h = floor.sizeZ * per;
         if (shadowBuf.capacity() < w * h) shadowBuf = org.lwjgl.BufferUtils.createFloatBuffer(w * h);
-        float[] map = new float[w * h];
+        if (shadowMap.length < w * h) shadowMap = new float[w * h];
+        float[] map = shadowMap;
+        java.util.Arrays.fill(map, 0, w * h, 0.0F);
         int n = Math.min(floor.fishCount, MAX_FISH);
         // the light's way down: from the light above if there is one, else nearly straight down
         for (int i = 0; i < n; i++) {
@@ -1792,7 +1836,7 @@ public final class AquariumRenderer {
 
     // ---- which fish can be seen through each face (idea: a pixel only traces the fish its face could show) ----
 
-    private static int maskTexId = -1;
+    private static int maskTexId = -1, maskRows;
     private static java.nio.FloatBuffer maskBuf = org.lwjgl.BufferUtils.createFloatBuffer(64 * 4);
 
     private static int maskTex() {
@@ -1823,7 +1867,14 @@ public final class AquariumRenderer {
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
         com.mojang.blaze3d.platform.GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 1, rows, 0, GL11.GL_RGBA, GL11.GL_FLOAT, maskBuf);
+        // (made big enough once and filled in place after: only a tank's own faces' rows are ever read)
+        if (rows <= maskRows) {
+            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 1, rows, GL11.GL_RGBA, GL11.GL_FLOAT, maskBuf);
+        } else {
+            maskRows = Math.max(rows, 64);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_RGBA32F, 1, maskRows, 0, GL11.GL_RGBA, GL11.GL_FLOAT, (java.nio.FloatBuffer) null);
+            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 1, rows, GL11.GL_RGBA, GL11.GL_FLOAT, maskBuf);
+        }
     }
 
     /**
