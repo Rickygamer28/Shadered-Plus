@@ -1,0 +1,1024 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:StartFlightRecording=filename=/home/runner/work/Shadered-Plus/Shadered-Plus/jfr/rec_%p.jfr,settings=profile,dumponexit=true
+[0.531s][info][jfr,startup] Started recording 1. No limit specified, using maxsize=250MB as default.
+[0.531s][info][jfr,startup] 
+[0.531s][info][jfr,startup] Use jcmd 3706 JFR.dump name=1 to copy recording data to file.
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.10.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :createMinecraftArtifacts UP-TO-DATE
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :downloadAssets UP-TO-DATE
+> Task :writeClientLegacyClasspath
+> Task :prepareClientRun
+
+> Task :runClient
+Picked up JAVA_TOOL_OPTIONS: -XX:StartFlightRecording=filename=/home/runner/work/Shadered-Plus/Shadered-Plus/jfr/rec_%p.jfr,settings=profile,dumponexit=true
+[0.452s][info][jfr,startup] Started recording 1. No limit specified, using maxsize=250MB as default.
+[0.452s][info][jfr,startup] 
+[0.452s][info][jfr,startup] Use jcmd 3929 JFR.dump name=1 to copy recording data to file.
+WARN StatusConsoleListener Advanced terminal features are not available in this environment
+[17:58:56] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher running: args [--launchTarget, forgeclientdev, --version, 21.1.256, --assetIndex, 17, --assetsDir, /home/runner/.gradle/caches/neoformruntime/assets, --gameDir, ., --fml.fmlVersion, 4.0.45, --fml.mcVersion, 1.21.1, --fml.neoForgeVersion, 21.1.256, --fml.neoFormVersion, 20240808.144430]
+[17:58:56] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: JVM identified as Eclipse Adoptium OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS
+[17:58:56] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher 11.0.5+main.901c6ea8 starting: java version 21.0.13.1 by Eclipse Adoptium; OS Linux arch amd64 version 7.0.0-1024-azure
+[17:58:56] [main/INFO] [ne.ne.fm.lo.ImmediateWindowHandler/]: Loading ImmediateWindowProvider fmlearlywindow
+[17:58:56] [main/INFO] [EARLYDISPLAY/]: Trying GL version 4.6
+[17:58:57] [main/INFO] [EARLYDISPLAY/]: Trying GL version 4.5
+[17:58:57] [main/INFO] [EARLYDISPLAY/]: Requested GL version 4.5 got version 4.5
+[17:58:57] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=union:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/26d01f0567ab46e9ca0d2ed89d0ecc11aadbd433/sponge-mixin-0.16.4+mixin.0.8.7.jar%23136!/ Service=ModLauncher Env=CLIENT
+[17:58:57] [pool-2-thread-1/INFO] [EARLYDISPLAY/]: GL info: llvmpipe (LLVM 22.1.2, 256 bits) GL version 4.5 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, Mesa
+[17:58:57] [main/INFO] [ne.ne.fm.lo.mo.lo.JarInJarDependencyLocator/]: Found 2 dependencies adding them to mods collection
+[17:58:57] [main/INFO] [ne.ne.fm.lo.mo.ModDiscoverer/]: 
+     Mod List:
+		Name Version (Mod Id)
+
+		GeckoLib 4 4.9.2 (geckolib)
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.256 (neoforge)
+		Shadered 1.21.1-1.5.8 (shadered)
+		Shadered+ 1.0.4 (skyblocks)
+[17:58:58] [main/INFO] [mixin/]: Compatibility level set to JAVA_21
+[17:58:58] [main/INFO] [cp.mo.mo.LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeclientdev' with arguments [--version, 21.1.256, --gameDir, ., --assetsDir, /home/runner/.gradle/caches/neoformruntime/assets, --assetIndex, 17]
+[17:58:58] [main/WARN] [mixin/]: Reference map 'shadered.refmap.json' for shadered.mixins.json could not be read. If this is a development environment you can ignore this message
+[17:58:58] [main/WARN] [mixin/]: Reference map 'geckolib.refmap.json' for geckolib.mixins.json could not be read. If this is a development environment you can ignore this message
+[17:58:58] [main/WARN] [mixin/]: Error loading class: net/caffeinemc/mods/sodium/client/gl/shader/ShaderLoader (java.lang.ClassNotFoundException: net.caffeinemc.mods.sodium.client.gl.shader.ShaderLoader)
+[17:58:58] [main/WARN] [mixin/]: @Mixin target net.caffeinemc.mods.sodium.client.gl.shader.ShaderLoader was not found shadered.mixins.json:ShaderLoaderMixin from mod shadered
+[17:58:58] [main/WARN] [mixin/]: Error loading class: net/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion (java.lang.ClassNotFoundException: net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion)
+[17:58:58] [main/WARN] [mixin/]: @Mixin target net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion was not found skyblocks.sodium.mixins.json:SodiumMirrorBatchMixin from mod skyblocks
+[17:58:58] [main/WARN] [mixin/]: Error loading class: net/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer (java.lang.ClassNotFoundException: net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer)
+[17:58:58] [main/WARN] [mixin/]: @Mixin target net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer was not found skyblocks.sodium.mixins.json:SodiumMirrorCullMixin from mod skyblocks
+[17:58:58] [main/WARN] [mixin/]: Error loading class: net/caffeinemc/mods/sodium/client/render/chunk/ShaderChunkRenderer (java.lang.ClassNotFoundException: net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer)
+[17:58:58] [main/WARN] [mixin/]: @Mixin target net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer was not found skyblocks.sodium.mixins.json:SodiumMirrorIrisMixin from mod skyblocks
+[17:58:58] [main/WARN] [mixin/]: Error loading class: net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager (java.lang.ClassNotFoundException: net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager)
+[17:58:58] [main/WARN] [mixin/]: @Mixin target net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager was not found skyblocks.sodium.mixins.json:SodiumPortalOcclusionMixin from mod skyblocks
+[17:58:58] [main/WARN] [mixin/]: Error loading class: net/caffeinemc/mods/sodium/client/render/chunk/occlusion/OcclusionCuller (java.lang.ClassNotFoundException: net.caffeinemc.mods.sodium.client.render.chunk.occlusion.OcclusionCuller)
+[17:58:58] [main/WARN] [mixin/]: @Mixin target net.caffeinemc.mods.sodium.client.render.chunk.occlusion.OcclusionCuller was not found skyblocks.sodium.mixins.json:SodiumPortalSearchMixin from mod skyblocks
+[17:58:58] [main/WARN] [mixin/]: Error loading class: net/caffeinemc/mods/sodium/client/render/viewport/Viewport (java.lang.ClassNotFoundException: net.caffeinemc.mods.sodium.client.render.viewport.Viewport)
+[17:58:58] [main/WARN] [mixin/]: @Mixin target net.caffeinemc.mods.sodium.client.render.viewport.Viewport was not found skyblocks.sodium.mixins.json:SodiumViewportMixin from mod skyblocks
+[17:58:59] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[17:59:00] [Datafixer Bootstrap/INFO] [mojang/DataFixerBuilder]: 229 Datafixer optimizations took 399 milliseconds
+[17:59:05] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[17:59:05] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[17:59:05] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[17:59:05] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[17:59:05] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[17:59:05] [Render thread/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256.jar%23197!/assets/.mcassetsroot' uses unexpected schema
+[17:59:05] [Render thread/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256.jar%23197!/data/.mcassetsroot' uses unexpected schema
+[17:59:05] [Render thread/INFO] [mojang/YggdrasilAuthenticationService]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[17:59:05] [Render thread/INFO] [minecraft/Minecraft]: Setting user: Dev
+[17:59:05] [Render thread/INFO] [minecraft/Minecraft]: Backend library: LWJGL version 3.3.3+5
+[17:59:05] [modloading-worker-0/INFO] [co.no.sh.ShaderedMod/]: Loaded native library: natives/linux/x86_64/libdraco.so
+[17:59:05] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 21.1.256, for MC 1.21.1
+[17:59:05] [modloading-worker-0/INFO] [co.no.sh.ShaderedMod/]: Loaded native library: natives/linux/x86_64/libassimp.so
+[17:59:08] [Render thread/INFO] [ne.ne.ne.ga.GameTestHooks/]: Enabled Gametest Namespaces: []
+[17:59:08] [Render thread/ERROR] [mojang/Narrator]: Error while loading the narrator
+com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
+	at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:69) ~[text2speech-1.17.9.jar%23120!/:?] {}
+	at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18) ~[text2speech-1.17.9.jar%23120!/:?] {}
+	at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) ~[text2speech-1.17.9.jar%23120!/:?] {}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.GameNarrator.<init>(GameNarrator.java:21) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.<init>(Minecraft.java:609) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:214) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+Caused by: java.lang.UnsatisfiedLinkError: Unable to load library 'flite':
+libflite.so: cannot open shared object file: No such file or directory
+libflite.so: cannot open shared object file: No such file or directory
+Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/Shadered-Plus/Shadered-Plus/build/classes/java/main:/home/runner/work/Shadered-Plus/Shadered-Plus/build/resources/main:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256.jar:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256-client-extra-aka-minecraft-resources.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/DevLaunch/1.0.1/48617810523f426d42430867894faa7fe1b933dd/DevLaunch-1.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/shadered/1.21.1-1.5.8/f8e509709672be22fe142c79d74d0bd52df82e75/shadered-1.21.1-1.5.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/software.bernie.geckolib/geckolib-neoforge-1.21.1/4.9.2/14c64013cadee7d28f3685f94350f9a4d2ec6d86/geckolib-neoforge-1.21.1-4.9.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/earlydisplay/4.0.45/dc7a8b1370054dd0e2d70c1db4ddf4092793c115/earlydisplay-4.0.45.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/loader/4.0.45/4a0968c2ec6234d58e0a9ed97acafc08cc8f33b5/loader-4.0.45.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.accesstransformers/at-modlauncher/10.0.1/5aba50202aceead086bc09fbc2751c9f05cb4890/at-modlauncher-10.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/accesstransformers/10.0.1/fd83b5725f76eae9115e9355fa1c456a6a441400/accesstransformers-10.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/bus/8.0.5/5b2d33285ab5d1554e9798ad98c40d6ea3868bd5/bus-8.0.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/coremods/7.0.3/9147e6f638b4272b3bd5fc8f92ad37802512c6c/coremods-7.0.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/modlauncher/11.0.5/b8f0d49294f733fdb6173931b263553e943dc950/modlauncher-11.0.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/mergetool/2.0.0/52fe1949be64e3303aabaaa21e315f551db9c9f4/mergetool-2.0.0-api.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.electronwill.night-config/toml/3.8.3/90b2fd6efcb4a7d5b9810cf78f9d824994d717f2/toml-3.8.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.electronwill.night-config/core/3.8.3/b442a95f09e349927f5a945ecb594455870fcf4f/core-3.8.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarSelector/0.4.1/fb3cc7a58af22ad2880adb98af6d518128c47dae/JarJarSelector-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarMetadata/0.4.1/f8da03683dc81694556dc3e177c5e3bb77ae6fcb/JarJarMetadata-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.maven/maven-artifact/3.8.5/4433f50c07debefaed0553bd0068f4f48d449313/maven-artifact-3.8.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.jodah/typetools/0.6.3/a01aaa6ddaea9ec07ec4f209487b7a46a526283a/typetools-0.6.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.minecrell/terminalconsoleappender/1.3.0/b562e9bb61235c9520e26282cdee71f8f802d1fc/terminalconsoleappender-1.3.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/26d01f0567ab46e9ca0d2ed89d0ecc11aadbd433/sponge-mixin-0.16.4+mixin.0.8.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.openjdk.nashorn/nashorn-core/15.4/f67f5ffaa5f5130cf6fb9b133da00c7df3b532a5/nashorn-core-15.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-lang3/3.14.0/1ed471194b02f2c6cb734a0cd6f6f107c673afae/commons-lang3-3.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/bootstraplauncher/2.0.2/1a2d076cbc33b0520cbacd591224427b2a20047d/bootstraplauncher-2.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/securejarhandler/3.0.8/c0ef95cecd8699a0449053ac7d9c160748d902cd/securejarhandler-3.0.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/9.10.1/4229e4c55fd8e01c23f9fe9884075cc628aacc50/asm-commons-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-util/9.10.1/7bb9d450e8d4cbf9f9e04096c44bbfe7fba80b15/asm-util-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-analysis/9.10.1/8d49f14d51f632cb1d87c88d1ceaf50db0d8af1b/asm-analysis-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarFileSystems/0.4.1/78f59f89defcd032ed788b151ca6a0d40ace796a/JarJarFileSystems-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.sf.jopt-simple/jopt-simple/5.0.4/4fdac2fbe92dfad86aa6e9301736f6b4342a3f5c/jopt-simple-5.0.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.15.1/f11560da189ab563a5c8e351941415430e9304ea/commons-io-2.15.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/logging/1.2.7/24cb95ffb0e3433fd6e844c04e68009e504ca1c0/logging-1.2.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-slf4j2-impl/2.22.1/d7e6693c2606cb7e7335047d7bb96dec52db5665/log4j-slf4j2-impl-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.22.1/7183a25510a02ad00cc6a95d3b3d2a7d3c5a8dc4/log4j-core-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.22.1/bea6fede6328fabafd7e68363161a7ea6605abd1/log4j-api-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/32.1.2-jre/5e64ec7e056456bef3a4bc4c6fdaef71e8ab6318/guava-32.1.2-jre.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.10.1/b3add478d4382b78ea20b1671390a858002feb6c/gson-2.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.9/7cf2726fdcfbc8610f9a71fb3ed639871f315340/slf4j-api-2.0.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.antlr/antlr4-runtime/4.13.1/17125bae1d965624e265ef49552f6465a2bfa307/antlr4-runtime-4.13.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/srgutils/0.4.15/ca408b131759478f164e010fae0d73997e125fb5/srgutils-0.4.15.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.codehaus.plexus/plexus-utils/3.3.0/cf43b5391de623b36fe066a21127baef82c64022/plexus-utils-3.3.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jline/jline-reader/3.20.0/8f15415b022a25b473e8e16c28ae913186ffb9c4/jline-reader-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.machinezoo.noexception/noexception/1.7.1/b65330c98e38a1f915fa54a6e5eca496505e3f0a/noexception-1.7.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.github.oshi/oshi-core/6.4.10/b1d8ab82d11d92fd639b56d639f8f46f739dd5fa/oshi-core-6.4.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.1/1dcf1de382a0bf95a3d8b0849546c88bac1292c9/failureaccess-1.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.ibm.icu/icu4j/73.2/61ad4ef7f9131fcf6d25c34b817f90d6da06c9e9/icu4j-73.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/authlib/6.0.54/de8bc95660e1b2fe8793fd427a7a10dcec5b3ea7/authlib-6.0.54.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/blocklist/1.0.10/5c685c5ffa94c4cd39496c7184c1d122e515ecef/blocklist-1.0.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/brigadier/1.3.10/d15b53a14cf20fdcaa98f731af5dda654452c010/brigadier-1.3.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/datafixerupper/8.0.16/67d4de6d7f95d89bcf5862995fb854ebaec02a34/datafixerupper-8.0.16.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/patchy/2.2.10/da05971b07cbb379d002cf7eaec6a2048211fefc/patchy-2.2.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/text2speech/1.17.9/3cad216e3a7f0c19b4b394388bc9ffc446f13b14/text2speech-1.17.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-codec/commons-codec/1.16.0/4e3eb3d79888d76b54e28b350915b5dc3919c9de/commons-codec-1.16.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-logging/commons-logging/1.2/4bfc12adfe4842bf07b657f0369c4cb522955686/commons-logging-1.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-buffer/4.1.97.Final/f8f3d8644afa5e6e1a40a3a6aeb9d9aa970ecb4f/netty-buffer-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec/4.1.97.Final/384ba4d75670befbedb45c4d3b497a93639c206d/netty-codec-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.1.97.Final/7cceacaf11df8dc63f23d0fb58e9d4640fc88404/netty-common-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-handler/4.1.97.Final/abb86c6906bf512bf2b797a41cd7d2e8d3cd7c36/netty-handler-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-resolver/4.1.97.Final/cec8348108dc76c47cf87c669d514be52c922144/netty-resolver-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-epoll/4.1.97.Final/795da37ded759e862457a82d9d92c4d39ce8ecee/netty-transport-classes-epoll-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-unix-common/4.1.97.Final/d469d84265ab70095b01b40886cabdd433b6e664/netty-transport-native-unix-common-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport/4.1.97.Final/f37380d23c9bb079bc702910833b2fd532c9abd0/netty-transport-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/it.unimi.dsi/fastutil/8.5.12/c24946d46824bd528054bface3231d2ecb7e95e8/fastutil-8.5.12.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna-platform/5.14.0/28934d48aed814f11e4c584da55c49fa7032b31b/jna-platform-5.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.14.0/67bf3eaea4f0718cb376a181a629e5f88fa1c9dd/jna-5.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.26.0/659feffdd12280201c8aacb8f7be94f9a883c824/commons-compress-1.26.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpclient/4.5.13/e5f6cae5ca7ecaac1ec2827a9e2d65ae2869cada/httpclient-4.5.13.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpcore/4.4.16/51cf043c87253c9f58b539c9f7e44c8894223850/httpcore-4.4.16.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jcraft/jorbis/0.0.17/8872d22b293e8f5d7d56ff92be966e6dc28ebdc6/jorbis-0.0.17.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.joml/joml/1.10.5/22566d58af70ad3d72308bab63b8339906deb649/joml-1.10.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/a0db6c84a8becc8ca05f9dbfa985edc348a824c7/lwjgl-freetype-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/149070a5480900347071b7074779531f25a6e3dc/lwjgl-freetype-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/efa1eb78c5ccd840e9f329717109b5e892d72f8e/lwjgl-glfw-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/a03684c5e4b1b1dbbe0d29dbbdc27b985b6840f2/lwjgl-glfw-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/b543467b7ff3c6920539a88ee602d34098628be5/lwjgl-jemalloc-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/4f86728bf449b1dd61251c4e0ac01df1389cb51e/lwjgl-jemalloc-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/daada81ceb5fc0c291fbfdd4433cb8d9423577f2/lwjgl-openal-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/3037360cc4595079bea240af250b6d1a527e0905/lwjgl-openal-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/2f6b0147078396a58979125a4c947664e98293a/lwjgl-opengl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/62c70a4b00ca5391882b0f4b787c1588d24f1c86/lwjgl-opengl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/25dd6161988d7e65f71d5065c99902402ee32746/lwjgl-stb-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/fd1271ccd9d85eff2fa31f3fd543e02ccfaf5041/lwjgl-stb-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/82d755ca94b102e9ca77283b9e2dc46d1b15fbe5/lwjgl-tinyfd-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/d8d58daa0c3e5fd906fee96f5fddbcbc07cc308b/lwjgl-tinyfd-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/29589b5f87ed335a6c7e7ee6a5775f81f97ecb84/lwjgl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/1713758e3660ba66e1e954396fd18126038b33c0/lwjgl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lz4/lz4-java/1.8.0/4b986a99445e49ea5fbf5d149c4b63f6ed6c6780/lz4-java-1.8.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jline/jline-terminal/3.20.0/d0ddcc708ddf527a3454c941b7b9225cc83a15ff/jline-terminal-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.1.97.Final/5514744c588190ffda076b35a9b8c9f24946a960/netty-transport-native-epoll-4.1.97.Final-linux-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.1.97.Final/54188f271e388e7f313aea995e82f58ce2cdb809/netty-transport-native-epoll-4.1.97.Final-linux-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/b421526c5f297295adef1c886e5246c39d4ac629/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.findbugs/jsr305/3.0.2/25ea2e8b0c338a877313bd4672d3fe056ea78f0d/jsr305-3.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.checkerframework/checker-qual/3.33.0/de2b60b62da487644fc11f734e73c8b0b431238f/checker-qual-3.33.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.18.0/89b684257096f548fa39a7df9fdaa409d4d4df91/error_prone_annotations-2.18.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.j2objc/j2objc-annotations/2.8/c85270e307e7b822f1086b93689124b89768e273/j2objc-annotations-2.8.jar)
+	at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:325) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+	at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+	at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+	at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:67) ~[text2speech-1.17.9.jar%23120!/:?] {}
+	... 23 more
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.Native.open(Native Method) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:213) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:67) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.GameNarrator.<init>(GameNarrator.java:21) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.<init>(Minecraft.java:609) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:214) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.Native.open(Native Method) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:226) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:67) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.GameNarrator.<init>(GameNarrator.java:21) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.<init>(Minecraft.java:609) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:214) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+	Suppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/Shadered-Plus/Shadered-Plus/build/classes/java/main:/home/runner/work/Shadered-Plus/Shadered-Plus/build/resources/main:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256.jar:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256-client-extra-aka-minecraft-resources.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/DevLaunch/1.0.1/48617810523f426d42430867894faa7fe1b933dd/DevLaunch-1.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/shadered/1.21.1-1.5.8/f8e509709672be22fe142c79d74d0bd52df82e75/shadered-1.21.1-1.5.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/software.bernie.geckolib/geckolib-neoforge-1.21.1/4.9.2/14c64013cadee7d28f3685f94350f9a4d2ec6d86/geckolib-neoforge-1.21.1-4.9.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/earlydisplay/4.0.45/dc7a8b1370054dd0e2d70c1db4ddf4092793c115/earlydisplay-4.0.45.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/loader/4.0.45/4a0968c2ec6234d58e0a9ed97acafc08cc8f33b5/loader-4.0.45.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.accesstransformers/at-modlauncher/10.0.1/5aba50202aceead086bc09fbc2751c9f05cb4890/at-modlauncher-10.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/accesstransformers/10.0.1/fd83b5725f76eae9115e9355fa1c456a6a441400/accesstransformers-10.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/bus/8.0.5/5b2d33285ab5d1554e9798ad98c40d6ea3868bd5/bus-8.0.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/coremods/7.0.3/9147e6f638b4272b3bd5fc8f92ad37802512c6c/coremods-7.0.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/modlauncher/11.0.5/b8f0d49294f733fdb6173931b263553e943dc950/modlauncher-11.0.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/mergetool/2.0.0/52fe1949be64e3303aabaaa21e315f551db9c9f4/mergetool-2.0.0-api.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.electronwill.night-config/toml/3.8.3/90b2fd6efcb4a7d5b9810cf78f9d824994d717f2/toml-3.8.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.electronwill.night-config/core/3.8.3/b442a95f09e349927f5a945ecb594455870fcf4f/core-3.8.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarSelector/0.4.1/fb3cc7a58af22ad2880adb98af6d518128c47dae/JarJarSelector-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarMetadata/0.4.1/f8da03683dc81694556dc3e177c5e3bb77ae6fcb/JarJarMetadata-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.maven/maven-artifact/3.8.5/4433f50c07debefaed0553bd0068f4f48d449313/maven-artifact-3.8.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.jodah/typetools/0.6.3/a01aaa6ddaea9ec07ec4f209487b7a46a526283a/typetools-0.6.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.minecrell/terminalconsoleappender/1.3.0/b562e9bb61235c9520e26282cdee71f8f802d1fc/terminalconsoleappender-1.3.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/26d01f0567ab46e9ca0d2ed89d0ecc11aadbd433/sponge-mixin-0.16.4+mixin.0.8.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.openjdk.nashorn/nashorn-core/15.4/f67f5ffaa5f5130cf6fb9b133da00c7df3b532a5/nashorn-core-15.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-lang3/3.14.0/1ed471194b02f2c6cb734a0cd6f6f107c673afae/commons-lang3-3.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/bootstraplauncher/2.0.2/1a2d076cbc33b0520cbacd591224427b2a20047d/bootstraplauncher-2.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/securejarhandler/3.0.8/c0ef95cecd8699a0449053ac7d9c160748d902cd/securejarhandler-3.0.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/9.10.1/4229e4c55fd8e01c23f9fe9884075cc628aacc50/asm-commons-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-util/9.10.1/7bb9d450e8d4cbf9f9e04096c44bbfe7fba80b15/asm-util-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-analysis/9.10.1/8d49f14d51f632cb1d87c88d1ceaf50db0d8af1b/asm-analysis-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarFileSystems/0.4.1/78f59f89defcd032ed788b151ca6a0d40ace796a/JarJarFileSystems-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.sf.jopt-simple/jopt-simple/5.0.4/4fdac2fbe92dfad86aa6e9301736f6b4342a3f5c/jopt-simple-5.0.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.15.1/f11560da189ab563a5c8e351941415430e9304ea/commons-io-2.15.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/logging/1.2.7/24cb95ffb0e3433fd6e844c04e68009e504ca1c0/logging-1.2.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-slf4j2-impl/2.22.1/d7e6693c2606cb7e7335047d7bb96dec52db5665/log4j-slf4j2-impl-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.22.1/7183a25510a02ad00cc6a95d3b3d2a7d3c5a8dc4/log4j-core-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.22.1/bea6fede6328fabafd7e68363161a7ea6605abd1/log4j-api-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/32.1.2-jre/5e64ec7e056456bef3a4bc4c6fdaef71e8ab6318/guava-32.1.2-jre.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.10.1/b3add478d4382b78ea20b1671390a858002feb6c/gson-2.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.9/7cf2726fdcfbc8610f9a71fb3ed639871f315340/slf4j-api-2.0.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.antlr/antlr4-runtime/4.13.1/17125bae1d965624e265ef49552f6465a2bfa307/antlr4-runtime-4.13.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/srgutils/0.4.15/ca408b131759478f164e010fae0d73997e125fb5/srgutils-0.4.15.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.codehaus.plexus/plexus-utils/3.3.0/cf43b5391de623b36fe066a21127baef82c64022/plexus-utils-3.3.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jline/jline-reader/3.20.0/8f15415b022a25b473e8e16c28ae913186ffb9c4/jline-reader-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.machinezoo.noexception/noexception/1.7.1/b65330c98e38a1f915fa54a6e5eca496505e3f0a/noexception-1.7.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.github.oshi/oshi-core/6.4.10/b1d8ab82d11d92fd639b56d639f8f46f739dd5fa/oshi-core-6.4.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.1/1dcf1de382a0bf95a3d8b0849546c88bac1292c9/failureaccess-1.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.ibm.icu/icu4j/73.2/61ad4ef7f9131fcf6d25c34b817f90d6da06c9e9/icu4j-73.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/authlib/6.0.54/de8bc95660e1b2fe8793fd427a7a10dcec5b3ea7/authlib-6.0.54.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/blocklist/1.0.10/5c685c5ffa94c4cd39496c7184c1d122e515ecef/blocklist-1.0.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/brigadier/1.3.10/d15b53a14cf20fdcaa98f731af5dda654452c010/brigadier-1.3.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/datafixerupper/8.0.16/67d4de6d7f95d89bcf5862995fb854ebaec02a34/datafixerupper-8.0.16.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/patchy/2.2.10/da05971b07cbb379d002cf7eaec6a2048211fefc/patchy-2.2.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/text2speech/1.17.9/3cad216e3a7f0c19b4b394388bc9ffc446f13b14/text2speech-1.17.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-codec/commons-codec/1.16.0/4e3eb3d79888d76b54e28b350915b5dc3919c9de/commons-codec-1.16.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-logging/commons-logging/1.2/4bfc12adfe4842bf07b657f0369c4cb522955686/commons-logging-1.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-buffer/4.1.97.Final/f8f3d8644afa5e6e1a40a3a6aeb9d9aa970ecb4f/netty-buffer-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec/4.1.97.Final/384ba4d75670befbedb45c4d3b497a93639c206d/netty-codec-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.1.97.Final/7cceacaf11df8dc63f23d0fb58e9d4640fc88404/netty-common-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-handler/4.1.97.Final/abb86c6906bf512bf2b797a41cd7d2e8d3cd7c36/netty-handler-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-resolver/4.1.97.Final/cec8348108dc76c47cf87c669d514be52c922144/netty-resolver-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-epoll/4.1.97.Final/795da37ded759e862457a82d9d92c4d39ce8ecee/netty-transport-classes-epoll-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-unix-common/4.1.97.Final/d469d84265ab70095b01b40886cabdd433b6e664/netty-transport-native-unix-common-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport/4.1.97.Final/f37380d23c9bb079bc702910833b2fd532c9abd0/netty-transport-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/it.unimi.dsi/fastutil/8.5.12/c24946d46824bd528054bface3231d2ecb7e95e8/fastutil-8.5.12.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna-platform/5.14.0/28934d48aed814f11e4c584da55c49fa7032b31b/jna-platform-5.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.14.0/67bf3eaea4f0718cb376a181a629e5f88fa1c9dd/jna-5.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.26.0/659feffdd12280201c8aacb8f7be94f9a883c824/commons-compress-1.26.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpclient/4.5.13/e5f6cae5ca7ecaac1ec2827a9e2d65ae2869cada/httpclient-4.5.13.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpcore/4.4.16/51cf043c87253c9f58b539c9f7e44c8894223850/httpcore-4.4.16.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jcraft/jorbis/0.0.17/8872d22b293e8f5d7d56ff92be966e6dc28ebdc6/jorbis-0.0.17.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.joml/joml/1.10.5/22566d58af70ad3d72308bab63b8339906deb649/joml-1.10.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/a0db6c84a8becc8ca05f9dbfa985edc348a824c7/lwjgl-freetype-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/149070a5480900347071b7074779531f25a6e3dc/lwjgl-freetype-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/efa1eb78c5ccd840e9f329717109b5e892d72f8e/lwjgl-glfw-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/a03684c5e4b1b1dbbe0d29dbbdc27b985b6840f2/lwjgl-glfw-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/b543467b7ff3c6920539a88ee602d34098628be5/lwjgl-jemalloc-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/4f86728bf449b1dd61251c4e0ac01df1389cb51e/lwjgl-jemalloc-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/daada81ceb5fc0c291fbfdd4433cb8d9423577f2/lwjgl-openal-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/3037360cc4595079bea240af250b6d1a527e0905/lwjgl-openal-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/2f6b0147078396a58979125a4c947664e98293a/lwjgl-opengl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/62c70a4b00ca5391882b0f4b787c1588d24f1c86/lwjgl-opengl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/25dd6161988d7e65f71d5065c99902402ee32746/lwjgl-stb-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/fd1271ccd9d85eff2fa31f3fd543e02ccfaf5041/lwjgl-stb-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/82d755ca94b102e9ca77283b9e2dc46d1b15fbe5/lwjgl-tinyfd-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/d8d58daa0c3e5fd906fee96f5fddbcbc07cc308b/lwjgl-tinyfd-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/29589b5f87ed335a6c7e7ee6a5775f81f97ecb84/lwjgl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/1713758e3660ba66e1e954396fd18126038b33c0/lwjgl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lz4/lz4-java/1.8.0/4b986a99445e49ea5fbf5d149c4b63f6ed6c6780/lz4-java-1.8.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jline/jline-terminal/3.20.0/d0ddcc708ddf527a3454c941b7b9225cc83a15ff/jline-terminal-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.1.97.Final/5514744c588190ffda076b35a9b8c9f24946a960/netty-transport-native-epoll-4.1.97.Final-linux-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.1.97.Final/54188f271e388e7f313aea995e82f58ce2cdb809/netty-transport-native-epoll-4.1.97.Final-linux-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/b421526c5f297295adef1c886e5246c39d4ac629/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.findbugs/jsr305/3.0.2/25ea2e8b0c338a877313bd4672d3fe056ea78f0d/jsr305-3.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.checkerframework/checker-qual/3.33.0/de2b60b62da487644fc11f734e73c8b0b431238f/checker-qual-3.33.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.18.0/89b684257096f548fa39a7df9fdaa409d4d4df91/error_prone_annotations-2.18.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.j2objc/j2objc-annotations/2.8/c85270e307e7b822f1086b93689124b89768e273/j2objc-annotations-2.8.jar)
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.Native.extractFromResourcePath(Native.java:1141) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:297) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:67) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.GameNarrator.<init>(GameNarrator.java:21) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.<init>(Minecraft.java:609) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:214) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+[17:59:08] [Render thread/INFO] [minecraft/ReloadableResourceManager]: Reloading ResourceManager: vanilla, mod_resources, mod/shadered, mod/skyblocks, mod/geckolib, mod/neoforge
+[17:59:08] [Worker-Main-1/INFO] [minecraft/UnihexProvider]: Found unifont_all_no_pua-15.1.05.hex, loading
+[17:59:09] [Worker-Main-1/INFO] [minecraft/UnihexProvider]: Found unifont_jp_patch-15.1.05.hex, loading
+[17:59:09] [Worker-Main-3/WARN] [minecraft/SpriteLoader]: Texture shadered:block/light_block with size 1x1 limits mip level from 4 to 0
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/render_tester.json' missing model for variant: 'shadered:render_tester#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/skyblock.json' missing model for variant: 'shadered:skyblock#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/maxwell.json' missing model for variant: 'shadered:maxwell#facing=west'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/maxwell.json' missing model for variant: 'shadered:maxwell#facing=east'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/maxwell.json' missing model for variant: 'shadered:maxwell#facing=south'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/maxwell.json' missing model for variant: 'shadered:maxwell#facing=north'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/filter_block.json' missing model for variant: 'shadered:filter_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/space_block.json' missing model for variant: 'shadered:space_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/stormy_block.json' missing model for variant: 'shadered:stormy_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/ocean_block.json' missing model for variant: 'shadered:ocean_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/light_block.json' missing model for variant: 'shadered:light_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/end_block.json' missing model for variant: 'shadered:end_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/iridia_block.json' missing model for variant: 'shadered:iridia_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/end_sky_block.json' missing model for variant: 'shadered:end_sky_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/eclipse_block.json' missing model for variant: 'shadered:eclipse_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/forest_block.json' missing model for variant: 'shadered:forest_block#'
+[17:59:10] [Worker-Main-2/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/mimic_block.json' missing model for variant: 'shadered:mimic_block#'
+[17:59:10] [Worker-Main-3/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: unused sky pictures are skipped (sky pass tracking active)
+[17:59:10] [Worker-Main-3/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: unused sky pictures are skipped (sky pass tracking active)
+[17:59:10] [Worker-Main-3/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: unused sky pictures are skipped (sky pass tracking active)
+[17:59:10] [Worker-Main-3/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: unused sky pictures are skipped (sky pass tracking active)
+[17:59:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: sky usage tracking: batches tracked, sky passes skipped while unused, 60 skies known, on-demand drawing on
+[17:59:11] [Worker-Main-2/WARN] [minecraft/ModelBakery]: Unable to load model: 'shadered:item/test_item' referenced from: shadered:item/test_item: java.io.FileNotFoundException: shadered:models/item/test_item.json
+[17:59:11] [Worker-Main-2/WARN] [minecraft/ModelBakery]: Unable to load model: 'shadered:item/render_tester_block' referenced from: shadered:item/render_tester_block: java.io.FileNotFoundException: shadered:models/item/render_tester_block.json
+[17:59:11] [Render thread/INFO] [co.no.sh.ShaderedMod/]: Successfully loaded and uploaded model: skyblocks:models/complex/oiia_cat_spin.glb
+[17:59:11] [Render thread/INFO] [co.no.sh.ShaderedMod/]: Successfully loaded and uploaded model: shadered:models/complex/maxwell.glb
+[17:59:11] [Render thread/INFO] [co.no.sh.ShaderedMod/]: Successfully loaded and uploaded model: skyblocks:models/complex/oiia_cat_rigged.glb
+[17:59:11] [Render thread/INFO] [co.no.sh.ShaderedMod/]: Successfully loaded and uploaded model: skyblocks:models/complex/oiia_cat.glb
+[17:59:11] [Worker-Main-2/WARN] [minecraft/ModelManager]: Missing textures in model shadered:illusorite#inventory:
+    minecraft:textures/atlas/blocks.png:shadered:block/illusorite
+[17:59:12] [Render thread/WARN] [minecraft/SoundEngine]: Missing sound for event: minecraft:item.goat_horn.play
+[17:59:12] [Render thread/WARN] [minecraft/SoundEngine]: Missing sound for event: minecraft:entity.goat.screaming.horn_break
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+[17:59:12] [Render thread/ERROR] [minecraft/SoundEngine]: Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at TRANSFORMER/minecraft@1.21.1/com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:207) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/com.mojang.blaze3d.audio.Library.init(Library.java:74) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:107) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:99) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:130) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:44) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:19) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading}
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:718) ~[?:?] {}
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:482) ~[?:?] {}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$new$3(SimpleReloadInstance.java:86) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:148) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:accesstransformer:B,re:computing_frames,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:24) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,re:computing_frames,re:classloading}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:122) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:accesstransformer:B,re:computing_frames,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:111) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:accesstransformer:B,re:computing_frames,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.runTick(Minecraft.java:1155) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.run(Minecraft.java:807) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:230) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x1024x4 minecraft:textures/atlas/blocks.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x256x4 minecraft:textures/atlas/signs.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x512x4 minecraft:textures/atlas/shield_patterns.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x512x4 minecraft:textures/atlas/banner_patterns.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 2048x1024x4 minecraft:textures/atlas/armor_trims.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x256x4 minecraft:textures/atlas/chest.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 128x64x4 minecraft:textures/atlas/decorated_pot.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x4 minecraft:textures/atlas/beds.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x4 minecraft:textures/atlas/shulker_boxes.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x128x0 minecraft:textures/atlas/mob_effects.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 64x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[17:59:13] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x512x0 minecraft:textures/atlas/gui.png-atlas
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader rendertype_entity_translucent_emissive could not find sampler named Sampler2 in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:compressor could not find uniform named ColorModulator in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:skyblock_screen could not find uniform named ColorModulator in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:glass could not find sampler named PortalDepth in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:glass could not find sampler named MainColor in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:glass could not find sampler named SceneDepth in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find sampler named emissive in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find sampler named pbr in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find sampler named normal in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find sampler named height in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named CameraPos in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named LightDirection in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named LightColor in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named FogStart in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named FogEnd in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named Exposure in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named AmbientStrength in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named FogColor in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named FogShape in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:filter_apply could not find sampler named DepthSampler in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:filter_apply could not find sampler named FilterSampler in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:filter_apply could not find sampler named FilterDepthSampler in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find sampler named BallTexture in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find sampler named SpaceTexture in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find uniform named CameraPosInteger in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find uniform named ScreenSize in the specified shader program.
+[17:59:13] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find uniform named SunDirection in the specified shader program.
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=1, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:50(35): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=2, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:55(29): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=3, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:57(61): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=4, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:64(29): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=5, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:94(11): warning: `OCT' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=6, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:116(11): warning: `OCT' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=7, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:141(23): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=8, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:145(43): warning: `AA' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=9, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:149(11): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=10, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:154(6): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=11, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:189(23): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=12, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:212(31): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=13, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:295(33): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=14, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:304(31): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=15, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:306(62): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=16, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:325(32): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=17, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:327(51): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=18, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:333(58): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=19, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:337(27): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=20, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:346(21): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=21, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:359(53): warning: `N' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=22, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:376(85): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=23, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:398(49): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=24, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:418(41): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=25, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:429(61): warning: `SZ' used uninitialized'
+[17:59:13] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=26, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:463(15): warning: `SZ' used uninitialized'
+[17:59:14] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=27, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:41(34): warning: `bestT' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=28, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:169(46): warning: `T' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=29, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:173(52): warning: `T' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=30, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:173(76): warning: `T' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=31, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:208(53): warning: `T' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=32, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:241(45): warning: `T' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=33, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:252(31): warning: `T' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=34, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:252(46): warning: `T' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=35, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:49(27): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=36, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:50(23): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=37, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:53(9): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=38, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:53(30): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=39, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:53(44): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=40, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:53(55): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=41, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:57(9): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=42, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:57(29): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=43, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:70(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=44, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:79(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=45, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:91(35): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=46, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:94(36): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=47, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:94(79): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=48, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:99(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=49, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:100(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=50, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:108(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=51, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:109(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=52, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:110(14): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=53, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:111(37): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=54, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:112(37): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=55, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:113(25): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=56, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:115(17): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=57, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:115(22): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=58, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:120(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=59, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:121(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=60, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:122(14): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=61, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:163(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=62, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:163(40): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=63, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:166(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=64, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:170(57): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=65, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:171(19): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=66, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:172(12): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=67, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:174(71): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=68, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:185(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=69, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:229(9): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=70, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:229(27): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=71, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:229(53): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=72, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:229(78): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=73, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:235(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=74, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:236(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=75, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:239(71): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=76, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:241(62): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=77, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:242(64): warning: `gH' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=78, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:260(33): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=79, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:260(47): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=80, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:260(87): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=81, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:260(101): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=82, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:265(65): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=83, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:266(36): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=84, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:266(55): warning: `gW' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=85, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:304(6): warning: `gShape' used uninitialized'
+[17:59:15] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=86, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:315(19): warning: `gH' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=87, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:47(15): warning: `PixelSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=88, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:48(16): warning: `texCoord' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=89, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:48(27): warning: `InSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=90, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:48(58): warning: `InSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=91, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:52(15): warning: `PixelSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=92, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:53(15): warning: `texCoord' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=93, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:53(26): warning: `InSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=94, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:102(54): warning: `InSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=95, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:102(71): warning: `InSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=96, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:111(20): warning: `texCoord' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=97, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:111(31): warning: `InSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=98, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:135(15): warning: `texCoord' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=99, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:135(26): warning: `InSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=100, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:159(51): warning: `InSize' used uninitialized'
+[17:59:17] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=101, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:159(67): warning: `InSize' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=102, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:37(42): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=103, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(69): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=104, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(13): warning: `fluidLiquid' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=105, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(29): warning: `fluidLiquid' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=106, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:53(11): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=107, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:37(42): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=108, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(69): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=109, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(13): warning: `fluidLiquid' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=110, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(29): warning: `fluidLiquid' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=111, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:53(11): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=112, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:37(42): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=113, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(69): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=114, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(13): warning: `fluidLiquid' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=115, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:40(29): warning: `fluidLiquid' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=116, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='1:53(11): warning: `fluidCount' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=117, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:46(36): warning: `topLevel' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=118, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:47(8): warning: `topLevel' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=119, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:49(39): warning: `heapH' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=120, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:50(9): warning: `heapH' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=121, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:54(23): warning: `topLevel' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=122, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:55(22): warning: `heapH' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=123, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:119(25): warning: `gCentre' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=124, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:119(36): warning: `gS' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=125, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:139(21): warning: `gC' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=126, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:141(25): warning: `gR' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=127, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:142(9): warning: `gC' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=128, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:152(46): warning: `gR' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=129, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:160(73): warning: `gR' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=130, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:163(32): warning: `gC' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=131, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:163(49): warning: `gC' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=132, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:170(20): warning: `gR' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=133, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:174(9): warning: `gC' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=134, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:174(34): warning: `gR' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=135, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:178(21): warning: `gR' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=136, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:95(18): warning: `cell0' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=137, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:99(10): warning: `pondRound' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=138, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:102(11): warning: `pondRects' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=139, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:103(33): warning: `pondRect' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=140, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:103(72): warning: `pondRect' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=141, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:110(18): warning: `cell0' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=142, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:111(30): warning: `pondStones' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=143, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:114(10): warning: `pondStones' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=144, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:121(18): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=145, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:121(34): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=146, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:121(79): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=147, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:121(95): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=148, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:127(18): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=149, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:127(33): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=150, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:127(85): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=151, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:130(22): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=152, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:130(65): warning: `pondBlocks' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=153, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:133(11): warning: `pondRects' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=154, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:162(11): warning: `pondFish' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=155, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:228(11): warning: `pondFish' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=156, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:323(15): warning: `gStart' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=157, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:323(32): warning: `gStart' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=158, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:474(18): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=159, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:474(33): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=160, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:474(67): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=161, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:492(32): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=162, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:492(41): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=163, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:494(18): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=164, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:494(34): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=165, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:496(22): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=166, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:496(38): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=167, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:595(22): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=168, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:595(38): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=169, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:693(16): warning: `gStart' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=170, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:693(34): warning: `gStart' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=171, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:732(15): warning: `gStart' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=172, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:732(32): warning: `gStart' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=173, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:813(32): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=174, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:813(47): warning: `pondHi' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=175, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:816(13): warning: `pondLo' used uninitialized'
+[17:59:21] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=176, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:816(28): warning: `pondHi' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=177, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:59(6): warning: `gemRot' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=178, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:59(30): warning: `bob' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=179, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:51(15): warning: `slant' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=180, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:105(19): warning: `band' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=181, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:107(6): warning: `wPrev' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=182, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:108(23): warning: `band' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=183, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:108(49): warning: `wPrev' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=184, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:110(6): warning: `wNext' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=185, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:111(23): warning: `band' used uninitialized'
+[17:59:35] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=186, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:111(49): warning: `wNext' used uninitialized'
+[17:59:35] [Render thread/INFO] [ne.ne.ne.cl.en.an.js.AnimationLoader/]: Loaded 0 entity animations
+[17:59:36] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ shaders after reload: {aquarium=ok, aquarium_bake=ok, aquarium_glow=ok, arcade_screen=ok, aurora_curtain=ok, aurora_sky=ok, black_hole=ok, bottomless_pit=ok, chaos_sky=ok, clock_face=ok, cloud_fx=ok, dance_floor=ok, effect_block=ok, elevator_button=ok, elevator_cabin=ok, elevator_shaft=ok, energy_core=ok, ferrofluid=ok, filter_glass=ok, galaxy_projector=ok, geode_crystal=ok, geode_spot=ok, half_composite=ok, hd_water=ok, heat_shimmer=ok, hologram=ok, hourglass=ok, infinity_cube=ok, infinity_mirror=ok, iris_depth_copy=ok, iris_island_overlay=ok, iris_picture_depth=ok, jelly_tank=ok, kaleidoscope=ok, koi_pond=ok, laser_beam=ok, lava_lamp=ok, lava_pillar=ok, light_bridge=ok, magic_circle=ok, magma_basin=ok, mirror_surface=ok, moon_orb=ok, neon_sign=ok, phase_block=ok, planet_globe=ok, plasma_ball=ok, portal_far=ok, portal_pack=ok, prism_crystal=ok, prism_light=ok, quarry_fx=ok, room_window=ok, shader_light=ok, sky_clock=ok, sky_paint=ok, small_tank=ok, solar_system=ok, sonar_line=ok, sonar_wave=ok, spin_aura=ok, spotlight_beam=ok, storage_core=ok, studio_preview=ok, studio_sky=ok, sun_orb=ok, synthwave_sky=ok, teleport_beam=ok, time_crystal=ok, time_dome=ok, tvm_classic_end_portal_sky=ok, tvm_data_cube_sky=ok, tvm_end_gateway_sky=ok, tvm_end_portal_sky=ok, tvm_ink_swirl_sky=ok, tvm_lava_blobs_sky=ok, tvm_light_cycle_sky=ok, tvm_marble_sky=ok, tvm_swirl_sky=ok, tvm_universe_within_sky=ok, underwater_sky=ok, visualizer=ok, wall_fire=ok, wall_fire_blend=ok, waterfall=ok, wave_pool=ok, weather_globe=ok, whirlpool=ok}
+[18:00:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: making a world
+[18:00:05] [Worker-Main-1/ERROR] [minecraft/LootDataType]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:shadered:blocks/space_compressor - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: shadered:space_compressor
+[18:00:06] [Worker-Main-1/ERROR] [minecraft/LootDataType]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:shadered:blocks/light_bulb - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: shadered:light_bulb
+[18:00:06] [Render thread/INFO] [minecraft/RecipeManager]: Loaded 1486 recipes
+[18:00:06] [Render thread/INFO] [minecraft/AdvancementTree]: Loaded 1401 advancements
+[18:00:07] [Server thread/INFO] [minecraft/IntegratedServer]: Starting integrated minecraft server version 1.21.1
+[18:00:07] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[18:00:08] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[18:00:08] [progressListener/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 2%
+[18:00:08] [Server thread/INFO] [ne.ne.ne.se.pe.PermissionAPI/]: Successfully initialized permission handler neoforge:default_handler
+[18:00:08] [Server thread/WARN] [ne.ne.ne.co.TagConventionLogWarning/]: 
+   Dev warning - Legacy Tags detected. Please migrate your 'forge' namespace tags to the 'c' namespace! See net.neoforged.neoforge.common.Tags.java for all tags.
+   NOTE: Many tags have been moved around or renamed. Some new ones were added so please review the new tags.
+    And make sure you follow tag conventions for new tags! The convention is `c` with nouns generally being plural and adjectives being singular.
+   You can disable this message in NeoForge's common config by setting `logLegacyTagWarnings` to "SILENCED" or see individual tags with "DEV_VERBOSE".
+
+[18:00:08] [Server thread/INFO] [minecraft/IntegratedServer]: Changing view distance to 12, from 10
+[18:00:08] [Server thread/INFO] [minecraft/IntegratedServer]: Changing simulation distance to 12, from 0
+[18:00:08] [progressListener/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 51%
+[18:00:08] [progressListener/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 520 ms
+[18:00:09] [Server thread/INFO] [minecraft/PlayerList]: Dev[local:E:9d445275] logged in with entity id 1 at (2.5, -60.0, 3.5)
+[18:00:09] [Server thread/INFO] [minecraft/MinecraftServer]: Dev joined the game
+[18:00:09] [Render thread/INFO] [minecraft/AdvancementTree]: Loaded 2 advancements
+[18:00:10] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=187, source=API, type=ERROR, severity=HIGH, message='GL_INVALID_OPERATION in glBlitFramebuffer(depth attachment format mismatch)'
+[18:00:10] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=187, source=API, type=ERROR, severity=HIGH, message='GL_INVALID_OPERATION in glBlitFramebuffer(depth attachment format mismatch)'
+[18:00:14] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island scanned (25 blocks)
+[18:00:14] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 3128ms or 62 ticks behind
+[18:01:07] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: black holes drawn in Shadered's pass: 1
+[18:01:08] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ mirror skipped a frame (no mirrors found (scan)): east -1.0 (frame 1)
+[18:01:09] [Shadered+ wind chimes song/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: YouTube visitor id got
+[18:01:09] [Shadered+ wind chimes song/WARN] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: YouTube refused every app (Sign in to confirm you’re not a bot) - not asking again for a minute
+[18:01:09] [Shadered+ wind chimes song/WARN] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes: couldn't turn https://www.youtube.com/watch?v=aqz-KE-bpKQ into notes
+java.lang.Exception: YouTube is refusing this connection for now - try again in a minute
+	at TRANSFORMER/skyblocks@1.0.4/com.example.skyblocks.client.tv.YouTube.resolve(YouTube.java:605) ~[%23199!/:?] {re:classloading}
+	at TRANSFORMER/skyblocks@1.0.4/com.example.skyblocks.client.tv.ChimeSource.convert(ChimeSource.java:118) ~[%23199!/:?] {re:classloading}
+	at TRANSFORMER/skyblocks@1.0.4/com.example.skyblocks.client.tv.ChimeSource.lambda$start$0(ChimeSource.java:46) ~[%23199!/:?] {re:classloading}
+	at java.base/java.lang.Thread.run(Thread.java:1583) [?:?] {}
+[18:01:11] [Shadered+ wind chimes song/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes: Kevin_MacLeod_-_Vibe_Ace.hq turned into 440 notes (61 s)
+[18:03:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes at 1500, -58, 0: sending "k525MIDIMvt1" (6398 notes, 328 s)
+[18:03:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes at 1504, -58, 0: couldn't - YouTube is refusing this connection for now - try again in a minute
+[18:03:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes at 1502, -58, 0: sending "Kevin_MacLeod_-_Vibe_Ace.hq" (440 notes, 62 s)
+[18:03:44] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 473 (aqplain 1698.6 -58.7 4.6 -145 6): 24 frames, 81.2 ms a frame
+  Normal view: world GPU 66.0 ms, CPU 65.1 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 20.47, CPU 10.17
+    leaves, grass (cutout mipped blocks): GPU 0.17, CPU 4.59
+    cutout blocks: GPU 0.00, CPU 0.20
+    mobs (and mirrors, aquariums, infinity blocks): GPU 32.28, CPU 37.29
+    block entities: GPU 0.00, CPU 0.31
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.76, CPU 7.08
+    tripwire: GPU 0.00, CPU 0.11
+    clouds, rain, snow: GPU 0.03, CPU 0.36
+  Parts of those (GPU, CPU ms):
+    aquariums: 31.86, 36.53
+    mirrors (all): 0.00, 0.07
+    half-size pictures put on screen: 1.45, 17.68
+    Shadered passes: sky pictures: 20.36, 5.00
+    Shadered passes: sky blocks, models: 6.76, 6.71
+    Shadered passes: end of frame: 6.28, 4.82
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:03:44] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_473.png
+[18:05:42] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 474 (1702.5 -59.75 2.3 180 -55): 20 frames, 99.0 ms a frame
+  Normal view: world GPU 334.7 ms, CPU 333.9 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 11.91, CPU 8.50
+    leaves, grass (cutout mipped blocks): GPU 0.01, CPU 1.14
+    cutout blocks: GPU 0.00, CPU 0.11
+    mobs (and mirrors, aquariums, infinity blocks): GPU 306.47, CPU 306.91
+    block entities: GPU 0.00, CPU 1.30
+    see-through blocks (and Shadered's sky blocks, models): GPU 9.62, CPU 7.42
+    tripwire: GPU 0.00, CPU 0.13
+    clouds, rain, snow: GPU 0.06, CPU 0.83
+  Parts of those (GPU, CPU ms):
+    aquariums: 305.74, 305.98
+    mirrors (all): 0.00, 0.07
+    half-size pictures put on screen: 2.28, 57.71
+    Shadered passes: sky pictures: 11.87, 6.05
+    Shadered passes: sky blocks, models: 9.62, 6.85
+    Shadered passes: end of frame: 6.69, 7.38
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:05:43] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_474.png
+[18:06:26] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 475 (aqplain 1702.5 -59.75 2.3 180 -55): 28 frames, 71.3 ms a frame
+  Normal view: world GPU 75.3 ms, CPU 74.7 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 9.50, CPU 7.37
+    leaves, grass (cutout mipped blocks): GPU 0.00, CPU 1.02
+    cutout blocks: GPU 0.00, CPU 0.10
+    mobs (and mirrors, aquariums, infinity blocks): GPU 50.50, CPU 50.44
+    block entities: GPU 0.00, CPU 0.44
+    see-through blocks (and Shadered's sky blocks, models): GPU 8.96, CPU 7.50
+    tripwire: GPU 0.00, CPU 0.11
+    clouds, rain, snow: GPU 0.06, CPU 0.71
+  Parts of those (GPU, CPU ms):
+    aquariums: 50.03, 49.87
+    half-size pictures put on screen: 2.13, 38.90
+    Shadered passes: sky pictures: 9.49, 5.77
+    Shadered passes: sky blocks, models: 8.96, 7.19
+    Shadered passes: end of frame: 6.28, 6.88
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:06:26] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_475.png
+[18:06:31] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 476 (aqfeed 1702.5 -57.9 4.2 180 -2): 18 frames, 108.3 ms a frame
+  Normal view: world GPU 101.6 ms, CPU 100.8 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 24.02, CPU 9.86
+    leaves, grass (cutout mipped blocks): GPU 0.25, CPU 8.25
+    cutout blocks: GPU 0.00, CPU 0.14
+    mobs (and mirrors, aquariums, infinity blocks): GPU 64.45, CPU 67.20
+    block entities: GPU 0.00, CPU 0.39
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.62, CPU 9.64
+    tripwire: GPU 0.00, CPU 0.08
+    clouds, rain, snow: GPU 0.00, CPU 0.28
+  Parts of those (GPU, CPU ms):
+    aquariums: 64.00, 66.57
+    mirrors (all): 0.00, 0.06
+    half-size pictures put on screen: 2.05, 56.25
+    Shadered passes: sky pictures: 23.94, 4.88
+    Shadered passes: sky blocks, models: 6.62, 9.37
+    Shadered passes: end of frame: 6.27, 4.88
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:06:31] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_476.png
+[18:06:36] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 477 (aqtap 1702.5 -58.4 4.0 180 14): 19 frames, 105.7 ms a frame
+  Normal view: world GPU 101.5 ms, CPU 100.5 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.80, CPU 10.09
+    leaves, grass (cutout mipped blocks): GPU 0.05, CPU 7.94
+    cutout blocks: GPU 0.00, CPU 0.11
+    mobs (and mirrors, aquariums, infinity blocks): GPU 65.61, CPU 68.76
+    block entities: GPU 0.00, CPU 0.45
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.82, CPU 7.98
+    tripwire: GPU 0.00, CPU 0.06
+    clouds, rain, snow: GPU 0.00, CPU 0.28
+  Parts of those (GPU, CPU ms):
+    aquariums: 65.17, 68.35
+    half-size pictures put on screen: 1.99, 58.37
+    Shadered passes: sky pictures: 23.67, 5.39
+    Shadered passes: sky blocks, models: 5.82, 7.74
+    Shadered passes: end of frame: 6.20, 4.73
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:06:36] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_477.png
+[18:06:41] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 478 (night 1714.5 -58.6 6.0 180 8): 28 frames, 68.7 ms a frame
+  Normal view: world GPU 65.1 ms, CPU 64.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 22.92, CPU 9.43
+    leaves, grass (cutout mipped blocks): GPU 0.24, CPU 8.41
+    cutout blocks: GPU 0.00, CPU 0.12
+    mobs (and mirrors, aquariums, infinity blocks): GPU 29.36, CPU 30.48
+    block entities: GPU 0.00, CPU 0.33
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.28, CPU 10.26
+    tripwire: GPU 0.00, CPU 0.06
+    clouds, rain, snow: GPU 0.00, CPU 0.26
+  Parts of those (GPU, CPU ms):
+    aquariums: 28.93, 30.07
+    half-size pictures put on screen: 0.95, 21.69
+    Shadered passes: sky pictures: 22.90, 4.66
+    Shadered passes: sky blocks, models: 6.28, 10.05
+    Shadered passes: end of frame: 6.28, 4.76
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:06:41] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_478.png
+[18:06:46] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 479 (1702.5 -56.5 3.4 180 50): 26 frames, 76.9 ms a frame
+  Normal view: world GPU 72.6 ms, CPU 71.6 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 8.69, CPU 5.52
+    leaves, grass (cutout mipped blocks): GPU 0.01, CPU 0.89
+    mobs (and mirrors, aquariums, infinity blocks): GPU 51.50, CPU 49.31
+    block entities: GPU 0.00, CPU 0.13
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.07, CPU 10.39
+    clouds, rain, snow: GPU 0.00, CPU 0.23
+  Parts of those (GPU, CPU ms):
+    aquariums: 51.09, 48.55
+    half-size pictures put on screen: 1.30, 43.20
+    Shadered passes: sky pictures: 8.66, 4.33
+    Shadered passes: sky blocks, models: 6.07, 10.23
+    Shadered passes: end of frame: 6.36, 4.90
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:06:46] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_479.png
+[18:07:29] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 480 (1727.5 -58.3 10.5 180 6): 17 frames, 110.4 ms a frame
+  Normal view: world GPU 210.7 ms, CPU 209.9 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.18, CPU 10.08
+    leaves, grass (cutout mipped blocks): GPU 0.25, CPU 8.38
+    cutout blocks: GPU 0.00, CPU 0.10
+    mobs (and mirrors, aquariums, infinity blocks): GPU 174.79, CPU 175.96
+    block entities: GPU 0.00, CPU 0.23
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.16, CPU 9.85
+    tripwire: GPU 0.00, CPU 0.05
+    clouds, rain, snow: GPU 0.00, CPU 0.25
+  Parts of those (GPU, CPU ms):
+    aquariums: 174.27, 175.42
+    half-size pictures put on screen: 1.21, 60.40
+    Shadered passes: sky pictures: 23.13, 4.86
+    Shadered passes: sky blocks, models: 6.16, 9.65
+    Shadered passes: end of frame: 6.32, 4.91
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:07:29] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_480.png
+[18:07:34] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 481 (aqplain 1727.5 -58.3 10.5 180 6): 21 frames, 93.9 ms a frame
+  Normal view: world GPU 88.9 ms, CPU 88.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.35, CPU 10.15
+    leaves, grass (cutout mipped blocks): GPU 0.18, CPU 8.59
+    cutout blocks: GPU 0.00, CPU 0.10
+    mobs (and mirrors, aquariums, infinity blocks): GPU 53.62, CPU 57.75
+    block entities: GPU 0.00, CPU 0.24
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.85, CPU 6.50
+    tripwire: GPU 0.00, CPU 0.06
+    clouds, rain, snow: GPU 0.00, CPU 0.25
+  Parts of those (GPU, CPU ms):
+    aquariums: 53.21, 57.41
+    half-size pictures put on screen: 1.24, 51.31
+    Shadered passes: sky pictures: 23.34, 5.16
+    Shadered passes: sky blocks, models: 5.85, 6.30
+    Shadered passes: end of frame: 5.94, 4.48
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:07:34] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_481.png
+[18:07:39] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: black holes drawn in Shadered's pass: 1
+[18:07:39] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 482 (1730.6 -58.6 5.5 140 4): 7 frames, 280.0 ms a frame
+  Normal view: world GPU 241.3 ms, CPU 240.5 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 25.05, CPU 11.73
+    leaves, grass (cutout mipped blocks): GPU 0.09, CPU 7.95
+    cutout blocks: GPU 0.00, CPU 0.16
+    mobs (and mirrors, aquariums, infinity blocks): GPU 177.90, CPU 180.04
+    block entities: GPU 9.84, CPU 12.40
+    see-through blocks (and Shadered's sky blocks, models): GPU 22.00, CPU 22.86
+    tripwire: GPU 0.00, CPU 0.11
+    clouds, rain, snow: GPU 0.00, CPU 0.26
+  Parts of those (GPU, CPU ms):
+    aquariums: 177.27, 179.33
+    mirrors (all): 0.00, 0.05
+    half-size pictures put on screen: 1.82, 154.90
+    Shadered passes: sky pictures: 24.96, 5.53
+    Shadered passes: sky blocks, models: 19.16, 18.19
+    Shadered passes: end of frame: 6.38, 4.87
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    QuarryBlockEntity x3: 7.51 ms
+    WaveMachineBlockEntity x1: 2.00 ms
+    FilterBlockEntity x10: 0.25 ms
+[18:07:39] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_482.png
+[18:07:44] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 483 (1727.5 -59.2 5.8 180 12): 9 frames, 224.0 ms a frame
+  Normal view: world GPU 218.9 ms, CPU 217.9 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.09, CPU 9.99
+    leaves, grass (cutout mipped blocks): GPU 0.17, CPU 7.85
+    cutout blocks: GPU 0.00, CPU 0.09
+    mobs (and mirrors, aquariums, infinity blocks): GPU 180.80, CPU 184.04
+    block entities: GPU 0.95, CPU 1.69
+    see-through blocks (and Shadered's sky blocks, models): GPU 7.57, CPU 9.05
+    tripwire: GPU 0.00, CPU 0.06
+    clouds, rain, snow: GPU 0.00, CPU 0.24
+  Parts of those (GPU, CPU ms):
+    aquariums: 180.29, 183.24
+    half-size pictures put on screen: 2.12, 172.54
+    Shadered passes: sky pictures: 23.07, 4.91
+    Shadered passes: sky blocks, models: 7.32, 8.42
+    Shadered passes: end of frame: 6.36, 4.80
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    QuarryBlockEntity x0: 0.73 ms
+    WaveMachineBlockEntity x0: 0.20 ms
+    FilterBlockEntity x1: 0.03 ms
+[18:07:44] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_483.png
+[18:07:49] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 484 (1745.5 -58.3 10.5 180 6): 24 frames, 79.1 ms a frame
+  Normal view: world GPU 78.2 ms, CPU 77.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.97, CPU 10.05
+    leaves, grass (cutout mipped blocks): GPU 0.16, CPU 8.80
+    cutout blocks: GPU 0.00, CPU 0.11
+    mobs (and mirrors, aquariums, infinity blocks): GPU 41.86, CPU 43.63
+    block entities: GPU 0.00, CPU 0.39
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.99, CPU 9.17
+    tripwire: GPU 0.00, CPU 0.05
+    clouds, rain, snow: GPU 0.00, CPU 0.22
+  Parts of those (GPU, CPU ms):
+    aquariums: 41.44, 42.99
+    half-size pictures put on screen: 1.03, 34.68
+    Shadered passes: sky pictures: 23.91, 4.77
+    Shadered passes: sky blocks, models: 5.99, 8.97
+    Shadered passes: end of frame: 6.22, 4.84
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    QuarryBlockEntity x0: 0.00 ms
+[18:07:49] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_484.png
+[18:07:54] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 485 (aqplain 1745.5 -58.3 10.5 180 6): 30 frames, 63.4 ms a frame
+  Normal view: world GPU 62.3 ms, CPU 61.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.45, CPU 10.14
+    leaves, grass (cutout mipped blocks): GPU 0.18, CPU 8.43
+    cutout blocks: GPU 0.00, CPU 0.11
+    mobs (and mirrors, aquariums, infinity blocks): GPU 25.62, CPU 29.81
+    block entities: GPU 0.00, CPU 0.28
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.08, CPU 6.77
+    clouds, rain, snow: GPU 0.00, CPU 0.25
+  Parts of those (GPU, CPU ms):
+    aquariums: 25.12, 29.54
+    half-size pictures put on screen: 1.21, 23.70
+    Shadered passes: sky pictures: 23.26, 5.15
+    Shadered passes: sky blocks, models: 6.08, 6.58
+    Shadered passes: end of frame: 6.93, 5.30
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:07:54] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_485.png
+[18:07:59] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 486 (1748.6 -58.6 5.5 140 4): 12 frames, 169.0 ms a frame
+  Normal view: world GPU 156.8 ms, CPU 155.9 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.71, CPU 10.82
+    leaves, grass (cutout mipped blocks): GPU 0.08, CPU 7.74
+    cutout blocks: GPU 0.00, CPU 0.11
+    mobs (and mirrors, aquariums, infinity blocks): GPU 117.30, CPU 119.13
+    block entities: GPU 0.75, CPU 3.81
+    see-through blocks (and Shadered's sky blocks, models): GPU 8.21, CPU 8.68
+    tripwire: GPU 0.00, CPU 0.07
+    clouds, rain, snow: GPU 0.00, CPU 0.21
+  Parts of those (GPU, CPU ms):
+    aquariums: 116.78, 118.37
+    half-size pictures put on screen: 2.17, 8.40
+    Shadered passes: sky pictures: 23.66, 5.28
+    Shadered passes: sky blocks, models: 8.20, 8.34
+    Shadered passes: end of frame: 6.80, 5.24
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    QuarryBlockEntity x7: 2.48 ms
+    WaveMachineBlockEntity x1: 0.79 ms
+    FilterBlockEntity x11: 0.02 ms
+[18:07:59] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_486.png
+[18:08:04] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 487 (night 1745.5 -58.3 10.5 180 6): 26 frames, 76.4 ms a frame
+  Normal view: world GPU 73.2 ms, CPU 72.3 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 22.02, CPU 9.29
+    leaves, grass (cutout mipped blocks): GPU 0.20, CPU 8.26
+    cutout blocks: GPU 0.00, CPU 0.09
+    mobs (and mirrors, aquariums, infinity blocks): GPU 38.95, CPU 40.29
+    block entities: GPU 0.00, CPU 0.23
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.88, CPU 9.14
+    clouds, rain, snow: GPU 0.00, CPU 0.22
+  Parts of those (GPU, CPU ms):
+    aquariums: 38.55, 39.92
+    half-size pictures put on screen: 1.01, 31.84
+    Shadered passes: sky pictures: 22.01, 4.35
+    Shadered passes: sky blocks, models: 5.88, 8.95
+    Shadered passes: end of frame: 6.15, 4.71
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    QuarryBlockEntity x0: 0.00 ms
+    WaveMachineBlockEntity x0: 0.00 ms
+    FilterBlockEntity x0: 0.00 ms
+[18:08:04] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_487.png
+[18:08:48] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 488 (1763.5 -58.3 10.5 180 6): 24 frames, 79.8 ms a frame
+  Normal view: world GPU 95.2 ms, CPU 94.5 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.51, CPU 10.51
+    leaves, grass (cutout mipped blocks): GPU 0.43, CPU 8.74
+    cutout blocks: GPU 0.00, CPU 0.08
+    mobs (and mirrors, aquariums, infinity blocks): GPU 58.98, CPU 30.93
+    block entities: GPU 0.00, CPU 0.51
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.20, CPU 38.59
+    clouds, rain, snow: GPU 0.00, CPU 0.24
+  Parts of those (GPU, CPU ms):
+    aquariums: 57.79, 6.97
+    half-size pictures put on screen: 0.00, 0.13
+    Shadered passes: sky pictures: 23.51, 5.58
+    Shadered passes: sky blocks, models: 6.20, 38.40
+    Shadered passes: end of frame: 6.11, 4.78
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:08:48] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_488.png
+[18:09:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 489 (aqplain 1763.5 -58.3 10.5 180 6): 35 frames, 54.8 ms a frame
+  Normal view: world GPU 51.0 ms, CPU 49.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 37.66, CPU 9.50
+    leaves, grass (cutout mipped blocks): GPU 0.00, CPU 8.31
+    cutout blocks: GPU 0.00, CPU 0.09
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.93, CPU 5.13
+    block entities: GPU 0.00, CPU 0.26
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.99, CPU 20.93
+    clouds, rain, snow: GPU 0.00, CPU 0.26
+  Parts of those (GPU, CPU ms):
+    aquariums: 0.01, 0.26
+    Shadered passes: sky pictures: 37.66, 4.55
+    Shadered passes: sky blocks, models: 5.99, 20.73
+    Shadered passes: end of frame: 6.37, 4.79
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:09:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_489.png
+[18:09:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 490 (1763.5 -58.3 10.5 0 6): 49 frames, 39.8 ms a frame
+  Normal view: world GPU 36.5 ms, CPU 35.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 21.74, CPU 9.44
+    leaves, grass (cutout mipped blocks): GPU 0.06, CPU 7.71
+    cutout blocks: GPU 0.00, CPU 0.08
+    mobs (and mirrors, aquariums, infinity blocks): GPU 2.31, CPU 6.85
+    block entities: GPU 0.00, CPU 0.12
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.11, CPU 5.59
+    clouds, rain, snow: GPU 0.02, CPU 0.34
+  Parts of those (GPU, CPU ms):
+    aquariums: 1.79, 6.71
+    Shadered passes: sky pictures: 21.71, 5.15
+    Shadered passes: sky blocks, models: 6.11, 5.41
+    Shadered passes: end of frame: 6.29, 4.97
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:09:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_490.png
+[18:09:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 491 (1763.5 -58.3 10.5 180 6): 25 frames, 76.4 ms a frame
+  Normal view: world GPU 72.5 ms, CPU 72.0 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 22.17, CPU 10.14
+    leaves, grass (cutout mipped blocks): GPU 0.45, CPU 8.32
+    cutout blocks: GPU 0.00, CPU 0.08
+    mobs (and mirrors, aquariums, infinity blocks): GPU 38.17, CPU 10.28
+    block entities: GPU 0.00, CPU 0.58
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.87, CPU 37.76
+    clouds, rain, snow: GPU 0.00, CPU 0.20
+  Parts of those (GPU, CPU ms):
+    aquariums: 37.08, 6.73
+    Shadered passes: sky pictures: 22.17, 5.47
+    Shadered passes: sky blocks, models: 5.87, 37.59
+    Shadered passes: end of frame: 5.85, 4.55
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:09:41] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_491.png
+[18:09:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 492 (1781.5 -58.3 10.5 180 6): 26 frames, 77.1 ms a frame
+  Normal view: world GPU 73.1 ms, CPU 72.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 22.42, CPU 9.91
+    leaves, grass (cutout mipped blocks): GPU 0.21, CPU 8.24
+    cutout blocks: GPU 0.00, CPU 0.07
+    mobs (and mirrors, aquariums, infinity blocks): GPU 39.18, CPU 40.35
+    block entities: GPU 0.00, CPU 0.21
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.61, CPU 9.03
+    clouds, rain, snow: GPU 0.00, CPU 0.20
+  Parts of those (GPU, CPU ms):
+    aquariums: 38.77, 40.09
+    half-size pictures put on screen: 1.10, 32.16
+    Shadered passes: sky pictures: 22.41, 5.33
+    Shadered passes: sky blocks, models: 5.61, 8.88
+    Shadered passes: end of frame: 5.72, 4.32
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:09:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_492.png
+[18:09:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 493 (aqplain 1781.5 -58.3 10.5 180 6): 28 frames, 69.0 ms a frame
+  Normal view: world GPU 65.0 ms, CPU 64.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 21.82, CPU 9.48
+    leaves, grass (cutout mipped blocks): GPU 0.19, CPU 8.06
+    cutout blocks: GPU 0.00, CPU 0.07
+    mobs (and mirrors, aquariums, infinity blocks): GPU 31.51, CPU 35.28
+    block entities: GPU 0.00, CPU 0.17
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.56, CPU 6.29
+    clouds, rain, snow: GPU 0.00, CPU 0.21
+  Parts of those (GPU, CPU ms):
+    aquariums: 31.11, 35.04
+    half-size pictures put on screen: 1.10, 29.81
+    Shadered passes: sky pictures: 21.81, 5.02
+    Shadered passes: sky blocks, models: 5.56, 6.14
+    Shadered passes: end of frame: 5.90, 4.59
+  Sky pictures: 0.0 whole, 0.0 only in part
+[18:09:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_493.png
+[18:10:36] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 494 (1784.6 -58.6 5.5 140 4): 12 frames, 167.8 ms a frame
+  Normal view: world GPU 601.8 ms, CPU 601.0 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 24.57, CPU 10.81
+    leaves, grass (cutout mipped blocks): GPU 0.15, CPU 8.30
+    cutout blocks: GPU 0.00, CPU 0.09
+    mobs (and mirrors, aquariums, infinity blocks): GPU 564.43, CPU 565.03
+    block entities: GPU 0.10, CPU 1.96
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.32, CPU 9.62
+    tripwire: GPU 0.00, CPU 0.05
+    clouds, rain, snow: GPU 0.00, CPU 0.21
+  Parts of those (GPU, CPU ms):
+    aquariums: 563.77, 114.01
+    half-size pictures put on screen: 2.07, 3.79
+    Shadered passes: sky pictures: 24.54, 5.31
+    Shadered passes: sky blocks, models: 6.31, 9.21
+    Shadered passes: end of frame: 6.20, 4.86
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    QuarryBlockEntity x5: 1.56 ms
+    FilterBlockEntity x11: 0.15 ms
+    WaveMachineBlockEntity x1: 0.00 ms
+[18:10:36] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_494.png
+[18:10:41] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 495 (1745.5 -58.7 5.7 180 2): 11 frames, 171.0 ms a frame
+  Normal view: world GPU 182.5 ms, CPU 181.8 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 23.12, CPU 10.25
+    leaves, grass (cutout mipped blocks): GPU 0.07, CPU 8.08
+    cutout blocks: GPU 0.00, CPU 0.08
+    mobs (and mirrors, aquariums, infinity blocks): GPU 147.64, CPU 150.37
+    block entities: GPU 0.01, CPU 0.35
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.84, CPU 7.84
+    clouds, rain, snow: GPU 0.00, CPU 0.24
+  Parts of those (GPU, CPU ms):
+    aquariums: 147.03, 128.44
+    half-size pictures put on screen: 2.08, 109.72
+    Shadered passes: sky pictures: 23.10, 5.00
+    Shadered passes: sky blocks, models: 5.84, 7.66
+    Shadered passes: end of frame: 5.87, 4.53
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    QuarryBlockEntity x0: 0.10 ms
+    FilterBlockEntity x1: 0.01 ms
+    WaveMachineBlockEntity x0: 0.00 ms
+[18:10:41] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_495.png
+[18:10:46] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 496 (aqplain 1745.5 -58.7 5.7 180 2): 15 frames, 128.9 ms a frame
+  Normal view: world GPU 127.3 ms, CPU 126.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 22.53, CPU 9.58
+    leaves, grass (cutout mipped blocks): GPU 0.13, CPU 7.98
+    cutout blocks: GPU 0.00, CPU 0.08
+    mobs (and mirrors, aquariums, infinity blocks): GPU 92.47, CPU 95.64
+    block entities: GPU 0.00, CPU 0.25
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.92, CPU 7.76
+    clouds, rain, snow: GPU 0.00, CPU 0.23
+  Parts of those (GPU, CPU ms):
+    aquariums: 92.02, 94.72
+    half-size pictures put on screen: 2.37, 88.71
+    Shadered passes: sky pictures: 22.50, 4.88
+    Shadered passes: sky blocks, models: 5.92, 7.60
+    Shadered passes: end of frame: 6.22, 4.82
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    QuarryBlockEntity x0: 0.00 ms
+    FilterBlockEntity x0: 0.00 ms
+[18:10:46] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_plain_496.png
+[18:10:49] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test done
+[18:10:49] [Render thread/INFO] [minecraft/Minecraft]: Stopping!
+[18:10:49] [Server thread/INFO] [minecraft/ServerGamePacketListenerImpl]: Dev lost connection: Disconnected
+[18:10:49] [Server thread/INFO] [minecraft/MinecraftServer]: Dev left the game
+[18:10:49] [Server thread/INFO] [minecraft/ServerCommonPacketListenerImpl]: Stopping singleplayer server as player logged out
+[18:10:49] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[18:10:49] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[18:10:49] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[18:10:51] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[Render test]'/minecraft:overworld
+[18:10:51] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[Render test]'/minecraft:the_end
+[18:10:51] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[Render test]'/minecraft:the_nether
+[18:10:51] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (rendertest1797962405554): All chunks are saved
+[18:10:51] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[18:10:51] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[18:10:51] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1797962328747.json
+
+BUILD SUCCESSFUL in 12m 7s
+7 actionable tasks: 3 executed, 4 up-to-date
