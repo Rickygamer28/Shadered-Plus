@@ -2126,6 +2126,9 @@ public final class AquariumRenderer {
                     floor.drift[2] = z;
                 }
             }
+            // (never poking out through the glass: half its length at most as far as the nearest glass)
+            float edge = Math.min(Math.min(floor.drift[0], floor.sizeX - floor.drift[0]), Math.min(floor.drift[2], floor.sizeZ - floor.drift[2]));
+            size = Math.max(0.3F, Math.min(size, (edge - 0.06F) / 0.56F));
             floor.drift[1] = (float) groundH(floor, floor.drift[0], floor.drift[2]) - 0.03F;
             floor.drift[3] = 16 * (dr.nextInt(16) + 16 * Math.max(1, Math.min(60, Math.round(size * 10.0F))));
         }
