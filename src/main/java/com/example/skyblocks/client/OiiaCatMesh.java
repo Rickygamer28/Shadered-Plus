@@ -143,6 +143,13 @@ final class OiiaCatMesh {
     private Matrix3f[] posedNor = new Matrix3f[0];
 
     void render(PoseStack.Pose pose, MultiBufferSource buffers, Matrix4f[] boneMats, int light, int overlay) {
+        // posed on the graphics card when it can be (drawn as the game draws its entities, but its mesh uploaded once and
+        // only its bones sent): not when it glows (the outline needs its vertices) nor with a shader pack (drawn through
+        // the pack, as the game's own entities are) - then here, on the CPU, as ever
+        if (!(buffers instanceof net.minecraft.client.renderer.OutlineBufferSource)
+                && !com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse() && drawOnGpu(pose, boneMats, light, overlay)) {
+            return;
+        }
         int bones = boneMats.length;
         if (posed.length < bones + 1) {
             posed = new Matrix4f[bones + 1];
@@ -217,7 +224,7 @@ final class OiiaCatMesh {
         // as triangles (a quarter fewer vertices than as quads with a corner twice) - but as quads when it glows (the
         // glowing outline is drawn as quads) and with a shader pack (drawn as the game's own entities are, as ever)
         boolean triangles = !(buffers instanceof net.minecraft.client.renderer.OutlineBufferSource)
-                && !com.example.skyblocks.client.iris.IrisIslandTarget.active();
+                && !com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse();
         VertexConsumer vc = buffers.getBuffer(triangles ? Types.TRIANGLES : RenderType.entityCutoutNoCull(TEXTURE));
         for (int t = 0; t + 2 < indices.length; t += 3) {
             vertex(vc, indices[t], light, overlay);
@@ -226,6 +233,124 @@ final class OiiaCatMesh {
             if (!triangles) {
                 vertex(vc, indices[t + 2], light, overlay); // (a triangle, as a quad with its last corner twice)
             }
+        }
+    }
+
+    // ---- posed on the graphics card ----
+
+    /** The mesh as uploaded: where, its bones (numbers, as bytes), its texture spot, its weights (out of 32767), its normal. */
+    static final com.mojang.blaze3d.vertex.VertexFormat GPU_FORMAT = com.mojang.blaze3d.vertex.VertexFormat.builder()
+            .add("Position", com.mojang.blaze3d.vertex.VertexFormatElement.POSITION)
+            .add("Joints", com.mojang.blaze3d.vertex.VertexFormatElement.COLOR)
+            .add("UV0", com.mojang.blaze3d.vertex.VertexFormatElement.UV0)
+            .add("Weights01", com.mojang.blaze3d.vertex.VertexFormatElement.UV1)
+            .add("Weights23", com.mojang.blaze3d.vertex.VertexFormatElement.UV2)
+            .add("Normal", com.mojang.blaze3d.vertex.VertexFormatElement.NORMAL)
+            .padding(1)
+            .build();
+    private static final int MAX_GPU_BONES = 32; // (Bones[32] in the shader)
+    static net.minecraft.client.renderer.ShaderInstance gpuShader;
+    private static net.minecraft.client.renderer.ShaderInstance bonesFor;
+    private static int bonesAt = -1;
+    private static boolean gpuOff = "1".equals(System.getenv("SKYBLOCKS_CAT_CPU")), gpuSaid;
+    private static final java.nio.FloatBuffer BONE_BUF = org.lwjgl.BufferUtils.createFloatBuffer(MAX_GPU_BONES * 16);
+    private com.mojang.blaze3d.vertex.VertexBuffer gpuMesh;
+
+    @net.neoforged.fml.common.EventBusSubscriber(modid = com.example.skyblocks.SkyBlocksMod.MOD_ID,
+            bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = net.neoforged.api.distmarker.Dist.CLIENT)
+    public static final class Shaders {
+        private Shaders() {}
+
+        @net.neoforged.bus.api.SubscribeEvent
+        public static void register(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
+            ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "oiia_cat_skinned"), GPU_FORMAT,
+                    s -> gpuShader = s);
+        }
+    }
+
+    /** The mesh, uploaded once (every triangle's three corners, as it's drawn). */
+    private void uploadGpuMesh() {
+        int n = indices.length;
+        try (com.mojang.blaze3d.vertex.ByteBufferBuilder bytes = new com.mojang.blaze3d.vertex.ByteBufferBuilder(n * GPU_FORMAT.getVertexSize())) {
+            com.mojang.blaze3d.vertex.BufferBuilder bb = new com.mojang.blaze3d.vertex.BufferBuilder(bytes,
+                    com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES, GPU_FORMAT);
+            for (int t = 0; t + 2 < n; t += 3) {
+                for (int c = 0; c < 3; c++) {
+                    int v = indices[t + c];
+                    int[] w = new int[4];
+                    int[] j = new int[4];
+                    for (int k = 0; k < 4; k++) {
+                        float wk = weights[v * 4 + k];
+                        int jk = joints[v * 4 + k];
+                        // (a bone the mesh names past those it has: as the CPU did, the pose alone - shown by a number
+                        // past every bone; a weight of nothing: left out)
+                        w[k] = wk <= 0 ? 0 : Math.max(1, Math.round(Math.min(wk, 1.0F) * 32767.0F));
+                        j[k] = jk < 0 || jk > 254 ? 255 : jk;
+                    }
+                    bb.addVertex(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]).setColor(j[0], j[1], j[2], j[3])
+                            .setUv(uv[v * 2], uv[v * 2 + 1]).setUv1(w[0], w[1]).setUv2(w[2], w[3])
+                            .setNormal(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]);
+                }
+            }
+            com.mojang.blaze3d.vertex.VertexBuffer vb = new com.mojang.blaze3d.vertex.VertexBuffer(com.mojang.blaze3d.vertex.VertexBuffer.Usage.STATIC);
+            vb.bind();
+            vb.upload(bb.buildOrThrow());
+            com.mojang.blaze3d.vertex.VertexBuffer.unbind();
+            gpuMesh = vb;
+        }
+    }
+
+    /** Draws the cat posed on the graphics card; false (and drawn on the CPU) when it can't be. */
+    private boolean drawOnGpu(PoseStack.Pose pose, Matrix4f[] boneMats, int light, int overlay) {
+        net.minecraft.client.renderer.ShaderInstance sh = gpuShader;
+        if (gpuOff || sh == null || boneMats.length > MAX_GPU_BONES || !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
+            return false;
+        }
+        try {
+            if (sh != bonesFor) { // (a new shader: after a resource reload)
+                bonesFor = sh;
+                bonesAt = org.lwjgl.opengl.GL20.glGetUniformLocation(sh.getId(), "Bones");
+                if (bonesAt < 0) {
+                    gpuOff = true;
+                    com.example.skyblocks.SkyBlocksMod.LOGGER.warn("Shadered+ OIIA cat: its shader has no bones; posed on the CPU");
+                    return false;
+                }
+            }
+            if (gpuMesh == null || gpuMesh.isInvalid()) {
+                uploadGpuMesh();
+            }
+            RenderType type = Types.TRIANGLES; // (its texture, light, hurt tint, depth, no culling: as on the CPU)
+            type.setupRenderState();
+            sh.setDefaultUniforms(com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES, com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix(),
+                    com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+            sh.safeGetUniform("PoseMat").set(pose.pose());
+            sh.safeGetUniform("PoseNormal").set(pose.normal());
+            sh.safeGetUniform("LightUV").set(light & 0xFFFF, light >> 16 & 0xFFFF);
+            sh.safeGetUniform("OverlayUV").set(overlay & 0xFFFF, overlay >> 16 & 0xFFFF);
+            sh.safeGetUniform("BoneCount").set(boneMats.length);
+            sh.apply();
+            for (int b = 0; b < boneMats.length; b++) {
+                boneMats[b].get(b * 16, BONE_BUF);
+            }
+            BONE_BUF.limit(boneMats.length * 16).position(0);
+            if (boneMats.length > 0) {
+                org.lwjgl.opengl.GL20.glUniformMatrix4fv(bonesAt, false, BONE_BUF);
+            }
+            BONE_BUF.clear();
+            gpuMesh.bind();
+            gpuMesh.draw();
+            com.mojang.blaze3d.vertex.VertexBuffer.unbind();
+            sh.clear();
+            type.clearRenderState();
+            if (!gpuSaid) {
+                gpuSaid = true;
+                com.example.skyblocks.SkyBlocksMod.LOGGER.info("Shadered+ OIIA cat: posed on the graphics card");
+            }
+            return true;
+        } catch (RuntimeException e) {
+            gpuOff = true;
+            com.example.skyblocks.SkyBlocksMod.LOGGER.warn("Shadered+ OIIA cat: couldn't pose it on the graphics card; on the CPU from now on", e);
+            return false;
         }
     }
 
