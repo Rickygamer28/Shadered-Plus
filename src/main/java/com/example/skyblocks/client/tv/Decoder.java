@@ -451,7 +451,8 @@ final class Decoder {
                         }
                         buf.position(0).capacity(size).limit(size).put(ioBytes, 0, r);
                         return r;
-                    } catch (Exception e) {
+                    } catch (Throwable e) {
+                        // (nothing may get out of here into FFmpeg: it would take the game down with it)
                         error = e.getMessage() == null ? e.toString() : e.getMessage();
                         return AVERROR_EOF;
                     }
@@ -466,6 +467,17 @@ final class Decoder {
             seekCb = new org.bytedeco.ffmpeg.avformat.Seek_Pointer_long_int() {
                 @Override
                 public long call(Pointer opaque, long offset, int whence) {
+                    // (nothing may get out of here into FFmpeg - a seek that fails throwing would take the game down
+                    // with it: it can't seek, and FFmpeg goes on as it does when a seek can't be done)
+                    try {
+                        return seekTo(offset, whence);
+                    } catch (Throwable e) {
+                        SkyBlocksMod.LOGGER.warn("Shadered+ television: couldn't seek in what's playing: {}", e.toString());
+                        return -1;
+                    }
+                }
+
+                private long seekTo(long offset, int whence) {
                     if (hls != null) {
                         if ((whence & AVSEEK_SIZE) != 0 || (whence & 3) == 2) {
                             return -1;
