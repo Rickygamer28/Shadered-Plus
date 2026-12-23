@@ -140,6 +140,9 @@ public final class RenderTest {
             "setblock -9 -59 50 skyblocks:round_mirror[facing=north]",
             "fill -7 -60 50 -6 -59 50 skyblocks:cracked_mirror",
             "fill -4 -60 50 -2 -59 50 skyblocks:vanity_mirror",
+            // two OIIA cats before it: seen in the mirror (posed on the graphics card there too), one glowing (its outline)
+            "summon skyblocks:oiia_cat -1.7 -60 48.9 {NoAI:1b,Rotation:[30f,0f]}",
+            "summon skyblocks:oiia_cat -4.3 -60 48.9 {NoAI:1b,Glowing:1b,Rotation:[-30f,0f]}",
             "setblock -5 -60 46 minecraft:red_concrete",
             "setblock -8 -60 47 minecraft:blue_concrete",
             // wider tall tanks: 2 x 2 (a reef) and 3 x 3 (jellyfish)
