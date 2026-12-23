@@ -61,9 +61,11 @@ public class TabletRenderer extends BlockEntityWithoutLevelRenderer {
         } else if (player.hasPicture()) {
             float ar = player.pictureWidth() / (float) Math.max(1, player.pictureHeight());
             float pw = Math.min(aw, ah * ar), ph = pw / ar, cx = (sx0 + sx1) / 2, cy = (sy0 + sy1) / 2;
-            VertexConsumer v = buffers.getBuffer(RenderType.text(player.textureId()));
             int c = player.state() == VideoPlayer.State.PAUSED || player.state() == VideoPlayer.State.ENDED ? 0xFFB8B8B8 : 0xFFFFFFFF;
             float vz = z + 0.001F;
+            // (its newest frame uploaded now that it's drawn, its smaller copies made if it's seen small)
+            VertexConsumer v = buffers.getBuffer(RenderType.text(player.textureFor(m, new float[] {cx - pw / 2, cy - ph / 2, vz,
+                    cx + pw / 2, cy - ph / 2, vz, cx + pw / 2, cy + ph / 2, vz, cx - pw / 2, cy + ph / 2, vz})));
             v.addVertex(m, cx - pw / 2, cy - ph / 2, vz).setColor(c).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
             v.addVertex(m, cx + pw / 2, cy - ph / 2, vz).setColor(c).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
             v.addVertex(m, cx + pw / 2, cy + ph / 2, vz).setColor(c).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);

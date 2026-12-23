@@ -7,12 +7,12 @@ import org.lwjgl.opengl.GL11;
  * checks is made anew). glGetError makes the game wait for the graphics driver to catch up - every frame, on some
  * drivers (NVIDIA's threaded one), that's a stall: the graphics card sits idle and the frame rate drops.
  */
-final class GlCheck {
+public final class GlCheck {
     private static final int TIMES = 4;
     private int fine;
 
     /** Whether to check this time (clearing older errors first, so the check after is about this alone). */
-    boolean begin() {
+    public boolean begin() {
         if (fine >= TIMES) {
             return false;
         }
@@ -23,7 +23,7 @@ final class GlCheck {
     }
 
     /** The error, if checking (begin said so), else none. */
-    int end(boolean checking) {
+    public int end(boolean checking) {
         if (!checking) {
             return GL11.GL_NO_ERROR;
         }
@@ -34,7 +34,7 @@ final class GlCheck {
         return error;
     }
 
-    void reset() {
+    public void reset() {
         fine = 0;
     }
 }

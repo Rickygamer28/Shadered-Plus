@@ -76,7 +76,9 @@ public class ProjectorRenderer implements BlockEntityRenderer<TelevisionBlockEnt
         }
         if (player.hasPicture()) {
             int col = player.state() == VideoPlayer.State.PAUSED || player.state() == VideoPlayer.State.ENDED ? 0xFFB8B8B8 : 0xFFFFFFFF;
-            quad(buffers.getBuffer(RenderType.text(player.textureId())), m, q, col);
+            // (its newest frame uploaded now that it's drawn, its smaller copies made if it's seen small)
+            float[] corners = {q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2]};
+            quad(buffers.getBuffer(RenderType.text(player.textureFor(m, corners))), m, q, col);
             beam(buffers, m, lens, q, 0.045F + player.beat() * 0.06F, 0xFFDDE8FF);
         } else {
             String line = player.state() == VideoPlayer.State.ERROR ? "Can't play this: " + player.error() : "Loading...";

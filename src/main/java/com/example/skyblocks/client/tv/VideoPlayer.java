@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -92,6 +93,63 @@ public final class VideoPlayer {
         return textureId;
     }
 
+    /** The newest picture not uploaded yet (it is when it's drawn: a television nobody sees uploads nothing), its size. */
+    private boolean pending;
+    private int picW, picH;
+
+    /**
+     * Its picture, ready to be drawn where these corners are (in the pose's space; in order: the picture's top-left,
+     * top-right, bottom-right, bottom-left - top-left being the corner drawn with the texture's (0, 1)): the newest
+     * frame uploaded now if it isn't yet, its smaller copies made if it's seen small enough to use them.
+     */
+    public ResourceLocation textureFor(org.joml.Matrix4f pose, float[] corners) {
+        if (pending && current != null) {
+            pending = false;
+            texture.upload(current.rgba(), current.w(), current.h());
+        }
+        texture.mipmapIfUsed(!seenBig(pose, corners, texture.width, texture.height));
+        return textureId;
+    }
+
+    /**
+     * Whether it's seen big: each texel of the picture spread over at least 1.5 pixels everywhere on it, every way
+     * (worked out at its corners, where it's smallest; with room for the graphics card's own estimate of it). Then the
+     * card reads only the picture itself, never its smaller copies. False when it can't be told.
+     */
+    private static boolean seenBig(org.joml.Matrix4f pose, float[] c, int texW, int texH) {
+        int vw = com.mojang.blaze3d.platform.GlStateManager.Viewport.width();
+        int vh = com.mojang.blaze3d.platform.GlStateManager.Viewport.height();
+        if (texW <= 0 || texH <= 0 || vw <= 0 || vh <= 0 || c == null || c.length < 12) {
+            return false;
+        }
+        org.joml.Matrix4f mvp = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix())
+                .mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose);
+        float[] px = new float[8];
+        org.joml.Vector4f v = new org.joml.Vector4f();
+        for (int i = 0; i < 4; i++) {
+            mvp.transform(v.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2], 1.0F));
+            if (v.w < 1.0e-3F) {
+                return false; // (a corner behind the eye)
+            }
+            px[i * 2] = (v.x / v.w * 0.5F + 0.5F) * vw;
+            px[i * 2 + 1] = (v.y / v.w * 0.5F + 0.5F) * vh;
+        }
+        // at each corner: the picture's two directions there, in pixels per texel; the least it's stretched, any way
+        int[][] near = {{1, 3}, {0, 2}, {3, 1}, {2, 0}}; // (each corner's neighbour across, then up or down)
+        for (int i = 0; i < 4; i++) {
+            int a = near[i][0], b = near[i][1];
+            float ux = (px[a * 2] - px[i * 2]) / texW, uy = (px[a * 2 + 1] - px[i * 2 + 1]) / texW;
+            float wx = (px[b * 2] - px[i * 2]) / texH, wy = (px[b * 2 + 1] - px[i * 2 + 1]) / texH;
+            double t = ux * ux + uy * uy + wx * wx + wy * wy;
+            double d = Math.abs(ux * wy - uy * wx);
+            double least = Math.sqrt(Math.max(0.0, (t - Math.sqrt(Math.max(0.0, t * t - 4.0 * d * d))) / 2.0));
+            if (!(least >= 1.5)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public State state() {
         return state;
     }
@@ -130,15 +188,15 @@ public final class VideoPlayer {
 
     /** Whether there's a picture to show yet. */
     public boolean hasPicture() {
-        return shown && texture.width > 0;
+        return shown && picW > 0;
     }
 
     public int pictureWidth() {
-        return texture.width;
+        return picW;
     }
 
     public int pictureHeight() {
-        return texture.height;
+        return picH;
     }
 
     /** How long it is (ms; 0 unknown or live). */
@@ -204,6 +262,7 @@ public final class VideoPlayer {
         shown = false;
         placed = false;
         current = null;
+        pending = false;
         state = State.LOADING;
         loadingSince = 0;
         ytId = null;
@@ -576,12 +635,15 @@ public final class VideoPlayer {
                 }
             }
             if (show != null) {
-                texture.upload(show.rgba(), show.w(), show.h());
+                // (uploaded when it's drawn - textureFor: the one before, if it never was, is just passed over)
                 if (current != null) {
                     p.spare.offer(current.rgba());
                 }
                 current = show;
                 shown = true;
+                pending = true;
+                picW = show.w();
+                picH = show.h();
             }
         }
         state = ended ? State.ENDED : pause ? State.PAUSED : !shown && hasPicture || hasSound && clock < 0 && !pause ? State.LOADING : State.PLAYING;
@@ -697,6 +759,10 @@ public final class VideoPlayer {
         }
         audio.flush();
         if (current != null && p != null) {
+            if (pending && RenderSystem.isOnRenderThread()) { // (the picture shown till the next one comes: as it was)
+                pending = false;
+                texture.upload(current.rgba(), current.w(), current.h());
+            }
             p.spare.offer(current.rgba());
         }
         current = null;

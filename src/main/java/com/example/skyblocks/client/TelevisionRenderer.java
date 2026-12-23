@@ -510,8 +510,9 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         } else if (player != null && player.hasPicture()) {
             float ar = player.pictureWidth() / (float) Math.max(1, player.pictureHeight());
             float pw = Math.min(aw, ah * ar), ph = pw / ar;
-            VertexConsumer v = buffers.getBuffer(RenderType.text(player.textureId()));
             float x0 = cx + pw / 2, x1 = cx - pw / 2, y0 = cy - ph / 2, y1 = cy + ph / 2, z = FRONT - 0.004F;
+            // (its newest frame uploaded now that it's drawn, its smaller copies made if it's seen small)
+            VertexConsumer v = buffers.getBuffer(RenderType.text(player.textureFor(m, new float[] {x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z})));
             int c = player.state() == VideoPlayer.State.PAUSED || player.state() == VideoPlayer.State.ENDED ? 0xFFB8B8B8 : 0xFFFFFFFF;
             v.addVertex(m, x0, y0, z).setColor(c).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
             v.addVertex(m, x1, y0, z).setColor(c).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
