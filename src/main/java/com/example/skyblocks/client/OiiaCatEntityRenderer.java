@@ -37,6 +37,12 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
         shadowRadius = 0.3F;
     }
 
+    /** Not drawn when it's behind walls, out of sight (EntitySightCulling): it's a lot of vertices. */
+    @Override
+    public boolean shouldRender(OiiaCatEntity cat, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return super.shouldRender(cat, frustum, x, y, z) && (cat.isLeashed() || EntitySightCulling.inView(cat.getBoundingBoxForCulling().inflate(0.5)));
+    }
+
     @Override
     public void render(OiiaCatEntity cat, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         super.render(cat, yaw, partialTick, poseStack, buffers, light); // (its name tag)

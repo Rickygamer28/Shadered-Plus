@@ -214,19 +214,41 @@ final class OiiaCatMesh {
             skinnedNor[v * 3 + 1] = ony;
             skinnedNor[v * 3 + 2] = onz;
         }
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        // as triangles (a quarter fewer vertices than as quads with a corner twice) - but as quads when it glows (the
+        // glowing outline is drawn as quads) and with a shader pack (drawn as the game's own entities are, as ever)
+        boolean triangles = !(buffers instanceof net.minecraft.client.renderer.OutlineBufferSource)
+                && !com.example.skyblocks.client.iris.IrisIslandTarget.active();
+        VertexConsumer vc = buffers.getBuffer(triangles ? Types.TRIANGLES : RenderType.entityCutoutNoCull(TEXTURE));
         for (int t = 0; t + 2 < indices.length; t += 3) {
-            // (a triangle, as a quad with its last corner twice)
             vertex(vc, indices[t], light, overlay);
             vertex(vc, indices[t + 1], light, overlay);
             vertex(vc, indices[t + 2], light, overlay);
-            vertex(vc, indices[t + 2], light, overlay);
+            if (!triangles) {
+                vertex(vc, indices[t + 2], light, overlay); // (a triangle, as a quad with its last corner twice)
+            }
         }
     }
 
-    /** (already in the pose's space: skinned with it) */
+    /** The cat as the game's cut-out entities are drawn (the same shader, texture, light, hurt tint, no culling), in triangles. */
+    abstract static class Types extends RenderType {
+        static final RenderType TRIANGLES = create("skyblocks_oiia_cat_triangles", com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY,
+                com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES, 1536, true, false,
+                CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER)
+                        .setTextureState(new TextureStateShard(TEXTURE, false, false)).setTransparencyState(NO_TRANSPARENCY)
+                        .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).createCompositeState(false));
+
+        private Types(String name, com.mojang.blaze3d.vertex.VertexFormat format, com.mojang.blaze3d.vertex.VertexFormat.Mode mode,
+                      int size, boolean crumbling, boolean sort, Runnable setup, Runnable clear) {
+            super(name, format, mode, size, crumbling, sort, setup, clear);
+        }
+    }
+
+    /**
+     * (already in the pose's space: skinned with it) The whole vertex in one call: the game's buffer writes it straight
+     * into memory in one go (its fast way), instead of a property at a time - the same vertex.
+     */
     private void vertex(VertexConsumer vc, int v, int light, int overlay) {
-        vc.addVertex(skinned[v * 3], skinned[v * 3 + 1], skinned[v * 3 + 2]).setColor(-1).setUv(uv[v * 2], uv[v * 2 + 1]).setOverlay(overlay)
-                .setLight(light).setNormal(skinnedNor[v * 3], skinnedNor[v * 3 + 1], skinnedNor[v * 3 + 2]);
+        vc.addVertex(skinned[v * 3], skinned[v * 3 + 1], skinned[v * 3 + 2], -1, uv[v * 2], uv[v * 2 + 1], overlay, light,
+                skinnedNor[v * 3], skinnedNor[v * 3 + 1], skinnedNor[v * 3 + 2]);
     }
 }
