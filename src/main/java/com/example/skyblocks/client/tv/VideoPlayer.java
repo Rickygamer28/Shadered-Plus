@@ -93,8 +93,12 @@ public final class VideoPlayer {
         return textureId;
     }
 
-    /** The newest picture not uploaded yet (it is when it's drawn: a television nobody sees uploads nothing), its size. */
+    /**
+     * The newest picture, not uploaded yet (it is when it's drawn: a television nobody sees uploads nothing) - kept
+     * for it even once it's no longer the one playing (a seek), till a newer one comes; and its size.
+     */
     private boolean pending;
+    private Decoder.Picture waiting;
     private int picW, picH;
 
     /**
@@ -103,10 +107,11 @@ public final class VideoPlayer {
      * frame uploaded now if it isn't yet, its smaller copies made if it's seen small enough to use them.
      */
     public ResourceLocation textureFor(org.joml.Matrix4f pose, float[] corners) {
-        if (pending && current != null) {
+        if (pending && waiting != null) {
             pending = false;
-            texture.upload(current.rgba(), current.w(), current.h());
+            texture.upload(waiting.rgba(), waiting.w(), waiting.h());
         }
+        waiting = null;
         texture.mipmapIfUsed(!seenBig(pose, corners, texture.width, texture.height));
         return textureId;
     }
@@ -263,6 +268,7 @@ public final class VideoPlayer {
         placed = false;
         current = null;
         pending = false;
+        waiting = null;
         state = State.LOADING;
         loadingSince = 0;
         ytId = null;
@@ -642,6 +648,7 @@ public final class VideoPlayer {
                 current = show;
                 shown = true;
                 pending = true;
+                waiting = show;
                 picW = show.w();
                 picH = show.h();
             }
@@ -758,11 +765,9 @@ public final class VideoPlayer {
             s.seek(us);
         }
         audio.flush();
-        if (current != null && p != null) {
-            if (pending && RenderSystem.isOnRenderThread()) { // (the picture shown till the next one comes: as it was)
-                pending = false;
-                texture.upload(current.rgba(), current.w(), current.h());
-            }
+        // (a picture not shown yet is kept for the screen, the one shown till the next comes: as it was - its buffer not
+        // handed back to be written over)
+        if (current != null && p != null && !(pending && waiting == current)) {
             p.spare.offer(current.rgba());
         }
         current = null;
