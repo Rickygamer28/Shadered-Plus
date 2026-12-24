@@ -83,6 +83,14 @@ public class WaveMachineRenderer implements BlockEntityRenderer<WaveMachineBlock
         double t = level.getGameTime() + partialTick;
         // (not drawn when every chunk section under it is hidden from you: behind walls)
         if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return;
+        int chosen = WavePool.COLOURS[Math.min(be.colour(), WavePool.COLOURS.length - 1)];
+        int tint = chosen >= 0 ? chosen : net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level,
+                new BlockPos(s.minX() + s.sizeX() / 2, s.y(), s.minZ() + s.sizeZ() / 2));
+        float tr = (tint >> 16 & 255) / 255.0F, tg = (tint >> 8 & 255) / 255.0F, tb = (tint & 255) / 255.0F;
+        var client = Minecraft.getInstance().level; // (the sky's darkness: once a frame, not a block)
+        float day = client == null ? 1.0F : Math.max(0.12F, Math.min(1.0F, (client.getSkyDarken(1.0F) - 0.2F) / 0.8F));
+        // its waves worked out on the graphics card when they can be (WavePoolGpu); here, on the CPU, when not
+        if (WavePoolGpu.draw(be, level, s, w, f, o, t, pose.last().pose(), tr, tg, tb, day)) return;
         // the heights, on a grid three to a block over the pool's box (only where there's pool)
         int gx = s.sizeX() * STEPS + 1, gz = s.sizeZ() * STEPS + 1;
         int n = gx * gz;
@@ -128,13 +136,7 @@ public class WaveMachineRenderer implements BlockEntityRenderer<WaveMachineBlock
         VertexConsumer vc = buffers.getBuffer(Types.WATER);
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
-        int chosen = WavePool.COLOURS[Math.min(be.colour(), WavePool.COLOURS.length - 1)];
-        int tint = chosen >= 0 ? chosen : net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level,
-                new BlockPos(s.minX() + s.sizeX() / 2, s.y(), s.minZ() + s.sizeZ() / 2));
-        float tr = (tint >> 16 & 255) / 255.0F, tg = (tint >> 8 & 255) / 255.0F, tb = (tint & 255) / 255.0F;
         float base = s.y() + 0.889F + 0.015F - o.getY(); // (just over the still water's top)
-        var client = Minecraft.getInstance().level; // (the sky's darkness: once a frame, not a block)
-        float day = client == null ? 1.0F : Math.max(0.12F, Math.min(1.0F, (client.getSkyDarken(1.0F) - 0.2F) / 0.8F));
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         Vector3f p = new Vector3f();
         for (int ci = 0; ci < s.sizeX(); ci++) {
