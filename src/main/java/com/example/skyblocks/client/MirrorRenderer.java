@@ -37,6 +37,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -70,7 +71,8 @@ import org.lwjgl.opengl.GL11;
 @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class MirrorRenderer {
     private static final int SCAN_RADIUS = 4; // chunks
-    private static final int RESCAN_TICKS = 10;
+    /** A full look round again now and then, to be sure (changes - blocks, chunks - are seen at once: blockChanged, chunkChanged). */
+    private static final int RESCAN_TICKS = 200;
     private static final int MAX_WALLS = 256; // (sanity only: pictures take turns being redrawn, see PASSES_PER_FRAME)
     private static final double WALL_RANGE = 64.0;
     private static final double ENTITY_RANGE = 64.0;
@@ -283,7 +285,24 @@ public final class MirrorRenderer {
         if (mirror) {
             dirty = true;
         }
+        if (isMirrorOrPortal(oldState) || isMirrorOrPortal(newState) || com.example.skyblocks.PortalMirrors.isPortal(oldState)
+                || com.example.skyblocks.PortalMirrors.isPortal(newState)) {
+            FOUND_IN.forgetAt(pos.getX(), pos.getY(), pos.getZ()); // (that section looked through again)
+        }
     }
+
+    /** A chunk came or went (SectionFinds.Chunks): what was found in it forgotten, and a look round. */
+    static void chunkChanged(int chunkX, int chunkZ) {
+        FOUND_IN.forgetChunk(chunkX, chunkZ);
+        if (Math.abs(chunkX - lastChunkX) <= SCAN_RADIUS + 1 && Math.abs(chunkZ - lastChunkZ) <= SCAN_RADIUS + 1) {
+            dirty = true;
+        }
+    }
+
+    /** Each chunk section's mirrors and portal mirrors (positions), as last looked through. */
+    private static final SectionFinds<long[]> FOUND_IN = new SectionFinds<>();
+    private static long fullScanAt = -1L;
+    private static ClientLevel foundLevel;
 
     /** The view of the mirror being drawn (positions relative to its eye), for skipping chunk sections it can't see. */
     private static FrustumIntersection chunkCull;
@@ -2305,13 +2324,19 @@ public final class MirrorRenderer {
 
     /** Which mirror: 0 the plain one, 1 round, 2 cracked, 3 vanity (framed with bulbs), 4 a portal mirror; -1 not a mirror. */
     static int mirrorKind(BlockState state) {
-        if (state.is(ModBlocks.MIRROR.get())) return 0;
-        if (state.is(ModBlocks.ROUND_MIRROR.get())) return 1;
-        if (state.is(ModBlocks.CRACKED_MIRROR.get())) return 2;
-        if (state.is(ModBlocks.VANITY_MIRROR.get())) return 3;
-        if (state.is(ModBlocks.PORTAL_MIRROR.get())) return PORTAL_KIND;
+        Block[] kinds = mirrorBlocks;
+        if (kinds == null) { // (the five blocks fetched once, not from their registry entries every time)
+            kinds = mirrorBlocks = new Block[] {ModBlocks.MIRROR.get(), ModBlocks.ROUND_MIRROR.get(), ModBlocks.CRACKED_MIRROR.get(),
+                    ModBlocks.VANITY_MIRROR.get(), ModBlocks.PORTAL_MIRROR.get()};
+        }
+        Block b = state.getBlock();
+        for (int k = 0; k < kinds.length; k++) {
+            if (b == kinds[k]) return k; // (0 plain, 1 round, 2 cracked, 3 vanity, 4 portal: PORTAL_KIND)
+        }
         return -1;
     }
+
+    private static Block[] mirrorBlocks;
 
     private static void scan(ClientLevel level, int centerX, int centerZ) {
         WALLS.clear();
@@ -2322,6 +2347,11 @@ public final class MirrorRenderer {
         BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
         // (portal mirrors further out too: the one a portal near you is linked to can be a way off)
         int portalRadius = SCAN_RADIUS + 1; // (which one each links to: the server's list, PortalClient)
+        if (fullScanAt < 0 || level.getGameTime() - fullScanAt >= RESCAN_TICKS || level.getGameTime() < fullScanAt || level != foundLevel) {
+            FOUND_IN.clear(); // (now and then, and in a new level: every section looked through again, to be sure)
+            fullScanAt = level.getGameTime();
+            foundLevel = level;
+        }
         for (int dx = -portalRadius; dx <= portalRadius; dx++) {
             for (int dz = -portalRadius; dz <= portalRadius; dz++) {
                 boolean mirrorsToo = Math.abs(dx) <= SCAN_RADIUS && Math.abs(dz) <= SCAN_RADIUS;
@@ -2333,41 +2363,56 @@ public final class MirrorRenderer {
                 int baseX = chunk.getPos().getMinBlockX(), baseZ = chunk.getPos().getMinBlockZ();
                 for (int i = 0; i < sections.length; i++) {
                     LevelChunkSection section = sections[i];
-                    if (section == null || section.hasOnlyAir()
-                            || !section.maybeHas(mirrorsToo ? MirrorRenderer::isMirrorOrPortal : com.example.skyblocks.PortalMirrors::isPortal)) {
-                        continue;
-                    }
-                    int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
-                    for (int y = 0; y < 16; y++) {
-                        for (int z = 0; z < 16; z++) {
-                            for (int x = 0; x < 16; x++) {
-                                BlockState here = section.getBlockState(x, y, z);
-                                if (com.example.skyblocks.PortalMirrors.isPortal(here)) {
-                                    portalBlocks.add(new BlockPos(baseX + x, baseY + y, baseZ + z));
-                                    continue;
-                                }
-                                if (!mirrorsToo || !isMirror(here)) {
-                                    continue;
-                                }
-                                BlockPos pos = new BlockPos(baseX + x, baseY + y, baseZ + z);
-                                if (here.getBlock() instanceof com.example.skyblocks.RoundMirrorBlock) {
-                                    // a pane on a wall: only its front, a little out from the wall
-                                    Direction d = here.getValue(com.example.skyblocks.RoundMirrorBlock.FACING);
-                                    double coord = pos.get(d.getAxis()) + (d.getAxisDirection() == Direction.AxisDirection.POSITIVE
-                                            ? com.example.skyblocks.RoundMirrorBlock.THICK : 1.0 - com.example.skyblocks.RoundMirrorBlock.THICK);
-                                    WALLS.computeIfAbsent(new Wall(d, coord), w -> new ArrayList<>()).add(pos);
-                                    continue;
-                                }
-                                for (Direction d : Direction.values()) {
-                                    neighbour.setWithOffset(pos, d);
-                                    BlockState next = level.getBlockState(neighbour);
-                                    if ((isMirror(next) && !(next.getBlock() instanceof com.example.skyblocks.RoundMirrorBlock)) || next.isSolidRender(level, neighbour)) {
-                                        continue; // a hidden face
+                    int sectionY = chunk.getSectionYFromSectionIndex(i);
+                    long key = SectionPos.asLong(chunk.getPos().x, sectionY, chunk.getPos().z);
+                    // (its mirrors and portal mirrors as found before, if nothing's changed there since; else looked for)
+                    List<long[]> found = FOUND_IN.get(key, section);
+                    if (found == null) {
+                        found = List.of();
+                        if (section != null && !section.hasOnlyAir()
+                                && section.maybeHas(state -> isMirrorOrPortal(state) || com.example.skyblocks.PortalMirrors.isPortal(state))) {
+                            found = new ArrayList<>();
+                            int baseY = SectionPos.sectionToBlockCoord(sectionY);
+                            for (int y = 0; y < 16; y++) {
+                                for (int z = 0; z < 16; z++) {
+                                    for (int x = 0; x < 16; x++) {
+                                        BlockState here = section.getBlockState(x, y, z);
+                                        boolean portal = com.example.skyblocks.PortalMirrors.isPortal(here);
+                                        if (portal || isMirror(here)) {
+                                            found.add(new long[] {BlockPos.asLong(baseX + x, baseY + y, baseZ + z), portal ? 1 : 0});
+                                        }
                                     }
-                                    int coord = pos.get(d.getAxis()) + (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0);
-                                    WALLS.computeIfAbsent(new Wall(d, coord), w -> new ArrayList<>()).add(pos);
                                 }
                             }
+                        }
+                        FOUND_IN.put(key, section, found);
+                    }
+                    for (long[] entry : found) {
+                        if (entry[1] != 0) {
+                            portalBlocks.add(BlockPos.of(entry[0]));
+                            continue;
+                        }
+                        if (!mirrorsToo) {
+                            continue;
+                        }
+                        BlockPos pos = BlockPos.of(entry[0]);
+                        BlockState here = level.getBlockState(pos);
+                        if (here.getBlock() instanceof com.example.skyblocks.RoundMirrorBlock) {
+                            // a pane on a wall: only its front, a little out from the wall
+                            Direction d = here.getValue(com.example.skyblocks.RoundMirrorBlock.FACING);
+                            double coord = pos.get(d.getAxis()) + (d.getAxisDirection() == Direction.AxisDirection.POSITIVE
+                                    ? com.example.skyblocks.RoundMirrorBlock.THICK : 1.0 - com.example.skyblocks.RoundMirrorBlock.THICK);
+                            WALLS.computeIfAbsent(new Wall(d, coord), w -> new ArrayList<>()).add(pos);
+                            continue;
+                        }
+                        for (Direction d : Direction.values()) {
+                            neighbour.setWithOffset(pos, d);
+                            BlockState next = level.getBlockState(neighbour);
+                            if ((isMirror(next) && !(next.getBlock() instanceof com.example.skyblocks.RoundMirrorBlock)) || next.isSolidRender(level, neighbour)) {
+                                continue; // a hidden face
+                            }
+                            int coord = pos.get(d.getAxis()) + (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0);
+                            WALLS.computeIfAbsent(new Wall(d, coord), w -> new ArrayList<>()).add(pos);
                         }
                     }
                 }

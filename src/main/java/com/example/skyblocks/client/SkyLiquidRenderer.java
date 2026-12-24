@@ -45,7 +45,7 @@ public final class SkyLiquidRenderer {
     private static final int RADIUS = 6;
     /** At most this many liquid blocks are drawn (the nearest chunks are searched first). */
     private static final int MAX_BLOCKS = 20000;
-    private static final int RESCAN_TICKS = 20; // (changes near them: at once - see blockChanged)
+    private static final int RESCAN_TICKS = 200; // (a full look round now and then, to be sure: changes near them - blocks, chunks - at once, see blockChanged, chunkChanged)
 
     private static final Map<SkyblockType, List<BlockPos>> FOUND = new LinkedHashMap<>();
     private static int foundCount;
@@ -63,6 +63,7 @@ public final class SkyLiquidRenderer {
      */
     public static void blockChanged(BlockPos pos, net.minecraft.world.level.block.state.BlockState oldState, net.minecraft.world.level.block.state.BlockState newState) {
         if (sky(oldState) || sky(newState)) {
+            FOUND_IN.forgetAt(pos.getX(), pos.getY(), pos.getZ()); // (that section looked through again)
             changes++;
             return;
         }
@@ -85,6 +86,21 @@ public final class SkyLiquidRenderer {
         return state.getBlock() instanceof ModSkyShapes.Shape || liquid(state.getFluidState()) != null;
     }
 
+    /** A chunk came or went (SectionFinds.Chunks): what was found in it forgotten, and a look round. */
+    static void chunkChanged(int chunkX, int chunkZ) {
+        FOUND_IN.forgetChunk(chunkX, chunkZ);
+        if (Math.abs(chunkX - lastChunkX) <= RADIUS && Math.abs(chunkZ - lastChunkZ) <= RADIUS) {
+            chunksChanged = true;
+        }
+    }
+
+    /** Each chunk section's sky liquids and shapes: position, sky, and what tells a change (its amount, its shape). */
+    private record Find(long pos, SkyblockType sky, long mark) {}
+    private static final SectionFinds<Find> FOUND_IN = new SectionFinds<>();
+    private static boolean chunksChanged;
+    private static long fullScanAt = -1L;
+    private static ClientLevel foundLevel;
+
     /** Where the sky liquids, shapes and painted blocks found are (for telling which block changes matter). */
     private static long scannedPaint = -1;
     private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet NEAR = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
@@ -104,8 +120,15 @@ public final class SkyLiquidRenderer {
         int chunkX = SectionPos.blockToSectionCoord(camera.x), chunkZ = SectionPos.blockToSectionCoord(camera.z);
         long time = level.getGameTime();
         if (level != lastLevel || time - lastScan >= RESCAN_TICKS || time < lastScan || changes != builtChanges // (a block placed or broken: at once)
+                || chunksChanged // (a chunk come or gone near: at once)
                 || com.example.skyblocks.SkyPaintStore.version != scannedPaint // (a block painted: at once too)
                 || chunkX != lastChunkX || chunkZ != lastChunkZ) {
+            chunksChanged = false;
+            if (fullScanAt < 0 || time - fullScanAt >= RESCAN_TICKS || time < fullScanAt || level != foundLevel) {
+                FOUND_IN.clear(); // (now and then, and in a new level: every section looked through again, to be sure)
+                fullScanAt = time;
+                foundLevel = level;
+            }
             scan(level, chunkX, chunkZ, Math.min(RADIUS, mc.options.getEffectiveRenderDistance()));
             // (the faces worked out again only if the liquids or a block changed, or a new chunk is the middle)
             if (level != lastLevel || chunkX != lastChunkX || chunkZ != lastChunkZ || foundHash != builtHash || changes != builtChanges) {
@@ -531,37 +554,48 @@ public final class SkyLiquidRenderer {
         int baseX = chunk.getPos().getMinBlockX(), baseZ = chunk.getPos().getMinBlockZ();
         for (int i = 0; i < sections.length; i++) {
             LevelChunkSection section = sections[i];
-            if (section == null || section.hasOnlyAir()
-                    || !section.maybeHas(state -> liquid(state.getFluidState()) != null || state.getBlock() instanceof ModSkyShapes.Shape)) {
-                continue;
-            }
-            int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
-            for (int y = 0; y < 16; y++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int x = 0; x < 16; x++) {
-                        net.minecraft.world.level.block.state.BlockState state = section.getBlockState(x, y, z);
-                        SkyblockType sky = null;
-                        long mark = 0L;
-                        if (state.getBlock() instanceof ModSkyShapes.Shape shape) {
-                            sky = shape.sky();
-                            mark = (long) net.minecraft.world.level.block.Block.getId(state) << 32;
-                        } else {
-                            net.minecraft.world.level.material.FluidState fluid = state.getFluidState();
-                            ModFluids.SkyLiquid liquid = liquid(fluid);
-                            if (liquid != null) {
-                                sky = liquid.sky;
-                                mark = ((long) fluid.getAmount() << 58) ^ (fluid.isSource() ? 1L << 63 : 0L);
-                            }
-                        }
-                        if (sky != null) {
-                            foundHash = foundHash * 31L + (BlockPos.asLong(baseX + x, baseY + y, baseZ + z) ^ mark ^ ((long) sky.ordinal() << 20));
-                            FOUND.computeIfAbsent(sky, l -> new ArrayList<>()).add(new BlockPos(baseX + x, baseY + y, baseZ + z));
-                            NEAR.add(BlockPos.asLong(baseX + x, baseY + y, baseZ + z));
-                            if (++foundCount >= MAX_BLOCKS) {
-                                return;
+            int sectionY = chunk.getSectionYFromSectionIndex(i);
+            long key = SectionPos.asLong(chunk.getPos().x, sectionY, chunk.getPos().z);
+            // (what's there as found before, if nothing's changed there since; else looked for)
+            List<Find> found = FOUND_IN.get(key, section);
+            if (found == null) {
+                found = List.of();
+                if (section != null && !section.hasOnlyAir()
+                        && section.maybeHas(state -> liquid(state.getFluidState()) != null || state.getBlock() instanceof ModSkyShapes.Shape)) {
+                    found = new ArrayList<>();
+                    int baseY = SectionPos.sectionToBlockCoord(sectionY);
+                    for (int y = 0; y < 16; y++) {
+                        for (int z = 0; z < 16; z++) {
+                            for (int x = 0; x < 16; x++) {
+                                net.minecraft.world.level.block.state.BlockState state = section.getBlockState(x, y, z);
+                                SkyblockType sky = null;
+                                long mark = 0L;
+                                if (state.getBlock() instanceof ModSkyShapes.Shape shape) {
+                                    sky = shape.sky();
+                                    mark = (long) net.minecraft.world.level.block.Block.getId(state) << 32;
+                                } else {
+                                    net.minecraft.world.level.material.FluidState fluid = state.getFluidState();
+                                    ModFluids.SkyLiquid liquid = liquid(fluid);
+                                    if (liquid != null) {
+                                        sky = liquid.sky;
+                                        mark = ((long) fluid.getAmount() << 58) ^ (fluid.isSource() ? 1L << 63 : 0L);
+                                    }
+                                }
+                                if (sky != null) {
+                                    found.add(new Find(BlockPos.asLong(baseX + x, baseY + y, baseZ + z), sky, mark));
+                                }
                             }
                         }
                     }
+                }
+                FOUND_IN.put(key, section, found);
+            }
+            for (Find f : found) {
+                foundHash = foundHash * 31L + (f.pos() ^ f.mark() ^ ((long) f.sky().ordinal() << 20));
+                FOUND.computeIfAbsent(f.sky(), l -> new ArrayList<>()).add(BlockPos.of(f.pos()));
+                NEAR.add(f.pos());
+                if (++foundCount >= MAX_BLOCKS) {
+                    return;
                 }
             }
         }
