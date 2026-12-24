@@ -80,6 +80,32 @@ public final class SkyWindow {
     @Nullable
     private static int[] rectOf(Matrix4f pose, float[] q, int count) {
         float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, z0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE, z1 = -Float.MAX_VALUE;
+        if (pose.m00() == 1.0F && pose.m11() == 1.0F && pose.m22() == 1.0F && pose.m33() == 1.0F && pose.m01() == 0.0F && pose.m02() == 0.0F
+                && pose.m03() == 0.0F && pose.m10() == 0.0F && pose.m12() == 0.0F && pose.m13() == 0.0F && pose.m20() == 0.0F && pose.m21() == 0.0F
+                && pose.m23() == 0.0F) {
+            // only moved (as a block's pose always is): its box, moved - the same numbers as turning every corner (each
+            // corner moved is x + m30, and adding the same number keeps the smallest the smallest)
+            for (int i = 0; i < count * 4; i++) {
+                float x = q[i * 3], y = q[i * 3 + 1], z = q[i * 3 + 2];
+                x0 = Math.min(x0, x);
+                y0 = Math.min(y0, y);
+                z0 = Math.min(z0, z);
+                x1 = Math.max(x1, x);
+                y1 = Math.max(y1, y);
+                z1 = Math.max(z1, z);
+            }
+            float tx = pose.m30(), ty = pose.m31(), tz = pose.m32();
+            x0 += tx;
+            x1 += tx;
+            y0 += ty;
+            y1 += ty;
+            z0 += tz;
+            z1 += tz;
+            if (!(x1 >= x0) || !Float.isFinite(x0 + x1 + y0 + y1 + z0 + z1)) {
+                return null;
+            }
+            return SkyUsage.rectOfBox(x0, y0, z0, x1, y1, z1);
+        }
         org.joml.Vector3f v = new org.joml.Vector3f();
         for (int i = 0; i < count * 4; i++) {
             pose.transformPosition(q[i * 3], q[i * 3 + 1], q[i * 3 + 2], v);
@@ -97,23 +123,29 @@ public final class SkyWindow {
     }
 
     private static void emit(VertexConsumer c, Matrix4f m, float[] q, int count) {
+        org.joml.Vector3f a = new org.joml.Vector3f(), b = new org.joml.Vector3f(), d = new org.joml.Vector3f(), e = new org.joml.Vector3f();
         for (int i = 0; i < count; i++) {
             int o = i * 12;
-            vertex(c, m, q[o], q[o + 1], q[o + 2]);
-            vertex(c, m, q[o + 3], q[o + 4], q[o + 5]);
-            vertex(c, m, q[o + 6], q[o + 7], q[o + 8]);
-            vertex(c, m, q[o + 9], q[o + 10], q[o + 11]);
+            // (each corner turned once, as addVertex(m, ...) turns it, for both sides)
+            m.transformPosition(q[o], q[o + 1], q[o + 2], a);
+            m.transformPosition(q[o + 3], q[o + 4], q[o + 5], b);
+            m.transformPosition(q[o + 6], q[o + 7], q[o + 8], d);
+            m.transformPosition(q[o + 9], q[o + 10], q[o + 11], e);
+            vertex(c, a);
+            vertex(c, b);
+            vertex(c, d);
+            vertex(c, e);
             // (and the other way round: seen from either side)
-            vertex(c, m, q[o + 9], q[o + 10], q[o + 11]);
-            vertex(c, m, q[o + 6], q[o + 7], q[o + 8]);
-            vertex(c, m, q[o + 3], q[o + 4], q[o + 5]);
-            vertex(c, m, q[o], q[o + 1], q[o + 2]);
+            vertex(c, e);
+            vertex(c, d);
+            vertex(c, b);
+            vertex(c, a);
         }
     }
 
-    private static void vertex(VertexConsumer c, Matrix4f m, float x, float y, float z) {
-        c.addVertex(m, x, y, z).setColor(255, 255, 255, 255).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F);
+    /** One vertex in one call (white, no texture spot, full bright, facing up: as ever). */
+    private static void vertex(VertexConsumer c, org.joml.Vector3f p) {
+        c.addVertex(p.x, p.y, p.z, 0xFFFFFFFF, 0.0F, 0.0F, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, 0.0F, 1.0F, 0.0F);
     }
 
     /** A growing list of quads (4 corners, x y z each). */

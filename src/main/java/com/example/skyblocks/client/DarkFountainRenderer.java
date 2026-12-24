@@ -73,15 +73,27 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         float cx = (float) (pos.getX() + 0.5 - cam.x), cy = (float) (pos.getY() - cam.y), cz = (float) (pos.getZ() + 0.5 - cam.z);
         int rings = height > 0.05F ? Math.max(2, (int) Math.ceil(height / RING) + 1) : 0;
-        float[][] ringX = new float[rings][AROUND], ringY = new float[rings][AROUND], ringZ = new float[rings][AROUND];
+        if (ringX.length < rings) { // (kept from frame to frame)
+            ringX = new float[rings][AROUND];
+            ringY = new float[rings][AROUND];
+            ringZ = new float[rings][AROUND];
+        }
+        float[][] ringX = this.ringX, ringY = this.ringY, ringZ = this.ringZ;
         for (int k = 0; k < rings; k++) {
             float f = k / (float) (rings - 1);
             float h = f * height;
+            // what's the same all round a ring, worked out once for it (radius(): the same numbers, in the same order)
+            float burst = 1.0F + 0.45F * (float) Math.exp(-h * 1.1F);
+            float slow = 0.04F * Mth.sin(h * 0.6F - t * 0.3F);
+            float billow = 1.0F + 0.55F * Mth.sin(Mth.clamp((h - (height - 3.0F)) / 3.0F, 0.0F, 1.0F) * Mth.PI * 0.8F);
+            // (the very top rounds over into a billowing cap)
+            float top = Mth.clamp((h - (height - 2.5F)) / 2.5F, 0.0F, 1.0F);
             for (int i = 0; i < AROUND; i++) {
                 float a = (float) (i * Math.PI * 2 / AROUND) + h * 0.11F - t * 0.04F;
-                float r = radius(h, height, a, t);
-                // (the very top rounds over into a billowing cap)
-                float top = Mth.clamp((h - (height - 2.5F)) / 2.5F, 0.0F, 1.0F);
+                float r = DarkFountainBlockEntity.RADIUS;
+                r *= burst; // (bursting out of the ground)
+                r *= 1.0F + 0.07F * Mth.sin(3 * a + h * 0.9F - t * 0.25F) + 0.05F * Mth.sin(5 * a - h * 1.7F + t * 0.4F) + slow;
+                r *= billow; // (billowing out at the top)
                 float yy = h + top * 0.8F * Mth.sin(a * 3 + t * 0.15F) * 0.4F;
                 ringX[k][i] = 0.5F + Mth.cos(a) * r;
                 ringY[k][i] = yy;
@@ -108,13 +120,26 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
 
         // ---- light: the rim of the column (bright where it turns away from you), ink round the tear ----
         VertexConsumer glow = buffers.getBuffer(GlowTypes.GLOW);
+        // (each point's glow and where it goes worked out once - each is a corner of four pieces)
+        if (rimX.length < rings * AROUND) {
+            rimX = new float[rings * AROUND];
+            rimY = new float[rings * AROUND];
+            rimZ = new float[rings * AROUND];
+            rimA = new float[rings * AROUND];
+        }
+        org.joml.Vector3f at = new org.joml.Vector3f();
+        for (int k = 0; k < rings; k++) {
+            for (int i = 0; i < AROUND; i++) {
+                rim(m, ringX[k][i], ringY[k][i], ringZ[k][i], cx, cy, cz, column, k * AROUND + i, at);
+            }
+        }
         for (int k = 0; k + 1 < rings; k++) {
             for (int i = 0; i < AROUND; i++) {
                 int j = (i + 1) % AROUND;
-                rim(glow, m, ringX[k][i], ringY[k][i], ringZ[k][i], cx, cy, cz, column);
-                rim(glow, m, ringX[k][j], ringY[k][j], ringZ[k][j], cx, cy, cz, column);
-                rim(glow, m, ringX[k + 1][j], ringY[k + 1][j], ringZ[k + 1][j], cx, cy, cz, column);
-                rim(glow, m, ringX[k + 1][i], ringY[k + 1][i], ringZ[k + 1][i], cx, cy, cz, column);
+                rimVertex(glow, k * AROUND + i);
+                rimVertex(glow, k * AROUND + j);
+                rimVertex(glow, (k + 1) * AROUND + j);
+                rimVertex(glow, (k + 1) * AROUND + i);
             }
         }
         // (the tear's edge glowing faintly)
@@ -138,17 +163,8 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         }
     }
 
-    /** The column's radius at height h (of `height`), round at angle a: rippling, wide at its foot, billowing at its top. */
-    private static float radius(float h, float height, float a, float t) {
-        float r = DarkFountainBlockEntity.RADIUS;
-        r *= 1.0F + 0.45F * (float) Math.exp(-h * 1.1F); // (bursting out of the ground)
-        r *= 1.0F + 0.07F * Mth.sin(3 * a + h * 0.9F - t * 0.25F) + 0.05F * Mth.sin(5 * a - h * 1.7F + t * 0.4F) + 0.04F * Mth.sin(h * 0.6F - t * 0.3F);
-        float top = Mth.clamp((h - (height - 3.0F)) / 3.0F, 0.0F, 1.0F);
-        r *= 1.0F + 0.55F * Mth.sin(top * Mth.PI * 0.8F); // (billowing out at the top)
-        return r;
-    }
-
-    private static void rim(VertexConsumer g, Matrix4f m, float x, float y, float z, float cx, float cy, float cz, float column) {
+    /** The rim's glow at a point of the column: where it goes (turned), how bright (bright where it turns away from you). */
+    private void rim(Matrix4f m, float x, float y, float z, float cx, float cy, float cz, float column, int n, org.joml.Vector3f at) {
         // its normal (out from the middle, level), and the way to it from the eye: bright edge-on
         float nx = x - 0.5F, nz = z - 0.5F, nl = Mth.sqrt(nx * nx + nz * nz) + 1.0E-5F;
         float vx = cx + x - 0.5F, vy = cy + y, vz = cz + z - 0.5F, vl = Mth.sqrt(vx * vx + vy * vy + vz * vz) + 1.0E-5F;
@@ -156,8 +172,20 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         float edge = (1.0F - facing);
         float a = (edge * edge * 0.9F + 0.06F) * column;
         float r = 1.02F;
-        g.addVertex(m, 0.5F + (x - 0.5F) * r, y, 0.5F + (z - 0.5F) * r).setColor(0.85F, 0.82F, 1.0F, Math.min(1.0F, a));
+        m.transformPosition(0.5F + (x - 0.5F) * r, y, 0.5F + (z - 0.5F) * r, at); // (as addVertex(m, ...) turns it)
+        rimX[n] = at.x;
+        rimY[n] = at.y;
+        rimZ[n] = at.z;
+        rimA[n] = Math.min(1.0F, a);
     }
+
+    private void rimVertex(VertexConsumer g, int n) {
+        g.addVertex(rimX[n], rimY[n], rimZ[n]).setColor(0.85F, 0.82F, 1.0F, rimA[n]);
+    }
+
+    /** The column's rings and the rim's points, kept from frame to frame (one renderer draws every fountain, in turn). */
+    private float[][] ringX = new float[0][], ringY = new float[0][], ringZ = new float[0][];
+    private float[] rimX = new float[0], rimY = new float[0], rimZ = new float[0], rimA = new float[0];
 
     @Override
     public boolean shouldRenderOffScreen(DarkFountainBlockEntity be) {

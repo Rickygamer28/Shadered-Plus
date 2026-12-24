@@ -140,13 +140,28 @@ public class DarkFountainBlockEntity extends BlockEntity {
             }
             Vec3 v = e.getDeltaMovement();
             double top = pos.getY() + height - e.getY();
-            double up = top > 3 ? 0.55 : top > 0 ? 0.15 : v.y;
-            // (pulled in towards the middle a little, turning as it goes)
-            e.setDeltaMovement(v.x * 0.8 - dx * 0.04 - dz * 0.03, Math.max(v.y, up), v.z * 0.8 - dz * 0.04 + dx * 0.03);
+            if (top > 3) {
+                // carried up: pulled in towards the middle a little, turning as it goes
+                e.setDeltaMovement(v.x * 0.8 - dx * 0.04 - dz * 0.03, Math.max(v.y, 0.55), v.z * 0.8 - dz * 0.04 + dx * 0.03);
+            } else {
+                // at the top: spilled out over its rim (not pulled back in - held there, it was stuck at the top while the
+                // column stood), to float down outside it
+                double d = Math.sqrt(dx * dx + dz * dz), ox, oz;
+                if (d > 0.05) {
+                    ox = dx / d;
+                    oz = dz / d;
+                } else {
+                    double a = e.getId() * 2.39996; // (right in the middle: some way out, each its own)
+                    ox = Math.cos(a);
+                    oz = Math.sin(a);
+                }
+                e.setDeltaMovement(v.x * 0.5 + ox * 0.35, Math.max(v.y, 0.12), v.z * 0.5 + oz * 0.35);
+            }
             e.hurtMarked = true;
             e.fallDistance = 0;
             if (e instanceof LivingEntity living) {
-                living.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, true, false, true));
+                // (long enough to float all the way down from the top)
+                living.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, top > 3 ? 120 : 400, 0, true, false, true));
             }
         }
         if (level instanceof ServerLevel server && now % 4 == 0) {
