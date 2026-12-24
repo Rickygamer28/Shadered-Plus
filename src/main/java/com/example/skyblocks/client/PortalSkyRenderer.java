@@ -126,7 +126,17 @@ public final class PortalSkyRenderer {
     /** The same, for a block the game is animating: anything that isn't a portal at all told first, by its block alone. */
     @Nullable
     public static SkyblockType skyAt(Level level, BlockPos pos, BlockState state) {
-        return SKIES.isEmpty() || !PortalSkies.isPortal(state) ? null : skyAt(level, pos);
+        if (SKIES.isEmpty()) {
+            return null;
+        }
+        Skies skies = skiesIn(level);
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        // (outside the box round them told in a few comparisons - nearly every block; then what it is, then where)
+        if (skies == null || x < skies.minX || x > skies.maxX || y < skies.minY || y > skies.maxY || z < skies.minZ || z > skies.maxZ
+                || !PortalSkies.isPortal(state)) {
+            return null;
+        }
+        return skies.map.get(BlockPos.asLong(x, y, z));
     }
 
     // (the level's skies, found once per level, not by its name each call - again when they change)

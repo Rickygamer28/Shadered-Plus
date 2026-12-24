@@ -124,7 +124,13 @@ public final class PortalSkies extends SavedData {
      * every block of an island window.
      */
     public static boolean isPortal(BlockState state) {
-        return PORTAL_BLOCKS.computeIfAbsent(state.getBlock(), b -> kind(b.defaultBlockState()) != null);
+        net.minecraft.world.level.block.Block block = state.getBlock();
+        Boolean known = PORTAL_BLOCKS.get(block); // (a plain look-up: no locking)
+        if (known == null) {
+            known = kind(block.defaultBlockState()) != null;
+            PORTAL_BLOCKS.put(block, known);
+        }
+        return known;
     }
 
     private static final java.util.concurrent.ConcurrentHashMap<net.minecraft.world.level.block.Block, Boolean> PORTAL_BLOCKS =
