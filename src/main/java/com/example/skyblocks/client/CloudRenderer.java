@@ -98,8 +98,12 @@ public class CloudRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
         int kind = block.kind().ordinal();
         // (how much daylight: 1 at noon .. 0 at night - this game's own sky, not the server's)
         float day = level instanceof net.minecraft.client.multiplayer.ClientLevel cl2 ? Mth.clamp((cl2.getSkyDarken(partialTick) - 0.2F) / 0.8F, 0.0F, 1.0F) : 1.0F;
-        VertexConsumer vc = buffers.getBuffer(Types.CLOUD);
         PoseStack.Pose p = pose.last();
+        // kept on the graphics card when it can be (CloudGpu: the same vertices, uploaded once); here, sent each frame
+        if (CloudGpu.queue(level, pos, kind, flash > 0, p.pose(), p.normal(), buffers, day, sunset, rain)) {
+            return;
+        }
+        VertexConsumer vc = buffers.getBuffer(Types.CLOUD);
         org.joml.Matrix4f mat = p.pose();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         org.joml.Vector3f v = new org.joml.Vector3f();
