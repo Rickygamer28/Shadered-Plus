@@ -36,6 +36,18 @@ public final class RenderTest {
     private static int elevDrops;
 
     static final boolean ON = System.getenv("SKYBLOCKS_RENDER_TEST") != null;
+
+    /** How long renderers under test took this spot (name -> calls, nanoseconds), logged with each shot. */
+    private static final java.util.Map<String, long[]> TIMES = new java.util.TreeMap<>();
+
+    /** A renderer under test took this long (from {@code started}, System.nanoTime) - only in the render test. */
+    public static void time(String name, long started) {
+        if (ON) {
+            long[] t = TIMES.computeIfAbsent(name, k -> new long[2]);
+            t[0]++;
+            t[1] += System.nanoTime() - started;
+        }
+    }
     private static final String TAG = System.getenv().getOrDefault("SKYBLOCKS_RENDER_TEST", "x");
     private static int stage = 0;
     /** The first spot to shoot (SKYBLOCKS_RENDER_FROM: to shoot just the newest; the shots keep their numbers). */
@@ -1564,6 +1576,11 @@ public final class RenderTest {
                             String name = "rendertest_" + TAG + "_" + spot + ".png";
                             Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), msg -> {});
                             SkyBlocksMod.LOGGER.info("Shadered+ render test: took {}", name);
+                            for (var t : TIMES.entrySet()) {
+                                SkyBlocksMod.LOGGER.info("Shadered+ render test: timing {} at {}: {} calls, {} us each", t.getKey(), spot, t.getValue()[0],
+                                        String.format("%.1f", t.getValue()[1] / 1000.0 / Math.max(1, t.getValue()[0])));
+                            }
+                            TIMES.clear();
                             stage++;
                             ticks = 0;
                         }

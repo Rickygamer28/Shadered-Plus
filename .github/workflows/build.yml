@@ -33,6 +33,9 @@ on:
       cloud_cpu:
         description: 'Render test: the clouds worked out on the CPU (1), to compare with the graphics card'
         default: ''
+      env:
+        description: 'Render test: more settings for the game (NAME=value, space between)'
+        default: ''
       tag:
         description: 'Render test: added to the pictures branch name (two runs of the same spots side by side)'
         default: ''
@@ -140,7 +143,7 @@ jobs:
             [ $v = shaders ] && printf 'enableShaders=true\nshaderPack=%s\n' "$PACK" > run/config/iris.properties
             LIMIT=200; [ $v = shaders ] && LIMIT=500
             JTO=""; if [ "${{ inputs.profile || '0' }}" = 1 ] && [ $v = plain ]; then mkdir -p jfr; JTO="-XX:StartFlightRecording=filename=$PWD/jfr/rec_%p.jfr,settings=profile,dumponexit=true"; fi
-            (JAVA_TOOL_OPTIONS="$JTO" SKYBLOCKS_RENDER_TEST=$v SKYBLOCKS_RENDER_FROM=${{ inputs.from || '0' }} SKYBLOCKS_RENDER_TO=${{ inputs.to || '0' }} SKYBLOCKS_MIRROR_OFF="${{ inputs.mirror_off || '' }}" SKYBLOCKS_MIRROR_MODE="${{ inputs.mirror_mode || '' }}" SKYBLOCKS_CAT_CPU="${{ inputs.cat_cpu || '' }}" SKYBLOCKS_WAVE_CPU="${{ inputs.wave_cpu || '' }}" SKYBLOCKS_CLOUD_CPU="${{ inputs.cloud_cpu || '' }}" xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient $EXTRA --no-daemon > client_$v.log 2>&1 &)
+            (JAVA_TOOL_OPTIONS="$JTO" SKYBLOCKS_RENDER_TEST=$v SKYBLOCKS_RENDER_FROM=${{ inputs.from || '0' }} SKYBLOCKS_RENDER_TO=${{ inputs.to || '0' }} SKYBLOCKS_MIRROR_OFF="${{ inputs.mirror_off || '' }}" SKYBLOCKS_MIRROR_MODE="${{ inputs.mirror_mode || '' }}" SKYBLOCKS_CAT_CPU="${{ inputs.cat_cpu || '' }}" SKYBLOCKS_WAVE_CPU="${{ inputs.wave_cpu || '' }}" SKYBLOCKS_CLOUD_CPU="${{ inputs.cloud_cpu || '' }}" env ${{ inputs.env }} xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient $EXTRA --no-daemon > client_$v.log 2>&1 &)
             for i in $(seq 1 $LIMIT); do
               sleep 5
               if grep -qE "render test done|Crash report saved|BUILD FAILED" client_$v.log; then sleep 5; break; fi

@@ -80,7 +80,7 @@ public final class SkyWindow {
     @Nullable
     private static int[] rectOf(Matrix4f pose, float[] q, int count) {
         float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, z0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE, z1 = -Float.MAX_VALUE;
-        if (pose.m00() == 1.0F && pose.m11() == 1.0F && pose.m22() == 1.0F && pose.m33() == 1.0F && pose.m01() == 0.0F && pose.m02() == 0.0F
+        if (!"1".equals(OLD_RECT) && pose.m00() == 1.0F && pose.m11() == 1.0F && pose.m22() == 1.0F && pose.m33() == 1.0F && pose.m01() == 0.0F && pose.m02() == 0.0F
                 && pose.m03() == 0.0F && pose.m10() == 0.0F && pose.m12() == 0.0F && pose.m13() == 0.0F && pose.m20() == 0.0F && pose.m21() == 0.0F
                 && pose.m23() == 0.0F) {
             // only moved (as a block's pose always is): its box, moved - the same numbers as turning every corner (each
@@ -122,7 +122,35 @@ public final class SkyWindow {
         return SkyUsage.rectOfBox(x0, y0, z0, x1, y1, z1);
     }
 
+    /** For timing only (render test): the old way of finding the quads' place on screen. */
+    private static final String OLD_RECT = System.getenv("SKYBLOCKS_TEST_OLD_RECT");
+    /** For timing only (render test): the old way of sending the quads. */
+    private static final boolean OLD_EMIT = "1".equals(System.getenv("SKYBLOCKS_TEST_OLD_EMIT"));
+
+    private static void emitOld(VertexConsumer c, Matrix4f m, float[] q, int count) {
+        for (int i = 0; i < count; i++) {
+            int o = i * 12;
+            vertexOld(c, m, q[o], q[o + 1], q[o + 2]);
+            vertexOld(c, m, q[o + 3], q[o + 4], q[o + 5]);
+            vertexOld(c, m, q[o + 6], q[o + 7], q[o + 8]);
+            vertexOld(c, m, q[o + 9], q[o + 10], q[o + 11]);
+            vertexOld(c, m, q[o + 9], q[o + 10], q[o + 11]);
+            vertexOld(c, m, q[o + 6], q[o + 7], q[o + 8]);
+            vertexOld(c, m, q[o + 3], q[o + 4], q[o + 5]);
+            vertexOld(c, m, q[o], q[o + 1], q[o + 2]);
+        }
+    }
+
+    private static void vertexOld(VertexConsumer c, Matrix4f m, float x, float y, float z) {
+        c.addVertex(m, x, y, z).setColor(255, 255, 255, 255).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightTexture.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F);
+    }
+
     private static void emit(VertexConsumer c, Matrix4f m, float[] q, int count) {
+        if (OLD_EMIT) {
+            emitOld(c, m, q, count);
+            return;
+        }
         org.joml.Vector3f a = new org.joml.Vector3f(), b = new org.joml.Vector3f(), d = new org.joml.Vector3f(), e = new org.joml.Vector3f();
         for (int i = 0; i < count; i++) {
             int o = i * 12;

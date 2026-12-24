@@ -32,6 +32,12 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
 
     @Override
     public void render(DarkFountainBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        long started = System.nanoTime();
+        draw(be, partialTick, pose, buffers);
+        RenderTest.time("dark fountain", started);
+    }
+
+    private void draw(DarkFountainBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         Level level = be.getLevel();
         if (level == null) {
             return;
@@ -122,6 +128,17 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
             rimZ = new float[rings * AROUND];
             rimA = new float[rings * AROUND];
         }
+        if (OLD_RIM) {
+            for (int k = 0; k + 1 < rings; k++) {
+                for (int i = 0; i < AROUND; i++) {
+                    int j = (i + 1) % AROUND;
+                    rimOld(glow, m, ringX[k][i], ringY[k][i], ringZ[k][i], cx, cy, cz, column);
+                    rimOld(glow, m, ringX[k][j], ringY[k][j], ringZ[k][j], cx, cy, cz, column);
+                    rimOld(glow, m, ringX[k + 1][j], ringY[k + 1][j], ringZ[k + 1][j], cx, cy, cz, column);
+                    rimOld(glow, m, ringX[k + 1][i], ringY[k + 1][i], ringZ[k + 1][i], cx, cy, cz, column);
+                }
+            }
+        } else {
         org.joml.Vector3f at = new org.joml.Vector3f();
         for (int k = 0; k < rings; k++) {
             for (int i = 0; i < AROUND; i++) {
@@ -136,6 +153,7 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
                 rimVertex(glow, (k + 1) * AROUND + j);
                 rimVertex(glow, (k + 1) * AROUND + i);
             }
+        }
         }
         // (the tear's edge glowing faintly)
         for (int i = 0; i < TEAR; i++) {
@@ -166,6 +184,19 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         float top = Mth.clamp((h - (height - 3.0F)) / 3.0F, 0.0F, 1.0F);
         r *= 1.0F + 0.55F * Mth.sin(top * Mth.PI * 0.8F); // (billowing out at the top)
         return r;
+    }
+
+    /** For timing only (render test): the old rim. */
+    private static final boolean OLD_RIM = "1".equals(System.getenv("SKYBLOCKS_TEST_OLD_RIM"));
+
+    private static void rimOld(VertexConsumer g, Matrix4f m, float x, float y, float z, float cx, float cy, float cz, float column) {
+        float nx = x - 0.5F, nz = z - 0.5F, nl = Mth.sqrt(nx * nx + nz * nz) + 1.0E-5F;
+        float vx = cx + x - 0.5F, vy = cy + y, vz = cz + z - 0.5F, vl = Mth.sqrt(vx * vx + vy * vy + vz * vz) + 1.0E-5F;
+        float facing = Math.abs((nx * vx + nz * vz) / (nl * vl));
+        float edge = (1.0F - facing);
+        float a = (edge * edge * 0.9F + 0.06F) * column;
+        float r = 1.02F;
+        g.addVertex(m, 0.5F + (x - 0.5F) * r, y, 0.5F + (z - 0.5F) * r).setColor(0.85F, 0.82F, 1.0F, Math.min(1.0F, a));
     }
 
     /** The rim's glow at a point of the column: where it goes (turned), how bright (bright where it turns away from you). */
