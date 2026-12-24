@@ -16,7 +16,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * Whether a heavy entity (the OIIA cat: tens of thousands of vertices) is somewhere you could see it this frame: in a
  * chunk section the game's own search found in view, walls considered. Behind walls, in another room: not drawn - its
  * room's blocks aren't either, so nothing you could see goes missing. The game draws every mob in front of the camera,
- * walls or not; Sodium checks this itself (so with Sodium: always yes here).
+ * walls or not. With Sodium: asked of Sodium's own search (it hides mobs itself, but not block entities drawn from afar,
+ * like the wave pool). With a shader pack: always yes (its shadows are seen from the sun, not from you).
  */
 @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class EntitySightCulling {
@@ -34,8 +35,11 @@ public final class EntitySightCulling {
     /** Whether this box (world coordinates) is in a section in view (true whenever it can't be told). */
     public static boolean inView(AABB box) {
         Minecraft mc = Minecraft.getInstance();
-        if (SODIUM || broken || mc.level == null || MirrorRenderer.isRenderingReflection()) {
+        if (broken || mc.level == null || MirrorRenderer.isRenderingReflection() || com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse()) {
             return true;
+        }
+        if (SODIUM) {
+            return sodiumShows(box);
         }
         if (box.minY < mc.level.getMinBuildHeight() || box.maxY > mc.level.getMaxBuildHeight()) {
             return true;
@@ -74,6 +78,35 @@ public final class EntitySightCulling {
             }
         }
         return false;
+    }
+
+    private static java.lang.invoke.MethodHandle sodiumInstance, sodiumBoxVisible;
+    private static boolean sodiumLooked;
+
+    /** Sodium's own answer (SodiumWorldRenderer.isBoxVisible: its search, walls considered); true when it can't be asked. */
+    private static boolean sodiumShows(AABB box) {
+        if (!sodiumLooked) {
+            sodiumLooked = true;
+            try {
+                Class<?> c = Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer");
+                var lookup = java.lang.invoke.MethodHandles.publicLookup();
+                sodiumInstance = lookup.findStatic(c, "instanceNullable", java.lang.invoke.MethodType.methodType(c));
+                sodiumBoxVisible = lookup.findVirtual(c, "isBoxVisible", java.lang.invoke.MethodType.methodType(boolean.class,
+                        double.class, double.class, double.class, double.class, double.class, double.class));
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                sodiumInstance = null;
+            }
+        }
+        if (sodiumInstance == null) {
+            return true;
+        }
+        try {
+            Object renderer = sodiumInstance.invoke();
+            return renderer == null || (boolean) sodiumBoxVisible.invoke(renderer, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        } catch (Throwable e) {
+            sodiumInstance = null;
+            return true;
+        }
     }
 
     private EntitySightCulling() {}
