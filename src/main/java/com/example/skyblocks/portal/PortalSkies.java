@@ -118,10 +118,17 @@ public final class PortalSkies extends SavedData {
         return null;
     }
 
-    /** Whether a block is one of the portals that can show a sky. */
+    /**
+     * Whether a block is one of the portals that can show a sky. That goes by the block alone (kind: what it is, or its
+     * name), so it's worked out once a block and remembered - it's asked for every block the game animates, and for
+     * every block of an island window.
+     */
     public static boolean isPortal(BlockState state) {
-        return kind(state) != null;
+        return PORTAL_BLOCKS.computeIfAbsent(state.getBlock(), b -> kind(b.defaultBlockState()) != null);
     }
+
+    private static final java.util.concurrent.ConcurrentHashMap<net.minecraft.world.level.block.Block, Boolean> PORTAL_BLOCKS =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     /** A sheet portal's axis (the way its plane runs), X if it doesn't say. */
     public static Direction.Axis axis(BlockState state) {

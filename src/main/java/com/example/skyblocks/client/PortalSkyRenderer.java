@@ -44,15 +44,53 @@ public final class PortalSkyRenderer {
     private static final float OUT = 0.01F;
     private static final double RANGE = 128.0;
 
-    /** Dimension id -> block position -> sky (what the server told us). */
-    private static final Map<String, Map<Long, SkyblockType>> SKIES = new HashMap<>();
+    /** Dimension id -> its portals with skies (what the server told us). */
+    private static final Map<String, Skies> SKIES = new HashMap<>();
+
+    /**
+     * One dimension's portals with skies: block position (as a number: looked up without making an object of it) ->
+     * sky, and a box round them all - a block outside it is no portal of these, told in a few comparisons (asked for
+     * every block the game animates: nearly all of them nowhere near one).
+     */
+    public static final class Skies {
+        final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<SkyblockType> map = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        private int minX, minY, minZ, maxX = -1, maxY = -1, maxZ = -1;
+
+        private void bound() {
+            minX = minY = minZ = Integer.MAX_VALUE;
+            maxX = maxY = maxZ = Integer.MIN_VALUE;
+            for (long p : map.keySet()) {
+                int x = BlockPos.getX(p), y = BlockPos.getY(p), z = BlockPos.getZ(p);
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                minZ = Math.min(minZ, z);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+                maxZ = Math.max(maxZ, z);
+            }
+        }
+
+        /** The sky at this block, or null. */
+        @Nullable
+        public SkyblockType at(int x, int y, int z) {
+            if (x < minX || x > maxX || y < minY || y > maxY || z < minZ || z > maxZ) {
+                return null;
+            }
+            return map.get(BlockPos.asLong(x, y, z));
+        }
+    }
+
+    /** The skies changed (a payload, logging out): the level -> its skies kept below is worked out again. */
+    private static int version;
     private static ByteBufferBuilder memory;
 
     private PortalSkyRenderer() {}
 
     /** A PortalSkiesPayload arrived. */
     public static void apply(CompoundTag data) {
-        Map<Long, SkyblockType> map = SKIES.computeIfAbsent(data.getString("dimension"), k -> new HashMap<>());
+        Skies skies = SKIES.computeIfAbsent(data.getString("dimension"), k -> new Skies());
+        var map = skies.map;
+        version++;
         if (data.getBoolean("full")) {
             map.clear();
         }
@@ -66,11 +104,13 @@ public final class PortalSkyRenderer {
                 map.put(positions[i], sky);
             }
         }
+        skies.bound();
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         SKIES.clear();
+        version++;
     }
 
     /** The sky a portal block shows, or null. */
@@ -79,20 +119,30 @@ public final class PortalSkyRenderer {
         if (SKIES.isEmpty()) {
             return null; // (no portal skies anywhere: asked for every block the game animates, so this must be quick)
         }
-        Map<Long, SkyblockType> map = SKIES.get(dimensionKey(level));
-        return map == null || map.isEmpty() ? null : map.get(pos.asLong());
+        Skies skies = skiesIn(level);
+        return skies == null ? null : skies.at(pos.getX(), pos.getY(), pos.getZ());
     }
 
-    // (the dimension's name, worked out once per level: not a new string every call)
-    private static Level keyLevel;
-    private static String keyName;
+    /** The same, for a block the game is animating: anything that isn't a portal at all told first, by its block alone. */
+    @Nullable
+    public static SkyblockType skyAt(Level level, BlockPos pos, BlockState state) {
+        return SKIES.isEmpty() || !PortalSkies.isPortal(state) ? null : skyAt(level, pos);
+    }
 
-    private static String dimensionKey(Level level) {
-        if (level != keyLevel) {
+    // (the level's skies, found once per level, not by its name each call - again when they change)
+    private static Level keyLevel;
+    private static int keyVersion = -1;
+    private static Skies keySkies;
+
+    /** A level's portals with skies (null: none), kept for a level (island windows look a whole island up in it). */
+    @Nullable
+    public static Skies skiesIn(Level level) {
+        if (level != keyLevel || keyVersion != version) {
             keyLevel = level;
-            keyName = level.dimension().location().toString();
+            keyVersion = version;
+            keySkies = SKIES.get(level.dimension().location().toString());
         }
-        return keyName;
+        return keySkies == null || keySkies.map.isEmpty() ? null : keySkies;
     }
 
     @SubscribeEvent
@@ -130,13 +180,13 @@ public final class PortalSkyRenderer {
     /** Each sky's quads over the portals near {@code camera} (relative to it). */
     private static Map<SkyblockType, List<float[]>> collect(ClientLevel level, Vec3 camera) {
         Map<SkyblockType, List<float[]>> faces = new LinkedHashMap<>();
-        Map<Long, SkyblockType> map = SKIES.get(dimensionKey(level));
-        if (map == null || map.isEmpty()) {
+        Skies skies = skiesIn(level);
+        if (skies == null) {
             return faces;
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (Map.Entry<Long, SkyblockType> entry : map.entrySet()) {
-            pos.set(entry.getKey());
+        for (var entry : skies.map.long2ObjectEntrySet()) {
+            pos.set(entry.getLongKey());
             if (pos.distToCenterSqr(camera) > RANGE * RANGE || !level.isLoaded(pos)) {
                 continue;
             }

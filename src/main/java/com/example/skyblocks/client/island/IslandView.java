@@ -253,14 +253,15 @@ public final class IslandView implements BlockAndTintGetter, AutoCloseable {
             }
         }
         IslandView view = new IslandView(null, size, height, states, columns);
+        var portalSkies = com.example.skyblocks.client.PortalSkyRenderer.skiesIn(level); // (found once, not for each block)
         // Blocks drawn by block entities (Shadered's sky blocks, chests, signs, banners...): draw the real ones,
         // at their place in the miniature.
         for (int y = 0; y < height; y++) {
             for (int z = 0; z < size; z++) {
                 for (int x = 0; x < size; x++) {
                     BlockState state = states[(y * size + z) * size + x];
-                    if (com.example.skyblocks.portal.PortalSkies.isPortal(state)) {
-                        var sky = com.example.skyblocks.client.PortalSkyRenderer.skyAt(level, origin.offset(x, y, z));
+                    if (portalSkies != null && com.example.skyblocks.portal.PortalSkies.isPortal(state)) {
+                        var sky = portalSkies.at(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                         if (sky != null) {
                             view.portalSkies.put(new BlockPos(x, y, z), sky);
                         }
