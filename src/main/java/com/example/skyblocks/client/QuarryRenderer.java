@@ -141,6 +141,10 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
 
     // ---- the looks ----
 
+    private static VertexConsumer solid(MultiBufferSource buffers) {
+        return buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
+    }
+
     private void laser(QuarryBlockEntity q, PoseStack pose, MultiBufferSource buffers, VertexConsumer glow, Vec3 eye, float x0, float z0, float x1, float z1,
                        float top, float cx, float cz, float layer, float t, int light) {
         List<long[]> mined = mined(q);
@@ -151,19 +155,20 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             float k = age / 14.0F;
             drawBlock(q, pose, buffers, e, 0.0F, 0.0F, 0.0F, 1.0F - k * 0.2F, 1.0F - k, 0.0F, 0.0F);
         }
-        VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
+        // (its girders' buffer asked for again before each: the model parts drawn between ask for others, and where the
+        // buffers don't keep one apiece - drawn over a shader pack - that ends the one before)
         TextureAtlasSprite girder = sprite("skyblocks:block/quarry/laser_girder"), metal = sprite("skyblocks:block/quarry/laser_metal");
         float h = top + 3.0F, r = 0.18F;
         // the gantry: yellow lattice girders - posts at its corners on bolted feet, rails along its sides, capped where they meet
         for (float[] p : new float[][] {{x0, z0}, {x1, z0}, {x0, z1}, {x1, z1}}) {
-            girder(pose, solid, girder, p[0] - r, top - 0.8F, p[1] - r, p[0] + r, h - 0.2F, p[1] + r, 1, light);
+            girder(pose, solid(buffers), girder, p[0] - r, top - 0.8F, p[1] - r, p[0] + r, h - 0.2F, p[1] + r, 1, light);
             part(LASER_FOOT, pose, buffers, p[0] - 0.5F, top - 1.0F, p[1] - 0.5F, light);
             part(LASER_CAP, pose, buffers, p[0] - 0.5F, h - 0.25F, p[1] - 0.5F, light);
         }
-        girder(pose, solid, girder, x0 + r, h - r, z0 - r, x1 - r, h + r, z0 + r, 0, light);
-        girder(pose, solid, girder, x0 + r, h - r, z1 - r, x1 - r, h + r, z1 + r, 0, light);
-        girder(pose, solid, girder, x0 - r, h - r, z0 + r, x0 + r, h + r, z1 - r, 2, light);
-        girder(pose, solid, girder, x1 - r, h - r, z0 + r, x1 + r, h + r, z1 - r, 2, light);
+        girder(pose, solid(buffers), girder, x0 + r, h - r, z0 - r, x1 - r, h + r, z0 + r, 0, light);
+        girder(pose, solid(buffers), girder, x0 + r, h - r, z1 - r, x1 - r, h + r, z1 + r, 0, light);
+        girder(pose, solid(buffers), girder, x0 - r, h - r, z0 + r, x0 + r, h + r, z1 - r, 2, light);
+        girder(pose, solid(buffers), girder, x1 - r, h - r, z0 + r, x1 + r, h + r, z1 - r, 2, light);
         // the bridge (sliding along the rails) and the trolley on it (sliding along the bridge), the head hung under it
         float[] head = q.clientHead;
         if (head[0] == 0 && head[1] == 0) {
@@ -177,8 +182,8 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         head[0] = Mth.lerp(k, head[0], cx);
         head[1] = Mth.lerp(k, head[1], cz);
         float hx = head[0], hz = head[1];
-        girder(pose, solid, girder, hx - 0.32F, h - 0.1F, z0 + 0.36F, hx - 0.2F, h + 0.12F, z1 - 0.36F, 2, light);
-        girder(pose, solid, girder, hx + 0.2F, h - 0.1F, z0 + 0.36F, hx + 0.32F, h + 0.12F, z1 - 0.36F, 2, light);
+        girder(pose, solid(buffers), girder, hx - 0.32F, h - 0.1F, z0 + 0.36F, hx - 0.2F, h + 0.12F, z1 - 0.36F, 2, light);
+        girder(pose, solid(buffers), girder, hx + 0.2F, h - 0.1F, z0 + 0.36F, hx + 0.32F, h + 0.12F, z1 - 0.36F, 2, light);
         boolean on = q.running() && ((int) (t / 10)) % 2 == 0;
         for (float zz : new float[] {z0, z1}) {
             // (its end trucks on the rails, hazard-striped, each with a warning lamp blinking while it works)
@@ -187,7 +192,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         }
         float hh = h - 1.0F; // (the head's top)
         part(LASER_TROLLEY, pose, buffers, hx - 0.5F, h + 0.12F, hz - 0.5F, light);
-        box(pose, solid, metal, hx - 0.04F, hh + 0.1F, hz - 0.04F, hx + 0.04F, h + 0.13F, hz + 0.04F, light, 0.6F); // its cable
+        box(pose, solid(buffers), metal, hx - 0.04F, hh + 0.1F, hz - 0.04F, hx + 0.04F, h + 0.13F, hz + 0.04F, light, 0.6F); // its cable
         part(LASER_HEAD, pose, buffers, hx - 0.5F, hh - 1.0F, hz - 0.5F, light);
         part(LASER_HEAD_GLOW, pose, buffers, hx - 0.5F, hh - 1.0F, hz - 0.5F, LightTexture.FULL_BRIGHT);
         glow = buffers.getBuffer(Types.GLOW); // (fetched again: the solid parts' batch came between)
