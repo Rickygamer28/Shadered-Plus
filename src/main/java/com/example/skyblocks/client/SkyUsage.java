@@ -426,16 +426,25 @@ public final class SkyUsage {
         Matrix4f toClip = new Matrix4f(skyProjection)
                 .rotateX(camera.getXRot() * net.minecraft.util.Mth.DEG_TO_RAD)
                 .rotateY((camera.getYRot() + 180.0F) * net.minecraft.util.Mth.DEG_TO_RAD);
-        float[][] c = new float[8][];
+        float[] cx = new float[8], cy = new float[8], cw = new float[8];
+        boolean generic = (toClip.properties() & Matrix4f.PROPERTY_AFFINE) == 0;
+        float a00 = toClip.m00(), a10 = toClip.m10(), a20 = toClip.m20(), a30 = toClip.m30();
+        float a01 = toClip.m01(), a11 = toClip.m11(), a21 = toClip.m21(), a31 = toClip.m31();
+        float a03 = toClip.m03(), a13 = toClip.m13(), a23 = toClip.m23(), a33 = toClip.m33();
         int all = 0x1F;
         boolean anyBehind = false;
         for (int i = 0; i < 8; i++) {
-            org.joml.Vector4f v = new org.joml.Vector4f((i & 1) == 0 ? x0 : x1, (i & 2) == 0 ? y0 : y1, (i & 4) == 0 ? z0 : z1, 1.0F);
-            toClip.transform(v);
-            c[i] = new float[] {v.x, v.y, v.w};
-            int out = (v.x < -v.w ? 1 : 0) | (v.x > v.w ? 2 : 0) | (v.y < -v.w ? 4 : 0) | (v.y > v.w ? 8 : 0) | (v.w < NEAR_W ? 16 : 0);
+            // (each corner's x, y and w on screen, as JOML's transform works them out: the same numbers)
+            float px = (i & 1) == 0 ? x0 : x1, py = (i & 2) == 0 ? y0 : y1, pz = (i & 4) == 0 ? z0 : z1;
+            float vx = org.joml.Math.fma(a00, px, org.joml.Math.fma(a10, py, org.joml.Math.fma(a20, pz, a30)));
+            float vy = org.joml.Math.fma(a01, px, org.joml.Math.fma(a11, py, org.joml.Math.fma(a21, pz, a31)));
+            float vw = generic ? org.joml.Math.fma(a03, px, org.joml.Math.fma(a13, py, org.joml.Math.fma(a23, pz, a33))) : 1.0F;
+            cx[i] = vx;
+            cy[i] = vy;
+            cw[i] = vw;
+            int out = (vx < -vw ? 1 : 0) | (vx > vw ? 2 : 0) | (vy < -vw ? 4 : 0) | (vy > vw ? 8 : 0) | (vw < NEAR_W ? 16 : 0);
             all &= out;
-            anyBehind |= v.w < NEAR_W;
+            anyBehind |= vw < NEAR_W;
         }
         if (all != 0) {
             return OFF; // (every corner beyond the same edge of the view)
@@ -443,22 +452,22 @@ public final class SkyUsage {
         // what of it is in front of the camera: the corners there, and where its edges cross into view
         float minX = 2.0F, minY = 2.0F, maxX = -2.0F, maxY = -2.0F;
         for (int i = 0; i < 8; i++) {
-            if (c[i][2] >= NEAR_W) {
-                minX = Math.min(minX, c[i][0] / c[i][2]);
-                maxX = Math.max(maxX, c[i][0] / c[i][2]);
-                minY = Math.min(minY, c[i][1] / c[i][2]);
-                maxY = Math.max(maxY, c[i][1] / c[i][2]);
+            if (cw[i] >= NEAR_W) {
+                minX = Math.min(minX, cx[i] / cw[i]);
+                maxX = Math.max(maxX, cx[i] / cw[i]);
+                minY = Math.min(minY, cy[i] / cw[i]);
+                maxY = Math.max(maxY, cy[i] / cw[i]);
             }
         }
         if (anyBehind) {
             for (int i = 0; i < 8; i++) {
                 for (int bit = 1; bit <= 4; bit <<= 1) {
                     int j = i | bit;
-                    if (j == i || (c[i][2] >= NEAR_W) == (c[j][2] >= NEAR_W)) {
+                    if (j == i || (cw[i] >= NEAR_W) == (cw[j] >= NEAR_W)) {
                         continue;
                     }
-                    float k = (NEAR_W - c[i][2]) / (c[j][2] - c[i][2]);
-                    float x = (c[i][0] + (c[j][0] - c[i][0]) * k) / NEAR_W, y = (c[i][1] + (c[j][1] - c[i][1]) * k) / NEAR_W;
+                    float k = (NEAR_W - cw[i]) / (cw[j] - cw[i]);
+                    float x = (cx[i] + (cx[j] - cx[i]) * k) / NEAR_W, y = (cy[i] + (cy[j] - cy[i]) * k) / NEAR_W;
                     minX = Math.min(minX, x);
                     maxX = Math.max(maxX, x);
                     minY = Math.min(minY, y);
@@ -681,24 +690,42 @@ public final class SkyUsage {
             return OFF;
         }
         Matrix4f toClip = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
-        org.joml.Vector4f v = new org.joml.Vector4f();
+        // (only what's needed of each point on screen: x, y and w - worked out as JOML's transform works them out, so
+        // the same numbers; the points read straight from memory)
+        float a00 = toClip.m00(), a10 = toClip.m10(), a20 = toClip.m20(), a30 = toClip.m30();
+        float a01 = toClip.m01(), a11 = toClip.m11(), a21 = toClip.m21(), a31 = toClip.m31();
+        float a03 = toClip.m03(), a13 = toClip.m13(), a23 = toClip.m23(), a33 = toClip.m33();
+        boolean direct = buf.isDirect();
+        long address = direct ? org.lwjgl.system.MemoryUtil.memAddress(buf) : 0L;
         int all = 0x1F;
         float minX = 2.0F, minY = 2.0F, maxX = -2.0F, maxY = -2.0F;
         boolean behind = false;
         for (int i = 0; i < n; i++) {
             int at = i * stride;
-            v.set(buf.getFloat(at), buf.getFloat(at + 4), buf.getFloat(at + 8), 1.0F);
-            toClip.transform(v);
-            int out = (v.x < -v.w ? 1 : 0) | (v.x > v.w ? 2 : 0) | (v.y < -v.w ? 4 : 0) | (v.y > v.w ? 8 : 0) | (v.w < NEAR_W ? 16 : 0);
+            float px, py, pz;
+            if (direct) {
+                px = org.lwjgl.system.MemoryUtil.memGetFloat(address + at);
+                py = org.lwjgl.system.MemoryUtil.memGetFloat(address + at + 4);
+                pz = org.lwjgl.system.MemoryUtil.memGetFloat(address + at + 8);
+            } else {
+                px = buf.getFloat(at);
+                py = buf.getFloat(at + 4);
+                pz = buf.getFloat(at + 8);
+            }
+            float x = org.joml.Math.fma(a00, px, org.joml.Math.fma(a10, py, org.joml.Math.fma(a20, pz, a30)));
+            float y = org.joml.Math.fma(a01, px, org.joml.Math.fma(a11, py, org.joml.Math.fma(a21, pz, a31)));
+            float w = org.joml.Math.fma(a03, px, org.joml.Math.fma(a13, py, org.joml.Math.fma(a23, pz, a33)));
+            int out = (x < -w ? 1 : 0) | (x > w ? 2 : 0) | (y < -w ? 4 : 0) | (y > w ? 8 : 0) | (w < NEAR_W ? 16 : 0);
             all &= out;
-            if (v.w < NEAR_W) {
+            if (w < NEAR_W) {
                 behind = true;
                 continue;
             }
-            minX = Math.min(minX, v.x / v.w);
-            maxX = Math.max(maxX, v.x / v.w);
-            minY = Math.min(minY, v.y / v.w);
-            maxY = Math.max(maxY, v.y / v.w);
+            float sx = x / w, sy = y / w;
+            minX = Math.min(minX, sx);
+            maxX = Math.max(maxX, sx);
+            minY = Math.min(minY, sy);
+            maxY = Math.max(maxY, sy);
         }
         if (all != 0) {
             return OFF;
@@ -749,7 +776,6 @@ public final class SkyUsage {
     @Nullable
     private static int[] rectOf(SkyblockBatchData data, Matrix4f toClip, int width, int height) {
         float minX = 2.0F, minY = 2.0F, maxX = -2.0F, maxY = -2.0F;
-        org.joml.Vector4f v = new org.joml.Vector4f();
         Matrix4f m = new Matrix4f();
         boolean any = false;
         for (com.noodlegamer76.shadered.client.util.skyblock.SkyblockPass sp : com.noodlegamer76.shadered.client.util.skyblock.SkyblockPass.values()) {
@@ -760,14 +786,21 @@ public final class SkyUsage {
             java.util.List<Matrix4f> poses = pd.getPose();
             for (Matrix4f pose : poses) {
                 m.set(toClip).mul(pose);
+                boolean generic = (m.properties() & Matrix4f.PROPERTY_AFFINE) == 0;
+                float a00 = m.m00(), a10 = m.m10(), a20 = m.m20(), a30 = m.m30();
+                float a01 = m.m01(), a11 = m.m11(), a21 = m.m21(), a31 = m.m31();
+                float a03 = m.m03(), a13 = m.m13(), a23 = m.m23(), a33 = m.m33();
                 for (int i = 0; i < 8; i++) {
-                    // (a block, a little bigger: the cube Shadered draws round it)
-                    v.set((i & 1) == 0 ? -0.05F : 1.05F, (i & 2) == 0 ? -0.05F : 1.05F, (i & 4) == 0 ? -0.05F : 1.05F, 1.0F);
-                    m.transform(v);
-                    if (v.w < 0.05F) {
+                    // (a block, a little bigger: the cube Shadered draws round it - only its x, y and w on screen, worked
+                    // out as JOML's transform does: the same numbers)
+                    float cx = (i & 1) == 0 ? -0.05F : 1.05F, cy = (i & 2) == 0 ? -0.05F : 1.05F, cz = (i & 4) == 0 ? -0.05F : 1.05F;
+                    float vx = org.joml.Math.fma(a00, cx, org.joml.Math.fma(a10, cy, org.joml.Math.fma(a20, cz, a30)));
+                    float vy = org.joml.Math.fma(a01, cx, org.joml.Math.fma(a11, cy, org.joml.Math.fma(a21, cz, a31)));
+                    float vw = generic ? org.joml.Math.fma(a03, cx, org.joml.Math.fma(a13, cy, org.joml.Math.fma(a23, cz, a33))) : 1.0F;
+                    if (vw < 0.05F) {
                         return null;
                     }
-                    float x = v.x / v.w, y = v.y / v.w;
+                    float x = vx / vw, y = vy / vw;
                     minX = Math.min(minX, x);
                     maxX = Math.max(maxX, x);
                     minY = Math.min(minY, y);
@@ -841,13 +874,22 @@ public final class SkyUsage {
         if (sky != null) {
             return SkyblockRenderer.getData(sky.type());
         }
-        for (com.example.skyblocks.ModFluids.SkyLiquid liquid : com.example.skyblocks.ModFluids.ALL) {
-            if (liquid.bucket != null && stack.is(liquid.bucket.get())) {
-                return SkyblockRenderer.getData(liquid.sky); // a Sky Liquid bucket shows its sky too
+        if (bucketSkies == null) {
+            // (each Sky Liquid's bucket and its sky, looked up once - the first liquid's, if two shared a bucket)
+            java.util.IdentityHashMap<net.minecraft.world.item.Item, com.noodlegamer76.shadered.client.util.SkyblockType> made = new java.util.IdentityHashMap<>();
+            for (com.example.skyblocks.ModFluids.SkyLiquid liquid : com.example.skyblocks.ModFluids.ALL) {
+                if (liquid.bucket != null) {
+                    made.putIfAbsent(liquid.bucket.get(), liquid.sky);
+                }
             }
+            bucketSkies = made;
         }
-        return null;
+        com.noodlegamer76.shadered.client.util.SkyblockType bucketSky = bucketSkies.get(stack.getItem());
+        return bucketSky == null ? null : SkyblockRenderer.getData(bucketSky); // a Sky Liquid bucket shows its sky too
     }
+
+    @Nullable
+    private static java.util.IdentityHashMap<net.minecraft.world.item.Item, com.noodlegamer76.shadered.client.util.SkyblockType> bucketSkies;
 
     /** Logs whether the tracking mixins are in place (once, at client setup). */
     public static void report() {

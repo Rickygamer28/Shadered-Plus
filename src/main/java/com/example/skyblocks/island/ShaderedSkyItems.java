@@ -21,10 +21,27 @@ public final class ShaderedSkyItems {
 
     public record Sky(SkyblockType type, SkyblockPass pass) {}
 
+    /** The component's type, once found (looked up again until it is). */
+    @Nullable
+    private static volatile DataComponentType<?> found;
+
     @Nullable
     private static DataComponentType<?> component() {
-        return BuiltInRegistries.DATA_COMPONENT_TYPE.get(COMPONENT);
+        DataComponentType<?> type = found;
+        if (type == null) {
+            type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(COMPONENT);
+            found = type;
+        }
+        return type;
     }
+
+    /**
+     * The last few component values read and the sky each said (null: none): a component's value never changes once
+     * made, so the same value object says the same sky - not read again (held items are looked at every frame).
+     */
+    private static final Object[] SEEN = new Object[32];
+    private static final Sky[] SEEN_SKY = new Sky[32];
+    private static int seenNext;
 
     /** Whether the item is a Shadered sky block (has a sky). */
     public static boolean isSkyBlock(ItemStack stack) {
@@ -39,6 +56,28 @@ public final class ShaderedSkyItems {
         if (type == null || stack.isEmpty()) {
             return null;
         }
+        Object value = stack.get(type);
+        if (value == null) {
+            return null;
+        }
+        synchronized (SEEN) {
+            for (int i = 0; i < SEEN.length; i++) {
+                if (SEEN[i] == value) {
+                    return SEEN_SKY[i];
+                }
+            }
+        }
+        Sky read = read(stack, type);
+        synchronized (SEEN) {
+            SEEN[seenNext] = value;
+            SEEN_SKY[seenNext] = read;
+            seenNext = (seenNext + 1) % SEEN.length;
+        }
+        return read;
+    }
+
+    @Nullable
+    private static Sky read(ItemStack stack, DataComponentType<?> type) {
         Tag tag = encode(stack, type);
         if (!(tag instanceof CompoundTag data)) {
             return null;
