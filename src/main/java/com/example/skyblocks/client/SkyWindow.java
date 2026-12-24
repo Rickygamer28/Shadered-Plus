@@ -61,8 +61,12 @@ public final class SkyWindow {
         if (sky != null) {
             try {
                 // (only where it'll be on screen: its quads' box, relative to the camera as world renderers draw them)
-                SkyUsage.ensurePart(com.noodlegamer76.shadered.client.renderer.SkyblockRenderer.getData(sky),
-                        com.example.skyblocks.client.iris.IrisCompat.renderingShadowPass() ? null : rectOf(pose, quads, count));
+                long started = System.nanoTime();
+                int[] rect = com.example.skyblocks.client.iris.IrisCompat.renderingShadowPass() ? null : rectOf(pose, quads, count);
+                RenderTest.time("sky quads placed", started);
+                started = System.nanoTime();
+                SkyUsage.ensurePart(com.noodlegamer76.shadered.client.renderer.SkyblockRenderer.getData(sky), rect);
+                RenderTest.time("sky picture brought up to date", started);
             } catch (RuntimeException ignored) {
                 // (drawn as it is)
             }
@@ -73,7 +77,10 @@ public final class SkyWindow {
             com.example.skyblocks.client.iris.IrisIslandTarget.deferSky(type, c -> emit(c, copy, q, count));
             return;
         }
-        emit(buffers.getBuffer(type), pose, quads, count);
+        VertexConsumer c = buffers.getBuffer(type);
+        long started = System.nanoTime();
+        emit(c, pose, quads, count);
+        RenderTest.time("sky quads sent", started);
     }
 
     /** Where the quads are on screen (SkyUsage.rectOfBox of their box through the pose): null if unsure (whole picture). */

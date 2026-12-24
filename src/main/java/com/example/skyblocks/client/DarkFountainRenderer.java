@@ -120,7 +120,10 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         SkyWindow.draw(buffers, type, m, quads.data, quads.count);
 
         // ---- light: the rim of the column (bright where it turns away from you), ink round the tear ----
+        long flushStarted = System.nanoTime();
         VertexConsumer glow = buffers.getBuffer(GlowTypes.GLOW);
+        RenderTest.time("dark fountain: its sky drawn (asking for the next buffer)", flushStarted);
+        long rimStarted = System.nanoTime();
         // (each point's glow and where it goes worked out once - each is a corner of four pieces)
         if (rimX.length < rings * AROUND) {
             rimX = new float[rings * AROUND];
@@ -155,6 +158,7 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
             }
         }
         }
+        RenderTest.time("dark fountain: rim", rimStarted);
         // (the tear's edge glowing faintly)
         for (int i = 0; i < TEAR; i++) {
             int j = (i + 1) % TEAR;
