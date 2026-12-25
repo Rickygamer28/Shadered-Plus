@@ -242,11 +242,7 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         // (found again when a panel's put up or taken down by it - and now and then, in case)
         if (be.floorsChanged || Math.floorMod(level.getGameTime() + pos.hashCode(), 600L) == 0) {
             be.floorsChanged = false;
-            long timed = System.nanoTime();
             be.findFloors();
-            com.example.skyblocks.client.RenderTest.time("elevator floors found (and shaft fitted)", timed);
-            SkyBlocksMod.LOGGER.info("Shadered+ render test: elevator {} floors {} shaft {} at {} {}", pos.toShortString(), java.util.Arrays.toString(be.floors),
-                    be.width, be.ox, be.oz);
         }
         ElevatorCabinEntity cabin = be.cabin();
         if (cabin == null) {
@@ -409,12 +405,6 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
      * whichever side's clear). As set: the place for that size with the most clear.
      */
     private void fitShaft() {
-        long timed = System.nanoTime();
-        fitShaft0();
-        com.example.skyblocks.client.RenderTest.time("elevator shaft fitted", timed);
-    }
-
-    private void fitShaft0() {
         int bx = worldPosition.getX(), bz = worldPosition.getZ();
         int lo = worldPosition.getY() + 1, hi = floors()[floors().length - 1] + cabinHeight - 1;
         // which columns round the base are clear all the way up - each worked out when the search first asks (most are

@@ -101,15 +101,6 @@ public class ElevatorPanelBlock extends HorizontalDirectionalBlock {
     /** The elevator a panel belongs to: its base, below it, the shaft's middle 2 to 4 blocks from it. */
     @Nullable
     public static ElevatorBaseBlockEntity base(Level level, BlockPos panel) {
-        long timed = System.nanoTime();
-        ElevatorBaseBlockEntity found = base0(level, panel);
-        com.example.skyblocks.client.RenderTest.time("elevator panel's base found", timed);
-        SkyBlocksMod.LOGGER.info("Shadered+ render test: panel {} ({}) base {}", panel.toShortString(), level.isClientSide ? "client" : "server",
-                found == null ? "none" : found.getBlockPos().toShortString());
-        return found;
-    }
-
-    private static ElevatorBaseBlockEntity base0(Level level, BlockPos panel) {
         // a base whose shaft - up to 7 across - this panel is beside (1 to 3 blocks out from it), below it: the nearest
         // below first, then west to east, then north to south - looked for among the block entities there are in the
         // chunks under it (spot by spot in a chunk packed with them), not at each of the 19 x 19 x 258 spots
