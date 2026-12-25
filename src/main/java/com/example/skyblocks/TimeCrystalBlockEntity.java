@@ -118,9 +118,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
         if (be.on) {
-            long timed = System.nanoTime();
             be.hurry((ServerLevel) level);
-            com.example.skyblocks.client.RenderTest.time("time crystal", timed);
         }
     }
 
