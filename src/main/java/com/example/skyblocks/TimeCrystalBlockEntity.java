@@ -129,8 +129,48 @@ public class TimeCrystalBlockEntity extends BlockEntity {
         be.shownOn += ((be.running ? 1.0F : 0.0F) - be.shownOn) * 0.06F;
     }
 
+    /** Whether each kind of block is immune (in the tag) - asked once each, forgotten whenever tags are loaded again. */
+    private static final java.util.Map<Block, Boolean> IMMUNE_BLOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether time crystals leave it be (the tag), remembered per kind of block (a tag belongs to the block, not its state). */
+    static boolean immune(BlockState s) {
+        Block b = s.getBlock();
+        Boolean known = IMMUNE_BLOCKS.get(b);
+        if (known == null) {
+            known = s.is(IMMUNE);
+            IMMUNE_BLOCKS.put(b, known);
+        }
+        return known;
+    }
+
+    @net.neoforged.fml.common.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID)
+    public static final class Tags {
+        private Tags() {}
+
+        @net.neoforged.bus.api.SubscribeEvent
+        public static void reloaded(net.neoforged.neoforge.event.TagsUpdatedEvent event) {
+            IMMUNE_BLOCKS.clear(); // (tags loaded again: asked again)
+        }
+    }
+
+    /**
+     * The thread hurrying time on right now (the server's, inside hurry()): farmland's water check is answered faster
+     * then (FarmlandWaterMixin - the same rule, the same spots).
+     */
+    @org.jetbrains.annotations.Nullable
+    public static volatile Thread hurrying;
+
     /** Time hurried on round it, for one tick. */
     private void hurry(ServerLevel level) {
+        hurrying = Thread.currentThread();
+        try {
+            hurry0(level);
+        } finally {
+            hurrying = null;
+        }
+    }
+
+    private void hurry0(ServerLevel level) {
         int r = radius(), extra = speed() - 1;
         BlockPos c = worldPosition;
         // what grows: as many more random ticks as the game gives this much space each tick, times the extra speed
@@ -145,11 +185,16 @@ public class TimeCrystalBlockEntity extends BlockEntity {
                 continue; // (a circle)
             }
             p.set(c.getX() + dx, c.getY() - DOWN + level.random.nextInt(DOWN + UP + 1), c.getZ() + dz);
-            if (!level.isLoaded(p)) {
+            // (read straight from its chunk - what level.isLoaded and level.getBlockState do, one lookup instead of two)
+            if (level.isOutsideBuildHeight(p) || !level.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
                 continue;
             }
-            BlockState s = level.getBlockState(p);
-            if (s.is(IMMUNE)) {
+            net.minecraft.world.level.chunk.LevelChunkSection section = level.getChunk(p.getX() >> 4, p.getZ() >> 4).getSection(level.getSectionIndex(p.getY()));
+            if (!section.isRandomlyTicking()) {
+                continue; // (nothing in its 16 x 16 x 16 that grows or changes by itself - nothing would happen: the game skips these too)
+            }
+            BlockState s = section.getBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15);
+            if (immune(s)) {
                 continue;
             }
             // (crops and saplings: grown in the dark too - the crystal's light is enough; in the light, as they would)
@@ -211,7 +256,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     /** Whether it hurries this one. */
     private static boolean hurries(Level level, BlockEntity be) {
         if (be instanceof TimeCrystalBlockEntity || be instanceof SpinPadBlockEntity || be instanceof PowerCoreBlockEntity
-                || be instanceof CoreFrameBlockEntity || be.getBlockState().is(IMMUNE)) {
+                || be instanceof CoreFrameBlockEntity || immune(be.getBlockState())) {
             return false;
         }
         // (anything that gives energy out - a generator: sped up, it'd make energy out of nothing)
@@ -228,9 +273,14 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     @SuppressWarnings("unchecked")
     private static int tick(Level level, BlockEntity be, int times) {
         int ran = 0;
+        BlockState last = null;
+        BlockEntityTicker<BlockEntity> ticker = null;
         for (int i = 0; i < times && !be.isRemoved(); i++) {
             BlockState s = be.getBlockState();
-            BlockEntityTicker<BlockEntity> ticker = s.getTicker(level, (BlockEntityType<BlockEntity>) be.getType());
+            if (s != last) { // (looked up again only when its state changed - a furnace lighting up, say)
+                last = s;
+                ticker = s.getTicker(level, (BlockEntityType<BlockEntity>) be.getType());
+            }
             if (ticker == null) {
                 break;
             }

@@ -10,7 +10,8 @@
     "SkyblockTypeInvoker",
     "SkyblockTypeMixin",
     "WallSkyShapeMixin",
-    "SmithingTrimSkyMixin"
+    "SmithingTrimSkyMixin",
+    "FarmlandWaterMixin"
   ],
   "client": [
     "AssimpRendererBonesMixin",
