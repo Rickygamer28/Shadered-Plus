@@ -696,7 +696,7 @@ public final class SkyUsage {
         float a01 = toClip.m01(), a11 = toClip.m11(), a21 = toClip.m21(), a31 = toClip.m31();
         float a03 = toClip.m03(), a13 = toClip.m13(), a23 = toClip.m23(), a33 = toClip.m33();
         boolean direct = buf.isDirect();
-        long address = direct ? org.lwjgl.system.MemoryUtil.memAddress(buf) : 0L;
+        long address = direct ? org.lwjgl.system.MemoryUtil.memAddress0(buf) : 0L; // (from its start, as buf.getFloat(at) reads)
         int all = 0x1F;
         float minX = 2.0F, minY = 2.0F, maxX = -2.0F, maxY = -2.0F;
         boolean behind = false;
