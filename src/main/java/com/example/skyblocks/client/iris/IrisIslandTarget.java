@@ -611,9 +611,9 @@ public final class IrisIslandTarget {
     }
 
     /**
-     * The cats' target bound again, after a block that drew something of its own (a sky picture) left the main target
-     * bound: drawn on, Iris would send the rest (its own shaders' draws, as "the world") into the pack's buffers - and
-     * the spin pad's aura, the glow and the rest after it vanished, now and then.
+     * The cats' target bound again, before the next block: one (a power core, a whirlpool) can leave the main target
+     * bound, and with it bound Iris sends a shader of our own into the pack's buffers - the next blocks' (the spin pad's
+     * aura, glows) vanished, now and then. (Within its own drawing each block is left as it was.)
      */
     public static void rebindCatTarget() {
         if (catTarget != null) {
