@@ -1,0 +1,1365 @@
+Picked up JAVA_TOOL_OPTIONS: 
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.10.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :createMinecraftArtifacts UP-TO-DATE
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :downloadAssets UP-TO-DATE
+> Task :writeClientLegacyClasspath UP-TO-DATE
+> Task :prepareClientRun UP-TO-DATE
+
+> Task :runClient
+Picked up JAVA_TOOL_OPTIONS: 
+WARN StatusConsoleListener Advanced terminal features are not available in this environment
+[06:57:03] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher running: args [--launchTarget, forgeclientdev, --version, 21.1.256, --assetIndex, 17, --assetsDir, /home/runner/.gradle/caches/neoformruntime/assets, --gameDir, ., --fml.fmlVersion, 4.0.45, --fml.mcVersion, 1.21.1, --fml.neoForgeVersion, 21.1.256, --fml.neoFormVersion, 20240808.144430]
+[06:57:03] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: JVM identified as Eclipse Adoptium OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS
+[06:57:03] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher 11.0.5+main.901c6ea8 starting: java version 21.0.13.1 by Eclipse Adoptium; OS Linux arch amd64 version 7.0.0-1021-aws
+[06:57:03] [main/INFO] [ne.ne.fm.lo.ImmediateWindowHandler/]: Loading ImmediateWindowProvider fmlearlywindow
+[06:57:03] [main/INFO] [EARLYDISPLAY/]: Trying GL version 4.6
+[06:57:03] [main/INFO] [EARLYDISPLAY/]: Trying GL version 4.5
+[06:57:03] [main/INFO] [EARLYDISPLAY/]: Requested GL version 4.5 got version 4.5
+[06:57:03] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=union:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/26d01f0567ab46e9ca0d2ed89d0ecc11aadbd433/sponge-mixin-0.16.4+mixin.0.8.7.jar%23136!/ Service=ModLauncher Env=CLIENT
+[06:57:03] [pool-2-thread-1/INFO] [EARLYDISPLAY/]: GL info: llvmpipe (LLVM 22.1.2, 256 bits) GL version 4.5 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, Mesa
+[06:57:03] [main/INFO] [ne.ne.fm.lo.mo.lo.JarInJarDependencyLocator/]: Found 9 dependencies adding them to mods collection
+[06:57:03] [main/INFO] [ne.ne.fm.lo.mo.ModDiscoverer/]: 
+     Mod List:
+		Name Version (Mod Id)
+
+		Forgified Fabric API Base 0.4.42+d1308ded19 (fabric_api_base)
+		Forgified Fabric BlockView API (v2) 1.0.10+9afaaf8c19 (fabric_block_view_api_v2)
+		Forgified Fabric Renderer API (v1) 3.4.0+acb05a3919 (fabric_renderer_api_v1)
+		Forgified Fabric Rendering Data Attachment (v1) 0.3.48+73761d2e19 (fabric_rendering_data_attachment_v1)
+		GeckoLib 4 4.9.2 (geckolib)
+		Iris 1.8.12-snapshot+mc1.21.1-local (iris)
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.256 (neoforge)
+		Shadered 1.21.1-1.5.8 (shadered)
+		Shadered+ 1.0.4 (skyblocks)
+		Sodium 0.6.13+mc1.21.1 (sodium)
+[06:57:04] [main/INFO] [mixin/]: Compatibility level set to JAVA_17
+[06:57:04] [main/INFO] [mixin/]: Compatibility level set to JAVA_21
+[06:57:04] [main/INFO] [cp.mo.mo.LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeclientdev' with arguments [--version, 21.1.256, --gameDir, ., --assetsDir, /home/runner/.gradle/caches/neoformruntime/assets, --assetIndex, 17]
+[06:57:04] [main/INFO] [Sodium/]: Loaded configuration file for Sodium: 43 options available, 1 override(s) found
+[06:57:04] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for mixins.iris.json could not be read. If this is a development environment you can ignore this message
+[06:57:04] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for mixins.iris.fantastic.json could not be read. If this is a development environment you can ignore this message
+[06:57:04] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for mixins.iris.vertexformat.json could not be read. If this is a development environment you can ignore this message
+[06:57:04] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for iris-batched-entity-rendering.mixins.json could not be read. If this is a development environment you can ignore this message
+[06:57:04] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for mixins.iris.compat.sodium.json could not be read. If this is a development environment you can ignore this message
+[06:57:04] [main/WARN] [mixin/]: Reference map 'shadered.refmap.json' for shadered.mixins.json could not be read. If this is a development environment you can ignore this message
+[06:57:04] [main/WARN] [mixin/]: Reference map 'geckolib.refmap.json' for geckolib.mixins.json could not be read. If this is a development environment you can ignore this message
+[06:57:04] [main/WARN] [Sodium/]: Force-disabling mixin 'features.render.world.sky.FogRendererMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children
+[06:57:04] [main/WARN] [Sodium/]: Force-disabling mixin 'features.render.world.sky.ClientLevelMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children
+[06:57:04] [main/WARN] [Sodium/]: Force-disabling mixin 'features.render.world.sky.LevelRendererMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children
+[06:57:05] [main/WARN] [mixin/]: Error loading class: com/portingdeadmods/cable_facades/events/GameClientEvents$2 (java.lang.ClassNotFoundException: com.portingdeadmods.cable_facades.events.GameClientEvents$2)
+[06:57:05] [main/WARN] [mixin/]: Error loading class: com/direwolf20/justdirethings/client/renderers/OurRenderTypes (java.lang.ClassNotFoundException: com.direwolf20.justdirethings.client.renderers.OurRenderTypes)
+[06:57:05] [main/WARN] [mixin/]: Error loading class: mekanism/client/render/entity/RenderFlame (java.lang.ClassNotFoundException: mekanism.client.render.entity.RenderFlame)
+[06:57:05] [main/WARN] [mixin/]: Error loading class: mekanism/client/render/armor/MekaSuitArmor (java.lang.ClassNotFoundException: mekanism.client.render.armor.MekaSuitArmor)
+[06:57:05] [main/WARN] [mixin/]: Error loading class: mekanism/client/render/lib/effect/BillboardingEffectRenderer (java.lang.ClassNotFoundException: mekanism.client.render.lib.effect.BillboardingEffectRenderer)
+[06:57:05] [main/WARN] [mixin/]: Error loading class: blusunrize/immersiveengineering/client/utils/IEGLShaders (java.lang.ClassNotFoundException: blusunrize.immersiveengineering.client.utils.IEGLShaders)
+[06:57:05] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[06:57:06] [Datafixer Bootstrap/INFO] [mojang/DataFixerBuilder]: 229 Datafixer optimizations took 285 milliseconds
+[06:57:10] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[06:57:10] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[06:57:10] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[06:57:10] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[06:57:10] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[06:57:10] [Render thread/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256.jar%23197!/assets/.mcassetsroot' uses unexpected schema
+[06:57:10] [Render thread/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256.jar%23197!/data/.mcassetsroot' uses unexpected schema
+[06:57:10] [Render thread/INFO] [mojang/YggdrasilAuthenticationService]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[06:57:10] [Render thread/INFO] [minecraft/Minecraft]: Setting user: Dev
+[06:57:10] [Render thread/INFO] [minecraft/Minecraft]: Backend library: LWJGL version 3.3.3+5
+[06:57:11] [Render thread/INFO] [mojang/Window]: OpenGL Vendor: Mesa
+[06:57:11] [Render thread/INFO] [mojang/Window]: OpenGL Renderer: llvmpipe (LLVM 22.1.2, 256 bits)
+[06:57:11] [Render thread/INFO] [mojang/Window]: OpenGL Version: 4.5 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1
+[06:57:11] [Render thread/INFO] [Iris/]: Debug functionality is disabled.
+[06:57:11] [Render thread/INFO] [Iris/]: OpenGL 4.5 detected, enabling DSA.
+[06:57:11] [Render thread/INFO] [Iris/]: Shaders are disabled because no valid shaderpack is selected
+[06:57:11] [ForkJoinPool.commonPool-worker-1/WARN] [Iris/]: [Iris Update Check] This version doesn't have an update index, skipping.
+[06:57:11] [modloading-worker-0/INFO] [co.no.sh.ShaderedMod/]: Loaded native library: natives/linux/x86_64/libdraco.so
+[06:57:11] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 21.1.256, for MC 1.21.1
+[06:57:11] [modloading-worker-0/INFO] [co.no.sh.ShaderedMod/]: Loaded native library: natives/linux/x86_64/libassimp.so
+[06:57:13] [Render thread/INFO] [Iris/]: Hardware information:
+[06:57:13] [Render thread/INFO] [Iris/]: CPU: 4x Intel(R) Xeon(R) 6975P-C
+[06:57:13] [Render thread/INFO] [Iris/]: GPU: llvmpipe (LLVM 22.1.2, 256 bits) (Supports OpenGL 4.5 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1)
+[06:57:13] [Render thread/INFO] [Iris/]: OS: Linux (7.0.0-1021-aws)
+[06:57:13] [Render thread/INFO] [ne.ne.ne.ga.GameTestHooks/]: Enabled Gametest Namespaces: []
+[06:57:14] [Render thread/ERROR] [mojang/Narrator]: Error while loading the narrator
+com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
+	at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:69) ~[text2speech-1.17.9.jar%23120!/:?] {}
+	at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18) ~[text2speech-1.17.9.jar%23120!/:?] {}
+	at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) ~[text2speech-1.17.9.jar%23120!/:?] {}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.GameNarrator.<init>(GameNarrator.java:21) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.<init>(Minecraft.java:609) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:214) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+Caused by: java.lang.UnsatisfiedLinkError: Unable to load library 'flite':
+libflite.so: cannot open shared object file: No such file or directory
+libflite.so: cannot open shared object file: No such file or directory
+Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/Shadered-Plus/Shadered-Plus/build/classes/java/main:/home/runner/work/Shadered-Plus/Shadered-Plus/build/resources/main:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256.jar:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256-client-extra-aka-minecraft-resources.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/DevLaunch/1.0.1/48617810523f426d42430867894faa7fe1b933dd/DevLaunch-1.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/shadered/1.21.1-1.5.8/f8e509709672be22fe142c79d74d0bd52df82e75/shadered-1.21.1-1.5.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/software.bernie.geckolib/geckolib-neoforge-1.21.1/4.9.2/14c64013cadee7d28f3685f94350f9a4d2ec6d86/geckolib-neoforge-1.21.1-4.9.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/sodium/mc1.21.1-0.6.13-neoforge/38af70fa4dc4b2aaac636e92fdba3bedd5a025e1/sodium-mc1.21.1-0.6.13-neoforge.jar:/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/iris/1.8.12+1.21.1-neoforge/a3e6355915c7d3b2bc392724795113e51d289378/iris-1.8.12+1.21.1-neoforge.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/earlydisplay/4.0.45/dc7a8b1370054dd0e2d70c1db4ddf4092793c115/earlydisplay-4.0.45.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/loader/4.0.45/4a0968c2ec6234d58e0a9ed97acafc08cc8f33b5/loader-4.0.45.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.accesstransformers/at-modlauncher/10.0.1/5aba50202aceead086bc09fbc2751c9f05cb4890/at-modlauncher-10.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/accesstransformers/10.0.1/fd83b5725f76eae9115e9355fa1c456a6a441400/accesstransformers-10.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/bus/8.0.5/5b2d33285ab5d1554e9798ad98c40d6ea3868bd5/bus-8.0.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/coremods/7.0.3/9147e6f638b4272b3bd5fc8f92ad37802512c6c/coremods-7.0.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/modlauncher/11.0.5/b8f0d49294f733fdb6173931b263553e943dc950/modlauncher-11.0.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/mergetool/2.0.0/52fe1949be64e3303aabaaa21e315f551db9c9f4/mergetool-2.0.0-api.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.electronwill.night-config/toml/3.8.3/90b2fd6efcb4a7d5b9810cf78f9d824994d717f2/toml-3.8.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.electronwill.night-config/core/3.8.3/b442a95f09e349927f5a945ecb594455870fcf4f/core-3.8.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarSelector/0.4.1/fb3cc7a58af22ad2880adb98af6d518128c47dae/JarJarSelector-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarMetadata/0.4.1/f8da03683dc81694556dc3e177c5e3bb77ae6fcb/JarJarMetadata-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.maven/maven-artifact/3.8.5/4433f50c07debefaed0553bd0068f4f48d449313/maven-artifact-3.8.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.jodah/typetools/0.6.3/a01aaa6ddaea9ec07ec4f209487b7a46a526283a/typetools-0.6.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.minecrell/terminalconsoleappender/1.3.0/b562e9bb61235c9520e26282cdee71f8f802d1fc/terminalconsoleappender-1.3.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/26d01f0567ab46e9ca0d2ed89d0ecc11aadbd433/sponge-mixin-0.16.4+mixin.0.8.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.openjdk.nashorn/nashorn-core/15.4/f67f5ffaa5f5130cf6fb9b133da00c7df3b532a5/nashorn-core-15.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-lang3/3.14.0/1ed471194b02f2c6cb734a0cd6f6f107c673afae/commons-lang3-3.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/bootstraplauncher/2.0.2/1a2d076cbc33b0520cbacd591224427b2a20047d/bootstraplauncher-2.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/securejarhandler/3.0.8/c0ef95cecd8699a0449053ac7d9c160748d902cd/securejarhandler-3.0.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/9.10.1/4229e4c55fd8e01c23f9fe9884075cc628aacc50/asm-commons-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-util/9.10.1/7bb9d450e8d4cbf9f9e04096c44bbfe7fba80b15/asm-util-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-analysis/9.10.1/8d49f14d51f632cb1d87c88d1ceaf50db0d8af1b/asm-analysis-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarFileSystems/0.4.1/78f59f89defcd032ed788b151ca6a0d40ace796a/JarJarFileSystems-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.sf.jopt-simple/jopt-simple/5.0.4/4fdac2fbe92dfad86aa6e9301736f6b4342a3f5c/jopt-simple-5.0.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.15.1/f11560da189ab563a5c8e351941415430e9304ea/commons-io-2.15.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/logging/1.2.7/24cb95ffb0e3433fd6e844c04e68009e504ca1c0/logging-1.2.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-slf4j2-impl/2.22.1/d7e6693c2606cb7e7335047d7bb96dec52db5665/log4j-slf4j2-impl-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.22.1/7183a25510a02ad00cc6a95d3b3d2a7d3c5a8dc4/log4j-core-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.22.1/bea6fede6328fabafd7e68363161a7ea6605abd1/log4j-api-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/32.1.2-jre/5e64ec7e056456bef3a4bc4c6fdaef71e8ab6318/guava-32.1.2-jre.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.10.1/b3add478d4382b78ea20b1671390a858002feb6c/gson-2.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.9/7cf2726fdcfbc8610f9a71fb3ed639871f315340/slf4j-api-2.0.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.antlr/antlr4-runtime/4.13.1/17125bae1d965624e265ef49552f6465a2bfa307/antlr4-runtime-4.13.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/srgutils/0.4.15/ca408b131759478f164e010fae0d73997e125fb5/srgutils-0.4.15.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.codehaus.plexus/plexus-utils/3.3.0/cf43b5391de623b36fe066a21127baef82c64022/plexus-utils-3.3.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jline/jline-reader/3.20.0/8f15415b022a25b473e8e16c28ae913186ffb9c4/jline-reader-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.machinezoo.noexception/noexception/1.7.1/b65330c98e38a1f915fa54a6e5eca496505e3f0a/noexception-1.7.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.github.oshi/oshi-core/6.4.10/b1d8ab82d11d92fd639b56d639f8f46f739dd5fa/oshi-core-6.4.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.1/1dcf1de382a0bf95a3d8b0849546c88bac1292c9/failureaccess-1.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.ibm.icu/icu4j/73.2/61ad4ef7f9131fcf6d25c34b817f90d6da06c9e9/icu4j-73.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/authlib/6.0.54/de8bc95660e1b2fe8793fd427a7a10dcec5b3ea7/authlib-6.0.54.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/blocklist/1.0.10/5c685c5ffa94c4cd39496c7184c1d122e515ecef/blocklist-1.0.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/brigadier/1.3.10/d15b53a14cf20fdcaa98f731af5dda654452c010/brigadier-1.3.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/datafixerupper/8.0.16/67d4de6d7f95d89bcf5862995fb854ebaec02a34/datafixerupper-8.0.16.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/patchy/2.2.10/da05971b07cbb379d002cf7eaec6a2048211fefc/patchy-2.2.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/text2speech/1.17.9/3cad216e3a7f0c19b4b394388bc9ffc446f13b14/text2speech-1.17.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-codec/commons-codec/1.16.0/4e3eb3d79888d76b54e28b350915b5dc3919c9de/commons-codec-1.16.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-logging/commons-logging/1.2/4bfc12adfe4842bf07b657f0369c4cb522955686/commons-logging-1.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-buffer/4.1.97.Final/f8f3d8644afa5e6e1a40a3a6aeb9d9aa970ecb4f/netty-buffer-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec/4.1.97.Final/384ba4d75670befbedb45c4d3b497a93639c206d/netty-codec-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.1.97.Final/7cceacaf11df8dc63f23d0fb58e9d4640fc88404/netty-common-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-handler/4.1.97.Final/abb86c6906bf512bf2b797a41cd7d2e8d3cd7c36/netty-handler-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-resolver/4.1.97.Final/cec8348108dc76c47cf87c669d514be52c922144/netty-resolver-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-epoll/4.1.97.Final/795da37ded759e862457a82d9d92c4d39ce8ecee/netty-transport-classes-epoll-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-unix-common/4.1.97.Final/d469d84265ab70095b01b40886cabdd433b6e664/netty-transport-native-unix-common-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport/4.1.97.Final/f37380d23c9bb079bc702910833b2fd532c9abd0/netty-transport-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/it.unimi.dsi/fastutil/8.5.12/c24946d46824bd528054bface3231d2ecb7e95e8/fastutil-8.5.12.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna-platform/5.14.0/28934d48aed814f11e4c584da55c49fa7032b31b/jna-platform-5.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.14.0/67bf3eaea4f0718cb376a181a629e5f88fa1c9dd/jna-5.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.26.0/659feffdd12280201c8aacb8f7be94f9a883c824/commons-compress-1.26.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpclient/4.5.13/e5f6cae5ca7ecaac1ec2827a9e2d65ae2869cada/httpclient-4.5.13.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpcore/4.4.16/51cf043c87253c9f58b539c9f7e44c8894223850/httpcore-4.4.16.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jcraft/jorbis/0.0.17/8872d22b293e8f5d7d56ff92be966e6dc28ebdc6/jorbis-0.0.17.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.joml/joml/1.10.5/22566d58af70ad3d72308bab63b8339906deb649/joml-1.10.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/a0db6c84a8becc8ca05f9dbfa985edc348a824c7/lwjgl-freetype-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/149070a5480900347071b7074779531f25a6e3dc/lwjgl-freetype-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/efa1eb78c5ccd840e9f329717109b5e892d72f8e/lwjgl-glfw-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/a03684c5e4b1b1dbbe0d29dbbdc27b985b6840f2/lwjgl-glfw-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/b543467b7ff3c6920539a88ee602d34098628be5/lwjgl-jemalloc-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/4f86728bf449b1dd61251c4e0ac01df1389cb51e/lwjgl-jemalloc-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/daada81ceb5fc0c291fbfdd4433cb8d9423577f2/lwjgl-openal-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/3037360cc4595079bea240af250b6d1a527e0905/lwjgl-openal-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/2f6b0147078396a58979125a4c947664e98293a/lwjgl-opengl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/62c70a4b00ca5391882b0f4b787c1588d24f1c86/lwjgl-opengl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/25dd6161988d7e65f71d5065c99902402ee32746/lwjgl-stb-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/fd1271ccd9d85eff2fa31f3fd543e02ccfaf5041/lwjgl-stb-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/82d755ca94b102e9ca77283b9e2dc46d1b15fbe5/lwjgl-tinyfd-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/d8d58daa0c3e5fd906fee96f5fddbcbc07cc308b/lwjgl-tinyfd-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/29589b5f87ed335a6c7e7ee6a5775f81f97ecb84/lwjgl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/1713758e3660ba66e1e954396fd18126038b33c0/lwjgl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lz4/lz4-java/1.8.0/4b986a99445e49ea5fbf5d149c4b63f6ed6c6780/lz4-java-1.8.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jline/jline-terminal/3.20.0/d0ddcc708ddf527a3454c941b7b9225cc83a15ff/jline-terminal-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.1.97.Final/5514744c588190ffda076b35a9b8c9f24946a960/netty-transport-native-epoll-4.1.97.Final-linux-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.1.97.Final/54188f271e388e7f313aea995e82f58ce2cdb809/netty-transport-native-epoll-4.1.97.Final-linux-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/b421526c5f297295adef1c886e5246c39d4ac629/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.findbugs/jsr305/3.0.2/25ea2e8b0c338a877313bd4672d3fe056ea78f0d/jsr305-3.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.checkerframework/checker-qual/3.33.0/de2b60b62da487644fc11f734e73c8b0b431238f/checker-qual-3.33.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.18.0/89b684257096f548fa39a7df9fdaa409d4d4df91/error_prone_annotations-2.18.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.j2objc/j2objc-annotations/2.8/c85270e307e7b822f1086b93689124b89768e273/j2objc-annotations-2.8.jar)
+	at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:325) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+	at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+	at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+	at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:67) ~[text2speech-1.17.9.jar%23120!/:?] {}
+	... 23 more
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.Native.open(Native Method) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:213) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:67) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.GameNarrator.<init>(GameNarrator.java:21) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.<init>(Minecraft.java:609) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:214) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.Native.open(Native Method) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:226) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:67) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.GameNarrator.<init>(GameNarrator.java:21) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.<init>(Minecraft.java:609) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:214) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+	Suppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/Shadered-Plus/Shadered-Plus/build/classes/java/main:/home/runner/work/Shadered-Plus/Shadered-Plus/build/resources/main:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256.jar:/home/runner/work/Shadered-Plus/Shadered-Plus/build/moddev/artifacts/neoforge-21.1.256-client-extra-aka-minecraft-resources.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/DevLaunch/1.0.1/48617810523f426d42430867894faa7fe1b933dd/DevLaunch-1.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/shadered/1.21.1-1.5.8/f8e509709672be22fe142c79d74d0bd52df82e75/shadered-1.21.1-1.5.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/software.bernie.geckolib/geckolib-neoforge-1.21.1/4.9.2/14c64013cadee7d28f3685f94350f9a4d2ec6d86/geckolib-neoforge-1.21.1-4.9.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/sodium/mc1.21.1-0.6.13-neoforge/38af70fa4dc4b2aaac636e92fdba3bedd5a025e1/sodium-mc1.21.1-0.6.13-neoforge.jar:/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/iris/1.8.12+1.21.1-neoforge/a3e6355915c7d3b2bc392724795113e51d289378/iris-1.8.12+1.21.1-neoforge.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/earlydisplay/4.0.45/dc7a8b1370054dd0e2d70c1db4ddf4092793c115/earlydisplay-4.0.45.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/loader/4.0.45/4a0968c2ec6234d58e0a9ed97acafc08cc8f33b5/loader-4.0.45.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged.accesstransformers/at-modlauncher/10.0.1/5aba50202aceead086bc09fbc2751c9f05cb4890/at-modlauncher-10.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/accesstransformers/10.0.1/fd83b5725f76eae9115e9355fa1c456a6a441400/accesstransformers-10.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/bus/8.0.5/5b2d33285ab5d1554e9798ad98c40d6ea3868bd5/bus-8.0.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/coremods/7.0.3/9147e6f638b4272b3bd5fc8f92ad37802512c6c/coremods-7.0.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/modlauncher/11.0.5/b8f0d49294f733fdb6173931b263553e943dc950/modlauncher-11.0.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/mergetool/2.0.0/52fe1949be64e3303aabaaa21e315f551db9c9f4/mergetool-2.0.0-api.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.electronwill.night-config/toml/3.8.3/90b2fd6efcb4a7d5b9810cf78f9d824994d717f2/toml-3.8.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.electronwill.night-config/core/3.8.3/b442a95f09e349927f5a945ecb594455870fcf4f/core-3.8.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarSelector/0.4.1/fb3cc7a58af22ad2880adb98af6d518128c47dae/JarJarSelector-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarMetadata/0.4.1/f8da03683dc81694556dc3e177c5e3bb77ae6fcb/JarJarMetadata-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.maven/maven-artifact/3.8.5/4433f50c07debefaed0553bd0068f4f48d449313/maven-artifact-3.8.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.jodah/typetools/0.6.3/a01aaa6ddaea9ec07ec4f209487b7a46a526283a/typetools-0.6.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.minecrell/terminalconsoleappender/1.3.0/b562e9bb61235c9520e26282cdee71f8f802d1fc/terminalconsoleappender-1.3.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/26d01f0567ab46e9ca0d2ed89d0ecc11aadbd433/sponge-mixin-0.16.4+mixin.0.8.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.openjdk.nashorn/nashorn-core/15.4/f67f5ffaa5f5130cf6fb9b133da00c7df3b532a5/nashorn-core-15.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-lang3/3.14.0/1ed471194b02f2c6cb734a0cd6f6f107c673afae/commons-lang3-3.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/bootstraplauncher/2.0.2/1a2d076cbc33b0520cbacd591224427b2a20047d/bootstraplauncher-2.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/cpw.mods/securejarhandler/3.0.8/c0ef95cecd8699a0449053ac7d9c160748d902cd/securejarhandler-3.0.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/9.10.1/4229e4c55fd8e01c23f9fe9884075cc628aacc50/asm-commons-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-util/9.10.1/7bb9d450e8d4cbf9f9e04096c44bbfe7fba80b15/asm-util-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-analysis/9.10.1/8d49f14d51f632cb1d87c88d1ceaf50db0d8af1b/asm-analysis-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.neoforged/JarJarFileSystems/0.4.1/78f59f89defcd032ed788b151ca6a0d40ace796a/JarJarFileSystems-0.4.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.sf.jopt-simple/jopt-simple/5.0.4/4fdac2fbe92dfad86aa6e9301736f6b4342a3f5c/jopt-simple-5.0.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.15.1/f11560da189ab563a5c8e351941415430e9304ea/commons-io-2.15.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/logging/1.2.7/24cb95ffb0e3433fd6e844c04e68009e504ca1c0/logging-1.2.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-slf4j2-impl/2.22.1/d7e6693c2606cb7e7335047d7bb96dec52db5665/log4j-slf4j2-impl-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.22.1/7183a25510a02ad00cc6a95d3b3d2a7d3c5a8dc4/log4j-core-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.22.1/bea6fede6328fabafd7e68363161a7ea6605abd1/log4j-api-2.22.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/32.1.2-jre/5e64ec7e056456bef3a4bc4c6fdaef71e8ab6318/guava-32.1.2-jre.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.10.1/b3add478d4382b78ea20b1671390a858002feb6c/gson-2.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.9/7cf2726fdcfbc8610f9a71fb3ed639871f315340/slf4j-api-2.0.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.antlr/antlr4-runtime/4.13.1/17125bae1d965624e265ef49552f6465a2bfa307/antlr4-runtime-4.13.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/srgutils/0.4.15/ca408b131759478f164e010fae0d73997e125fb5/srgutils-0.4.15.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.codehaus.plexus/plexus-utils/3.3.0/cf43b5391de623b36fe066a21127baef82c64022/plexus-utils-3.3.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jline/jline-reader/3.20.0/8f15415b022a25b473e8e16c28ae913186ffb9c4/jline-reader-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.machinezoo.noexception/noexception/1.7.1/b65330c98e38a1f915fa54a6e5eca496505e3f0a/noexception-1.7.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.github.oshi/oshi-core/6.4.10/b1d8ab82d11d92fd639b56d639f8f46f739dd5fa/oshi-core-6.4.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.1/1dcf1de382a0bf95a3d8b0849546c88bac1292c9/failureaccess-1.0.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.ibm.icu/icu4j/73.2/61ad4ef7f9131fcf6d25c34b817f90d6da06c9e9/icu4j-73.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/authlib/6.0.54/de8bc95660e1b2fe8793fd427a7a10dcec5b3ea7/authlib-6.0.54.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/blocklist/1.0.10/5c685c5ffa94c4cd39496c7184c1d122e515ecef/blocklist-1.0.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/brigadier/1.3.10/d15b53a14cf20fdcaa98f731af5dda654452c010/brigadier-1.3.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/datafixerupper/8.0.16/67d4de6d7f95d89bcf5862995fb854ebaec02a34/datafixerupper-8.0.16.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/patchy/2.2.10/da05971b07cbb379d002cf7eaec6a2048211fefc/patchy-2.2.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/text2speech/1.17.9/3cad216e3a7f0c19b4b394388bc9ffc446f13b14/text2speech-1.17.9.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-codec/commons-codec/1.16.0/4e3eb3d79888d76b54e28b350915b5dc3919c9de/commons-codec-1.16.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-logging/commons-logging/1.2/4bfc12adfe4842bf07b657f0369c4cb522955686/commons-logging-1.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-buffer/4.1.97.Final/f8f3d8644afa5e6e1a40a3a6aeb9d9aa970ecb4f/netty-buffer-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec/4.1.97.Final/384ba4d75670befbedb45c4d3b497a93639c206d/netty-codec-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.1.97.Final/7cceacaf11df8dc63f23d0fb58e9d4640fc88404/netty-common-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-handler/4.1.97.Final/abb86c6906bf512bf2b797a41cd7d2e8d3cd7c36/netty-handler-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-resolver/4.1.97.Final/cec8348108dc76c47cf87c669d514be52c922144/netty-resolver-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-epoll/4.1.97.Final/795da37ded759e862457a82d9d92c4d39ce8ecee/netty-transport-classes-epoll-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-unix-common/4.1.97.Final/d469d84265ab70095b01b40886cabdd433b6e664/netty-transport-native-unix-common-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport/4.1.97.Final/f37380d23c9bb079bc702910833b2fd532c9abd0/netty-transport-4.1.97.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/it.unimi.dsi/fastutil/8.5.12/c24946d46824bd528054bface3231d2ecb7e95e8/fastutil-8.5.12.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna-platform/5.14.0/28934d48aed814f11e4c584da55c49fa7032b31b/jna-platform-5.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.14.0/67bf3eaea4f0718cb376a181a629e5f88fa1c9dd/jna-5.14.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.26.0/659feffdd12280201c8aacb8f7be94f9a883c824/commons-compress-1.26.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpclient/4.5.13/e5f6cae5ca7ecaac1ec2827a9e2d65ae2869cada/httpclient-4.5.13.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpcore/4.4.16/51cf043c87253c9f58b539c9f7e44c8894223850/httpcore-4.4.16.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jcraft/jorbis/0.0.17/8872d22b293e8f5d7d56ff92be966e6dc28ebdc6/jorbis-0.0.17.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.joml/joml/1.10.5/22566d58af70ad3d72308bab63b8339906deb649/joml-1.10.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/a0db6c84a8becc8ca05f9dbfa985edc348a824c7/lwjgl-freetype-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/149070a5480900347071b7074779531f25a6e3dc/lwjgl-freetype-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/efa1eb78c5ccd840e9f329717109b5e892d72f8e/lwjgl-glfw-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/a03684c5e4b1b1dbbe0d29dbbdc27b985b6840f2/lwjgl-glfw-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/b543467b7ff3c6920539a88ee602d34098628be5/lwjgl-jemalloc-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/4f86728bf449b1dd61251c4e0ac01df1389cb51e/lwjgl-jemalloc-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/daada81ceb5fc0c291fbfdd4433cb8d9423577f2/lwjgl-openal-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/3037360cc4595079bea240af250b6d1a527e0905/lwjgl-openal-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/2f6b0147078396a58979125a4c947664e98293a/lwjgl-opengl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/62c70a4b00ca5391882b0f4b787c1588d24f1c86/lwjgl-opengl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/25dd6161988d7e65f71d5065c99902402ee32746/lwjgl-stb-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/fd1271ccd9d85eff2fa31f3fd543e02ccfaf5041/lwjgl-stb-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/82d755ca94b102e9ca77283b9e2dc46d1b15fbe5/lwjgl-tinyfd-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/d8d58daa0c3e5fd906fee96f5fddbcbc07cc308b/lwjgl-tinyfd-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/29589b5f87ed335a6c7e7ee6a5775f81f97ecb84/lwjgl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/1713758e3660ba66e1e954396fd18126038b33c0/lwjgl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lz4/lz4-java/1.8.0/4b986a99445e49ea5fbf5d149c4b63f6ed6c6780/lz4-java-1.8.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jline/jline-terminal/3.20.0/d0ddcc708ddf527a3454c941b7b9225cc83a15ff/jline-terminal-3.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.1.97.Final/5514744c588190ffda076b35a9b8c9f24946a960/netty-transport-native-epoll-4.1.97.Final-linux-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.1.97.Final/54188f271e388e7f313aea995e82f58ce2cdb809/netty-transport-native-epoll-4.1.97.Final-linux-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/b421526c5f297295adef1c886e5246c39d4ac629/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.findbugs/jsr305/3.0.2/25ea2e8b0c338a877313bd4672d3fe056ea78f0d/jsr305-3.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.checkerframework/checker-qual/3.33.0/de2b60b62da487644fc11f734e73c8b0b431238f/checker-qual-3.33.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.18.0/89b684257096f548fa39a7df9fdaa409d4d4df91/error_prone_annotations-2.18.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.j2objc/j2objc-annotations/2.8/c85270e307e7b822f1086b93689124b89768e273/j2objc-annotations-2.8.jar)
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.Native.extractFromResourcePath(Native.java:1141) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:297) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/com.sun.jna@5.14.0/com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423) ~[jna-5.14.0.jar%23138!/:5.14.0 (b0)] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:67) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at MC-BOOTSTRAP/text2speech@1.17.9/com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) ~[text2speech-1.17.9.jar%23120!/:?] {}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.GameNarrator.<init>(GameNarrator.java:21) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.<init>(Minecraft.java:609) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+		at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:214) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+		at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+		at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+		at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+		at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+[06:57:14] [Render thread/INFO] [minecraft/ReloadableResourceManager]: Reloading ResourceManager: vanilla, mod_resources, mod/sodium, mod/fabric_rendering_data_attachment_v1, mod/iris, mod/shadered, mod/fabric_renderer_api_v1, mod/fabric_api_base, mod/skyblocks, mod/geckolib, mod/neoforge, mod/fabric_block_view_api_v2
+[06:57:14] [Worker-Main-2/INFO] [minecraft/UnihexProvider]: Found unifont_all_no_pua-15.1.05.hex, loading
+[06:57:14] [Worker-Main-2/INFO] [minecraft/UnihexProvider]: Found unifont_jp_patch-15.1.05.hex, loading
+[06:57:15] [Worker-Main-3/WARN] [minecraft/SpriteLoader]: Texture shadered:block/light_block with size 1x1 limits mip level from 4 to 0
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/render_tester.json' missing model for variant: 'shadered:render_tester#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/skyblock.json' missing model for variant: 'shadered:skyblock#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/maxwell.json' missing model for variant: 'shadered:maxwell#facing=west'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/maxwell.json' missing model for variant: 'shadered:maxwell#facing=east'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/maxwell.json' missing model for variant: 'shadered:maxwell#facing=south'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/maxwell.json' missing model for variant: 'shadered:maxwell#facing=north'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/filter_block.json' missing model for variant: 'shadered:filter_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/space_block.json' missing model for variant: 'shadered:space_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/stormy_block.json' missing model for variant: 'shadered:stormy_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/ocean_block.json' missing model for variant: 'shadered:ocean_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/light_block.json' missing model for variant: 'shadered:light_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/end_block.json' missing model for variant: 'shadered:end_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/iridia_block.json' missing model for variant: 'shadered:iridia_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/end_sky_block.json' missing model for variant: 'shadered:end_sky_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/eclipse_block.json' missing model for variant: 'shadered:eclipse_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/forest_block.json' missing model for variant: 'shadered:forest_block#'
+[06:57:15] [Worker-Main-1/WARN] [minecraft/BlockStateModelLoader]: Exception loading blockstate definition: 'shadered:blockstates/mimic_block.json' missing model for variant: 'shadered:mimic_block#'
+[06:57:16] [Worker-Main-2/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: unused sky pictures are skipped (sky pass tracking active)
+[06:57:16] [Worker-Main-2/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: unused sky pictures are skipped (sky pass tracking active)
+[06:57:16] [Worker-Main-1/WARN] [minecraft/ModelBakery]: Unable to load model: 'shadered:item/test_item' referenced from: shadered:item/test_item: java.io.FileNotFoundException: shadered:models/item/test_item.json
+[06:57:16] [Worker-Main-1/WARN] [minecraft/ModelBakery]: Unable to load model: 'shadered:item/render_tester_block' referenced from: shadered:item/render_tester_block: java.io.FileNotFoundException: shadered:models/item/render_tester_block.json
+[06:57:16] [Worker-Main-2/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: unused sky pictures are skipped (sky pass tracking active)
+[06:57:16] [Worker-Main-2/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: unused sky pictures are skipped (sky pass tracking active)
+[06:57:16] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: sky usage tracking: batches tracked, sky passes skipped while unused, 60 skies known, on-demand drawing on
+[06:57:16] [Render thread/INFO] [co.no.sh.ShaderedMod/]: Successfully loaded and uploaded model: skyblocks:models/complex/oiia_cat_spin.glb
+[06:57:16] [Render thread/INFO] [co.no.sh.ShaderedMod/]: Successfully loaded and uploaded model: shadered:models/complex/maxwell.glb
+[06:57:16] [Render thread/INFO] [co.no.sh.ShaderedMod/]: Successfully loaded and uploaded model: skyblocks:models/complex/oiia_cat_rigged.glb
+[06:57:16] [Render thread/INFO] [co.no.sh.ShaderedMod/]: Successfully loaded and uploaded model: skyblocks:models/complex/oiia_cat.glb
+[06:57:17] [Worker-Main-1/WARN] [minecraft/ModelManager]: Missing textures in model shadered:illusorite#inventory:
+    minecraft:textures/atlas/blocks.png:shadered:block/illusorite
+[06:57:17] [Render thread/WARN] [minecraft/SoundEngine]: Missing sound for event: minecraft:item.goat_horn.play
+[06:57:17] [Render thread/WARN] [minecraft/SoundEngine]: Missing sound for event: minecraft:entity.goat.screaming.horn_break
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+[06:57:17] [Render thread/ERROR] [minecraft/SoundEngine]: Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at TRANSFORMER/minecraft@1.21.1/com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:207) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/com.mojang.blaze3d.audio.Library.init(Library.java:74) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:107) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:99) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:130) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:44) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:19) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading}
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:718) ~[?:?] {}
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:482) ~[?:?] {}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$new$3(SimpleReloadInstance.java:86) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:148) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:accesstransformer:B,re:computing_frames,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:24) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,re:computing_frames,re:classloading}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:122) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:accesstransformer:B,re:computing_frames,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:111) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:accesstransformer:B,re:computing_frames,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.runTick(Minecraft.java:1155) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.run(Minecraft.java:807) ~[neoforge-21.1.256.jar%23197!/:?] {re:mixin,pl:runtimedistcleaner:A,re:classloading,pl:mixin:A,pl:runtimedistcleaner:A}
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:230) ~[neoforge-21.1.256.jar%23197!/:?] {re:classloading,pl:runtimedistcleaner:A}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.NeoForgeClientDevLaunchHandler.runService(NeoForgeClientDevLaunchHandler.java:23) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/fml_loader@4.0.45/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118) ~[loader-4.0.45.jar%23144!/:4.0] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23) [modlauncher-11.0.5.jar%23124!/:?] {}
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210) [bootstraplauncher-2.0.2.jar:?] {}
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69) [bootstraplauncher-2.0.2.jar:?] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:55) [DevLaunch-1.0.1.jar:?] {}
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x1024x4 minecraft:textures/atlas/blocks.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x256x4 minecraft:textures/atlas/signs.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x512x4 minecraft:textures/atlas/shield_patterns.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x512x4 minecraft:textures/atlas/banner_patterns.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 2048x1024x4 minecraft:textures/atlas/armor_trims.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x256x4 minecraft:textures/atlas/chest.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 128x64x4 minecraft:textures/atlas/decorated_pot.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x4 minecraft:textures/atlas/beds.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x4 minecraft:textures/atlas/shulker_boxes.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x128x0 minecraft:textures/atlas/mob_effects.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 64x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[06:57:18] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x512x0 minecraft:textures/atlas/gui.png-atlas
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader rendertype_entity_translucent_emissive could not find sampler named Sampler2 in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:compressor could not find uniform named ColorModulator in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:skyblock_screen could not find uniform named ColorModulator in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:glass could not find sampler named PortalDepth in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:glass could not find sampler named MainColor in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:glass could not find sampler named SceneDepth in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find sampler named emissive in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find sampler named pbr in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find sampler named normal in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find sampler named height in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named CameraPos in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named LightDirection in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named LightColor in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named FogStart in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named FogEnd in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named Exposure in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named AmbientStrength in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named FogColor in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:pbr could not find uniform named FogShape in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:filter_apply could not find sampler named DepthSampler in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:filter_apply could not find sampler named FilterSampler in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:filter_apply could not find sampler named FilterDepthSampler in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find sampler named BallTexture in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find sampler named SpaceTexture in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find uniform named CameraPosInteger in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find uniform named ScreenSize in the specified shader program.
+[06:57:18] [Render thread/WARN] [minecraft/ShaderInstance]: Shader shadered:raymarch_fog could not find uniform named SunDirection in the specified shader program.
+[06:57:20] [Render thread/INFO] [ne.ne.ne.cl.en.an.js.AnimationLoader/]: Loaded 0 entity animations
+[06:57:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ shaders after reload: {aquarium=ok, aquarium_bake=ok, aquarium_glow=ok, arcade_screen=ok, aurora_curtain=ok, aurora_sky=ok, black_hole=ok, bottomless_pit=ok, chaos_sky=ok, clock_face=ok, cloud_fx=ok, cloud_gpu=ok, dance_floor=ok, effect_block=ok, elevator_button=ok, elevator_cabin=ok, elevator_shaft=ok, energy_core=ok, ferrofluid=ok, filter_glass=ok, galaxy_projector=ok, geode_crystal=ok, geode_spot=ok, half_composite=ok, hd_water=ok, heat_shimmer=ok, hologram=ok, hourglass=ok, infinity_cube=ok, infinity_mirror=ok, iris_depth_copy=ok, iris_island_overlay=ok, iris_picture_depth=ok, jelly_tank=ok, kaleidoscope=ok, koi_pond=ok, laser_beam=ok, lava_lamp=ok, lava_pillar=ok, light_bridge=ok, magic_circle=ok, magma_basin=ok, mirror_surface=ok, moon_orb=ok, neon_sign=ok, oiia_cat_skinned=ok, phase_block=ok, planet_globe=ok, plasma_ball=ok, portal_far=ok, portal_pack=ok, prism_crystal=ok, prism_light=ok, quarry_fx=ok, room_window=ok, shader_light=ok, sky_clock=ok, sky_paint=ok, small_tank=ok, solar_system=ok, sonar_line=ok, sonar_wave=ok, spin_aura=ok, spotlight_beam=ok, storage_core=ok, studio_preview=ok, studio_sky=ok, sun_orb=ok, synthwave_sky=ok, teleport_beam=ok, time_crystal=ok, time_dome=ok, tvm_classic_end_portal_sky=ok, tvm_data_cube_sky=ok, tvm_end_gateway_sky=ok, tvm_end_portal_sky=ok, tvm_ink_swirl_sky=ok, tvm_lava_blobs_sky=ok, tvm_light_cycle_sky=ok, tvm_marble_sky=ok, tvm_swirl_sky=ok, tvm_universe_within_sky=ok, underwater_sky=ok, visualizer=ok, wall_fire=ok, wall_fire_blend=ok, waterfall=ok, wave_pool=ok, wave_pool_gpu=ok, weather_globe=ok, whirlpool=ok}
+[06:57:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: making a world
+[06:57:50] [Worker-Main-1/ERROR] [minecraft/LootDataType]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:shadered:blocks/space_compressor - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: shadered:space_compressor
+[06:57:50] [Worker-Main-1/ERROR] [minecraft/LootDataType]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:shadered:blocks/light_bulb - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: shadered:light_bulb
+[06:57:51] [Render thread/INFO] [minecraft/RecipeManager]: Loaded 1486 recipes
+[06:57:51] [Render thread/INFO] [minecraft/AdvancementTree]: Loaded 1401 advancements
+[06:57:52] [Server thread/INFO] [minecraft/IntegratedServer]: Starting integrated minecraft server version 1.21.1
+[06:57:52] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[06:57:52] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[06:57:53] [progressListener/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 2%
+[06:57:53] [Server thread/INFO] [ne.ne.ne.se.pe.PermissionAPI/]: Successfully initialized permission handler neoforge:default_handler
+[06:57:53] [Server thread/WARN] [ne.ne.ne.co.TagConventionLogWarning/]: 
+   Dev warning - Legacy Tags detected. Please migrate your 'forge' namespace tags to the 'c' namespace! See net.neoforged.neoforge.common.Tags.java for all tags.
+   NOTE: Many tags have been moved around or renamed. Some new ones were added so please review the new tags.
+    And make sure you follow tag conventions for new tags! The convention is `c` with nouns generally being plural and adjectives being singular.
+   You can disable this message in NeoForge's common config by setting `logLegacyTagWarnings` to "SILENCED" or see individual tags with "DEV_VERBOSE".
+
+[06:57:53] [Server thread/INFO] [minecraft/IntegratedServer]: Changing view distance to 12, from 10
+[06:57:53] [Server thread/INFO] [minecraft/IntegratedServer]: Changing simulation distance to 12, from 0
+[06:57:53] [progressListener/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 421 ms
+[06:57:53] [Server thread/INFO] [minecraft/PlayerList]: Dev[local:E:0b2ec787] logged in with entity id 1 at (9.5, -60.0, -3.5)
+[06:57:53] [Server thread/INFO] [minecraft/MinecraftServer]: Dev joined the game
+[06:57:53] [Render thread/INFO] [Iris/]: Reloading pipeline on dimension change: null => minecraft:overworld
+[06:57:53] [Render thread/INFO] [Iris/]: Creating pipeline for dimension minecraft:overworld
+[06:57:54] [Render thread/INFO] [ChunkBuilder/]: Started 1 worker threads
+[06:57:54] [Render thread/INFO] [minecraft/AdvancementTree]: Loaded 2 advancements
+[06:57:54] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Iris detected; Island Paintings and island cats will be drawn on top of shader packs
+[06:57:54] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=1, source=API, type=ERROR, severity=HIGH, message='GL_INVALID_OPERATION in glBlitFramebuffer(depth attachment format mismatch)'
+[06:57:54] [Render thread/INFO] [mojang/GlDebug]: OpenGL debug message: id=1, source=API, type=ERROR, severity=HIGH, message='GL_INVALID_OPERATION in glBlitFramebuffer(depth attachment format mismatch)'
+[06:57:54] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+: Sodium's chunk search asks about mirrors
+[06:57:57] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island scanned (25 blocks)
+[06:57:58] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2229ms or 44 ticks behind
+[06:57:58] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 0.00 from the middle
+[06:58:46] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: black holes drawn in Shadered's pass: 1
+[06:58:46] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ mirror skipped a frame (no mirrors found (scan)): north 50.9375 (frame 1)
+[06:58:46] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes at 1500, -58, 0: sending "k525MIDIMvt1" (6398 notes, 328 s)
+[06:58:46] [Shadered+ wind chimes song/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: YouTube visitor id got
+[06:58:48] [Shadered+ wind chimes song/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes: Kevin_MacLeod_-_Vibe_Ace.hq turned into 440 notes (61 s)
+[06:58:48] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes at 1502, -58, 0: sending "Kevin_MacLeod_-_Vibe_Ace.hq" (440 notes, 62 s)
+[06:58:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 255 (766 -60.4 1.9 180 2): 31 frames, 62.7 ms a frame
+  Normal view: world GPU 36.9 ms, CPU 36.1 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 15.08, CPU 11.83
+    leaves, grass (cutout mipped blocks): GPU 0.00, CPU 0.10
+    cutout blocks: GPU 0.00, CPU 0.06
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.58, CPU 0.61
+    block entities: GPU 0.00, CPU 0.28
+    see-through blocks (and Shadered's sky blocks, models): GPU 13.49, CPU 16.43
+    clouds, rain, snow: GPU 0.00, CPU 0.23
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 8.26, 6.54
+    Shadered passes: sky blocks, models: 13.49, 16.17
+    Shadered passes: end of frame: 7.78, 6.35
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    HourglassBlockEntity x2: 0.16 ms
+[06:58:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_255.png
+[06:58:50] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 4.77 from the middle
+[06:58:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 256 (790.5 -56.5 3.2 180 62): 60 frames, 32.6 ms a frame
+  Normal view: world GPU 28.8 ms, CPU 27.1 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 8.05, CPU 5.23
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.42, CPU 0.11
+    block entities: GPU 0.00, CPU 0.09
+    see-through blocks (and Shadered's sky blocks, models): GPU 13.89, CPU 16.42
+    particles: GPU 0.01, CPU 0.06
+    clouds, rain, snow: GPU 0.00, CPU 0.16
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 8.00, 4.65
+    Shadered passes: sky blocks, models: 13.89, 16.16
+    Shadered passes: end of frame: 6.45, 4.95
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    ChalkRuneBlockEntity x2: 0.04 ms
+[06:58:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_256.png
+[06:58:55] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -22.6 , 0.10 from the middle
+[06:59:00] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 257 (800.5 -55.5 5.0 180 58): 70 frames, 27.8 ms a frame
+  Normal view: world GPU 24.9 ms, CPU 23.3 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 7.45, CPU 5.10
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.36, CPU 0.07
+    block entities: GPU 0.00, CPU 0.05
+    see-through blocks (and Shadered's sky blocks, models): GPU 10.79, CPU 13.03
+    clouds, rain, snow: GPU 0.00, CPU 0.18
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 7.40, 4.60
+    Shadered passes: sky blocks, models: 10.79, 12.93
+    Shadered passes: end of frame: 6.26, 4.82
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    ChalkRuneBlockEntity x2: 0.02 ms
+[06:59:00] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_257.png
+[06:59:00] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -34.6 , 4.60 from the middle
+[06:59:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 258 (night 790.5 -56.5 3.2 180 62): 62 frames, 31.1 ms a frame
+  Normal view: world GPU 30.3 ms, CPU 28.8 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 8.55, CPU 5.57
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.40, CPU 0.24
+    block entities: GPU 0.00, CPU 0.06
+    see-through blocks (and Shadered's sky blocks, models): GPU 14.50, CPU 17.40
+    clouds, rain, snow: GPU 0.00, CPU 0.13
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 8.45, 5.10
+    Shadered passes: sky blocks, models: 14.50, 17.32
+    Shadered passes: end of frame: 6.85, 5.34
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    ChalkRuneBlockEntity x2: 0.02 ms
+[06:59:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_258.png
+[06:59:05] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 2.33 from the middle
+[06:59:07] [Shadered+ wind chimes song/WARN] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: YouTube refused every app (YouTube answered 403) - not asking again for a minute
+[06:59:07] [Shadered+ wind chimes song/WARN] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes: couldn't turn https://www.youtube.com/watch?v=aqz-KE-bpKQ into notes
+java.lang.Exception: YouTube is refusing this connection for now - try again in a minute
+	at TRANSFORMER/skyblocks@1.0.4/com.example.skyblocks.client.tv.YouTube.resolve(YouTube.java:605) ~[%23199!/:?] {re:classloading}
+	at TRANSFORMER/skyblocks@1.0.4/com.example.skyblocks.client.tv.ChimeSource.convert(ChimeSource.java:118) ~[%23199!/:?] {re:classloading}
+	at TRANSFORMER/skyblocks@1.0.4/com.example.skyblocks.client.tv.ChimeSource.lambda$start$0(ChimeSource.java:46) ~[%23199!/:?] {re:classloading}
+	at java.base/java.lang.Thread.run(Thread.java:1583) [?:?] {}
+[06:59:07] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ wind chimes at 1504, -58, 0: couldn't - YouTube is refusing this connection for now - try again in a minute
+[06:59:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 259 (765.5 -60.6 1.3 180 0): 47 frames, 41.8 ms a frame
+  Normal view: world GPU 39.4 ms, CPU 38.6 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.73, CPU 13.89
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.38, CPU 0.18
+    see-through blocks (and Shadered's sky blocks, models): GPU 14.85, CPU 19.12
+    clouds, rain, snow: GPU 0.00, CPU 0.16
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 5.94, 5.22
+    Shadered passes: sky blocks, models: 14.85, 19.04
+    Shadered passes: end of frame: 6.43, 5.16
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    HourglassBlockEntity x2: 0.01 ms
+    ChalkRuneBlockEntity x2: 0.01 ms
+[06:59:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_259.png
+[06:59:10] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 2.33 from the middle
+[06:59:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ OIIA cat: posed on the graphics card
+[06:59:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 260 (482.5 -59.3 1.7 180 22): 24 frames, 79.9 ms a frame
+  Normal view: world GPU 74.2 ms, CPU 73.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 11.81, CPU 8.24
+    mobs (and mirrors, aquariums, infinity blocks): GPU 1.32, CPU 3.05
+    block entities: GPU 44.35, CPU 46.61
+    see-through blocks (and Shadered's sky blocks, models): GPU 9.92, CPU 9.59
+    clouds, rain, snow: GPU 0.00, CPU 0.18
+  Parts of those (GPU, CPU ms):
+    koi ponds: 0.00, 0.06
+    sky block pictures (ours): 41.93, 0.24
+    Shadered passes: sky pictures: 6.34, 5.35
+    Shadered passes: sky blocks, models: 9.92, 9.33
+    Shadered passes: end of frame: 6.77, 5.43
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SkyLanternBlockEntity x2: 43.32 ms
+    SimpleRenderedBlockEntity x19: 1.18 ms
+    KoiPondBlockEntity x4: 0.05 ms
+  Mobs (CPU):
+    OiiaCatEntity x1: 2.79 ms
+[06:59:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_260.png
+[06:59:15] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 5.59 from the middle
+[06:59:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 261 (night 832.5 -58.5 4.5 180 25): 63 frames, 31.1 ms a frame
+  Normal view: world GPU 29.2 ms, CPU 28.3 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 16.87, CPU 12.73
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.36, CPU 0.07
+    block entities: GPU 0.00, CPU 0.46
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.83, CPU 10.03
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 6.20, 4.40
+    Shadered passes: sky blocks, models: 5.83, 9.95
+    Shadered passes: end of frame: 6.16, 4.82
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SpotlightBlockEntity x1: 0.22 ms
+    SimpleRenderedBlockEntity x2: 0.15 ms
+[06:59:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_261.png
+[06:59:20] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 8.82 from the middle
+[06:59:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 262 (night 842.5 -58 5.5 180 20): 56 frames, 34.5 ms a frame
+  Normal view: world GPU 29.8 ms, CPU 28.9 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.76, CPU 13.46
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.44, CPU 0.06
+    block entities: GPU 0.00, CPU 0.31
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.40, CPU 10.10
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 17.62, 4.30
+    Shadered passes: sky blocks, models: 5.40, 10.03
+    Shadered passes: end of frame: 6.20, 4.81
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.15 ms
+    SpotlightBlockEntity x2: 0.08 ms
+    PhaseBlockEntity x32: 0.03 ms
+[06:59:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_262.png
+[06:59:25] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 8.82 from the middle
+[06:59:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 263 (night 842.5 -59.2 1.6 180 15): 58 frames, 33.6 ms a frame
+  Normal view: world GPU 30.2 ms, CPU 29.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.77, CPU 13.40
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.39, CPU 0.07
+    block entities: GPU 0.00, CPU 0.23
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.01, CPU 10.82
+    clouds, rain, snow: GPU 0.00, CPU 0.13
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 17.56, 4.53
+    Shadered passes: sky blocks, models: 6.01, 10.76
+    Shadered passes: end of frame: 6.07, 4.68
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.13 ms
+    SpotlightBlockEntity x2: 0.05 ms
+    PhaseBlockEntity x32: 0.03 ms
+[06:59:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_263.png
+[06:59:30] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 14.49 from the middle
+[06:59:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 264 (832.5 -58.5 4.5 180 25): 59 frames, 33.2 ms a frame
+  Normal view: world GPU 30.1 ms, CPU 29.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.90, CPU 13.40
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.39, CPU 0.07
+    block entities: GPU 0.00, CPU 0.16
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.74, CPU 10.67
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 17.68, 4.56
+    Shadered passes: sky blocks, models: 5.74, 10.61
+    Shadered passes: end of frame: 6.07, 4.70
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.09 ms
+    SpotlightBlockEntity x2: 0.05 ms
+[06:59:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_264.png
+[06:59:35] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 14.57 from the middle
+[06:59:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 265 (night 856.5 -58.3 5.5 180 18): 53 frames, 36.6 ms a frame
+  Normal view: world GPU 31.3 ms, CPU 30.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 18.45, CPU 13.87
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.43, CPU 0.07
+    block entities: GPU 0.00, CPU 0.35
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.00, CPU 10.95
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 18.29, 4.77
+    Shadered passes: sky blocks, models: 6.00, 10.89
+    Shadered passes: end of frame: 6.45, 5.03
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.11 ms
+    SpotlightBlockEntity x2: 0.10 ms
+    PhaseBlockEntity x40: 0.08 ms
+[06:59:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_265.png
+[06:59:40] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 16.83 from the middle
+[06:59:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 266 (night 860.2 -59.6 4.2 150 12): 61 frames, 31.8 ms a frame
+  Normal view: world GPU 29.5 ms, CPU 28.7 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.42, CPU 13.27
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.41, CPU 0.06
+    block entities: GPU 0.00, CPU 0.14
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.49, CPU 10.19
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 17.24, 4.31
+    Shadered passes: sky blocks, models: 5.49, 10.13
+    Shadered passes: end of frame: 6.14, 4.83
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.06 ms
+    SpotlightBlockEntity x2: 0.04 ms
+    PhaseBlockEntity x32: 0.03 ms
+[06:59:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_266.png
+[06:59:45] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 25.04 from the middle
+[06:59:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 267 (856.5 -58.3 5.5 180 18): 62 frames, 31.7 ms a frame
+  Normal view: world GPU 28.6 ms, CPU 27.7 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 16.93, CPU 12.93
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.36, CPU 0.25
+    block entities: GPU 0.00, CPU 0.17
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.40, CPU 9.56
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 16.90, 4.27
+    Shadered passes: sky blocks, models: 5.40, 9.51
+    Shadered passes: end of frame: 5.89, 4.64
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.07 ms
+    SpotlightBlockEntity x2: 0.04 ms
+    PhaseBlockEntity x40: 0.04 ms
+[06:59:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_267.png
+[06:59:50] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 25.04 from the middle
+[06:59:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 268 (morning 832.5 -57.5 5.5 180 25): 61 frames, 32.1 ms a frame
+  Normal view: world GPU 29.5 ms, CPU 28.6 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.01, CPU 12.79
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.34, CPU 0.05
+    block entities: GPU 0.00, CPU 0.18
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.12, CPU 10.65
+    clouds, rain, snow: GPU 0.00, CPU 0.11
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 16.91, 4.30
+    Shadered passes: sky blocks, models: 6.12, 10.60
+    Shadered passes: end of frame: 6.00, 4.77
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.12 ms
+    SpotlightBlockEntity x2: 0.04 ms
+[06:59:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_268.png
+[06:59:55] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 25.04 from the middle
+[07:00:00] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 269 (872.5 -58.5 3.5 180 15): 57 frames, 34.0 ms a frame
+  Normal view: world GPU 30.1 ms, CPU 29.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.85, CPU 13.98
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.37, CPU 0.16
+    block entities: GPU 0.00, CPU 0.30
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.64, CPU 9.75
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 17.62, 5.19
+    Shadered passes: sky blocks, models: 5.64, 9.69
+    Shadered passes: end of frame: 6.20, 4.88
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SpotlightBlockEntity x2: 0.36 ms
+    SimpleRenderedBlockEntity x3: 0.14 ms
+    PhaseBlockEntity x40: 0.04 ms
+[07:00:00] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_269.png
+[07:00:00] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 22.36 from the middle
+[07:00:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 270 (burn 879 -60 -3 879.5 -58.5 3.5 180 15): 62 frames, 31.6 ms a frame
+  Normal view: world GPU 28.9 ms, CPU 28.2 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.12, CPU 13.32
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.35, CPU 0.16
+    block entities: GPU 0.00, CPU 0.40
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.45, CPU 9.37
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 15.58, 4.72
+    Shadered passes: sky blocks, models: 5.45, 9.31
+    Shadered passes: end of frame: 6.02, 4.74
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.21 ms
+    PhaseBlockEntity x40: 0.07 ms
+    SpotlightBlockEntity x2: 0.04 ms
+[07:00:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_270.png
+[07:00:05] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 22.36 from the middle
+[07:00:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 271 (night 879.5 -58.5 3.5 180 15): 63 frames, 30.7 ms a frame
+  Normal view: world GPU 28.6 ms, CPU 27.8 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 16.86, CPU 13.07
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.36, CPU 0.06
+    block entities: GPU 0.00, CPU 0.19
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.32, CPU 9.58
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 16.60, 4.16
+    Shadered passes: sky blocks, models: 5.32, 9.53
+    Shadered passes: end of frame: 6.08, 4.76
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x3: 0.10 ms
+    SpotlightBlockEntity x2: 0.06 ms
+    PhaseBlockEntity x40: 0.03 ms
+[07:00:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_271.png
+[07:00:10] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 22.36 from the middle
+[07:00:12] [Render thread/WARN] [Sodium-VertexConsumerTracker/]: Class com.example.skyblocks.client.EchoField$Tinted does not support optimized vertex writing code paths, which may cause reduced rendering performance
+[07:00:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: echo - 1 fields, 1 trails, 8 ghosts, picture kinds 1 ghosted / 0 not [RenderType[entity_cutout_no_cull:CompositeState[[texture[Optional[minecraft:textures/entity/pig/pig.png](blur=false, mipmap=false)], shader[Optional[net.minecraft.client.renderer.RenderStateShard$$Lambda/0x00007faa1ce495d8@6c367b6e]], no_transparency, depth_test[<=], cull[false], lightmap[true], overlay[true], no_layering, main_target, default_texturing, write_mask_state[writeColor=true, writeDepth=true], no_color_logic, line_width[1.0]], outlineProperty=affects_outline]]]
+[07:00:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 272 (echo 896 -57.5 10 180 22): 61 frames, 32.2 ms a frame
+  Normal view: world GPU 29.4 ms, CPU 28.5 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.44, CPU 13.18
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.34, CPU 0.21
+    block entities: GPU 0.45, CPU 0.72
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.10, CPU 9.49
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 17.13, 4.59
+    Shadered passes: sky blocks, models: 5.10, 9.44
+    Shadered passes: end of frame: 6.10, 4.75
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SimpleRenderedBlockEntity x4: 0.13 ms
+    SpotlightBlockEntity x2: 0.04 ms
+    PhaseBlockEntity x40: 0.03 ms
+  Mobs (CPU):
+    Pig x1: 0.12 ms
+[07:00:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_272.png
+[07:00:15] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 11.72 from the middle
+[07:00:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: sonar - origin (911.5, -58.37999999523163, 9.5), found 5 first Found[pos=BlockPos{x=909, y=-60, z=-3}, colour=5236991, reached=0.67872065], glowing 1, mob entries [Entry[id=monster, mob=true, colour=16730698]], drew 5
+[07:00:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 273 (sonar night 911 -58 9 180 15): 49 frames, 39.9 ms a frame
+  Normal view: world GPU 40.2 ms, CPU 39.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 17.83, CPU 13.58
+    mobs (and mirrors, aquariums, infinity blocks): GPU 1.07, CPU 1.36
+    block entities: GPU 3.90, CPU 5.74
+    see-through blocks (and Shadered's sky blocks, models): GPU 8.12, CPU 10.56
+    clouds, rain, snow: GPU 0.00, CPU 0.14
+    the rest (end of the world): GPU 3.21, CPU 1.94
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 17.69, 4.27
+    Shadered passes: sky blocks, models: 8.12, 10.50
+    Shadered passes: end of frame: 6.04, 6.04
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SpotlightBlockEntity x2: 0.06 ms
+    SimpleRenderedBlockEntity x4: 0.05 ms
+    PhaseBlockEntity x40: 0.03 ms
+    ElevatorBaseBlockEntity x1: 0.02 ms
+  Mobs (CPU):
+    Creeper x1: 1.26 ms
+[07:00:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_273.png
+[07:00:20] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 9.16 from the middle
+[07:00:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 274 (night 730.5 -58.2 0.9 180 75): 57 frames, 34.1 ms a frame
+  Normal view: world GPU 31.7 ms, CPU 30.5 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 6.96, CPU 5.46
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.39, CPU 0.17
+    see-through blocks (and Shadered's sky blocks, models): GPU 18.39, CPU 19.91
+    clouds, rain, snow: GPU 0.00, CPU 0.13
+    the rest (end of the world): GPU 0.00, CPU 0.08
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 6.77, 4.92
+    Shadered passes: sky blocks, models: 18.39, 19.85
+    Shadered passes: end of frame: 5.97, 4.69
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    ElevatorBaseBlockEntity x4: 0.03 ms
+    SimpleRenderedBlockEntity x4: 0.00 ms
+    SpotlightBlockEntity x2: 0.00 ms
+  Mobs (CPU):
+    ElevatorCabinEntity x1: 0.08 ms
+[07:00:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_274.png
+[07:00:25] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 7.49 from the middle
+[07:00:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 275 (night 700.5 -58.2 0.9 180 75): 56 frames, 34.6 ms a frame
+  Normal view: world GPU 31.8 ms, CPU 30.5 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 6.40, CPU 5.01
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.36, CPU 0.14
+    see-through blocks (and Shadered's sky blocks, models): GPU 19.17, CPU 20.59
+    clouds, rain, snow: GPU 0.00, CPU 0.10
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 6.38, 4.56
+    Shadered passes: sky blocks, models: 19.17, 20.50
+    Shadered passes: end of frame: 5.83, 4.58
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    ElevatorBaseBlockEntity x6: 0.01 ms
+    SimpleRenderedBlockEntity x3: 0.00 ms
+    SpotlightBlockEntity x2: 0.00 ms
+  Mobs (CPU):
+    ElevatorCabinEntity x1: 0.01 ms
+[07:00:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_275.png
+[07:00:30] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 4.28 from the middle
+[07:00:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 276 (947.5 -56.5 11 180 18): 51 frames, 38.6 ms a frame
+  Normal view: world GPU 36.3 ms, CPU 35.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 16.73, CPU 13.17
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.39, CPU 0.11
+    block entities: GPU 0.00, CPU 0.12
+    see-through blocks (and Shadered's sky blocks, models): GPU 12.84, CPU 16.88
+    clouds, rain, snow: GPU 0.00, CPU 0.14
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 5.66, 5.26
+    Shadered passes: sky blocks, models: 12.84, 16.82
+    Shadered passes: end of frame: 6.30, 4.96
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SpotlightBlockEntity x2: 0.05 ms
+    SimpleRenderedBlockEntity x3: 0.02 ms
+    ElevatorBaseBlockEntity x3: 0.01 ms
+  Mobs (CPU):
+    ElevatorCabinEntity x3: 0.02 ms
+[07:00:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_276.png
+[07:00:35] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 8.82 from the middle
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 277 (940.5 -57 0.5 180 85): 59 frames, 33.1 ms a frame
+  Normal view: world GPU 30.6 ms, CPU 29.3 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 6.43, CPU 5.00
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.33, CPU 0.07
+    block entities: GPU 0.00, CPU 0.13
+    see-through blocks (and Shadered's sky blocks, models): GPU 17.80, CPU 19.34
+    clouds, rain, snow: GPU 0.00, CPU 0.13
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 6.41, 4.74
+    Shadered passes: sky blocks, models: 17.80, 19.26
+    Shadered passes: end of frame: 6.02, 4.63
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SpotlightBlockEntity x2: 0.08 ms
+    SimpleRenderedBlockEntity x3: 0.01 ms
+    ElevatorBaseBlockEntity x3: 0.01 ms
+  Mobs (CPU):
+    ElevatorCabinEntity x1: 0.01 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_277.png
+[07:00:40] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 11.17 from the middle
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 13.117943 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island mesh built in 52.425378 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island mesh uploaded in 2.82617 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 5.76988 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 5.725093 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 4.037637 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 2.741985 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 2.034659 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 2.383211 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 2.113977 ms
+[07:00:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 2.431621 ms
+[07:00:41] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 1.047319 ms
+[07:00:41] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 1.259025 ms
+[07:00:41] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: island decoded in 0.94245 ms
+[07:00:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 278 (1124.5 -58.5 -7 0 18): 59 frames, 33.0 ms a frame
+  Normal view: world GPU 30.6 ms, CPU 28.7 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 16.52, CPU 11.86
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.51, CPU 0.24
+    block entities: GPU 1.74, CPU 6.39
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.80, CPU 5.65
+    clouds, rain, snow: GPU 0.00, CPU 0.14
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 5.46, 5.18
+    Shadered passes: sky blocks, models: 5.78, 5.04
+    Shadered passes: end of frame: 5.98, 4.34
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SkyIslandBlockEntity x12: 6.28 ms
+    ChestBlockEntity x1: 0.01 ms
+    ElevatorBaseBlockEntity x3: 0.00 ms
+  Mobs (CPU):
+    Sheep x13: 0.52 ms
+    Cow x1: 0.02 ms
+[07:00:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_278.png
+[07:00:45] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 11.34 from the middle
+[07:00:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 279 (night 1124.5 -58.5 -7 0 18): 54 frames, 35.7 ms a frame
+  Normal view: world GPU 32.3 ms, CPU 30.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 19.49, CPU 13.97
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.43, CPU 0.14
+    block entities: GPU 1.05, CPU 6.27
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.32, CPU 5.60
+    clouds, rain, snow: GPU 0.00, CPU 0.16
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 16.19, 4.43
+    Shadered passes: sky blocks, models: 5.30, 4.96
+    Shadered passes: end of frame: 6.00, 4.23
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SkyIslandBlockEntity x12: 6.32 ms
+    ChestBlockEntity x1: 0.02 ms
+    ElevatorBaseBlockEntity x3: 0.00 ms
+  Mobs (CPU):
+    Sheep x13: 0.44 ms
+    Cow x1: 0.01 ms
+[07:00:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_279.png
+[07:00:50] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 10.19 from the middle
+[07:00:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 280 (1120.5 -59.2 -2.2 0 22): 55 frames, 35.3 ms a frame
+  Normal view: world GPU 31.7 ms, CPU 30.3 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 18.55, CPU 13.39
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.47, CPU 0.24
+    block entities: GPU 0.99, CPU 4.88
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.68, CPU 6.97
+    clouds, rain, snow: GPU 0.00, CPU 0.19
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 18.16, 4.72
+    Shadered passes: sky blocks, models: 5.67, 6.44
+    Shadered passes: end of frame: 6.01, 4.57
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SkyIslandBlockEntity x9: 4.73 ms
+    ChestBlockEntity x1: 0.01 ms
+    ElevatorBaseBlockEntity x3: 0.00 ms
+  Mobs (CPU):
+    Sheep x10: 0.21 ms
+    Cow x1: 0.01 ms
+[07:00:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_280.png
+[07:00:55] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 9.92 from the middle
+[07:01:00] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 281 (1143.5 -58.4 -6 0 4): 53 frames, 36.5 ms a frame
+  Normal view: world GPU 32.7 ms, CPU 31.6 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 19.78, CPU 14.34
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.44, CPU 0.11
+    block entities: GPU 0.53, CPU 5.80
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.72, CPU 6.33
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 19.50, 5.23
+    Shadered passes: sky blocks, models: 5.72, 5.81
+    Shadered passes: end of frame: 6.22, 4.80
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SkyIslandBlockEntity x12: 5.69 ms
+    ChestBlockEntity x1: 0.00 ms
+    ElevatorBaseBlockEntity x2: 0.00 ms
+  Mobs (CPU):
+    Sheep x13: 0.43 ms
+    Cow x1: 0.01 ms
+[07:01:00] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_281.png
+[07:01:00] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 9.92 from the middle
+[07:01:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 282 (night 1143.5 -58.4 -6 0 4): 58 frames, 33.9 ms a frame
+  Normal view: world GPU 30.9 ms, CPU 29.5 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 18.72, CPU 13.44
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.38, CPU 0.10
+    block entities: GPU 0.54, CPU 5.67
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.25, CPU 5.59
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 18.45, 4.42
+    Shadered passes: sky blocks, models: 5.25, 5.12
+    Shadered passes: end of frame: 6.05, 4.56
+  Sky pictures: 0.0 whole, 0.0 only in part
+  Block entities (CPU):
+    SkyIslandBlockEntity x12: 5.56 ms
+    ChestBlockEntity x1: 0.00 ms
+    ElevatorBaseBlockEntity x2: 0.00 ms
+  Mobs (CPU):
+    Sheep x13: 0.44 ms
+    Cow x1: 0.01 ms
+[07:01:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_282.png
+[07:01:05] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 11.11 from the middle
+[07:01:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 283 (1166 -57.5 -4.5 0 30): 17 frames, 109.5 ms a frame
+  Normal view: world GPU 104.9 ms, CPU 104.1 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 91.03, CPU 83.99
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.47, CPU 0.41
+    block entities: GPU 1.97, CPU 9.33
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.48, CPU 5.33
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 70.67, 0.06
+    Shadered passes: sky pictures: 88.91, 74.00
+    Shadered passes: sky blocks, models: 5.47, 4.96
+    Shadered passes: end of frame: 5.93, 4.85
+  Sky pictures: 2.0 whole, 0.0 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    SkyLanternBlockEntity x1: 5.57 ms
+    SimpleRenderedBlockEntity x9: 0.60 ms
+    SingularityBlockEntity x2: 0.14 ms
+    SkyIslandBlockEntity x0: 0.09 ms
+    ChestBlockEntity x1: 0.00 ms
+    ElevatorBaseBlockEntity x0: 0.00 ms
+  Mobs (CPU):
+    ItemEntity x3: 0.20 ms
+    Sheep x0: 0.01 ms
+    Cow x0: 0.00 ms
+[07:01:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_283.png
+[07:01:10] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 13.15 from the middle
+[07:01:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 284 (night 1166 -57.5 -4.5 0 30): 17 frames, 110.5 ms a frame
+  Normal view: world GPU 107.7 ms, CPU 106.7 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 94.09, CPU 88.30
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.40, CPU 0.36
+    block entities: GPU 1.54, CPU 7.75
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.52, CPU 5.33
+    clouds, rain, snow: GPU 0.00, CPU 0.12
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 73.96, 0.06
+    Shadered passes: sky pictures: 92.97, 78.31
+    Shadered passes: sky blocks, models: 5.51, 4.99
+    Shadered passes: end of frame: 6.13, 4.82
+  Sky pictures: 2.0 whole, 0.0 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    SkyLanternBlockEntity x1: 5.80 ms
+    SimpleRenderedBlockEntity x9: 0.19 ms
+    SingularityBlockEntity x2: 0.08 ms
+    ChestBlockEntity x1: 0.00 ms
+  Mobs (CPU):
+    ItemEntity x3: 0.59 ms
+[07:01:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_284.png
+[07:01:15] [Server thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: fountain rider at y -60.0 , 16.84 from the middle
+[07:01:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 285 (1167.5 -59 -1.5 0 40): 15 frames, 126.8 ms a frame
+  Normal view: world GPU 121.9 ms, CPU 120.8 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 106.62, CPU 103.41
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.63, CPU 0.41
+    block entities: GPU 1.94, CPU 5.66
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.98, CPU 5.62
+    clouds, rain, snow: GPU 0.00, CPU 0.16
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 95.52, 0.07
+    Shadered passes: sky pictures: 106.02, 100.60
+    Shadered passes: sky blocks, models: 5.96, 5.25
+    Shadered passes: end of frame: 6.72, 5.45
+  Sky pictures: 2.0 whole, 0.0 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    SkyLanternBlockEntity x1: 3.33 ms
+    SimpleRenderedBlockEntity x9: 0.19 ms
+    SingularityBlockEntity x2: 0.09 ms
+    ChestBlockEntity x0: 0.00 ms
+  Mobs (CPU):
+    ItemEntity x3: 0.23 ms
+[07:01:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_285.png
+[07:01:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 286 (1176.5 -58.4 3.5 0 12): 49 frames, 39.9 ms a frame
+  Normal view: world GPU 34.0 ms, CPU 33.1 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 20.77, CPU 16.65
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.54, CPU 0.06
+    block entities: GPU 0.85, CPU 5.29
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.43, CPU 5.91
+    clouds, rain, snow: GPU 0.00, CPU 0.11
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 0.79, 0.00
+    Shadered passes: sky pictures: 20.56, 7.40
+    Shadered passes: sky blocks, models: 5.43, 5.69
+    Shadered passes: end of frame: 6.41, 5.05
+  Sky pictures: 1.1 whole, 0.0 only in part (whole for: liquids, portals, paintings 1)
+  Block entities (CPU):
+    SkyLanternBlockEntity x1: 5.03 ms
+    SimpleRenderedBlockEntity x9: 0.10 ms
+    SingularityBlockEntity x2: 0.06 ms
+[07:01:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_286.png
+[07:01:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 287 (night 1176.5 -58.4 3.5 0 12): 56 frames, 35.0 ms a frame
+  Normal view: world GPU 31.6 ms, CPU 30.7 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 19.11, CPU 15.01
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.38, CPU 0.06
+    block entities: GPU 0.78, CPU 4.89
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.24, CPU 5.85
+    clouds, rain, snow: GPU 0.00, CPU 0.11
+  Parts of those (GPU, CPU ms):
+    Shadered passes: sky pictures: 18.91, 5.66
+    Shadered passes: sky blocks, models: 5.24, 5.64
+    Shadered passes: end of frame: 6.14, 4.78
+  Sky pictures: 1.1 whole, 0.0 only in part (whole for: liquids, portals, paintings 1)
+  Block entities (CPU):
+    SkyLanternBlockEntity x1: 4.70 ms
+    SimpleRenderedBlockEntity x9: 0.08 ms
+    SingularityBlockEntity x2: 0.05 ms
+[07:01:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_287.png
+[07:01:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 288 (1192 -57 -4 0 8): 38 frames, 51.4 ms a frame
+  Normal view: world GPU 47.7 ms, CPU 46.9 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 31.25, CPU 25.97
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.38, CPU 0.07
+    block entities: GPU 2.87, CPU 8.21
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.65, CPU 6.82
+    clouds, rain, snow: GPU 0.41, CPU 0.92
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 9.92, 0.12
+    Shadered passes: sky pictures: 31.16, 15.31
+    Shadered passes: sky blocks, models: 6.51, 5.69
+    Shadered passes: end of frame: 6.14, 4.78
+  Sky pictures: 2.0 whole, 0.0 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    SingularityBlockEntity x6: 1.20 ms
+    SkyLanternBlockEntity x1: 0.17 ms
+    WhirlpoolBlockEntity x7: 0.16 ms
+    SkyHolderBlockEntity x5: 0.15 ms
+    SimpleRenderedBlockEntity x13: 0.14 ms
+    SkyStudioBlockEntity x1: 0.14 ms
+[07:01:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_288.png
+[07:01:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 289 (night 1192 -57 -4 0 8): 38 frames, 51.9 ms a frame
+  Normal view: world GPU 47.5 ms, CPU 46.7 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 31.43, CPU 26.14
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.37, CPU 0.07
+    block entities: GPU 2.69, CPU 8.02
+    see-through blocks (and Shadered's sky blocks, models): GPU 6.55, CPU 6.80
+    clouds, rain, snow: GPU 0.40, CPU 0.87
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 10.41, 0.11
+    Shadered passes: sky pictures: 31.37, 14.70
+    Shadered passes: sky blocks, models: 6.38, 5.72
+    Shadered passes: end of frame: 6.08, 4.72
+  Sky pictures: 2.0 whole, 0.0 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    SingularityBlockEntity x6: 0.96 ms
+    SkyLanternBlockEntity x1: 0.18 ms
+    WhirlpoolBlockEntity x7: 0.14 ms
+    SkyStudioBlockEntity x1: 0.13 ms
+    SimpleRenderedBlockEntity x13: 0.13 ms
+    SkyHolderBlockEntity x5: 0.12 ms
+[07:01:40] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_289.png
+[07:01:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 290 (1187 -59 1.2 0 25): 42 frames, 47.1 ms a frame
+  Normal view: world GPU 43.7 ms, CPU 42.8 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 27.80, CPU 22.88
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.39, CPU 0.12
+    block entities: GPU 3.15, CPU 7.77
+    see-through blocks (and Shadered's sky blocks, models): GPU 5.74, CPU 6.73
+    clouds, rain, snow: GPU 0.41, CPU 0.41
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 8.32, 0.06
+    Shadered passes: sky pictures: 27.69, 12.42
+    Shadered passes: sky blocks, models: 5.74, 5.99
+    Shadered passes: end of frame: 6.26, 4.79
+  Sky pictures: 1.1 whole, 0.0 only in part (whole for: sky items drawn in the world 1)
+  Block entities (CPU):
+    SkyLanternBlockEntity x1: 1.05 ms
+    SingularityBlockEntity x6: 0.34 ms
+    SimpleRenderedBlockEntity x13: 0.13 ms
+    WhirlpoolBlockEntity x7: 0.12 ms
+    SkyHolderBlockEntity x4: 0.08 ms
+    CampfireBlockEntity x1: 0.00 ms
+[07:01:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_290.png
+[07:01:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: black holes drawn in Shadered's pass: 1
+[07:01:45] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: black hole depth copy: ok
+[07:01:47] [Render thread/WARN] [Sodium-VertexConsumerTracker/]: Class com.example.skyblocks.client.CurvedBuffers$Bender does not support optimized vertex writing code paths, which may cause reduced rendering performance
+[07:01:47] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1420000020fc4: starting (something else chosen)
+[07:01:47] [Shadered+ TV sound/WARN] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: its sound can't play: no sound in it
+[07:01:47] [Render thread/WARN] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: no sound for now (java.lang.ExceptionInInitializerError)
+[07:01:47] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1420000020fc4: going to 2263 ms (placed past its end; its sound was at -1 ms)
+[07:01:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 291 (1219 -57.5 -5 0 15): 15 frames, 131.0 ms a frame
+  Normal view: world GPU 129.8 ms, CPU 128.8 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 37.09, CPU 30.44
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.47, CPU 0.56
+    block entities: GPU 68.34, CPU 75.14
+    see-through blocks (and Shadered's sky blocks, models): GPU 16.31, CPU 16.51
+    clouds, rain, snow: GPU 0.68, CPU 0.52
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 66.79, 0.39
+    Shadered passes: sky pictures: 28.88, 18.86
+    Shadered passes: sky blocks, models: 16.26, 16.29
+    Shadered passes: end of frame: 6.92, 5.49
+  Sky pictures: 2.9 whole, 0.0 only in part (whole for: liquids, portals, paintings 1, sky items drawn in the world 2)
+  Block entities (CPU):
+    SingularityBlockEntity x7: 5.18 ms
+    TelevisionBlockEntity x5: 2.33 ms
+    SkyHolderBlockEntity x7: 0.36 ms
+    SpecialFrameBlockEntity x10: 0.36 ms
+    SkyStudioBlockEntity x1: 0.21 ms
+    SkyLanternBlockEntity x1: 0.20 ms
+[07:01:50] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_291.png
+[07:01:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 292 (night 1219 -57.5 -5 0 15): 15 frames, 130.1 ms a frame
+  Normal view: world GPU 126.5 ms, CPU 125.8 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 38.28, CPU 31.83
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.41, CPU 0.10
+    block entities: GPU 67.85, CPU 75.15
+    see-through blocks (and Shadered's sky blocks, models): GPU 12.75, CPU 12.79
+    clouds, rain, snow: GPU 0.70, CPU 0.51
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 68.18, 0.35
+    Shadered passes: sky pictures: 37.78, 19.91
+    Shadered passes: sky blocks, models: 12.70, 12.62
+    Shadered passes: end of frame: 6.48, 5.28
+  Sky pictures: 3.0 whole, 0.0 only in part (whole for: liquids, portals, paintings 1, sky items drawn in the world 2)
+  Block entities (CPU):
+    SingularityBlockEntity x7: 5.17 ms
+    TelevisionBlockEntity x6: 2.18 ms
+    SkyHolderBlockEntity x7: 0.34 ms
+    SpecialFrameBlockEntity x11: 0.26 ms
+    SkyStudioBlockEntity x1: 0.23 ms
+    WhirlpoolBlockEntity x7: 0.16 ms
+[07:01:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_292.png
+[07:01:55] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1420000020fc4: going to 101 ms (drifted; its sound was at -1 ms)
+[07:01:56] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: clicked BlockPos{x=1212, y=-60, z=-2} with 0 minecraft:air: SUCCESS
+[07:01:59] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: after the click - server null dome null speed null, client com.example.skyblocks.SkyStudioBlockEntity@1a8c59b0 dome null speed null
+[07:02:00] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 293 (open 1212 -60 -2 1212.5 -60 -4.5 0 30): 12 frames, 169.8 ms a frame
+  Normal view: world GPU 112.8 ms, CPU 111.9 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 35.80, CPU 29.59
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.85, CPU 3.63
+    block entities: GPU 53.55, CPU 57.75
+    see-through blocks (and Shadered's sky blocks, models): GPU 14.81, CPU 14.71
+    clouds, rain, snow: GPU 0.78, CPU 0.55
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 54.85, 0.35
+    Shadered passes: sky pictures: 34.67, 18.36
+    Shadered passes: sky blocks, models: 14.80, 14.51
+    Shadered passes: end of frame: 7.00, 5.54
+  Sky pictures: 2.3 whole, 0.0 only in part (whole for: sky items in an open screen 2)
+  Block entities (CPU):
+    SingularityBlockEntity x7: 3.36 ms
+    SkyStudioBlockEntity x1: 2.75 ms
+    TelevisionBlockEntity x6: 2.13 ms
+    SkyHolderBlockEntity x7: 0.34 ms
+    SkyLanternBlockEntity x1: 0.18 ms
+    WhirlpoolBlockEntity x7: 0.17 ms
+  Mobs (CPU):
+    ArmorStand x1: 2.97 ms
+[07:02:00] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_293.png
+[07:02:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 294 (holdsky 1219 -57.5 -5 0 15): 13 frames, 146.0 ms a frame
+  Normal view: world GPU 139.9 ms, CPU 139.7 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 52.21, CPU 42.11
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.41, CPU 0.46
+    block entities: GPU 67.13, CPU 77.71
+    see-through blocks (and Shadered's sky blocks, models): GPU 13.37, CPU 13.40
+    clouds, rain, snow: GPU 0.73, CPU 0.53
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 81.12, 0.46
+    Shadered passes: sky pictures: 50.74, 29.39
+    Shadered passes: sky blocks, models: 13.32, 13.16
+    Shadered passes: end of frame: 6.02, 5.37
+  Sky pictures: 3.0 whole, 2.9 only in part (whole for: liquids, portals, paintings 1, sky items drawn in the world 2)
+  Block entities (CPU):
+    SingularityBlockEntity x7: 5.24 ms
+    TelevisionBlockEntity x6: 2.41 ms
+    SkyHolderBlockEntity x7: 0.33 ms
+    SkyStudioBlockEntity x1: 0.32 ms
+    SpecialFrameBlockEntity x11: 0.22 ms
+    WhirlpoolBlockEntity x7: 0.18 ms
+  Mobs (CPU):
+    ArmorStand x0: 0.12 ms
+[07:02:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_294.png
+[07:02:05] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1420000020fc4: going to 140 ms (drifted; its sound was at -1 ms)
+[07:02:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 295 (1212.5 -58.9 -3.7 0 32): 15 frames, 126.9 ms a frame
+  Normal view: world GPU 124.3 ms, CPU 123.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 49.15, CPU 37.89
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.74, CPU 4.25
+    block entities: GPU 53.70, CPU 61.99
+    see-through blocks (and Shadered's sky blocks, models): GPU 13.32, CPU 13.21
+    clouds, rain, snow: GPU 0.81, CPU 0.51
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 71.19, 0.77
+    Shadered passes: sky pictures: 48.38, 25.33
+    Shadered passes: sky blocks, models: 13.31, 13.01
+    Shadered passes: end of frame: 6.53, 5.47
+  Sky pictures: 2.3 whole, 2.3 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    SkyStudioBlockEntity x1: 4.56 ms
+    TelevisionBlockEntity x6: 3.74 ms
+    SingularityBlockEntity x7: 0.81 ms
+    SkyLanternBlockEntity x1: 0.31 ms
+    SkyHolderBlockEntity x7: 0.30 ms
+    WhirlpoolBlockEntity x7: 0.16 ms
+  Mobs (CPU):
+    ArmorStand x1: 3.17 ms
+[07:02:10] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_295.png
+[07:02:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1420000020fc4: going to 44 ms (drifted; its sound was at -1 ms)
+[07:02:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 296 (night 1213.6 -59.2 -3.4 30 25): 15 frames, 134.4 ms a frame
+  Normal view: world GPU 132.3 ms, CPU 131.3 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 53.53, CPU 44.88
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.67, CPU 3.26
+    block entities: GPU 56.68, CPU 63.17
+    see-through blocks (and Shadered's sky blocks, models): GPU 14.11, CPU 14.02
+    clouds, rain, snow: GPU 0.63, CPU 0.48
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 74.42, 0.30
+    Shadered passes: sky pictures: 51.67, 31.53
+    Shadered passes: sky blocks, models: 14.11, 13.82
+    Shadered passes: end of frame: 6.66, 5.38
+  Sky pictures: 2.0 whole, 2.0 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    SkyStudioBlockEntity x1: 5.35 ms
+    SingularityBlockEntity x7: 3.64 ms
+    TelevisionBlockEntity x6: 2.29 ms
+    SkyIslandBlockEntity x9: 1.51 ms
+    SkyHolderBlockEntity x7: 0.32 ms
+    WhirlpoolBlockEntity x7: 0.23 ms
+  Mobs (CPU):
+    ArmorStand x1: 2.72 ms
+[07:02:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_296.png
+[07:02:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1470000025fc4: starting (something else chosen)
+[07:02:15] [Shadered+ TV sound/WARN] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: its sound can't play: no sound in it
+[07:02:15] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1470000025fc4: going to 667 ms (placed past its end; its sound was at -1 ms)
+[07:02:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 297 (1226.5 -59.2 -5.5 0 8): 15 frames, 134.2 ms a frame
+  Normal view: world GPU 129.2 ms, CPU 129.0 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 54.47, CPU 49.06
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.46, CPU 0.29
+    block entities: GPU 54.82, CPU 61.50
+    see-through blocks (and Shadered's sky blocks, models): GPU 12.83, CPU 12.68
+    clouds, rain, snow: GPU 0.03, CPU 0.16
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 70.60, 0.32
+    Shadered passes: sky pictures: 53.52, 36.95
+    Shadered passes: sky blocks, models: 12.81, 12.48
+    Shadered passes: end of frame: 6.56, 5.20
+  Sky pictures: 2.3 whole, 2.0 only in part (whole for: liquids, portals, paintings 1, sky items drawn in the world 1)
+  Block entities (CPU):
+    TelevisionBlockEntity x7: 3.88 ms
+    SingularityBlockEntity x7: 2.03 ms
+    SkyLanternBlockEntity x1: 0.78 ms
+    SkyHolderBlockEntity x6: 0.56 ms
+    SpecialFrameBlockEntity x11: 0.21 ms
+    WhirlpoolBlockEntity x7: 0.21 ms
+  Mobs (CPU):
+    ArmorStand x0: 0.06 ms
+[07:02:20] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_297.png
+[07:02:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 298 (night 1226.5 -59.2 -5.5 20 8): 15 frames, 129.8 ms a frame
+  Normal view: world GPU 126.5 ms, CPU 126.0 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 55.23, CPU 42.78
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.76, CPU 4.47
+    block entities: GPU 49.83, CPU 59.41
+    see-through blocks (and Shadered's sky blocks, models): GPU 14.06, CPU 13.77
+    clouds, rain, snow: GPU 0.00, CPU 0.17
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 69.29, 0.40
+    Shadered passes: sky pictures: 54.77, 29.09
+    Shadered passes: sky blocks, models: 14.06, 13.54
+    Shadered passes: end of frame: 6.55, 5.27
+  Sky pictures: 3.0 whole, 2.0 only in part (whole for: liquids, portals, paintings 1, sky items drawn in the world 2)
+  Block entities (CPU):
+    TelevisionBlockEntity x7: 3.89 ms
+    SingularityBlockEntity x7: 1.33 ms
+    SkyStudioBlockEntity x1: 0.39 ms
+    SkyHolderBlockEntity x7: 0.31 ms
+    SkyLanternBlockEntity x1: 0.21 ms
+    SpecialFrameBlockEntity x11: 0.20 ms
+  Mobs (CPU):
+    ArmorStand x1: 4.25 ms
+[07:02:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_298.png
+[07:02:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1420000020fc4: going to 113 ms (drifted; its sound was at -1 ms)
+[07:02:25] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1470000025fc4: going to 113 ms (drifted; its sound was at -1 ms)
+[07:02:26] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: let go of a player (too far)
+[07:02:27] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: black holes drawn in Shadered's pass: 1
+[07:02:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 299 (1222.5 -59.5 -7.5 0 -40): 19 frames, 104.9 ms a frame
+  Normal view: world GPU 101.9 ms, CPU 101.5 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 41.17, CPU 38.05
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.41, CPU 0.15
+    block entities: GPU 41.29, CPU 45.54
+    see-through blocks (and Shadered's sky blocks, models): GPU 11.64, CPU 11.61
+    clouds, rain, snow: GPU 1.22, CPU 0.58
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 64.26, 0.53
+    Shadered passes: sky pictures: 41.11, 32.76
+    Shadered passes: sky blocks, models: 11.64, 11.47
+    Shadered passes: end of frame: 6.22, 5.50
+  Sky pictures: 2.2 whole, 2.0 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    TelevisionBlockEntity x7: 2.75 ms
+    SkyHolderBlockEntity x7: 0.54 ms
+    SingularityBlockEntity x7: 0.34 ms
+    SkyLanternBlockEntity x1: 0.21 ms
+    SpecialFrameBlockEntity x11: 0.15 ms
+    WhirlpoolBlockEntity x7: 0.13 ms
+  Mobs (CPU):
+    ArmorStand x0: 0.05 ms
+[07:02:30] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_299.png
+[07:02:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: timing spot 300 (night 1222.5 -59.5 -7.5 0 -25): 16 frames, 123.3 ms a frame
+  Normal view: world GPU 120.0 ms, CPU 119.4 ms. By stage:
+    solid blocks (and Shadered's sky pictures): GPU 50.48, CPU 44.91
+    mobs (and mirrors, aquariums, infinity blocks): GPU 0.40, CPU 0.19
+    block entities: GPU 49.81, CPU 56.30
+    see-through blocks (and Shadered's sky blocks, models): GPU 11.83, CPU 11.78
+    clouds, rain, snow: GPU 1.07, CPU 0.63
+  Parts of those (GPU, CPU ms):
+    sky block pictures (ours): 70.35, 0.28
+    Shadered passes: sky pictures: 50.20, 32.32
+    Shadered passes: sky blocks, models: 11.83, 11.59
+    Shadered passes: end of frame: 6.37, 5.48
+  Sky pictures: 2.0 whole, 2.0 only in part (whole for: sky items drawn in the world 2)
+  Block entities (CPU):
+    SingularityBlockEntity x7: 2.70 ms
+    TelevisionBlockEntity x7: 1.91 ms
+    SkyHolderBlockEntity x7: 0.53 ms
+    SkyStudioBlockEntity x1: 0.17 ms
+    SpecialFrameBlockEntity x11: 0.16 ms
+    WhirlpoolBlockEntity x7: 0.15 ms
+[07:02:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1420000020fc4: going to 76 ms (drifted; its sound was at -1 ms)
+[07:02:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ render test: took rendertest_sodium_300.png
+[07:02:35] [Render thread/INFO] [co.ex.sk.SkyBlocksMod/]: Shadered+ television 1470000025fc4: starting (something else chosen)
+[07:02:35] [Shadered+ TV sound/WARN] [co.ex.sk.SkyBlocksMod/]: Shadered+ television: its sound can't play: no sound in it
+Error getting method ID of java/lang/RuntimeException/<init>
+Error getting method ID of java/lang/RuntimeException/<init>
+terminate called after throwing an instance of 'JavaCPP_exception'
+  what():  java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.Runti
+
+> Task :runClient FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1798181818583.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':runClient'.
+> Process 'command '/usr/lib/jvm/temurin-21-jdk-amd64/bin/java'' finished with non-zero exit value 134
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 6m 10s
+7 actionable tasks: 1 executed, 6 up-to-date
