@@ -218,20 +218,25 @@ public class PowerCoreBlockEntity extends BlockEntity {
     private boolean chamberFits(int size) {
         int r = (size - 1) / 2;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        // (each column's chunk fetched once and its blocks read straight from it - what the level's own lookups do, block
+        // by block; the same blocks, the same answer, in any order)
         for (int dx = -r; dx <= r; dx++) {
-            for (int dy = -r; dy <= r; dy++) {
-                for (int dz = -r; dz <= r; dz++) {
+            for (int dz = -r; dz <= r; dz++) {
+                p.set(worldPosition.getX() + dx, worldPosition.getY(), worldPosition.getZ() + dz);
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkAt(p);
+                for (int dy = -r; dy <= r; dy++) {
                     if (dx == 0 && dy == 0 && dz == 0) {
                         continue;
                     }
                     int rims = (Math.abs(dx) == r ? 1 : 0) + (Math.abs(dy) == r ? 1 : 0) + (Math.abs(dz) == r ? 1 : 0);
-                    p.set(worldPosition.getX() + dx, worldPosition.getY() + dy, worldPosition.getZ() + dz);
-                    BlockState s = level.getBlockState(p);
+                    p.setY(worldPosition.getY() + dy);
+                    BlockState s = level.isOutsideBuildHeight(p) ? net.minecraft.world.level.block.Blocks.VOID_AIR.defaultBlockState() : chunk.getBlockState(p);
                     if (rims >= 2) {
                         if (!(s.getBlock() instanceof CoreFrameBlock)) {
                             return false;
                         }
-                        if (level.getBlockEntity(p) instanceof CoreFrameBlockEntity f && f.master() != null && !f.master().equals(worldPosition)
+                        if (chunk.getBlockEntity(p, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE) instanceof CoreFrameBlockEntity f
+                                && f.master() != null && !f.master().equals(worldPosition)
                                 && level.getBlockEntity(f.master()) instanceof PowerCoreBlockEntity other && other.chamber > 0) {
                             return false; // (another one's)
                         }
@@ -357,9 +362,46 @@ public class PowerCoreBlockEntity extends BlockEntity {
         List<Link> found = new ArrayList<>();
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dx = -reach; dx <= reach; dx++) {
-            for (int dy = -reach; dy <= reach; dy++) {
-                for (int dz = -reach; dz <= reach; dz++) {
+        // the spots worth a look (a block entity there - only those can hold energy): found in the chunks' block-entity
+        // lists, or spot by spot in a chunk packed with them (whichever is fewer to look at), then gone through in the
+        // order the box was always gone through (x, then y, then z) - the same links, in the same order
+        int side = 2 * reach + 1;
+        it.unimi.dsi.fastutil.longs.LongArrayList spots = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        int x0 = worldPosition.getX() - reach, y0 = worldPosition.getY() - reach, z0 = worldPosition.getZ() - reach;
+        int x1 = worldPosition.getX() + reach, y1 = worldPosition.getY() + reach, z1 = worldPosition.getZ() + reach;
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (!level.getChunkSource().hasChunk(cx, cz)) {
+                    continue; // (not loaded: skipped, as each spot in it was)
+                }
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk(cx, cz);
+                int ax = Math.max(x0, cx << 4), bx = Math.min(x1, (cx << 4) + 15), az = Math.max(z0, cz << 4), bz = Math.min(z1, (cz << 4) + 15);
+                java.util.Map<BlockPos, BlockEntity> there = chunk.getBlockEntities();
+                if (there.size() <= (bx - ax + 1) * (bz - az + 1) * side) {
+                    for (BlockPos b : there.keySet()) {
+                        if (b.getX() >= ax && b.getX() <= bx && b.getZ() >= az && b.getZ() <= bz && b.getY() >= y0 && b.getY() <= y1) {
+                            spots.add(((long) (b.getX() - x0) * side + (b.getY() - y0)) * side + (b.getZ() - z0));
+                        }
+                    }
+                } else {
+                    for (int x = ax; x <= bx; x++) {
+                        for (int z = az; z <= bz; z++) {
+                            for (int y = y0; y <= y1; y++) {
+                                if (!level.isOutsideBuildHeight(y) && chunk.getBlockState(p.set(x, y, z)).hasBlockEntity()) {
+                                    spots.add(((long) (x - x0) * side + (y - y0)) * side + (z - z0));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        spots.sort(null);
+        for (int i = 0; i < spots.size(); i++) {
+            long k = spots.getLong(i);
+            int dx = (int) (k / ((long) side * side)) - reach, dy = (int) (k / side % side) - reach, dz = (int) (k % side) - reach;
+            {
+                {
                     if (Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) <= r) {
                         continue; // (itself, its chamber)
                     }
