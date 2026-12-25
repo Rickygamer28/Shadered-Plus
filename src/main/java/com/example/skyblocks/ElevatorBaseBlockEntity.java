@@ -407,19 +407,9 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
     private void fitShaft() {
         int bx = worldPosition.getX(), bz = worldPosition.getZ();
         int lo = worldPosition.getY() + 1, hi = floors()[floors().length - 1] + cabinHeight - 1;
-        // which columns round the base are clear all the way up
-        boolean[][] clear = new boolean[13][13];
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < 13; i++) {
-            for (int k = 0; k < 13; k++) {
-                boolean ok = true;
-                for (int y = lo; y <= hi && ok; y++) {
-                    p.set(bx - 6 + i, y, bz - 6 + k);
-                    ok = level.getBlockState(p).getCollisionShape(level, p).isEmpty();
-                }
-                clear[i][k] = ok;
-            }
-        }
+        // which columns round the base are clear all the way up - each worked out when the search first asks (most are
+        // never asked: the widest that fits is usually found in the middle), its blocks read straight from its chunk
+        Columns clear = new Columns(bx, bz, lo, hi);
         int bestN = 1, bestX = 0, bestZ = 0;
         if (sizeSetting == 0) {
             // the widest that's clear all over
@@ -475,17 +465,62 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         return out;
     }
 
+    /** The columns round the base (13 x 13, 6, 6 its middle): whether each is clear all the way up, worked out once asked. */
+    private final class Columns {
+        private final int bx, bz, lo, hi;
+        private final byte[] known = new byte[13 * 13]; // (0: not asked yet; 1: clear; 2: not)
+        private final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+
+        Columns(int bx, int bz, int lo, int hi) {
+            this.bx = bx;
+            this.bz = bz;
+            this.lo = lo;
+            this.hi = hi;
+        }
+
+        boolean clear(int i, int k) {
+            int at = i * 13 + k;
+            if (known[at] == 0) {
+                int x = bx - 6 + i, z = bz - 6 + k;
+                p.set(x, lo, z);
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkAt(p);
+                boolean ok = true;
+                for (int y = lo; y <= hi && ok; y++) {
+                    p.setY(y);
+                    // (what level.getBlockState gives: nothing outside the world's height)
+                    BlockState s = level.isOutsideBuildHeight(y) ? net.minecraft.world.level.block.Blocks.VOID_AIR.defaultBlockState() : chunk.getBlockState(p);
+                    ok = s.getCollisionShape(level, p).isEmpty();
+                }
+                known[at] = (byte) (ok ? 1 : 2);
+            }
+            return known[at] == 1;
+        }
+    }
+
     /** How many of a square's columns are clear (the grid round the base: 6, 6 its middle). */
-    private static int score(boolean[][] clear, int n, int ax, int az) {
+    private static int score(Columns clear, int n, int ax, int az) {
         int score = 0;
         for (int i = 0; i < n; i++) {
             for (int k = 0; k < n; k++) {
-                if (clear[6 + ax + i][6 + az + k]) {
+                if (clear.clear(6 + ax + i, 6 + az + k)) {
                     score++;
                 }
             }
         }
         return score;
+    }
+
+    /** A block, read straight from its chunk when it's one of these (loaded) - otherwise as the level reads it. */
+    private BlockState stateAt(List<net.minecraft.world.level.chunk.LevelChunk> chunks, BlockPos p) {
+        if (!level.isOutsideBuildHeight(p)) {
+            int cx = p.getX() >> 4, cz = p.getZ() >> 4;
+            for (net.minecraft.world.level.chunk.LevelChunk c : chunks) {
+                if (c.getPos().x == cx && c.getPos().z == cz) {
+                    return c.getBlockState(p);
+                }
+            }
+        }
+        return level.getBlockState(p);
     }
 
     private void findFloors() {
@@ -526,7 +561,7 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
                         continue;
                     }
                     p.set(x, y, z);
-                    if (level.getBlockState(p).getBlock() instanceof ElevatorPanelBlock) {
+                    if (stateAt(chunks, p).getBlock() instanceof ElevatorPanelBlock) {
                         int landing = ElevatorPanelBlock.landing(level, p);
                         if (landing > base && found.stream().allMatch(f -> Math.abs(f - landing) >= GAP)) {
                             found.add(landing);

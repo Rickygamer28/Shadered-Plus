@@ -101,26 +101,58 @@ public class ElevatorPanelBlock extends HorizontalDirectionalBlock {
     /** The elevator a panel belongs to: its base, below it, the shaft's middle 2 to 4 blocks from it. */
     @Nullable
     public static ElevatorBaseBlockEntity base(Level level, BlockPos panel) {
+        // a base whose shaft - up to 7 across - this panel is beside (1 to 3 blocks out from it), below it: the nearest
+        // below first, then west to east, then north to south - looked for among the block entities there are in the
+        // chunks under it (spot by spot in a chunk packed with them), not at each of the 19 x 19 x 258 spots
+        int x0 = panel.getX() - 9, x1 = panel.getX() + 9, z0 = panel.getZ() - 9, z1 = panel.getZ() + 9;
+        int y1 = panel.getY() - 1, y0 = Math.max(level.getMinBuildHeight(), panel.getY() - (ElevatorBaseBlockEntity.REACH + 2));
+        if (y1 < y0) {
+            return null;
+        }
+        ElevatorBaseBlockEntity best = null;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dy = 1; dy <= ElevatorBaseBlockEntity.REACH + 2; dy++) {
-            int y = panel.getY() - dy;
-            if (y < level.getMinBuildHeight()) {
-                break;
-            }
-            // (a base whose shaft - up to 7 across - this panel is beside: 1 to 3 blocks out from it)
-            for (int dx = -9; dx <= 9; dx++) {
-                for (int dz = -9; dz <= 9; dz++) {
-                    p.set(panel.getX() + dx, y, panel.getZ() + dz);
-                    if (level.getBlockEntity(p) instanceof ElevatorBaseBlockEntity be) {
-                        int out = be.outside(panel.getX(), panel.getZ());
-                        if (out >= 1 && out <= 3) {
-                            return be;
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk(cx, cz);
+                int ax = Math.max(x0, cx << 4), bx = Math.min(x1, (cx << 4) + 15), az = Math.max(z0, cz << 4), bz = Math.min(z1, (cz << 4) + 15);
+                java.util.Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> there = chunk.getBlockEntities();
+                if (there.size() <= (bx - ax + 1) * (bz - az + 1) * (y1 - y0 + 1)) {
+                    for (net.minecraft.world.level.block.entity.BlockEntity found : there.values()) {
+                        BlockPos b = found.getBlockPos();
+                        if (found instanceof ElevatorBaseBlockEntity be && !be.isRemoved() && b.getX() >= ax && b.getX() <= bx && b.getZ() >= az
+                                && b.getZ() <= bz && b.getY() >= y0 && b.getY() <= y1 && besides(be, panel) && before(be, best)) {
+                            best = be;
+                        }
+                    }
+                } else {
+                    for (int x = ax; x <= bx; x++) {
+                        for (int z = az; z <= bz; z++) {
+                            for (int y = y0; y <= y1; y++) {
+                                if (level.getBlockEntity(p.set(x, y, z)) instanceof ElevatorBaseBlockEntity be && besides(be, panel) && before(be, best)) {
+                                    best = be;
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-        return null;
+        return best;
+    }
+
+    /** Whether the panel is beside this base's shaft: 1 to 3 blocks out from it. */
+    private static boolean besides(ElevatorBaseBlockEntity be, BlockPos panel) {
+        int out = be.outside(panel.getX(), panel.getZ());
+        return out >= 1 && out <= 3;
+    }
+
+    /** Whether a found base comes before the best so far, in the order they were always looked at (highest, then x, then z). */
+    private static boolean before(ElevatorBaseBlockEntity be, @org.jetbrains.annotations.Nullable ElevatorBaseBlockEntity best) {
+        if (best == null) {
+            return true;
+        }
+        BlockPos a = be.getBlockPos(), b = best.getBlockPos();
+        return a.getY() != b.getY() ? a.getY() > b.getY() : a.getX() != b.getX() ? a.getX() < b.getX() : a.getZ() < b.getZ();
     }
 
     @Override
