@@ -50,11 +50,7 @@ public class CoreFrameBlock extends BaseEntityBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
         if (!level.isClientSide && !old.is(state.getBlock())) {
-            for (BlockPos p : BlockPos.betweenClosed(pos.offset(-4, -4, -4), pos.offset(4, 4, 4))) {
-                if (level.getBlockEntity(p) instanceof PowerCoreBlockEntity w) {
-                    w.relinkSoon();
-                }
-            }
+            NearbyBlockEntities.each(level, pos, 4, PowerCoreBlockEntity.class, PowerCoreBlockEntity::relinkSoon);
         }
     }
 

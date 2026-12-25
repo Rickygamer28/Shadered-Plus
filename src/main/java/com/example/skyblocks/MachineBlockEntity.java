@@ -177,11 +177,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
 
     /** (A frame put down: the machines near it look again.) */
     public static void relinkNear(Level level, BlockPos pos) {
-        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 8))) {
-            if (level.getBlockEntity(p) instanceof MachineBlockEntity m) {
-                m.relinkSoon();
-            }
-        }
+        NearbyBlockEntities.each(level, pos, 8, MachineBlockEntity.class, MachineBlockEntity::relinkSoon);
     }
 
     /** Whether a frame there can be one of its (one of its kind; not another formed machine's). */
