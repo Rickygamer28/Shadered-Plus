@@ -36,6 +36,17 @@ public final class RenderTest {
     private static int elevDrops;
 
     static final boolean ON = System.getenv("SKYBLOCKS_RENDER_TEST") != null;
+    /** The TV stress test (SKYBLOCKS_TV_STRESS=n): at the tablet spot, its video switched n times. */
+    private static final int TV_STRESS = count(System.getenv("SKYBLOCKS_TV_STRESS"));
+
+    private static int count(String s) {
+        try {
+            return s == null ? 0 : Math.max(0, Integer.parseInt(s.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+    private static int tvSwitches;
 
     /** How long renderers under test took this spot (name -> calls, nanoseconds), logged with each shot. */
     private static final java.util.Map<String, long[]> TIMES = new java.util.TreeMap<>();
@@ -1529,6 +1540,24 @@ public final class RenderTest {
                                 mc.setScreen(new ColourScreen(null, LyricsSettings.get(), "Colour", 0xFF7AD9, c -> { }));
                             }
                             if ((spot == 394 || spot == 401) && ticks == 60) mc.setScreen(new LyricsSettingsScreen(null));
+                        }
+                        if (spot == 372 && TV_STRESS > 0 && ticks % 20 == 0 && ticks >= 20 && mc.getSingleplayerServer() != null) {
+                            // (the TV stress test: the tablet's video switched over and over - each time its decoders stopped
+                            // and new ones started, as when the game crashed - the spot held till it's done)
+                            int n = ++tvSwitches;
+                            var server = mc.getSingleplayerServer();
+                            server.execute(() -> {
+                                var sp = server.getPlayerList().getPlayers().get(0);
+                                net.minecraft.world.item.ItemStack tab = new net.minecraft.world.item.ItemStack(com.example.skyblocks.ModItems.TABLET.get());
+                                tab.set(com.example.skyblocks.ModComponents.TABLET.get(), new com.example.skyblocks.TabletState(new java.util.UUID(5, 6),
+                                        "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4" + (n % 2 == 0 ? "" : "?switch=" + n),
+                                        "", 0, false, 0, 70, true, 0, false, 0, 0));
+                                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tab);
+                            });
+                            SkyBlocksMod.LOGGER.info("Shadered+ render test: TV stress switch {} of {}", n, TV_STRESS);
+                            if (n < TV_STRESS && ticks >= 80) {
+                                ticks = 19; // (held at this spot: switched again)
+                            }
                         }
                         if (spot == 372 && ticks == 2 && mc.getSingleplayerServer() != null) {
                             var server = mc.getSingleplayerServer();

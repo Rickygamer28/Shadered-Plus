@@ -71,7 +71,10 @@ final class Decoder {
         this.urls = urls;
         this.options = options;
         this.video = video;
-        thread = new Thread(this::run, video ? "Shadered+ TV picture" : "Shadered+ TV sound");
+        // (a big stack: FFmpeg works on this thread's stack - opening an https link, reading, decoding - and calls back into
+        // Java from deep inside it; on the default 1 MB the call back could find no room left, and a Java error escaping a
+        // call back from FFmpeg ends the whole game. Only what's used of it is ever really taken.)
+        thread = new Thread(null, this::run, video ? "Shadered+ TV picture" : "Shadered+ TV sound", 16L << 20);
         thread.setDaemon(true);
     }
 
@@ -121,7 +124,11 @@ final class Decoder {
             abort = new AVIOInterruptCB.Callback_Pointer() {
                 @Override
                 public int call(Pointer opaque) {
-                    return closed ? 1 : 0;
+                    try {
+                        return closed ? 1 : 0;
+                    } catch (Throwable e) {
+                        return 1; // (nothing may escape a call back from FFmpeg: it would end the game - stop instead)
+                    }
                 }
             };
             int r = -1;
