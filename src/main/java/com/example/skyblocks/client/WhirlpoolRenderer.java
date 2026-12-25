@@ -464,7 +464,6 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         poolFloor(source.getBuffer(Types.POOL), pose, bands.get(0), lo, hi, light);
         source.endBatch(Types.POOL);
         VertexConsumer v = source.getBuffer(Types.FUNNEL);
-        long timed = System.nanoTime();
         // its points worked out once (TankLook: each once, not once for every piece it's a corner of) and kept while the
         // tank's fill and size stay the same; each frame only placed and sent, the pieces in the same order
         TankLook look = be.tankLook instanceof TankLook kept ? kept : new TankLook();
@@ -473,7 +472,6 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         }
         be.tankLook = look;
         look.draw(v, pose.pose(), light);
-        RenderTest.time("whirlpool funnel", timed);
         source.endBatch(Types.FUNNEL);
         // the pool's sides against the glass and its floor (the outermost fluid), see-through - drawn after the funnel, so
         // from the side the funnel is seen through the water, not hidden behind it
