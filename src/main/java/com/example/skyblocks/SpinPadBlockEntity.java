@@ -48,8 +48,6 @@ public class SpinPadBlockEntity extends BlockEntity {
      */
     @Nullable
     private Boolean powered;
-    private static final java.util.Set<BlockPos> TEST_PLACED = new java.util.HashSet<>();
-    private static long TEST_TICKS, TEST_WRONG, TEST_POWERED;
 
     /** A block next to it changed (or it was just put down): whether a signal reaches it asked again. */
     public void powerChanged() {
@@ -326,12 +324,6 @@ public class SpinPadBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SpinPadBlockEntity be) {
-        long timed = System.nanoTime();
-        serverTick0(level, pos, state, be);
-        com.example.skyblocks.client.RenderTest.time("spin pad tick", timed);
-    }
-
-    private static void serverTick0(Level level, BlockPos pos, BlockState state, SpinPadBlockEntity be) {
         if ((level.getGameTime() + pos.hashCode()) % 20 == 0) {
             be.checkSquare();
         }
@@ -342,26 +334,9 @@ public class SpinPadBlockEntity extends BlockEntity {
             be.lastFe = 0;
             return;
         }
-        // (test: a redstone block put next to it and taken away again, and what it remembers checked against asking)
-        long gt = level.getGameTime();
-        BlockPos probe = pos.north(2).above();
-        if (gt % 100 == 0 && level.getBlockState(pos.north()).isAir()) {
-            level.setBlockAndUpdate(pos.north(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
-            TEST_PLACED.add(pos.north().immutable());
-        } else if (gt % 100 == 50 && TEST_PLACED.remove(pos.north())) {
-            level.setBlockAndUpdate(pos.north(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-        }
         if (be.powered == null) {
             be.powered = level.hasNeighborSignal(pos);
         }
-        boolean live = level.hasNeighborSignal(pos);
-        TEST_TICKS++;
-        if (live != be.powered) {
-            TEST_WRONG++;
-            com.example.skyblocks.SkyBlocksMod.LOGGER.warn("Shadered+ render test: spin pad {} remembered powered={} but it is {}", pos.toShortString(), be.powered, live);
-        }
-        if (live) TEST_POWERED++;
-        if (gt % 400 == 0) com.example.skyblocks.SkyBlocksMod.LOGGER.info("Shadered+ render test: spin pad power checks {} ticks, {} powered, {} wrong", TEST_TICKS, TEST_POWERED, TEST_WRONG);
         boolean stopped = be.powered;
         List<OiiaCatEntity> cats = stopped ? List.of() : level.getEntitiesOfClass(OiiaCatEntity.class, be.top(), c -> c.isAlive() && !c.isBaby());
         OiiaCatEntity cat = cats.isEmpty() ? null : cats.get(0);
