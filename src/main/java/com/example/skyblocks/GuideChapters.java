@@ -34,7 +34,8 @@ public final class GuideChapters {
         // (since 1.0.4)
         for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH,
                 ModItems.QUARRY_CHUNK_LOADER, ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.WIND_CHIMES, ModItems.CLOUD,
-                ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.WAVE_MACHINE, ModItems.FROSTED_GLASS, ModItems.MAGNIFYING_GLASS, ModItems.RIPPLED_GLASS}) {
+                ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.WAVE_MACHINE, ModItems.FROSTED_GLASS, ModItems.MAGNIFYING_GLASS, ModItems.RIPPLED_GLASS,
+                ModItems.PHOTO_ALBUM, ModItems.TRIPOD}) {
             list.add(new ItemStack(i.get()));
         }
         return list;
@@ -75,7 +76,7 @@ public final class GuideChapters {
         toys.add(new ItemStack(ModItems.TROPHY.get()));
         out.add(new Chapter("toys", toys.get(0).copy(), toys));
         out.add(of("garden", ModItems.ZEN_SAND, ModItems.ZEN_RAKE, ModItems.ZEN_STONE, ModItems.BONSAI, ModItems.HOT_SPRING));
-        out.add(of("keepsakes", ModItems.CAMERA, ModItems.PHOTO, ModItems.SMALL_PHOTO_FRAME, ModItems.MEDIUM_PHOTO_FRAME, ModItems.LARGE_PHOTO_FRAME));
+        out.add(of("keepsakes", ModItems.CAMERA, ModItems.PHOTO, ModItems.PHOTO_ALBUM, ModItems.TRIPOD, ModItems.SMALL_PHOTO_FRAME, ModItems.MEDIUM_PHOTO_FRAME, ModItems.LARGE_PHOTO_FRAME));
         out.add(of("infusion", ModItems.INFUSION_ALTAR));
         out.add(of("illusions", ModItems.SKY_WAND, ModItems.RIFT_KNIFE, ModItems.BOTTOMLESS_PIT, ModItems.ROOM_WINDOW, ModItems.MOON_JAR, ModItems.SUN_JAR, ModItems.SPIN_PAD, ModItems.TIME_CRYSTAL, ModItems.ELEVATOR_BASE, ModItems.ELEVATOR_PANEL, ModItems.ELEVATOR_SENSOR, ModItems.HOURGLASS, ModItems.MAGIC_CHALK, ModItems.SONAR, ModItems.ECHO_FIELD, ModItems.PHASE_BLOCK));
         out.add(of("filters", ModItems.INVERTED_FILTER, ModItems.POSTERIZE_FILTER, ModItems.GRAYSCALE_FILTER, ModItems.CHROMATIC_ABERRATION_FILTER, ModItems.BLUEPRINT_FILTER,

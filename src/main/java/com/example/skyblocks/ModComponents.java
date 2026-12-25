@@ -67,21 +67,67 @@ public final class ModComponents {
             () -> DataComponentType.<String>builder().persistent(com.mojang.serialization.Codec.STRING)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8).build());
 
-    /** A photo (CameraItem): which picture (PhotoStore), who took it, on which day. */
-    public record Photo(int id, String by, long day) {
+    /**
+     * A photo (CameraItem): which picture (PhotoStore), who took it, on which day, where (and in which dimension: "" for
+     * the first photos, from before it was noted) and through which filter (PhotoFilters).
+     */
+    public record Photo(int id, String by, long day, net.minecraft.core.BlockPos where, String dim, int filter) {
+        public Photo(int id, String by, long day) {
+            this(id, by, day, net.minecraft.core.BlockPos.ZERO, "", 0);
+        }
+
         public static final com.mojang.serialization.Codec<Photo> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
                 com.mojang.serialization.Codec.INT.fieldOf("id").forGetter(Photo::id),
                 com.mojang.serialization.Codec.STRING.fieldOf("by").forGetter(Photo::by),
-                com.mojang.serialization.Codec.LONG.fieldOf("day").forGetter(Photo::day)).apply(i, Photo::new));
+                com.mojang.serialization.Codec.LONG.fieldOf("day").forGetter(Photo::day),
+                net.minecraft.core.BlockPos.CODEC.optionalFieldOf("where", net.minecraft.core.BlockPos.ZERO).forGetter(Photo::where),
+                com.mojang.serialization.Codec.STRING.optionalFieldOf("dim", "").forGetter(Photo::dim),
+                com.mojang.serialization.Codec.INT.optionalFieldOf("filter", 0).forGetter(Photo::filter)).apply(i, Photo::new));
         public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Photo> STREAM_CODEC =
                 net.minecraft.network.codec.StreamCodec.composite(
                         net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Photo::id,
                         net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Photo::by,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_LONG, Photo::day, Photo::new);
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_LONG, Photo::day,
+                        net.minecraft.core.BlockPos.STREAM_CODEC, Photo::where,
+                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Photo::dim,
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Photo::filter, Photo::new);
     }
 
     public static final Supplier<DataComponentType<Photo>> PHOTO = COMPONENTS.register("photo",
             () -> DataComponentType.<Photo>builder().persistent(Photo.CODEC).networkSynchronized(Photo.STREAM_CODEC).build());
+
+    /** A photo album's photos (AlbumItem), in order: each a photo item (its name: its caption). */
+    public record Album(java.util.List<net.minecraft.world.item.ItemStack> photos) {
+        public static final int MAX = 64;
+        public static final Album EMPTY = new Album(java.util.List.of());
+
+        public Album {
+            photos = photos.stream().map(net.minecraft.world.item.ItemStack::copy).toList();
+        }
+
+        public static final com.mojang.serialization.Codec<Album> CODEC =
+                net.minecraft.world.item.ItemStack.CODEC.listOf(0, MAX).xmap(Album::new, Album::photos);
+        public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, Album> STREAM_CODEC =
+                net.minecraft.world.item.ItemStack.STREAM_CODEC.apply(net.minecraft.network.codec.ByteBufCodecs.list(MAX)).map(Album::new, Album::photos);
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Album a && net.minecraft.world.item.ItemStack.listMatches(photos, a.photos);
+        }
+
+        @Override
+        public int hashCode() {
+            return net.minecraft.world.item.ItemStack.hashStackList(photos);
+        }
+    }
+
+    public static final Supplier<DataComponentType<Album>> ALBUM = COMPONENTS.register("album",
+            () -> DataComponentType.<Album>builder().persistent(Album.CODEC).networkSynchronized(Album.STREAM_CODEC).cacheEncoding().build());
+
+    /** A camera's filter (PhotoFilters: 0 none). */
+    public static final Supplier<DataComponentType<Integer>> CAMERA_FILTER = COMPONENTS.register("camera_filter",
+            () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
 
     /**
      * Skies painted onto an item's texture at the infusion altar: for each pixel of its sprite (w x h, row by row from

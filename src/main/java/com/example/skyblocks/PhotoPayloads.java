@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -40,11 +41,18 @@ public final class PhotoPayloads {
 
     private static final Map<UUID, Incoming> INCOMING = new ConcurrentHashMap<>();
 
-    /** Player -> server: piece {@code index} of {@code total} of the picture their camera just took (take: which photo). */
-    public record Take(int take, int index, int total, byte[] data) implements CustomPacketPayload {
+    /** A photo taken by hand, not from a tripod (Take's tripod). */
+    public static final long BY_HAND = Long.MIN_VALUE;
+
+    /**
+     * Player -> server: piece {@code index} of {@code total} of the picture their camera just took (take: which photo),
+     * through which filter, and from which tripod (its position; BY_HAND: their own camera).
+     */
+    public record Take(int take, int index, int total, int filter, long tripod, byte[] data) implements CustomPacketPayload {
         public static final Type<Take> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "photo_take"));
         public static final StreamCodec<ByteBuf, Take> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Take::take,
-                ByteBufCodecs.VAR_INT, Take::index, ByteBufCodecs.VAR_INT, Take::total, ByteBufCodecs.byteArray(PhotoStore.PIECE), Take::data, Take::new);
+                ByteBufCodecs.VAR_INT, Take::index, ByteBufCodecs.VAR_INT, Take::total, ByteBufCodecs.VAR_INT, Take::filter,
+                ByteBufCodecs.VAR_LONG, Take::tripod, ByteBufCodecs.byteArray(PhotoStore.PIECE), Take::data, Take::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -81,14 +89,28 @@ public final class PhotoPayloads {
                     System.arraycopy(piece, 0, all, at, piece.length);
                     at += piece.length;
                 }
-                print(p, all);
+                print(p, all, PhotoFilters.clamp(m.filter), m.tripod);
             });
         }
     }
 
-    /** A whole picture in: printed, if they've a camera in hand, paper, and haven't just taken one. */
-    private static void print(ServerPlayer p, byte[] data) {
-        if (data.length == 0 || cameraHand(p) == null) {
+    /**
+     * A whole picture in: printed, if they've a camera in hand (or it's from a tripod that's just gone off for them),
+     * paper, and haven't just taken one.
+     */
+    private static void print(ServerPlayer p, byte[] data, int filter, long tripod) {
+        BlockPos where = p.blockPosition();
+        if (tripod != BY_HAND) {
+            BlockPos at = BlockPos.of(tripod);
+            if (!(p.serverLevel().getBlockEntity(at) instanceof TripodBlockEntity t) || !t.firedFor(p) || at.distToCenterSqr(p.position()) > TripodBlockEntity.REACH * TripodBlockEntity.REACH) {
+                return;
+            }
+            t.printed();
+            where = at;
+        } else if (data.length == 0 || cameraHand(p) == null) {
+            return;
+        }
+        if (data.length == 0) {
             return;
         }
         long now = p.serverLevel().getGameTime();
@@ -107,7 +129,8 @@ public final class PhotoPayloads {
         LAST.put(p.getUUID(), now);
         int id = PhotoStore.get(p.server).add(data);
         ItemStack photo = new ItemStack(ModItems.PHOTO.get());
-        photo.set(ModComponents.PHOTO.get(), new ModComponents.Photo(id, p.getGameProfile().getName(), p.serverLevel().getDayTime() / 24000L + 1));
+        photo.set(ModComponents.PHOTO.get(), new ModComponents.Photo(id, p.getGameProfile().getName(), p.serverLevel().getDayTime() / 24000L + 1,
+                where, p.serverLevel().dimension().location().toString(), filter));
         if (!p.getInventory().add(photo)) {
             p.drop(photo, false);
         }
@@ -147,6 +170,28 @@ public final class PhotoPayloads {
 
         public static void handle(Picture m, IPayloadContext context) {
             context.enqueueWork(() -> com.example.skyblocks.client.ClientAccess.photo(m.id, m.data)); // (client-only class)
+        }
+    }
+
+    /** Player -> server: the camera in their hand set to filter {@code filter} (PhotoFilters). */
+    public record Filter(int filter) implements CustomPacketPayload {
+        public static final Type<Filter> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "camera_filter"));
+        public static final StreamCodec<ByteBuf, Filter> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(Filter::new, Filter::filter);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        public static void handle(Filter m, IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer p) {
+                    InteractionHand hand = cameraHand(p);
+                    if (hand != null) {
+                        p.getItemInHand(hand).set(ModComponents.CAMERA_FILTER.get(), PhotoFilters.clamp(m.filter));
+                    }
+                }
+            });
         }
     }
 

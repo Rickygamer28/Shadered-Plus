@@ -155,7 +155,7 @@ public class PhotoFrameBlock extends BaseEntityBlock {
         }
         if (!level.isClientSide) {
             ItemStack old = be.photo() != null ? be.photoStack() : ItemStack.EMPTY;
-            be.setPhoto(photo);
+            be.setPhoto(photo, PhotoItem.caption(stack));
             stack.consume(1, player);
             if (!old.isEmpty() && !player.getInventory().add(old)) {
                 player.drop(old, false);

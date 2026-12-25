@@ -38,6 +38,7 @@ public class PhotoFrameBlockEntity extends BlockEntity {
     /** The photo gone with its frame (taken out of a frame that came with it): nothing to give back when it's removed. */
     public void forget() {
         photo = null;
+        caption = "";
         framed = false;
     }
 
@@ -45,8 +46,16 @@ public class PhotoFrameBlockEntity extends BlockEntity {
         return stack();
     }
 
+    /** The photo's caption ("": none), kept with it in the frame. */
+    private String caption = "";
+
     public void setPhoto(@Nullable ModComponents.Photo photo) {
+        setPhoto(photo, "");
+    }
+
+    public void setPhoto(@Nullable ModComponents.Photo photo, String caption) {
         this.photo = photo;
+        this.caption = photo == null ? "" : caption;
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -57,6 +66,7 @@ public class PhotoFrameBlockEntity extends BlockEntity {
         ItemStack s = new ItemStack(ModItems.PHOTO.get());
         if (photo != null) {
             s.set(ModComponents.PHOTO.get(), photo);
+            PhotoItem.setCaption(s, caption);
         }
         return s;
     }
@@ -68,6 +78,16 @@ public class PhotoFrameBlockEntity extends BlockEntity {
             tag.putInt("photo", photo.id());
             tag.putString("by", photo.by());
             tag.putLong("day", photo.day());
+            if (!photo.dim().isEmpty()) {
+                tag.putLong("where", photo.where().asLong());
+                tag.putString("dim", photo.dim());
+            }
+            if (photo.filter() != 0) {
+                tag.putInt("filter", photo.filter());
+            }
+            if (!caption.isEmpty()) {
+                tag.putString("caption", caption);
+            }
         }
         tag.putBoolean("framed", framed);
     }
@@ -75,7 +95,9 @@ public class PhotoFrameBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        photo = tag.contains("photo") ? new ModComponents.Photo(tag.getInt("photo"), tag.getString("by"), tag.getLong("day")) : null;
+        photo = tag.contains("photo") ? new ModComponents.Photo(tag.getInt("photo"), tag.getString("by"), tag.getLong("day"),
+                BlockPos.of(tag.getLong("where")), tag.getString("dim"), tag.getInt("filter")) : null;
+        caption = photo == null ? "" : tag.getString("caption");
         framed = tag.getBoolean("framed");
     }
 

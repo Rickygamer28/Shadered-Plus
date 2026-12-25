@@ -1,0 +1,11 @@
+{
+    "vertex": "skyblocks:photo_filter",
+    "fragment": "skyblocks:photo_filter",
+    "samplers": [
+        { "name": "DiffuseSampler" }
+    ],
+    "uniforms": [
+        { "name": "Filter", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Crop", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 1.0 ] }
+    ]
+}

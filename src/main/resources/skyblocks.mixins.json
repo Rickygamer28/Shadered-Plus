@@ -15,6 +15,7 @@
   ],
   "client": [
     "AssimpRendererBonesMixin",
+    "CameraTripodMixin",
     "BlockEntityTimingMixin",
     "ComplexPassTimingMixin",
     "DeferDepthMixin",

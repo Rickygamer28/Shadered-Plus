@@ -513,6 +513,10 @@ public final class ModBlocks {
     public static final DeferredBlock<HotSpringBlock> HOT_SPRING = BLOCKS.registerBlock("hot_spring", HotSpringBlock::new,
             BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.TUFF).noOcclusion().lightLevel(state -> 6)
                     .mapColor(net.minecraft.world.level.material.MapColor.WATER).isValidSpawn((s, l, p, e) -> false));
+    /** A camera tripod with a self-timer (TripodBlock, client/TripodRenderer). */
+    public static final DeferredBlock<TripodBlock> TRIPOD = BLOCKS.registerBlock("tripod", TripodBlock::new,
+            BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.LANTERN).noOcclusion().pushReaction(PushReaction.DESTROY)
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY));
     /** A framed photo (PhotoFrameBlock; placed from a PhotoItem, gives the photo back when broken). */
     public static final DeferredBlock<PhotoFrameBlock> PHOTO_FRAME = BLOCKS.registerBlock("photo_frame", PhotoFrameBlock::new,
             BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.WOOD).noOcclusion().noCollission().noLootTable()

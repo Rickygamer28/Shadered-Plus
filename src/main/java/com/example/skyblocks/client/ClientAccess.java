@@ -244,6 +244,26 @@ public final class ClientAccess {
         PhotoCache.received(id, data);
     }
 
+    /** A photo album in hand: opened (AlbumItem). */
+    public static void openAlbum(net.minecraft.world.InteractionHand hand) {
+        Minecraft.getInstance().setScreen(new AlbumScreen(hand, null, null));
+    }
+
+    /** The album on a lectern: opened to look through (AlbumPayloads.Open). */
+    public static void openAlbumOnLectern(net.minecraft.core.BlockPos pos, com.example.skyblocks.ModComponents.Album album) {
+        Minecraft.getInstance().setScreen(new AlbumScreen(null, pos, album));
+    }
+
+    /** A tripod's settings (TripodBlock: sneak + empty hand). */
+    public static void openTripod(net.minecraft.core.BlockPos pos) {
+        Minecraft.getInstance().setScreen(new TripodScreen(pos));
+    }
+
+    /** A tripod's gone off for us: its picture (TripodPayloads.Shoot). */
+    public static void tripodShoot(net.minecraft.core.BlockPos pos, double x, double y, double z, float yaw, float pitch, int filter) {
+        CameraClient.takeFromTripod(pos, new net.minecraft.world.phys.Vec3(x, y, z), yaw, pitch, filter);
+    }
+
     /** The camera's button: take a photo of the view on the next frame (CameraItem). */
     public static void takePhoto() {
         CameraClient.take();
