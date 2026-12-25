@@ -66,9 +66,11 @@ public class MachineFrameBlock extends BaseEntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
+        long timed = System.nanoTime();
         if (!level.isClientSide && !old.is(state.getBlock())) {
             MachineBlockEntity.relinkNear(level, pos);
         }
+        if (!level.isClientSide) com.example.skyblocks.client.RenderTest.time("machine frame placed", timed);
     }
 
     @Override

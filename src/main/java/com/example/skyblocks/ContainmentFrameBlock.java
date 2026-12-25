@@ -49,9 +49,11 @@ public class ContainmentFrameBlock extends BaseEntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
+        long timed = System.nanoTime();
         if (!level.isClientSide && !old.is(state.getBlock())) {
             NearbyBlockEntities.each(level, pos, 4, SingularityBlockEntity.class, SingularityBlockEntity::relinkSoon);
         }
+        if (!level.isClientSide) com.example.skyblocks.client.RenderTest.time("containment frame placed", timed);
     }
 
     @Override
