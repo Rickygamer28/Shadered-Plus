@@ -432,6 +432,12 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     }
 
     private void checkTank() {
+        long timed = System.nanoTime();
+        checkTank0();
+        com.example.skyblocks.client.RenderTest.time("whirlpool tank check", timed);
+    }
+
+    private void checkTank0() {
         int found = 0;
         if (tank > 0 && tankFits(tank)) {
             found = tank;
