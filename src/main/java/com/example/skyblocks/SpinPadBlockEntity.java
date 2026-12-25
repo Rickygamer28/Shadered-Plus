@@ -324,6 +324,12 @@ public class SpinPadBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SpinPadBlockEntity be) {
+        long timed = System.nanoTime();
+        serverTick0(level, pos, state, be);
+        com.example.skyblocks.client.RenderTest.time("spin pad tick", timed);
+    }
+
+    private static void serverTick0(Level level, BlockPos pos, BlockState state, SpinPadBlockEntity be) {
         if ((level.getGameTime() + pos.hashCode()) % 20 == 0) {
             be.checkSquare();
         }
