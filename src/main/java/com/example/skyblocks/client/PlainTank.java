@@ -316,8 +316,30 @@ final class PlainTank {
     /** A quad on wall w's plane p: along it from a to b, up it from ya0/yb0 to ya1/yb1 (alpha a0 at its foot, a1 at its top). */
     private static void onWall(VertexConsumer v, Matrix4f m, int w, float p, float a, float b, float ya0, float ya1, float yb0, float yb1, float r, float g,
                                float bl, float a0, float a1) {
-        float[] q = w < 2 ? new float[] {p, ya0, a, p, ya1, a, p, yb1, b, p, yb0, b} : new float[] {a, ya0, p, a, ya1, p, b, yb1, p, b, yb0, p};
-        quad(v, m, q, r, g, bl, a0, a1);
+        // (the same four corners, there and back, as quad() sends them - without an array for each)
+        if (w < 2) {
+            wallVertex(v, m, p, ya0, a, r, g, bl, a0);
+            wallVertex(v, m, p, ya1, a, r, g, bl, a1);
+            wallVertex(v, m, p, yb1, b, r, g, bl, a1);
+            wallVertex(v, m, p, yb0, b, r, g, bl, a0);
+            wallVertex(v, m, p, yb0, b, r, g, bl, a0);
+            wallVertex(v, m, p, yb1, b, r, g, bl, a1);
+            wallVertex(v, m, p, ya1, a, r, g, bl, a1);
+            wallVertex(v, m, p, ya0, a, r, g, bl, a0);
+        } else {
+            wallVertex(v, m, a, ya0, p, r, g, bl, a0);
+            wallVertex(v, m, a, ya1, p, r, g, bl, a1);
+            wallVertex(v, m, b, yb1, p, r, g, bl, a1);
+            wallVertex(v, m, b, yb0, p, r, g, bl, a0);
+            wallVertex(v, m, b, yb0, p, r, g, bl, a0);
+            wallVertex(v, m, b, yb1, p, r, g, bl, a1);
+            wallVertex(v, m, a, ya1, p, r, g, bl, a1);
+            wallVertex(v, m, a, ya0, p, r, g, bl, a0);
+        }
+    }
+
+    private static void wallVertex(VertexConsumer v, Matrix4f m, float x, float y, float z, float r, float g, float b, float a) {
+        v.addVertex(m, x, y, z).setColor(r, g, b, a);
     }
 
     /** Glow up the four walls from y0 to y1 (fading out upwards when fade is 0, even when it's 1). */

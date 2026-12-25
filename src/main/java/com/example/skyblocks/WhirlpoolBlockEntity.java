@@ -93,6 +93,8 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     /** (Client: when what it holds last changed - its surface ripples; how full it looks now, easing.) */
     public long rippleAt;
     public float shownFull = -1.0F;
+    /** (client) the whirlpool's look in its tank as last worked out - kept while it stays the same (WhirlpoolRenderer) */
+    public Object tankLook;
     /** (Client, the plain tank: when each fluid was last seen coming in - poured in from the top - and each layer's height as shown, sliding.) */
     public final java.util.Map<net.minecraft.world.level.material.Fluid, Long> pouredAt = new java.util.HashMap<>();
     public final java.util.Map<net.minecraft.world.level.material.Fluid, Float> shownShare = new java.util.HashMap<>();
@@ -355,20 +357,26 @@ public class WhirlpoolBlockEntity extends BlockEntity {
     private boolean tankFits(int size) {
         int r = (size - 1) / 2;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        // (each column's chunk fetched once and its blocks read straight from it - what the level's own lookups do, block
+        // by block; the same blocks, the same answer, in any order)
         for (int dx = -r; dx <= r; dx++) {
-            for (int dy = -r; dy <= r; dy++) {
-                for (int dz = -r; dz <= r; dz++) {
+            for (int dz = -r; dz <= r; dz++) {
+                p.set(worldPosition.getX() + dx, worldPosition.getY(), worldPosition.getZ() + dz);
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkAt(p);
+                for (int dy = -r; dy <= r; dy++) {
                     if (dx == 0 && dy == 0 && dz == 0) {
                         continue;
                     }
                     int rims = (Math.abs(dx) == r ? 1 : 0) + (Math.abs(dy) == r ? 1 : 0) + (Math.abs(dz) == r ? 1 : 0);
-                    p.set(worldPosition.getX() + dx, worldPosition.getY() + dy, worldPosition.getZ() + dz);
-                    BlockState s = level.getBlockState(p);
+                    p.setY(worldPosition.getY() + dy);
+                    boolean outside = level.isOutsideBuildHeight(p);
+                    BlockState s = outside ? net.minecraft.world.level.block.Blocks.VOID_AIR.defaultBlockState() : chunk.getBlockState(p);
                     if (rims >= 2) {
                         if (!(s.getBlock() instanceof TankFrameBlock)) {
                             return false;
                         }
-                        if (level.getBlockEntity(p) instanceof TankFrameBlockEntity f && f.master() != null && !f.master().equals(worldPosition)
+                        if (chunk.getBlockEntity(p, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE) instanceof TankFrameBlockEntity f
+                                && f.master() != null && !f.master().equals(worldPosition)
                                 && level.getBlockEntity(f.master()) instanceof WhirlpoolBlockEntity other && other.tank > 0) {
                             return false; // (another one's)
                         }

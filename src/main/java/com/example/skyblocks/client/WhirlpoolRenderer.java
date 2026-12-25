@@ -453,8 +453,6 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         float full = Math.max(be.shownFull, 0.02F);
         float width = hi - lo, half = width / 2.0F, height = hi - lo;
         float surface = lo + height * (0.3F + 0.6F * full);   // (the pool rises as it fills)
-        float rim = width * (0.25F + 0.17F * full);            // (half the tank across at the least)
-        float throatY = lo + height * 0.14F, throat = Math.max(0.07F, width * 0.035F);
         PoseStack.Pose pose = poseStack.last();
         List<Look> bands = bands(looks);
         // (for the shader: its pictures at most 32 times round, out at the walls; how far out its furthest corner is)
@@ -466,77 +464,14 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         poolFloor(source.getBuffer(Types.POOL), pose, bands.get(0), lo, hi, light);
         source.endBatch(Types.POOL);
         VertexConsumer v = source.getBuffer(Types.FUNNEL);
-        // its surface: from the walls (s -1) in to the funnel's lip (s 0), round it - flat, so how far in (xi) is
-        // log(lip / how far out)
-        int rings = 8;
-        for (int j = 0; j < SEG; j++) {
-            float ca0 = COS[j], sa0 = SIN[j], ca1 = COS[j + 1], sa1 = SIN[j + 1];
-            float w0 = wall(Math.PI * 2 * j / SEG, half), w1 = wall(Math.PI * 2 * (j + 1) / SEG, half);
-            float u0 = (float) j / SEG, u1 = (float) (j + 1) / SEG;
-            for (int m = 0; m < rings; m++) {
-                float f0 = (float) m / rings, f1 = (float) (m + 1) / rings;
-                float ra0 = w0 + (rim - w0) * f0, rb0 = w0 + (rim - w0) * f1, ra1 = w1 + (rim - w1) * f0, rb1 = w1 + (rim - w1) * f1;
-                tankVertex(v, pose, ra0, ca0, sa0, surface, u0, (float) Math.log(rim / ra0), 1.0F, f0 - 1.0F, far, 0xD8, light);
-                tankVertex(v, pose, rb0, ca0, sa0, surface, u0, (float) Math.log(rim / rb0), 1.0F, f1 - 1.0F, far, 0xD8, light);
-                tankVertex(v, pose, rb1, ca1, sa1, surface, u1, (float) Math.log(rim / rb1), 1.0F, f1 - 1.0F, far, 0xD8, light);
-                tankVertex(v, pose, ra1, ca1, sa1, surface, u1, (float) Math.log(rim / ra1), 1.0F, f0 - 1.0F, far, 0xD8, light);
-            }
+        // its points worked out once (TankLook: each once, not once for every piece it's a corner of) and kept while the
+        // tank's fill and size stay the same; each frame only placed and sent, the pieces in the same order
+        TankLook look = be.tankLook instanceof TankLook kept ? kept : new TankLook();
+        if (!look.fits(full, lo, hi)) {
+            look.build(full, lo, hi); // (filling or draining: worked out again, into the same arrays)
         }
-        // the funnel from its lip down to its throat, then on down as the spout to the floor, flaring where it lands: one
-        // surface turned round its middle, its profile worked out here - how far out, how high, which band (s), how
-        // light, and how far in along it (xi: each bit of the way over how far out it is there)
-        int funnelRings = 20, drop = Math.max(4, Math.round((throatY - lo) * 3.0F));
-        int count = funnelRings + drop + 1;
-        float[] pr = new float[count], py = new float[count], ps = new float[count], pl = new float[count], px = new float[count];
-        float darken = 0.3F;
-        for (int k = 0; k <= funnelRings; k++) {
-            float u = (float) k / funnelRings;
-            pr[k] = throat + (rim - throat) * (float) Math.pow(1.0 - u, 1.4);
-            py[k] = surface - (surface - throatY) * (float) Math.pow(u, 1.8);
-            ps[k] = u;
-            pl[k] = 1.0F - darken * u;
-        }
-        for (int k = 1; k <= drop; k++) {
-            float f = (float) k / drop;
-            int i = funnelRings + k;
-            py[i] = throatY - (throatY - lo) * f;
-            pr[i] = throat * (1.0F - 0.3F * f + 0.9F * (float) Math.pow(f, 8));
-            ps[i] = 1.0F;
-            pl[i] = 1.0F - darken + darken * 0.5F * f; // (lighter towards the floor)
-        }
-        for (int k = 1; k < count; k++) {
-            float dr = pr[k] - pr[k - 1], dy = py[k] - py[k - 1];
-            px[k] = px[k - 1] + (float) Math.sqrt(dr * dr + dy * dy) / ((pr[k] + pr[k - 1]) * 0.5F);
-        }
-        for (int k = 0; k < count - 1; k++) {
-            for (int j = 0; j < SEG; j++) {
-                float ca0 = COS[j], sa0 = SIN[j], ca1 = COS[j + 1], sa1 = SIN[j + 1];
-                float u0 = (float) j / SEG, u1 = (float) (j + 1) / SEG;
-                tankVertex(v, pose, pr[k], ca0, sa0, py[k], u0, px[k], pl[k], ps[k], far, 0xE6, light);
-                tankVertex(v, pose, pr[k + 1], ca0, sa0, py[k + 1], u0, px[k + 1], pl[k + 1], ps[k + 1], far, 0xE6, light);
-                tankVertex(v, pose, pr[k + 1], ca1, sa1, py[k + 1], u1, px[k + 1], pl[k + 1], ps[k + 1], far, 0xE6, light);
-                tankVertex(v, pose, pr[k], ca1, sa1, py[k], u1, px[k], pl[k], ps[k], far, 0xE6, light);
-            }
-        }
-        // where it lands: a low crown of foam round its foot, thinning out across the floor (s 2 and up: the shader's
-        // crown - the spout's fluid, foaming; fading to nothing at its edge)
-        float foot = pr[count - 1], footXi = px[count - 1];
-        // (starting right at the spout's foot: no gap between them; a little lip of splash, then thinning out)
-        float[] cr = {foot, foot * 1.45F, foot * 2.1F, foot * 2.9F};
-        float[] cy = {py[count - 1], lo + 0.09F, lo + 0.035F, lo + 0.01F};
-        float[] cs = {2.0F, 2.03F, 2.07F, 2.12F};
-        int[] ca = {0xE6, 0xC0, 0x50, 0x00};
-        for (int m = 0; m < 3; m++) {
-            float x0 = footXi - (float) Math.log(cr[m] / foot), x1 = footXi - (float) Math.log(cr[m + 1] / foot);
-            for (int j = 0; j < SEG; j += 2) {
-                float c0 = COS[j], s0 = SIN[j], c1 = COS[j + 2], s1 = SIN[j + 2];
-                float u0 = (float) j / SEG, u1 = (float) (j + 2) / SEG;
-                tankVertex(v, pose, cr[m + 1], c0, s0, cy[m + 1], u0, x1, 1.0F, cs[m + 1], far, ca[m + 1], light);
-                tankVertex(v, pose, cr[m], c0, s0, cy[m], u0, x0, 1.0F, cs[m], far, ca[m], light);
-                tankVertex(v, pose, cr[m], c1, s1, cy[m], u1, x0, 1.0F, cs[m], far, ca[m], light);
-                tankVertex(v, pose, cr[m + 1], c1, s1, cy[m + 1], u1, x1, 1.0F, cs[m + 1], far, ca[m + 1], light);
-            }
-        }
+        be.tankLook = look;
+        look.draw(v, pose.pose(), light);
         source.endBatch(Types.FUNNEL);
         // the pool's sides against the glass and its floor (the outermost fluid), see-through - drawn after the funnel, so
         // from the side the funnel is seen through the water, not hidden behind it
@@ -686,16 +621,168 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     }
 
     /**
-     * One point of the whirlpool in its tank, {@code r} out from its middle this way round ({@code c}, {@code sn}), for
-     * the shader: round it ({@code u}), how far in along it ({@code xi}); in its colour how light, which band ({@code s}),
-     * how far out (of {@code far}), how see-through.
+     * The whirlpool's look in its tank, worked out for one fill (and tank): every point (where, its texture spot, its
+     * colour) and every piece's four corners, in the order they've always been sent.
      */
-    private static void tankVertex(VertexConsumer v, PoseStack.Pose pose, float r, float c, float sn, float y, float u, float xi,
-                                   float shade, float s, float far, int alpha, int light) {
-        int red = Math.round(255 * Math.min(1.0F, shade)), green = Math.round(255 * Math.max(0.0F, Math.min(1.0F, (s + 1.0F) / 3.2F))),
-                blue = Math.round(255 * Math.min(1.0F, r / far));
-        v.addVertex(pose, 0.5F + r * c, y, 0.5F + r * sn).setUv(u, xi).setColor(red, green, blue, alpha).setLight(light);
+    private static final class TankLook {
+        float full = Float.NaN, lo, hi;
+        float[] x = new float[0], y = x, z = x, u = x, xi = x;
+        int[] red = new int[0], green = red, blue = red, alpha = red;
+        int[] quads = red;
+        int points, corners;
+        private final org.joml.Vector3f at = new org.joml.Vector3f();
+
+        boolean fits(float full, float lo, float hi) {
+            return full == this.full && lo == this.lo && hi == this.hi;
+        }
+
+        void build(float full, float lo, float hi) {
+            points = 0;
+            corners = 0;
+            this.full = full;
+            this.lo = lo;
+            this.hi = hi;
+            float width = hi - lo, half = width / 2.0F, height = hi - lo;
+            float surface = lo + height * (0.3F + 0.6F * full);   // (the pool rises as it fills)
+            float rim = width * (0.25F + 0.17F * full);            // (half the tank across at the least)
+            float throatY = lo + height * 0.14F, throat = Math.max(0.07F, width * 0.035F);
+            float far = half * 1.45F;
+            int rings = 8;
+            int funnelRings = 20, drop = Math.max(4, Math.round((throatY - lo) * 3.0F));
+            int count = funnelRings + drop + 1;
+            int total = (SEG + 1) * (rings + 1) + (SEG + 1) * count + (SEG / 2 + 1) * 4;
+            if (x.length < total) {
+                x = new float[total];
+                y = new float[total];
+                z = new float[total];
+                u = new float[total];
+                xi = new float[total];
+                red = new int[total];
+                green = new int[total];
+                blue = new int[total];
+                alpha = new int[total];
+            }
+            int needed = (SEG * rings + SEG * (count - 1) + SEG / 2 * 3) * 4;
+            if (quads.length < needed) {
+                quads = new int[needed];
+            }
+            // its surface: from the walls (s -1) in to the funnel's lip (s 0), round it - flat, so how far in (xi) is
+            // log(lip / how far out)
+            int surfaceAt = points;
+            for (int j = 0; j <= SEG; j++) {
+                float w = wall(Math.PI * 2 * j / SEG, half);
+                for (int m = 0; m <= rings; m++) {
+                    float f = (float) m / rings;
+                    float ra = w + (rim - w) * f;
+                    point(ra, COS[j], SIN[j], surface, (float) j / SEG, (float) Math.log(rim / ra), 1.0F, f - 1.0F, far, 0xD8);
+                }
+            }
+            for (int j = 0; j < SEG; j++) {
+                for (int m = 0; m < rings; m++) {
+                    int a = surfaceAt + j * (rings + 1) + m, b = surfaceAt + (j + 1) * (rings + 1) + m;
+                    quad(a, a + 1, b + 1, b);
+                }
+            }
+            // the funnel from its lip down to its throat, then on down as the spout to the floor, flaring where it lands:
+            // one surface turned round its middle, its profile worked out here - how far out, how high, which band (s),
+            // how light, and how far in along it (xi: each bit of the way over how far out it is there)
+            float[] pr = new float[count], py = new float[count], ps = new float[count], pl = new float[count], px = new float[count];
+            float darken = 0.3F;
+            for (int k = 0; k <= funnelRings; k++) {
+                float t = (float) k / funnelRings;
+                pr[k] = throat + (rim - throat) * (float) Math.pow(1.0 - t, 1.4);
+                py[k] = surface - (surface - throatY) * (float) Math.pow(t, 1.8);
+                ps[k] = t;
+                pl[k] = 1.0F - darken * t;
+            }
+            for (int k = 1; k <= drop; k++) {
+                float f = (float) k / drop;
+                int i = funnelRings + k;
+                py[i] = throatY - (throatY - lo) * f;
+                pr[i] = throat * (1.0F - 0.3F * f + 0.9F * (float) Math.pow(f, 8));
+                ps[i] = 1.0F;
+                pl[i] = 1.0F - darken + darken * 0.5F * f; // (lighter towards the floor)
+            }
+            for (int k = 1; k < count; k++) {
+                float dr = pr[k] - pr[k - 1], dy = py[k] - py[k - 1];
+                px[k] = px[k - 1] + (float) Math.sqrt(dr * dr + dy * dy) / ((pr[k] + pr[k - 1]) * 0.5F);
+            }
+            int funnelAt = points;
+            for (int k = 0; k < count; k++) {
+                for (int j = 0; j <= SEG; j++) {
+                    point(pr[k], COS[j], SIN[j], py[k], (float) j / SEG, px[k], pl[k], ps[k], far, 0xE6);
+                }
+            }
+            for (int k = 0; k < count - 1; k++) {
+                for (int j = 0; j < SEG; j++) {
+                    int a = funnelAt + k * (SEG + 1) + j, b = funnelAt + (k + 1) * (SEG + 1) + j;
+                    quad(a, b, b + 1, a + 1);
+                }
+            }
+            // where it lands: a low crown of foam round its foot, thinning out across the floor (s 2 and up: the
+            // shader's crown - the spout's fluid, foaming; fading to nothing at its edge)
+            float foot = pr[count - 1], footXi = px[count - 1];
+            // (starting right at the spout's foot: no gap between them; a little lip of splash, then thinning out)
+            float[] cr = {foot, foot * 1.45F, foot * 2.1F, foot * 2.9F};
+            float[] cy = {py[count - 1], lo + 0.09F, lo + 0.035F, lo + 0.01F};
+            float[] cs = {2.0F, 2.03F, 2.07F, 2.12F};
+            int[] ca = {0xE6, 0xC0, 0x50, 0x00};
+            int crownAt = points, across = SEG / 2 + 1;
+            for (int m = 0; m < 4; m++) {
+                float cx = footXi - (float) Math.log(cr[m] / foot);
+                for (int j = 0; j <= SEG; j += 2) {
+                    point(cr[m], COS[j], SIN[j], cy[m], (float) j / SEG, cx, 1.0F, cs[m], far, ca[m]);
+                }
+            }
+            for (int m = 0; m < 3; m++) {
+                for (int j = 0; j < SEG / 2; j++) {
+                    int a = crownAt + m * across + j, b = crownAt + (m + 1) * across + j;
+                    quad(b, a, a + 1, b + 1);
+                }
+            }
+        }
+
+        /** A point: how far out (r) round which way (c, sn), how high; its colour as tankVertex always worked it out. */
+        private void point(float r, float c, float sn, float py, float pu, float pxi, float shade, float s, float far, int a) {
+            int n = points++;
+            x[n] = 0.5F + r * c;
+            y[n] = py;
+            z[n] = 0.5F + r * sn;
+            u[n] = pu;
+            xi[n] = pxi;
+            red[n] = Math.round(255 * Math.min(1.0F, shade));
+            green[n] = Math.round(255 * Math.max(0.0F, Math.min(1.0F, (s + 1.0F) / 3.2F)));
+            blue[n] = Math.round(255 * Math.min(1.0F, r / far));
+            alpha[n] = a;
+        }
+
+        private void quad(int a, int b, int c, int d) {
+            quads[corners++] = a;
+            quads[corners++] = b;
+            quads[corners++] = c;
+            quads[corners++] = d;
+        }
+
+        /** Each point placed once (as addVertex(pose, ...) places it), then the pieces sent. */
+        void draw(VertexConsumer v, org.joml.Matrix4f pose, int light) {
+            float[] px = PLACED_X.length >= points ? PLACED_X : (PLACED_X = new float[points]);
+            float[] py = PLACED_Y.length >= points ? PLACED_Y : (PLACED_Y = new float[points]);
+            float[] pz = PLACED_Z.length >= points ? PLACED_Z : (PLACED_Z = new float[points]);
+            for (int n = 0; n < points; n++) {
+                pose.transformPosition(x[n], y[n], z[n], at);
+                px[n] = at.x;
+                py[n] = at.y;
+                pz[n] = at.z;
+            }
+            for (int q = 0; q < corners; q++) {
+                int n = quads[q];
+                v.addVertex(px[n], py[n], pz[n]).setUv(u[n], xi[n]).setColor(red[n], green[n], blue[n], alpha[n]).setLight(light);
+            }
+        }
     }
+
+    /** Where the tank's points went this frame (render thread only). */
+    private static float[] PLACED_X = new float[0], PLACED_Y = new float[0], PLACED_Z = new float[0];
 
     /** How far from the tank's middle its wall is, this way round (the tank square, {@code half} to each side). */
     private static float wall(double a, float half) {
