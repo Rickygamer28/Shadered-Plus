@@ -95,10 +95,57 @@ final class Decoder {
 
     private static volatile boolean ready;
 
+    /**
+     * FFmpeg's calls back into Java - asked "stop now?", "read some", "go to" - one of each for every decoder there is,
+     * made once and never freed: each decoder is told apart by the number FFmpeg hands back with every call (its
+     * "opaque"). JavaCPP hands out its call backs' slots again the moment they're freed, and doesn't keep that safe from
+     * two threads at once: with each decoder making and freeing its own - as a TV changing what it plays stops two and
+     * starts two at the same moment - two could end up sharing a slot, and the next call back through the freed one
+     * ended the whole game. Made once, nothing is handed out or freed again.
+     */
+    private static AVIOInterruptCB.Callback_Pointer stopCheck;
+    private static org.bytedeco.ffmpeg.avformat.Read_packet_Pointer_BytePointer_int reads;
+    private static org.bytedeco.ffmpeg.avformat.Seek_Pointer_long_int seeks;
+    /** The decoders running, by where their number is (what FFmpeg hands back to the call backs). */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Decoder> RUNNING = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static synchronized void init() {
         if (!ready) {
             av_log_set_level(AV_LOG_ERROR);
             avformat_network_init();
+            stopCheck = new AVIOInterruptCB.Callback_Pointer() {
+                @Override
+                public int call(Pointer opaque) {
+                    try {
+                        Decoder d = opaque == null ? null : RUNNING.get(opaque.address());
+                        return d == null || d.closed ? 1 : 0;
+                    } catch (Throwable e) {
+                        return 1; // (nothing may escape a call back from FFmpeg: it would end the game - stop instead)
+                    }
+                }
+            };
+            reads = new org.bytedeco.ffmpeg.avformat.Read_packet_Pointer_BytePointer_int() {
+                @Override
+                public int call(Pointer opaque, BytePointer buf, int size) {
+                    try {
+                        Decoder d = opaque == null ? null : RUNNING.get(opaque.address());
+                        return d == null ? AVERROR_EXIT : d.readInto(buf, size);
+                    } catch (Throwable e) {
+                        return AVERROR_EOF;
+                    }
+                }
+            };
+            seeks = new org.bytedeco.ffmpeg.avformat.Seek_Pointer_long_int() {
+                @Override
+                public long call(Pointer opaque, long offset, int whence) {
+                    try {
+                        Decoder d = opaque == null ? null : RUNNING.get(opaque.address());
+                        return d == null ? -1 : d.seekCalled(offset, whence);
+                    } catch (Throwable e) {
+                        return -1;
+                    }
+                }
+            };
             ready = true;
         }
     }
@@ -112,7 +159,7 @@ final class Decoder {
         SwsContext sws = null;
         SwrContext swr = null;
         BytePointer out = null;
-        AVIOInterruptCB.Callback_Pointer abort = null;
+        IntPointer number = null;
         if (urls.isEmpty()) {
             missing = true; // (nothing to read: e.g. a song, its sound only)
             error = "nothing to read";
@@ -121,21 +168,14 @@ final class Decoder {
         }
         try {
             init();
-            abort = new AVIOInterruptCB.Callback_Pointer() {
-                @Override
-                public int call(Pointer opaque) {
-                    try {
-                        return closed ? 1 : 0;
-                    } catch (Throwable e) {
-                        return 1; // (nothing may escape a call back from FFmpeg: it would end the game - stop instead)
-                    }
-                }
-            };
+            // (its number: where this is in memory - FFmpeg hands it back to the shared call backs, which find it by it)
+            number = new IntPointer(1);
+            RUNNING.put(number.address(), this);
             int r = -1;
             String javaAgent = options.get(JAVA_HTTP);
             for (int u = 0; u < urls.size() && !closed; u++) {
                 fmt = avformat_alloc_context();
-                fmt.interrupt_callback().callback(abort);
+                fmt.interrupt_callback().callback(stopCheck).opaque(number);
                 AVDictionary opts = new AVDictionary(null);
                 for (Map.Entry<String, String> e : options.entrySet()) {
                     if (!e.getKey().equals(JAVA_HTTP)) {
@@ -171,7 +211,7 @@ final class Decoder {
                         continue;
                     }
                     BytePointer ioBuf = new BytePointer(av_malloc(IO_BUF));
-                    io = avio_alloc_context(ioBuf, IO_BUF, 0, null, reader(), null, seeker());
+                    io = avio_alloc_context(ioBuf, IO_BUF, 0, number, reads, null, seeks);
                     fmt.pb(io);
                     fmt.flags(fmt.flags() | 0x0080); // (AVFMT_FLAG_CUSTOM_IO)
                     url = "";
@@ -183,7 +223,7 @@ final class Decoder {
                         source.fetchAhead(); // (its sound: all of it fetched ahead - YouTube's stopping part way doesn't stop it)
                     }
                     BytePointer ioBuf = new BytePointer(av_malloc(IO_BUF));
-                    io = avio_alloc_context(ioBuf, IO_BUF, 0, null, reader(), null, seeker());
+                    io = avio_alloc_context(ioBuf, IO_BUF, 0, number, reads, null, seeks);
                     fmt.pb(io);
                     fmt.flags(fmt.flags() | 0x0080); // (AVFMT_FLAG_CUSTOM_IO)
                     url = "";
@@ -415,14 +455,10 @@ final class Decoder {
             }
             freeIo();
             closeSource();
-            if (abort != null) {
-                abort.close();
-            }
-            if (readCb != null) {
-                readCb.close();
-            }
-            if (seekCb != null) {
-                seekCb.close();
+            // (FFmpeg's done with everything of this one: its number let go - the shared call backs stay)
+            if (number != null) {
+                RUNNING.remove(number.address());
+                number.close();
             }
         }
     }
@@ -436,81 +472,68 @@ final class Decoder {
     private long countFromUs = -1, counted;
     private boolean firstLogged;
     private org.bytedeco.ffmpeg.avformat.AVIOContext io;
-    private org.bytedeco.ffmpeg.avformat.Read_packet_Pointer_BytePointer_int readCb;
-    private org.bytedeco.ffmpeg.avformat.Seek_Pointer_long_int seekCb;
+    /** What a read's bytes come in through on their way to FFmpeg (only ever read on its own thread). */
     private byte[] ioBytes = new byte[IO_BUF];
 
-    private org.bytedeco.ffmpeg.avformat.Read_packet_Pointer_BytePointer_int reader() {
-        if (readCb == null) {
-            readCb = new org.bytedeco.ffmpeg.avformat.Read_packet_Pointer_BytePointer_int() {
-                @Override
-                public int call(Pointer opaque, BytePointer buf, int size) {
-                    if (closed || source == null && hls == null) {
-                        return AVERROR_EXIT;
-                    }
-                    try {
-                        if (ioBytes.length < size) {
-                            ioBytes = new byte[size];
-                        }
-                        int r = hls != null ? hls.read(ioBytes, size) : source.read(ioBytes, size);
-                        if (r <= 0) {
-                            return AVERROR_EOF;
-                        }
-                        buf.position(0).capacity(size).limit(size).put(ioBytes, 0, r);
-                        return r;
-                    } catch (Throwable e) {
-                        // (nothing may get out of here into FFmpeg: it would take the game down with it)
-                        error = e.getMessage() == null ? e.toString() : e.getMessage();
-                        return AVERROR_EOF;
-                    }
-                }
-            };
+    /** FFmpeg asking for some of what's playing (through the shared call back): read from Java's source. */
+    private int readInto(BytePointer buf, int size) {
+        if (closed || source == null && hls == null) {
+            return AVERROR_EXIT;
         }
-        return readCb;
+        try {
+            if (ioBytes.length < size) {
+                ioBytes = new byte[size];
+            }
+            int r = hls != null ? hls.read(ioBytes, size) : source.read(ioBytes, size);
+            if (r <= 0) {
+                return AVERROR_EOF;
+            }
+            buf.position(0).capacity(size).limit(size).put(ioBytes, 0, r);
+            return r;
+        } catch (Throwable e) {
+            // (nothing may get out of here into FFmpeg: it would take the game down with it)
+            error = e.getMessage() == null ? e.toString() : e.getMessage();
+            return AVERROR_EOF;
+        }
     }
 
-    private org.bytedeco.ffmpeg.avformat.Seek_Pointer_long_int seeker() {
-        if (seekCb == null) {
-            seekCb = new org.bytedeco.ffmpeg.avformat.Seek_Pointer_long_int() {
-                @Override
-                public long call(Pointer opaque, long offset, int whence) {
-                    // (nothing may get out of here into FFmpeg - a seek that fails throwing would take the game down
-                    // with it: it can't seek, and FFmpeg goes on as it does when a seek can't be done)
-                    try {
-                        return seekTo(offset, whence);
-                    } catch (Throwable e) {
-                        SkyBlocksMod.LOGGER.warn("Shadered+ television: couldn't seek in what's playing: {}", e.toString());
-                        return -1;
-                    }
-                }
-
-                private long seekTo(long offset, int whence) {
-                    if (hls != null) {
-                        if ((whence & AVSEEK_SIZE) != 0 || (whence & 3) == 2) {
-                            return -1;
-                        }
-                        return hls.seek((whence & 3) == 1 ? hls.position() + offset : offset);
-                    }
-                    if (source == null) {
-                        return -1;
-                    }
-                    if ((whence & AVSEEK_SIZE) != 0) {
-                        return source.length();
-                    }
-                    long to = switch (whence & 3) {
-                        case 1 -> source.position() + offset;
-                        case 2 -> source.length() < 0 ? -1 : source.length() + offset;
-                        default -> offset;
-                    };
-                    if (to < 0) {
-                        return -1;
-                    }
-                    source.seek(to);
-                    return to;
-                }
-            };
+    /** FFmpeg asking to go somewhere in what's playing (through the shared call back). */
+    private long seekCalled(long offset, int whence) {
+        // (nothing may get out of here into FFmpeg - a seek that fails throwing would take the game down with it: it
+        // can't seek, and FFmpeg goes on as it does when a seek can't be done)
+        try {
+            return seekTo(offset, whence);
+        } catch (Throwable e) {
+            SkyBlocksMod.LOGGER.warn("Shadered+ television: couldn't seek in what's playing: {}", e.toString());
+            return -1;
         }
-        return seekCb;
+    }
+
+    private long seekTo(long offset, int whence) {
+        HlsSource h = hls;
+        if (h != null) {
+            if ((whence & AVSEEK_SIZE) != 0 || (whence & 3) == 2) {
+                return -1;
+            }
+            return h.seek((whence & 3) == 1 ? h.position() + offset : offset);
+        }
+        HttpSource src = source;
+        if (src == null) {
+            return -1;
+        }
+        if ((whence & AVSEEK_SIZE) != 0) {
+            return src.length();
+        }
+        long to = switch (whence & 3) {
+            case 1 -> src.position() + offset;
+            case 2 -> src.length() < 0 ? -1 : src.length() + offset;
+            default -> offset;
+        };
+        if (to < 0) {
+            return -1;
+        }
+        src.seek(to);
+        return to;
     }
 
     /** Its source's fetching (sound fetched ahead): how much has come, 1 if it isn't fetched ahead. */
