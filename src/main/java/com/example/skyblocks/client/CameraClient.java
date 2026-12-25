@@ -40,6 +40,13 @@ public final class CameraClient {
 
     @SubscribeEvent
     public static void onFrame(RenderFrameEvent.Post event) {
+        boolean shutter = frames == 1;
+        long timed = System.nanoTime();
+        onFrame0(event);
+        if (shutter) RenderTest.time("photo shutter (render thread)", timed);
+    }
+
+    private static void onFrame0(RenderFrameEvent.Post event) {
         if (frames <= 0 || --frames > 0) {
             return;
         }
@@ -47,6 +54,8 @@ public final class CameraClient {
         try {
             int[] rgb = grab(mc);
             if (rgb != null) {
+                int[] whole = grabWhole(mc);
+                SkyBlocksMod.LOGGER.info("Shadered+ render test: photo from the middle read alone matches the whole screen read: {}", java.util.Arrays.equals(rgb, whole));
                 // the screen read here (it has to be); squeezed in the background (the same bytes - no hitch at the
                 // shutter), then sent from here again
                 int take = ++takes;

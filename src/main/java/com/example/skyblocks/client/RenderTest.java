@@ -1444,6 +1444,9 @@ public final class RenderTest {
                                 }
                             });
                         }
+                        if (ticks == 50 && spot % 3 == 0) {
+                            CameraClient.take(); // (a photo taken: its shutter timed)
+                        }
                         MachineRenderers.Weather.testCloud = spot == 364 ? 2 : spot == 365 ? 3 : -1;
                             PowerCoreRenderer.testArcs = spot == 367;
                         }
