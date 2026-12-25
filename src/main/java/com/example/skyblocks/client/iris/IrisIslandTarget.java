@@ -610,6 +610,17 @@ public final class IrisIslandTarget {
         }
     }
 
+    /**
+     * The cats' target bound again, after a block that drew something of its own (a sky picture) left the main target
+     * bound: drawn on, Iris would send the rest (its own shaders' draws, as "the world") into the pack's buffers - and
+     * the spin pad's aura, the glow and the rest after it vanished, now and then.
+     */
+    public static void rebindCatTarget() {
+        if (catTarget != null) {
+            catTarget.bindWrite(false); // (no asking the driver first: binding it again when bound costs nothing)
+        }
+    }
+
     /** The world's depth (main target) right now, for a block entity drawn in the cats' target (the black hole). */
     public static int mainDepthTexture() {
         return Minecraft.getInstance().getMainRenderTarget().getDepthTextureId();

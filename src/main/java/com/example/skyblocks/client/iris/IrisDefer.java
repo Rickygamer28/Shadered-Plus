@@ -134,6 +134,12 @@ public final class IrisDefer {
         if (own == null) {
             own = MultiBufferSource.immediate(new ByteBufferBuilder(1 << 20));
         }
+        MultiBufferSource.BufferSource batched = own;
+        // (each buffer asked for - which draws the last - with the cats' target bound again first: see rebindCatTarget)
+        MultiBufferSource buffers = type -> {
+            IrisIslandTarget.rebindCatTarget();
+            return batched.getBuffer(type);
+        };
         Matrix4f view = new Matrix4f(event.getModelViewMatrix());
         Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
         IrisIslandTarget.drawInCatTarget(() -> {
@@ -158,10 +164,11 @@ public final class IrisDefer {
                     ps.last().pose().set(job.pose());
                     ps.last().normal().set(job.normal());
                     try {
-                        renderer.render(job.be(), job.partialTick(), ps, own, job.light(), OverlayTexture.NO_OVERLAY);
+                        renderer.render(job.be(), job.partialTick(), ps, buffers, job.light(), OverlayTexture.NO_OVERLAY);
                     } catch (RuntimeException e) {
                         warnOnce(e);
                     }
+                    IrisIslandTarget.rebindCatTarget(); // (drawn into the cats' target - whatever the block bound meanwhile)
                     own.endBatch(); // (each with its own uniforms)
                     RenderSystem.enableDepthTest();
                     RenderSystem.depthMask(true);
