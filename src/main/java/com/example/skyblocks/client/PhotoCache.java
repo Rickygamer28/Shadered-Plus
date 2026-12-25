@@ -36,10 +36,40 @@ public final class PhotoCache {
         return loc;
     }
 
+    /** Which world's photos these are (counted up on leaving one): a picture unpacked after leaving isn't kept. */
+    private static int visit;
+
     static void received(int id, byte[] data) {
-        PhotoCodec.Picture pic = data.length == 0 ? null : PhotoCodec.decode(data);
-        if (pic == null || LOADED.containsKey(id)) {
+        if (data.length == 0 || LOADED.containsKey(id)) {
             return;
+        }
+        // unpacked in the background (no stutter when a wall of them comes in); made a texture here, on the render thread
+        int at = visit;
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> picture(data), net.minecraft.Util.backgroundExecutor())
+                .whenComplete((img, error) -> Minecraft.getInstance().execute(() -> {
+                    if (error != null) {
+                        SkyBlocksMod.LOGGER.warn("Couldn't unpack photo {}: {}", id, error.toString());
+                        return;
+                    }
+                    if (img == null) {
+                        return;
+                    }
+                    if (at != visit || LOADED.containsKey(id)) {
+                        img.close();
+                        return;
+                    }
+                    ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "photo/" + id);
+                    Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
+                    LOADED.put(id, loc);
+                }));
+    }
+
+    /** A photo's bytes unpacked into a picture (no graphics card needed: any thread); null if they aren't one. */
+    @Nullable
+    private static NativeImage picture(byte[] data) {
+        PhotoCodec.Picture pic = PhotoCodec.decode(data);
+        if (pic == null) {
+            return null;
         }
         NativeImage img = new NativeImage(pic.w(), pic.h(), false);
         for (int y = 0; y < pic.h(); y++) {
@@ -48,9 +78,7 @@ public final class PhotoCache {
                 img.setPixelRGBA(x, y, 0xFF000000 | (c & 255) << 16 | (c >> 8 & 255) << 8 | (c >> 16 & 255)); // (ABGR)
             }
         }
-        ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "photo/" + id);
-        Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
-        LOADED.put(id, loc);
+        return img;
     }
 
     /** Leaving a world: its photos are its own. */
@@ -61,5 +89,6 @@ public final class PhotoCache {
         }
         LOADED.clear();
         ASKED.clear();
+        visit++;
     }
 }
