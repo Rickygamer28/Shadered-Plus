@@ -34,6 +34,15 @@ import org.jetbrains.annotations.Nullable;
  * cats in; see how it's going). Laid as a square (2, 3 or 4 a side), spin pads make a big spin pad.
  */
 public class SpinPadBlock extends BaseEntityBlock {
+
+    /** A block next to it changed: the pad asks again whether a redstone signal reaches it (as a redstone lamp does). */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block neighbor, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, neighbor, from, moving);
+        if (level.getBlockEntity(pos) instanceof SpinPadBlockEntity pad) {
+            pad.powerChanged();
+        }
+    }
     public static final MapCodec<SpinPadBlock> CODEC = simpleCodec(SpinPadBlock::new);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 4, 16);
 

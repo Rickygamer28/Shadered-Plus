@@ -42,6 +42,17 @@ public class SpinPadBlockEntity extends BlockEntity {
     public final Buffer energy = new Buffer();
     private float speed;
     private boolean occupied;
+    /**
+     * Whether a redstone signal reaches it (it stops then) - asked again whenever a block next to it changes (SpinPadBlock,
+     * as a redstone lamp asks), not every tick; null: not asked yet (just put down or loaded).
+     */
+    @Nullable
+    private Boolean powered;
+
+    /** A block next to it changed (or it was just put down): whether a signal reaches it asked again. */
+    public void powerChanged() {
+        powered = null;
+    }
     private String sky = "SKYBLOCKS_SYNTHWAVE", pass = "NORMAL";
     private float sentSpeed = -1;
     private boolean sentOccupied;
@@ -323,7 +334,10 @@ public class SpinPadBlockEntity extends BlockEntity {
             be.lastFe = 0;
             return;
         }
-        boolean stopped = level.hasNeighborSignal(pos);
+        if (be.powered == null) {
+            be.powered = level.hasNeighborSignal(pos);
+        }
+        boolean stopped = be.powered;
         List<OiiaCatEntity> cats = stopped ? List.of() : level.getEntitiesOfClass(OiiaCatEntity.class, be.top(), c -> c.isAlive() && !c.isBaby());
         OiiaCatEntity cat = cats.isEmpty() ? null : cats.get(0);
         // (an OIIA cat block set on it spins too - on the pad, not a block above it: client/OiiaCatRenderer)
