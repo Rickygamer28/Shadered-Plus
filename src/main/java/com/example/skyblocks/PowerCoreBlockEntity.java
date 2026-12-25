@@ -450,9 +450,6 @@ public class PowerCoreBlockEntity extends BlockEntity {
         }
         links = found;
         syncPending = true;
-        StringBuilder said = new StringBuilder();
-        for (Link l : found) said.append(l.pos().toShortString()).append('/').append(l.mode()).append(l.canGive() ? 'g' : '-').append(l.canTake() ? 't' : '-').append(' ');
-        SkyBlocksMod.LOGGER.info("Shadered+ render test: power core {} links: {}", worldPosition.toShortString(), said);
     }
 
     /** Each tick: from what it takes from, energy in; to what it gives to, energy out. */
