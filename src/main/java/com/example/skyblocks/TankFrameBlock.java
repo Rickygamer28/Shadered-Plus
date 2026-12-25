@@ -51,11 +51,9 @@ public class TankFrameBlock extends BaseEntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
-        long timed = System.nanoTime();
         if (!level.isClientSide && !old.is(state.getBlock())) {
             NearbyBlockEntities.each(level, pos, 4, WhirlpoolBlockEntity.class, WhirlpoolBlockEntity::relinkSoon);
         }
-        if (!level.isClientSide) com.example.skyblocks.client.RenderTest.time("tank frame placed", timed);
     }
 
     @Override

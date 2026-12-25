@@ -49,11 +49,9 @@ public class CoreFrameBlock extends BaseEntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
-        long timed = System.nanoTime();
         if (!level.isClientSide && !old.is(state.getBlock())) {
             NearbyBlockEntities.each(level, pos, 4, PowerCoreBlockEntity.class, PowerCoreBlockEntity::relinkSoon);
         }
-        if (!level.isClientSide) com.example.skyblocks.client.RenderTest.time("core frame placed", timed);
     }
 
     @Override
