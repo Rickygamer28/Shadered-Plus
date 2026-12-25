@@ -1424,9 +1424,6 @@ public final class RenderTest {
                             SkyBlocksMod.LOGGER.info("Shadered+ render test: timing spot {} ({}): {} frames, {} ms a frame\n  {}", spot, spots()[spot],
                                     n, String.format(java.util.Locale.ROOT, "%.1f", ms), String.join("\n  ", lines));
                         }
-                        if (ticks == 50 && spot % 3 == 0) {
-                            CameraClient.take(); // (a photo taken: its shutter timed)
-                        }
                         if (elevCall >= 0 && (ticks == 39 || ticks == 99) && mc.player != null) {
                             SkyBlocksMod.LOGGER.info("Shadered+ render test: elevator ride, tick {}: player y {}, riding {}, its floor drawn at {}", ticks,
                                     String.format(java.util.Locale.ROOT, "%.3f", mc.player.getY()), mc.player.getVehicle(),

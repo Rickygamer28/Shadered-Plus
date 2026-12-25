@@ -5,7 +5,6 @@ import com.example.skyblocks.PhotoStore;
 import com.example.skyblocks.SkyBlocksMod;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -40,13 +39,6 @@ public final class CameraClient {
 
     @SubscribeEvent
     public static void onFrame(RenderFrameEvent.Post event) {
-        boolean shutter = frames == 1;
-        long timed = System.nanoTime();
-        onFrame0(event);
-        if (shutter) RenderTest.time("photo shutter (render thread)", timed);
-    }
-
-    private static void onFrame0(RenderFrameEvent.Post event) {
         if (frames <= 0 || --frames > 0) {
             return;
         }
@@ -54,8 +46,6 @@ public final class CameraClient {
         try {
             int[] rgb = grab(mc);
             if (rgb != null) {
-                int[] whole = grabWhole(mc);
-                SkyBlocksMod.LOGGER.info("Shadered+ render test: photo from the middle read alone matches the whole screen read: {}", java.util.Arrays.equals(rgb, whole));
                 // the screen read here (it has to be); squeezed in the background (the same bytes - no hitch at the
                 // shutter), then sent from here again
                 int take = ++takes;
@@ -129,43 +119,6 @@ public final class CameraClient {
             return out;
         } finally {
             org.lwjgl.system.MemoryUtil.memFree(px);
-        }
-    }
-
-    /** The screen as it is now, the whole of it read (as it was): kept to check grab() against in the render test. */
-    static int[] grabWhole(Minecraft mc) {
-        try (NativeImage img = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
-            int w = img.getWidth(), h = img.getHeight();
-            int cw = w, ch = h;
-            if (w * 3 > h * 4) {
-                cw = h * 4 / 3;
-            } else {
-                ch = w * 3 / 4;
-            }
-            int ox = (w - cw) / 2, oy = (h - ch) / 2;
-            int W = PhotoStore.W, H = PhotoStore.H;
-            int[] out = new int[W * H];
-            for (int y = 0; y < H; y++) {
-                int y0 = oy + y * ch / H, y1 = Math.max(y0 + 1, oy + (y + 1) * ch / H);
-                for (int x = 0; x < W; x++) {
-                    int x0 = ox + x * cw / W, x1 = Math.max(x0 + 1, ox + (x + 1) * cw / W);
-                    long r = 0, g = 0, b = 0;
-                    int n = 0;
-                    // (a few source pixels across each is plenty, and much quicker on a big screen)
-                    int step = Math.max(1, (x1 - x0) / 3);
-                    for (int sy = y0; sy < y1; sy += step) {
-                        for (int sx = x0; sx < x1; sx += step) {
-                            int c = img.getPixelRGBA(sx, sy); // (ABGR)
-                            r += c & 255;
-                            g += c >> 8 & 255;
-                            b += c >> 16 & 255;
-                            n++;
-                        }
-                    }
-                    out[y * W + x] = (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
-                }
-            }
-            return out;
         }
     }
 

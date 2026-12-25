@@ -40,12 +40,6 @@ public final class PhotoCache {
     private static int visit;
 
     static void received(int id, byte[] data) {
-        long timed = System.nanoTime();
-        received0(id, data);
-        RenderTest.time("photo arrived (render thread)", timed);
-    }
-
-    static void received0(int id, byte[] data) {
         if (data.length == 0 || LOADED.containsKey(id)) {
             return;
         }
@@ -65,9 +59,7 @@ public final class PhotoCache {
                         return;
                     }
                     ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "photo/" + id);
-                    long made = System.nanoTime();
-        Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
-        RenderTest.time("photo texture made (render thread)", made);
+                    Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
                     LOADED.put(id, loc);
                 }));
     }
