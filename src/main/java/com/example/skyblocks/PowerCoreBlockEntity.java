@@ -495,7 +495,9 @@ public class PowerCoreBlockEntity extends BlockEntity {
         }
         long time = level.getGameTime() + pos.hashCode();
         if (time % 20 == 0) {
+            long timed24 = System.nanoTime();
             be.checkChamber();
+            com.example.skyblocks.client.RenderTest.time("power core chamber check", timed24);
             long in = be.inCount / 20, out = be.outCount / 20;
             if (in != be.rateIn || out != be.rateOut) {
                 be.rateIn = in;
@@ -507,7 +509,9 @@ public class PowerCoreBlockEntity extends BlockEntity {
         }
         if (be.scanSoon || time % 40 == 0) {
             be.scanSoon = false;
+            long timed15 = System.nanoTime();
             be.scan();
+            com.example.skyblocks.client.RenderTest.time("power core scan", timed15);
         }
         be.transfer();
     }
