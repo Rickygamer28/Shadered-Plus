@@ -1,5 +1,8 @@
 package com.example.skyblocks.client;
 
+import com.example.skyblocks.DarkFountainBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
 import com.example.skyblocks.DarkFountainBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -33,7 +36,7 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
     @Override
     public void render(DarkFountainBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = be.getLevel();
-        if (level == null) {
+        if (level == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) { // (behind walls: not drawn)
             return;
         }
         RenderType type = SkyWindow.type(be.sky(), be.pass());
@@ -44,7 +47,9 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
             return;
         }
         float t = level.getGameTime() + partialTick;
-        float tear = be.tear(t), column = be.column(t);
+        BlockState st = be.getBlockState();
+        float tear = be.tear(t), column = be.column(t) * shownOn(be, DarkFountainBlock.running(st));
+        t *= DarkFountainBlock.speed(st); // (its pouring: slower or faster)
         if (tear <= 0.0F && column <= 0.0F) {
             return;
         }
@@ -69,7 +74,7 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
             quads.add(0.5F, y, 0.5F, rx[i], y, rz[i], rx[j], y, rz[j], rx[j], y, rz[j]);
         }
         // ---- the column ----
-        float height = column * DarkFountainBlockEntity.HEIGHT;
+        float height = column * DarkFountainBlock.height(st);
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         float cx = (float) (pos.getX() + 0.5 - cam.x), cy = (float) (pos.getY() - cam.y), cz = (float) (pos.getZ() + 0.5 - cam.z);
         int rings = height > 0.05F ? Math.max(2, (int) Math.ceil(height / RING) + 1) : 0;
@@ -188,6 +193,19 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         g.addVertex(rimX[n], rimY[n], rimZ[n]).setColor(0.85F, 0.82F, 1.0F, rimA[n]);
     }
 
+    /** How much of its column shows (eased: sinking back into the tear when redstone stops it, rising when it starts). */
+    private static final java.util.Map<DarkFountainBlockEntity, float[]> SHOWN = new java.util.WeakHashMap<>();
+
+    private static float shownOn(DarkFountainBlockEntity be, boolean on) {
+        float[] s = SHOWN.computeIfAbsent(be, k -> new float[] {on ? 1.0F : 0.0F, 0.0F});
+        float now = System.nanoTime() / 1.0e9F % 100000.0F;
+        float dt = s[1] == 0.0F ? 0.0F : Math.max(0.0F, Math.min(now - s[1], 0.25F));
+        s[1] = now;
+        s[0] = on ? Math.min(1.0F, s[0] + dt / 2.5F) : Math.max(0.0F, s[0] - dt / 1.8F);
+        float k = s[0];
+        return on ? 1.0F - (1.0F - k) * (1.0F - k) * (1.0F - k) : k * k;
+    }
+
     /** The column's rings and the rim's points, kept from frame to frame (one renderer draws every fountain, in turn). */
     private float[][] ringX = new float[0][], ringY = new float[0][], ringZ = new float[0][];
     private float[] rimX = new float[0], rimY = new float[0], rimZ = new float[0], rimA = new float[0];
@@ -205,6 +223,6 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
     @Override
     public AABB getRenderBoundingBox(DarkFountainBlockEntity be) {
         BlockPos p = be.getBlockPos();
-        return new AABB(p.getX() - 3, p.getY() - 1, p.getZ() - 3, p.getX() + 4, p.getY() + DarkFountainBlockEntity.HEIGHT + 4, p.getZ() + 4);
+        return new AABB(p.getX() - 3, p.getY() - 1, p.getZ() - 3, p.getX() + 4, p.getY() + DarkFountainBlock.height(be.getBlockState()) + 4, p.getZ() + 4);
     }
 }

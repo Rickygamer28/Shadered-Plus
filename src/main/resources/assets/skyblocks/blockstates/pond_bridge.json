@@ -1,25 +1,172 @@
 {
   "variants": {
-    "axis=x,rise=0": {
+    "axis=x,lanterns=false,rise=0,style=0": {
       "model": "skyblocks:block/pond_bridge_0",
       "y": 90
     },
-    "axis=x,rise=1": {
+    "axis=x,lanterns=true,rise=0,style=0": {
+      "model": "skyblocks:block/pond_bridge_0_lantern",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=0,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_0",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=0,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_lantern",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=0,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_0",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=0,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_lantern",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=0,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_0",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=0,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_lantern",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=1,style=0": {
       "model": "skyblocks:block/pond_bridge_1",
       "y": 90
     },
-    "axis=x,rise=2": {
+    "axis=x,lanterns=true,rise=1,style=0": {
+      "model": "skyblocks:block/pond_bridge_1",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=1,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_1",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=1,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_1",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=1,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_1",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=1,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_1",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=1,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_1",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=1,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_1",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=2,style=0": {
       "model": "skyblocks:block/pond_bridge_2",
       "y": 90
     },
-    "axis=z,rise=0": {
+    "axis=x,lanterns=true,rise=2,style=0": {
+      "model": "skyblocks:block/pond_bridge_2",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=2,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_2",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=2,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_2",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=2,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_2",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=2,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_2",
+      "y": 90
+    },
+    "axis=x,lanterns=false,rise=2,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_2",
+      "y": 90
+    },
+    "axis=x,lanterns=true,rise=2,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_2",
+      "y": 90
+    },
+    "axis=z,lanterns=false,rise=0,style=0": {
       "model": "skyblocks:block/pond_bridge_0"
     },
-    "axis=z,rise=1": {
+    "axis=z,lanterns=true,rise=0,style=0": {
+      "model": "skyblocks:block/pond_bridge_0_lantern"
+    },
+    "axis=z,lanterns=false,rise=0,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_0"
+    },
+    "axis=z,lanterns=true,rise=0,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_lantern"
+    },
+    "axis=z,lanterns=false,rise=0,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_0"
+    },
+    "axis=z,lanterns=true,rise=0,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_lantern"
+    },
+    "axis=z,lanterns=false,rise=0,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_0"
+    },
+    "axis=z,lanterns=true,rise=0,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_lantern"
+    },
+    "axis=z,lanterns=false,rise=1,style=0": {
       "model": "skyblocks:block/pond_bridge_1"
     },
-    "axis=z,rise=2": {
+    "axis=z,lanterns=true,rise=1,style=0": {
+      "model": "skyblocks:block/pond_bridge_1"
+    },
+    "axis=z,lanterns=false,rise=1,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_1"
+    },
+    "axis=z,lanterns=true,rise=1,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_1"
+    },
+    "axis=z,lanterns=false,rise=1,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_1"
+    },
+    "axis=z,lanterns=true,rise=1,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_1"
+    },
+    "axis=z,lanterns=false,rise=1,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_1"
+    },
+    "axis=z,lanterns=true,rise=1,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_1"
+    },
+    "axis=z,lanterns=false,rise=2,style=0": {
       "model": "skyblocks:block/pond_bridge_2"
+    },
+    "axis=z,lanterns=true,rise=2,style=0": {
+      "model": "skyblocks:block/pond_bridge_2"
+    },
+    "axis=z,lanterns=false,rise=2,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_2"
+    },
+    "axis=z,lanterns=true,rise=2,style=1": {
+      "model": "skyblocks:block/pond_bridge_1_2"
+    },
+    "axis=z,lanterns=false,rise=2,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_2"
+    },
+    "axis=z,lanterns=true,rise=2,style=2": {
+      "model": "skyblocks:block/pond_bridge_2_2"
+    },
+    "axis=z,lanterns=false,rise=2,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_2"
+    },
+    "axis=z,lanterns=true,rise=2,style=3": {
+      "model": "skyblocks:block/pond_bridge_3_2"
     }
   }
 }

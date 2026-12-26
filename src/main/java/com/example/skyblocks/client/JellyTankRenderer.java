@@ -45,6 +45,8 @@ public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEnt
                             if (shader != null) {
                                 shader.safeGetUniform("JellyTime").set(LavaLampRenderer.seconds());
                                 shader.safeGetUniform("ItemMode").set(0.0F);
+                                shader.safeGetUniform("JellyBeat").set(beat());
+                                shader.safeGetUniform("JellyEv").set(EVENTS.fill());
                             }
                         }, () -> {}))
                         .setTransparencyState(NO_TRANSPARENCY)
@@ -58,6 +60,7 @@ public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEnt
                             if (shader != null) {
                                 shader.safeGetUniform("JellyTime").set(LavaLampRenderer.seconds());
                                 shader.safeGetUniform("ItemMode").set(1.0F);
+                                shader.safeGetUniform("JellyBeat").set(0.0F);
                                 shader.safeGetUniform("LampInv").set(ITEM_INV);
                             }
                         }, () -> {}))
@@ -73,13 +76,56 @@ public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEnt
 
     public JellyTankRenderer(BlockEntityRendererProvider.Context context) {}
 
+    /** Taps on the glass (their flinch lasts 2.5 s), per tank (by its lower block). */
+    static final TankEvents EVENTS = new TankEvents(2.5F, 0.0F);
+    private static float beatShown;
+    private static long beatAt;
+
+    /** A tap at x, y, z on block pos of a jellyfish tank (either half): in the tank's pixels, for its shader. */
+    public static void tap(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, float x, float y, float z) {
+        var state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof com.example.skyblocks.JellyfishTankBlock)) {
+            return;
+        }
+        boolean upper = state.getValue(com.example.skyblocks.BigLavaLampBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+        net.minecraft.core.BlockPos lower = upper ? pos.below() : pos;
+        EVENTS.tap(lower.asLong(), x * 16.0F, (y + (upper ? 1.0F : 0.0F)) * 16.0F, z * 16.0F);
+    }
+
+    /**
+     * The music near you, for the jellyfish to pulse to: a disc, the game's music, a note block (MusicReactor), or a
+     * television's (TvPlayers) - eased, so a beat swells and fades rather than flickers.
+     */
+    private static float beat() {
+        if (BeatRenderers.testBeat >= 0.0F) {
+            return BeatRenderers.testBeat;
+        }
+        MusicReactor.tick();
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        float now = Math.min(MusicReactor.bass() * 1.4F, 1.0F);
+        if (mc.gameRenderer != null) {
+            now = Math.max(now, Math.max(0.0F, com.example.skyblocks.client.tv.TvPlayers.beatNear(mc.gameRenderer.getMainCamera().getPosition(), 24)));
+        }
+        long at = System.nanoTime();
+        float dt = beatAt == 0L ? 1.0F : Math.min((at - beatAt) / 1.0e9F, 0.25F);
+        beatAt = at;
+        beatShown += (Math.min(now, 1.0F) - beatShown) * Math.min(1.0F, dt * (now > beatShown ? 14.0F : 4.0F));
+        return beatShown;
+    }
+
     /** The water's box (block units, 2 tall), each face facing out, each vertex with its corner. */
     static void box(VertexConsumer vc, Matrix4f m, int r, int g, int b, float lit) {
+        box(vc, m, r, g, b, lit, 0);
+    }
+
+    /** (slot: a tap lately, TankEvents's - carried in the alpha, 255 nothing) */
+    static void box(VertexConsumer vc, Matrix4f m, int r, int g, int b, float lit, int slot) {
+        int a = 255 - slot;
         float x0 = 2.0F / 16.0F, y0 = 3.3F / 16.0F, z0 = 2.0F / 16.0F, x1 = 14.0F / 16.0F, y1 = 29.0F / 16.0F, z1 = 14.0F / 16.0F;
         int[][] faces = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 3, 7, 5}, {2, 6, 7, 3}, {0, 1, 5, 4}};
         for (int[] f : faces) {
             for (int k : f) {
-                vc.addVertex(m, (k & 1) != 0 ? x1 : x0, (k & 2) != 0 ? y1 : y0, (k & 4) != 0 ? z1 : z0).setColor(r, g, b, 255).setUv(k, lit);
+                vc.addVertex(m, (k & 1) != 0 ? x1 : x0, (k & 2) != 0 ? y1 : y0, (k & 4) != 0 ? z1 : z0).setColor(r, g, b, a).setUv(k, lit);
             }
         }
     }
@@ -104,7 +150,8 @@ public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEnt
         }
         int c = GlowColourBlockEntity.shown(be, LavaLampRenderer.seconds());
         boolean lit = be.getBlockState().hasProperty(LavaLampBlock.LIT) && be.getBlockState().getValue(LavaLampBlock.LIT);
-        box(buffers.getBuffer(Types.WATER), poseStack.last().pose(), (c >> 16) & 255, (c >> 8) & 255, c & 255, litShown(be, lit));
+        box(buffers.getBuffer(Types.WATER), poseStack.last().pose(), (c >> 16) & 255, (c >> 8) & 255, c & 255, litShown(be, lit),
+                EVENTS.slot(be.getBlockPos().asLong()));
     }
 
     /** As an item: drawn now with this item's matrix. */

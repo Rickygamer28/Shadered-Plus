@@ -39,10 +39,16 @@ import org.jetbrains.annotations.Nullable;
  * 9 by 9 - with one statue in its middle (bigger, the bigger the basin): a two-tiered fountain, its bowl brimming over
  * in thin sheets, a jet leaping from its top and falling in arcs into the pool (client/FountainRenderer).
  */
-public class FountainBlock extends Block implements EntityBlock {
+public class FountainBlock extends Block implements EntityBlock, BlockSettings {
     public static final BooleanProperty NORTH = BlockStateProperties.NORTH, EAST = BlockStateProperties.EAST, SOUTH = BlockStateProperties.SOUTH,
             WEST = BlockStateProperties.WEST;
     public static final int MAX = 9;
+    /** Its water's show (the whole basin's): 0 the jet and its arcs, 1 a ring of jets round the bowl, 2 dancing jets. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty PATTERN =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("pattern", 0, 2);
+    /** Lights in its pool at night: 0 none, 1 warm, 2 slowly changing colours. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty LIGHTS =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("lights", 0, 2);
     private static final VoxelShape[] SHAPES = new VoxelShape[16];
 
     static {
@@ -61,7 +67,8 @@ public class FountainBlock extends Block implements EntityBlock {
     public FountainBlock(Properties properties, boolean sky) {
         super(properties);
         this.sky = sky;
-        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false));
+        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false)
+                .setValue(PATTERN, 0).setValue(LIGHTS, 0));
     }
 
     public static FountainBlock water(Properties properties) {
@@ -78,7 +85,7 @@ public class FountainBlock extends Block implements EntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, EAST, SOUTH, WEST);
+        builder.add(NORTH, EAST, SOUTH, WEST, PATTERN, LIGHTS);
     }
 
     private static BooleanProperty side(Direction d) {
@@ -94,7 +101,11 @@ public class FountainBlock extends Block implements EntityBlock {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState s = defaultBlockState();
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            s = s.setValue(side(d), context.getLevel().getBlockState(context.getClickedPos().relative(d)).is(this));
+            BlockState next = context.getLevel().getBlockState(context.getClickedPos().relative(d));
+            s = s.setValue(side(d), next.is(this));
+            if (next.is(this)) { // (joining a basin: its show and lights)
+                s = s.setValue(PATTERN, next.getValue(PATTERN)).setValue(LIGHTS, next.getValue(LIGHTS));
+            }
         }
         return s;
     }
@@ -166,6 +177,82 @@ public class FountainBlock extends Block implements EntityBlock {
             player.displayClientMessage(Component.translatable("message.skyblocks.sky_fountain.sky", stack.getHoverName()), true);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    // ---- its settings (sneak + right-click with an empty hand): the whole basin's ----
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return java.util.List.of(PATTERN, LIGHTS);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "fountain";
+    }
+
+    @Override
+    public void applySetting(Level level, BlockPos pos, BlockState state, BlockState changed) {
+        int[] b = basin(level, pos);
+        for (int x = b[0]; x <= b[2]; x++) {
+            for (int z = b[1]; z <= b[3]; z++) {
+                BlockPos p = new BlockPos(x, pos.getY(), z);
+                BlockState here = level.getBlockState(p);
+                if (here.is(this)) {
+                    level.setBlock(p, here.setValue(PATTERN, changed.getValue(PATTERN)).setValue(LIGHTS, changed.getValue(LIGHTS)), Block.UPDATE_ALL);
+                }
+            }
+        }
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    // ---- a coin thrown in: a wish ----
+
+    /** What counts as a coin: a nugget, an ingot of gold, an emerald, a diamond. */
+    public static boolean coin(ItemStack stack) {
+        return stack.is(net.minecraft.world.item.Items.GOLD_NUGGET) || stack.is(net.minecraft.world.item.Items.IRON_NUGGET)
+                || stack.is(net.minecraft.world.item.Items.GOLD_INGOT) || stack.is(net.minecraft.world.item.Items.EMERALD)
+                || stack.is(net.minecraft.world.item.Items.DIAMOND);
+    }
+
+    /**
+     * A coin tossed into the pool (one at a time, once it's settled a moment): it sinks with a sparkle and a chime, and
+     * whoever threw it has a little luck for a while (better loot) - longer for a gem.
+     */
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        if (level.isClientSide || !(entity instanceof net.minecraft.world.entity.item.ItemEntity item) || item.getAge() < 15 || !coin(item.getItem())
+                || entity.getY() > pos.getY() + 0.6) {
+            return;
+        }
+        ItemStack stack = item.getItem();
+        boolean gem = stack.is(net.minecraft.world.item.Items.EMERALD) || stack.is(net.minecraft.world.item.Items.DIAMOND);
+        stack.shrink(1);
+        if (stack.isEmpty()) {
+            item.discard();
+        } else {
+            item.setItem(stack);
+            item.setPickUpDelay(10);
+        }
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, entity.getX(), pos.getY() + 0.45, entity.getZ(), 10, 0.15, 0.1, 0.15, 0.02);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, entity.getX(), pos.getY() + 0.4, entity.getZ(), 8, 0.1, 0.02, 0.1, 0.0);
+        }
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.3F + level.random.nextFloat() * 0.3F);
+        if (item.getOwner() instanceof Player thrower) {
+            thrower.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, gem ? 20 * 600 : 20 * 180, 0, true, true, true));
+            thrower.displayClientMessage(Component.translatable("message.skyblocks.fountain.wish").withStyle(ChatFormatting.AQUA), true);
+        }
     }
 
     @Override

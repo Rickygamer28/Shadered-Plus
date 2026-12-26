@@ -1,17 +1,362 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,interval=0,knock=false,pulse=false,scare=false": {
       "model": "skyblocks:block/bamboo_spout"
     },
-    "facing=east": {
+    "facing=north,interval=0,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=0,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=0,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=0,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=0,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=0,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=0,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=1,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=1,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=1,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=1,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=1,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=1,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=1,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=1,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=2,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=2,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=2,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=2,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=2,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=2,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=2,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=north,interval=2,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout"
+    },
+    "facing=east,interval=0,knock=false,pulse=false,scare=false": {
       "model": "skyblocks:block/bamboo_spout",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,interval=0,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=0,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=0,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=0,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=0,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=0,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=0,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=1,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=1,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=1,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=1,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=1,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=1,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=1,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=1,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=2,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=2,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=2,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=2,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=2,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=2,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=2,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=east,interval=2,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 90
+    },
+    "facing=south,interval=0,knock=false,pulse=false,scare=false": {
       "model": "skyblocks:block/bamboo_spout",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,interval=0,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=0,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=0,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=0,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=0,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=0,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=0,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=1,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=1,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=1,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=1,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=1,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=1,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=1,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=1,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=2,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=2,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=2,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=2,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=2,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=2,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=2,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=south,interval=2,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 180
+    },
+    "facing=west,interval=0,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=0,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=0,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=0,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=0,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=0,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=0,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=0,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=1,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=1,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=1,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=1,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=1,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=1,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=1,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=1,knock=true,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=2,knock=false,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=2,knock=false,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=2,knock=false,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=2,knock=false,pulse=true,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=2,knock=true,pulse=false,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=2,knock=true,pulse=false,scare=true": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=2,knock=true,pulse=true,scare=false": {
+      "model": "skyblocks:block/bamboo_spout",
+      "y": 270
+    },
+    "facing=west,interval=2,knock=true,pulse=true,scare=true": {
       "model": "skyblocks:block/bamboo_spout",
       "y": 270
     }

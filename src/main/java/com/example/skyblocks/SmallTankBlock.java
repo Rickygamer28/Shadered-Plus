@@ -314,6 +314,25 @@ public class SmallTankBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        // food for the fish (as the aquariums'): sprinkled in where clicked - the fish rise to it and eat it
+        if (player.isShiftKeyDown() || !AquariumBlock.fishFood(stack)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            net.minecraft.world.phys.Vec3 at = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+            AquariumEventPayload p = new AquariumEventPayload(pos, 1, Math.round((float) at.x * 100), Math.round((float) at.y * 100),
+                    Math.round((float) at.z * 100), level.random.nextInt(1 << 20));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk((net.minecraft.server.level.ServerLevel) level,
+                    new net.minecraft.world.level.ChunkPos(pos), p);
+            level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.2F, 1.7F);
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
             int[] g = group(level, pos, state);

@@ -42,7 +42,7 @@ public class BambooSpoutRenderer implements BlockEntityRenderer<BambooSpoutBlock
             return;
         }
         double seconds = ((be.getLevel().getGameTime() % 1_728_000L) + partialTick) / 20.0;
-        double p = BambooSpoutBlock.phase(be.getBlockPos(), seconds);
+        double p = BambooSpoutBlock.phase(be.getBlockPos(), seconds, be.getBlockState());
         float angle = BambooSpoutBlock.angle(p);
         Direction facing = state.getValue(BambooSpoutBlock.FACING);
         poseStack.pushPose();

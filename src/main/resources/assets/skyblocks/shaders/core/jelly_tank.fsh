@@ -8,8 +8,11 @@ in vec3 wray;
 in vec3 lpos;
 in float lit;
 in vec4 vColor;
+flat in float slot;
 
 uniform float JellyTime;
+uniform float JellyBeat;    // the music near (0 none .. 1): the bells pulse harder, glow brighter
+uniform float JellyEv[64];  // per slot: a tap on the glass (x, y, z in pixels, seconds ago or -1) - client/TankEvents
 
 out vec4 fragColor;
 
@@ -33,6 +36,15 @@ vec2 boxHit(vec3 ro, vec3 rd, vec3 lo, vec3 hi) {
     return vec2(max(max(n.x, n.y), n.z), min(min(f.x, f.y), f.z));
 }
 
+vec4 gTap = vec4(0.0, 0.0, 0.0, -1.0); // a tap on the glass: where (pixels), seconds ago (-1: none)
+
+// how hard a tap made jellyfish at p flinch, now (0 .. 1.5): a sudden squeeze, easing off
+float flinch(vec3 p) {
+    if (gTap.w < 0.0) return 0.0;
+    float d = length(p - gTap.xyz);
+    return smoothstep(0.0, 0.1, gTap.w) * exp(-gTap.w * 1.4) * clamp(7.0 / (d + 3.0), 0.0, 1.5);
+}
+
 // where jellyfish k is, how big, and how far through its pulse
 vec4 jelly(int k, float t) {
     float fk = float(k);
@@ -41,6 +53,14 @@ vec4 jelly(int k, float t) {
     float x = 8.0 + 2.6 * sin(t * 0.17 + ph * 1.7);
     float z = 8.0 + 2.6 * cos(t * 0.13 + ph * 2.3);
     float size = 0.8 + 0.35 * hash1(fk * 3.1);
+    if (gTap.w >= 0.0) { // (darting away from the tap, and up: a jellyfish's escape)
+        vec3 p = vec3(x, y, z), away = p - gTap.xyz;
+        float d = length(away) + 0.01, f = flinch(p);
+        p += away / d * f * 2.2 + vec3(0.0, f * 2.6, 0.0);
+        x = clamp(p.x, 4.5, 11.5);
+        y = clamp(p.y, 7.0, 25.5);
+        z = clamp(p.z, 4.5, 11.5);
+    }
     return vec4(x, y, z, size);
 }
 
@@ -51,7 +71,8 @@ vec2 scene(vec3 p, float t) {
         vec4 j = jelly(k, t);
         float s = j.w;
         vec3 q = (p - j.xyz) / s;
-        float pulse = sin(t * 2.1 + float(k) * 2.0);
+        // (its pulse: harder with the music; a tap squeezes it shut)
+        float pulse = sin(t * 2.1 + float(k) * 2.0) * (1.0 + 0.8 * JellyBeat) - 1.4 * flinch(j.xyz);
         vec3 bq = vec3(q.x, q.y - clamp(q.y, -10.0, 2.0), q.z); // (far from this one: skip it)
         float bound = length(bq) - 3.7;
         if (bound > 0.6) {
@@ -100,6 +121,10 @@ vec2 scene(vec3 p, float t) {
 
 void main() {
     float t = JellyTime;
+    if (slot > 0.5) {
+        int o = (int(slot + 0.5) - 1) * 8;
+        gTap = vec4(JellyEv[o], JellyEv[o + 1], JellyEv[o + 2], JellyEv[o + 3]);
+    }
     float g = clamp(lit, 0.0, 1.0);
     g = g * g * (3.0 - 2.0 * g);
     vec3 jc = vColor.rgb;
@@ -147,13 +172,13 @@ void main() {
         if (hit.y > 1.5) { // a bubble: a bright silvery rim
             col = mix(water, vec3(0.8, 0.95, 1.0), 0.25 + 0.6 * fres);
         } else {
-            float glow = 0.45 + 0.55 * g;
+            float glow = (0.45 + 0.55 * g) * (1.0 + 0.45 * JellyBeat);
             vec3 jelly = jc * (hit.y > 0.5 ? 0.55 : 0.35) + jc * fres * 1.3 + vec3(0.25) * fres * fres;
             jelly *= glow;
             col = mix(water, jelly + water * 0.4, hit.y > 0.5 ? 0.8 : 0.7);
         }
     }
-    col += jc * halo * (0.6 + 0.6 * g);
+    col += jc * halo * (0.6 + 0.6 * g) * (1.0 + 0.9 * JellyBeat);
     // a little murk with distance
     col = mix(col, water, 1.0 - exp(-tw * 0.025));
 

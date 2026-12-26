@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * hollow clack. Facing: the way it pours (towards a pond beside it, or one a block down beside it, when placed). The
  * tube and the water are drawn by client/BambooSpoutRenderer; its clack and splash come from BambooSpoutBlockEntity.
  */
-public class BambooSpoutBlock extends BaseEntityBlock {
+public class BambooSpoutBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<BambooSpoutBlock> CODEC = simpleCodec(BambooSpoutBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
@@ -55,9 +55,91 @@ public class BambooSpoutBlock extends BaseEntityBlock {
         };
     }
 
+    /** How long it takes to fill: quickly (5 s a round), as it always did (8 s), slowly (14 s). */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty INTERVAL =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("interval", 0, 2);
+    /** A redstone pulse with each knock (off at first). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty PULSE =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("pulse");
+    /** Its knock scaring off animals and monsters near (what a real one's for; off at first). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty SCARE =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("scare");
+    /** (Knocking just now: its pulse on.) */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty KNOCK =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("knock");
+    private static final double[] CYCLES = {5.0, 8.0, 14.0};
+
     public BambooSpoutBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(INTERVAL, 1).setValue(PULSE, false)
+                .setValue(SCARE, false).setValue(KNOCK, false));
+    }
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return java.util.List.of(INTERVAL, PULSE, SCARE);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "bamboo_spout";
+    }
+
+    /** Sneak + right-click (empty hand): its settings. */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+                                                                   net.minecraft.world.phys.BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    // ---- its knock, on the server: a pulse, and anything near scared off ----
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
+        return state.getValue(PULSE);
+    }
+
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return state.getValue(KNOCK) ? 15 : 0;
+    }
+
+    /** Knocked (on the server, as its round passes the clack). */
+    static void knocked(Level level, BlockPos pos, BlockState state) {
+        if (state.getValue(PULSE) && !state.getValue(KNOCK)) {
+            level.setBlock(pos, state.setValue(KNOCK, true), Block.UPDATE_ALL);
+            level.scheduleTick(pos, state.getBlock(), 4);
+        }
+        if (state.getValue(SCARE) && level instanceof net.minecraft.server.level.ServerLevel server) {
+            net.minecraft.world.phys.AABB near = new net.minecraft.world.phys.AABB(pos).inflate(8.0, 3.0, 8.0);
+            for (net.minecraft.world.entity.PathfinderMob mob : server.getEntitiesOfClass(net.minecraft.world.entity.PathfinderMob.class, near,
+                    m -> m.isAlive() && !(m instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame()) && !(m instanceof net.minecraft.world.entity.npc.Npc)
+                            && !m.isLeashed() && !m.isPassenger())) {
+                net.minecraft.world.phys.Vec3 away = null;
+                for (int i = 0; i < 4 && away == null; i++) {
+                    away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(mob, 12, 5, pos.getCenter());
+                }
+                if (away == null) { // (straight away from it, then)
+                    net.minecraft.world.phys.Vec3 d = mob.position().subtract(pos.getCenter()).multiply(1, 0, 1);
+                    d = d.lengthSqr() < 1.0E-4 ? new net.minecraft.world.phys.Vec3(1, 0, 0) : d.normalize();
+                    away = mob.position().add(d.scale(10.0));
+                }
+                mob.getNavigation().moveTo(away.x, away.y, away.z, 1.35);
+            }
+        }
+    }
+
+    @Override
+    protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (state.getValue(KNOCK)) {
+            level.setBlock(pos, state.setValue(KNOCK, false), Block.UPDATE_ALL);
+        }
     }
 
     @Override
@@ -67,7 +149,7 @@ public class BambooSpoutBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, INTERVAL, PULSE, SCARE, KNOCK);
     }
 
     @Override
@@ -109,6 +191,23 @@ public class BambooSpoutBlock extends BaseEntityBlock {
     }
 
     /**
+     * Where in its round it is now, its filling quicker or slower (BambooSpoutBlock.INTERVAL) - as the usual round's
+     * seconds (0 .. CYCLE): the filling stretched or squeezed, the tipping, pouring and knocking the same.
+     */
+    public static double phase(BlockPos pos, double seconds, BlockState state) {
+        int k = state.hasProperty(INTERVAL) ? state.getValue(INTERVAL) : 1;
+        if (k == 1) {
+            return phase(pos, seconds);
+        }
+        double len = CYCLES[k];
+        double off = KoiPondBlock.u01(KoiPondBlock.hashu(Math.floorMod(pos.getX(), 512), pos.getY(), Math.floorMod(pos.getZ(), 512))) * len;
+        double p = (seconds + off) % len;
+        if (p < 0.0) p += len;
+        double fill = len - (CYCLE - TIP);
+        return p < fill ? p / fill * TIP : TIP + (p - fill);
+    }
+
+    /**
      * How the tube is tilted (degrees: + its open end up, - down). Filling, it slowly leans further forward; full, it
      * tips quickly, pours a moment, swings back up and knocks on its stone, bouncing a little.
      */
@@ -136,7 +235,9 @@ public class BambooSpoutBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? createTickerHelper(type, ModBlockEntities.BAMBOO_SPOUT.get(), BambooSpoutBlockEntity::clientTick) : null;
+        return level.isClientSide ? createTickerHelper(type, ModBlockEntities.BAMBOO_SPOUT.get(), BambooSpoutBlockEntity::clientTick)
+                : state.getValue(PULSE) || state.getValue(SCARE) ? createTickerHelper(type, ModBlockEntities.BAMBOO_SPOUT.get(), BambooSpoutBlockEntity::serverTick)
+                : null;
     }
 
     @Override

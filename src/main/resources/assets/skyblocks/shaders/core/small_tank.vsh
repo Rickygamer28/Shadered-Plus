@@ -17,11 +17,13 @@ out vec3 lp;
 out vec3 lray;
 flat out vec4 info;
 flat out vec2 extra;
+flat out float slot; // (what's going on in it: client/TankEvents's slot, 0 nothing)
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     int code = int(UV0.x + 0.5);
     int corner = code & 7, shape = (code >> 3) & 3, face = (code >> 5) & 3;
+    slot = float((code >> 7) & 15);
     float w = floor(Color.r * 255.0 + 0.5), h = floor(Color.g * 255.0 + 0.5);
     info = vec4(float(shape), w, h, floor(Color.a * 255.0 + 0.5));
     extra = vec2(UV0.y, Color.b);

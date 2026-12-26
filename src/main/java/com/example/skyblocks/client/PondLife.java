@@ -46,7 +46,7 @@ import org.joml.Quaternionf;
  */
 public final class PondLife {
     private static final float SURF = 14.5F / 16.0F;
-    private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/pond/glow.png");
+    static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/pond/glow.png");
     private static final ResourceLocation RIPPLE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/pond/ripple.png");
     private static final ResourceLocation DRAGONFLY = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/pond/dragonfly.png");
     /** A dragonfly's colours: blue, red, green. */
@@ -265,7 +265,7 @@ public final class PondLife {
         }
     }
 
-    private static void billboard(VertexConsumer vc, PoseStack poseStack, Quaternionf facing, double x, double y, double z, float size,
+    static void billboard(VertexConsumer vc, PoseStack poseStack, Quaternionf facing, double x, double y, double z, float size,
                                   float r, float g, float b) {
         poseStack.pushPose();
         poseStack.translate(x, y, z);

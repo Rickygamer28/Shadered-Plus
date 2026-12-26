@@ -16,6 +16,7 @@ out vec3 wray;
 out vec3 lpos;
 out float lit;
 out vec4 vColor;
+flat out float slot; // (a tap lately: client/TankEvents's slot, carried in the alpha - 255 nothing)
 
 // where the eye really is, view bobbing included (Minecraft puts the bob in ProjMat): from the camera, the world's way
 // round - rays through the surface start there, or what's seen behind it sways with each step
@@ -26,6 +27,7 @@ vec3 sbEye() {
 
 void main() {
     vColor = Color;
+    slot = 255.0 - floor(Color.a * 255.0 + 0.5);
     lit = UV0.y;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     mat4 iv = inverse(ModelViewMat);

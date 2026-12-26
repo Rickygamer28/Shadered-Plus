@@ -125,7 +125,7 @@ public class DarkFountainBlockEntity extends BlockEntity {
         if (age > TEAR && now % 70 == Math.floorMod(pos.hashCode(), 70)) {
             level.playSound(null, pos, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.7F, 0.45F);
         }
-        float height = be.column(now) * HEIGHT;
+        float height = DarkFountainBlock.running(state) ? be.column(now) * DarkFountainBlock.height(state) : 0.0F;
         if (height < 1.0F) {
             return;
         }

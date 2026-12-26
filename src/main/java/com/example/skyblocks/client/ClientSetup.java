@@ -476,6 +476,13 @@ public final class ClientSetup {
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/water_caustics_overlay"));
 
+    private static final net.minecraft.client.resources.model.ModelResourceLocation CAUSTICS_OVERLAY_SLOW =
+            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/water_caustics_overlay_slow"));
+    private static final net.minecraft.client.resources.model.ModelResourceLocation CAUSTICS_OVERLAY_FAST =
+            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/water_caustics_overlay_fast"));
+
     private static final net.minecraft.client.resources.model.ModelResourceLocation RAIN_OVERLAY =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/rain_glass_overlay"));
@@ -488,6 +495,8 @@ public final class ClientSetup {
         event.register(SHAPE_MODEL);
         event.register(SkyBrushItemRenderer.BASE);
         event.register(CAUSTICS_OVERLAY);
+        event.register(CAUSTICS_OVERLAY_SLOW);
+        event.register(CAUSTICS_OVERLAY_FAST);
         event.register(RAIN_OVERLAY);
         event.register(BambooSpoutRenderer.TUBE);
         event.register(FountainRenderer.WATER_STATUE);
@@ -572,11 +581,14 @@ public final class ClientSetup {
         if (overlay == null) {
             return;
         }
+        // (its light dancing slower or faster: the same light, its own animation's speed - WaterCausticsBlock.SPEED)
+        net.minecraft.client.resources.model.BakedModel slow = models.getOrDefault(CAUSTICS_OVERLAY_SLOW, overlay), fast = models.getOrDefault(CAUSTICS_OVERLAY_FAST, overlay);
         for (net.minecraft.world.level.block.state.BlockState state : com.example.skyblocks.ModBlocks.WATER_CAUSTICS.get().getStateDefinition().getPossibleStates()) {
             var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
             net.minecraft.client.resources.model.BakedModel water = models.get(key);
+            int speed = state.hasProperty(com.example.skyblocks.WaterCausticsBlock.SPEED) ? state.getValue(com.example.skyblocks.WaterCausticsBlock.SPEED) : 1;
             if (water != null) {
-                models.put(key, new WaterCausticsModel(water, overlay));
+                models.put(key, new WaterCausticsModel(water, speed == 0 ? slow : speed == 2 ? fast : overlay));
             }
         }
         net.minecraft.client.resources.model.BakedModel rain = models.get(RAIN_OVERLAY);
@@ -729,6 +741,10 @@ public final class ClientSetup {
                 && level.getBlockEntity(pos) instanceof com.example.skyblocks.NeonSignBlockEntity sign ? sign.background() : com.example.skyblocks.NeonSignBlockEntity.DEFAULT_BACKGROUND,
                 com.example.skyblocks.ModBlocks.NEON_SIGN.get());
         event.register((state, level, pos, tint) -> {
+            if (tint == 7) { // (the caustics' own light: its tint - WaterCausticsBlock.TINT)
+                return state.hasProperty(com.example.skyblocks.WaterCausticsBlock.TINT)
+                        ? com.example.skyblocks.WaterCausticsBlock.TINTS[state.getValue(com.example.skyblocks.WaterCausticsBlock.TINT)] : -1;
+            }
             if (level != null && pos != null && level.getBlockEntity(pos) instanceof com.example.skyblocks.WaterCausticsBlockEntity be
                     && be.inside() != null) {
                 return Minecraft.getInstance().getBlockColors().getColor(be.inside(), level, pos, tint);

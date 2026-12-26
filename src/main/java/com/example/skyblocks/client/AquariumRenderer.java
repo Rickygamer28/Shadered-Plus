@@ -334,7 +334,8 @@ public final class AquariumRenderer {
                 return;
             }
             BlockPos pos = event.getPos();
-            if (!(event.getLevel().getBlockState(pos).getBlock() instanceof AquariumBlock)) {
+            net.minecraft.world.level.block.Block block = event.getLevel().getBlockState(pos).getBlock();
+            if (!(block instanceof AquariumBlock) && !(block instanceof com.example.skyblocks.JellyfishTankBlock) && !(block instanceof com.example.skyblocks.SmallTankBlock)) {
                 return;
             }
             long now = System.currentTimeMillis();
