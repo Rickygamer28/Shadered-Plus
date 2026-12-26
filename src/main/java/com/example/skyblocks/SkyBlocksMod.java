@@ -219,6 +219,7 @@ public class SkyBlocksMod {
                 .playToServer(PowerCorePayload.TYPE, PowerCorePayload.STREAM_CODEC, PowerCorePayload::handle)
                 .playToServer(TimeCrystalPayload.TYPE, TimeCrystalPayload.STREAM_CODEC, TimeCrystalPayload::handle)
                 .playToServer(ElevatorPayload.TYPE, ElevatorPayload.STREAM_CODEC, ElevatorPayload::handle)
+                .playToServer(ElevatorPayload.Floor.TYPE, ElevatorPayload.Floor.STREAM_CODEC, ElevatorPayload.Floor::handle)
                 .playToServer(HourglassPayload.TYPE, HourglassPayload.STREAM_CODEC, HourglassPayload::handle)
                 .playToServer(SpotlightPayload.TYPE, SpotlightPayload.STREAM_CODEC, SpotlightPayload::handle)
                 .playToServer(SonarPayload.TYPE, SonarPayload.STREAM_CODEC, SonarPayload::handle)

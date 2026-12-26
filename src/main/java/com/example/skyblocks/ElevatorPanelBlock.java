@@ -172,12 +172,20 @@ public class ElevatorPanelBlock extends HorizontalDirectionalBlock {
         }
         int landing = landing(level, pos);
         int floor = be.floorAt(landing);
+        if (be.floorList()) {
+            // (set to: a list of its floors, to call it here or send it to one - client/ElevatorFloorsScreen)
+            if (level.isClientSide) {
+                com.example.skyblocks.client.ElevatorFloorsScreen.open(be.getBlockPos(), floor);
+            } else {
+                level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5F, 1.4F);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!level.isClientSide) {
             ElevatorCabinEntity cabin = be.cabin();
             boolean here = cabin != null && !cabin.moving() && Math.abs(cabin.landing() - landing) < 0.5F;
-            if (!here) {
-                be.call(floor);
-                player.displayClientMessage(Component.translatable("message.skyblocks.elevator.called", floor + 1).withStyle(ChatFormatting.AQUA), true);
+            if (!here && be.call(floor, player)) {
+                player.displayClientMessage(Component.translatable("message.skyblocks.elevator.called_to", be.floorLabel(floor)).withStyle(ChatFormatting.AQUA), true);
             }
             level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5F, 1.4F);
         }
@@ -197,6 +205,21 @@ public class ElevatorPanelBlock extends HorizontalDirectionalBlock {
         super.onRemove(state, level, pos, now, moving);
         if (!level.isClientSide && !now.is(this)) {
             tellBase(level, pos);
+        }
+    }
+
+    /** Named in an anvil: its floor given that name. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        Component name = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        if (level.isClientSide || name == null || !(placer instanceof Player p)) {
+            return;
+        }
+        ElevatorBaseBlockEntity be = base(level, pos);
+        int landing = landing(level, pos);
+        if (be != null && be.mayChangeAt(p, landing)) {
+            be.setName(landing, name.getString());
         }
     }
 

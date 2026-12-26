@@ -235,6 +235,8 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
         int floor = be.floorAt(shown) + 1;
         int target = cabin != null ? be.floorAt(cabin.target()) + 1 : floor;
         Runnable draw = () -> {
+            // (the call panels' displays first: the shaft's walls of light keep their depth, and would hide them from inside)
+            panelDisplays(m, be, floor - 1, target - 1, moving, skin);
             if (walls.length > 0) {
                 drawNow(Types.WALL, vc -> walls(vc, m, walls, skin, landing, vel, lx0, lz0, wide));
             }
@@ -362,6 +364,76 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
         src.endBatch();
     }
 
+    /**
+     * Over each call panel, a little display as in a real lift: the floor the cabin's at (or going to, with an arrow),
+     * and under it the panel's own floor's name (red if it's private and you can't stop there).
+     */
+    private static void panelDisplays(Matrix4f m, ElevatorBaseBlockEntity be, int at, int target, boolean moving, int skin) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || be.panels().length == 0) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        BlockPos b = be.getBlockPos();
+        int accent = com.example.skyblocks.client.ElevatorScreen.ACCENT[skin];
+        int ar = (accent >> 16) & 255, ag = (accent >> 8) & 255, ab = accent & 255;
+        String big = (moving ? (target > at ? "\u25B2 " : "\u25BC ") : "") + ((moving ? target : at) + 1);
+        Font font = mc.font;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (long l : be.panels()) {
+            p.set(l);
+            if (cam.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5) > 40 * 40) {
+                continue;
+            }
+            net.minecraft.world.level.block.state.BlockState state = mc.level.getBlockState(p);
+            if (!(state.getBlock() instanceof com.example.skyblocks.ElevatorPanelBlock)) {
+                continue;
+            }
+            net.minecraft.core.Direction facing = state.getValue(com.example.skyblocks.ElevatorPanelBlock.FACING);
+            int floor = be.floorAt(com.example.skyblocks.ElevatorPanelBlock.landing(mc.level, p));
+            boolean locked = mc.player != null && !be.mayUse(mc.player, floor);
+            String name = be.name(floor);
+            String small = name.isEmpty() ? net.minecraft.network.chat.Component.translatable("message.skyblocks.elevator.floor", floor + 1).getString() : name;
+            // (on the panel's face, just over it: its plate's front is 2/16 out from the block's back)
+            PoseStack ps = new PoseStack();
+            ps.last().pose().set(m);
+            ps.translate(p.getX() - b.getX() + 0.5F - facing.getStepX() * 0.372F, p.getY() - b.getY(), p.getZ() - b.getZ() + 0.5F - facing.getStepZ() * 0.372F);
+            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(switch (facing) {
+                case NORTH -> 180.0F;
+                case EAST -> 90.0F;
+                case WEST -> -90.0F;
+                default -> 0.0F;
+            }));
+            Matrix4f d = new Matrix4f(ps.last().pose());
+            float w = 0.27F, y0 = 0.84F, y1 = 1.13F;
+            drawNow(Types.BUTTONS, vc -> {
+                plate(vc, d, -w - 0.012F, y0 - 0.012F, w + 0.012F, y1 + 0.012F, 0.0F, ar, ag, ab, 230);
+                plate(vc, d, -w, y0, w, y1, 0.002F, 10, 12, 20, 245);
+            });
+            MultiBufferSource.BufferSource src = DrawNow.now(null);
+            ps.pushPose();
+            ps.translate(0.0F, 1.03F, 0.005F);
+            ps.scale(0.0135F, -0.0135F, 0.0135F);
+            font.drawInBatch(big, -font.width(big) / 2.0F, -4.0F, 0xFF000000 | accent, false, ps.last().pose(), src, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+            ps.popPose();
+            ps.translate(0.0F, 0.9F, 0.005F);
+            float s = Math.min(0.0068F, (2 * w - 0.04F) / Math.max(1, font.width(small)));
+            ps.scale(s, -s, s);
+            font.drawInBatch(small, -font.width(small) / 2.0F, -4.0F, locked ? 0xFFE05050 : 0xFFE8E8F0, false, ps.last().pose(), src, Font.DisplayMode.NORMAL, 0,
+                    LightTexture.FULL_BRIGHT);
+            src.endBatch();
+        }
+    }
+
+
+    /** A flat rectangle (x0, y0 to x1, y1) facing +z, out by z. */
+    private static void plate(VertexConsumer vc, Matrix4f m, float x0, float y0, float x1, float y1, float z, int r, int g, int b, int a) {
+        vc.addVertex(m, x0, y0, z).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y0, z).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y1, z).setColor(r, g, b, a);
+        vc.addVertex(m, x0, y1, z).setColor(r, g, b, a);
+    }
+
     @Override
     public boolean shouldRenderOffScreen(ElevatorBaseBlockEntity be) {
         return true;
@@ -374,6 +446,6 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
 
     @Override
     public AABB getRenderBoundingBox(ElevatorBaseBlockEntity be) {
-        return be.shaft().inflate(1.0);
+        return be.shaft().inflate(4.0); // (its call panels' displays too)
     }
 }

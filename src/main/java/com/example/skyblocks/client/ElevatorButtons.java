@@ -13,6 +13,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -35,6 +36,8 @@ import org.joml.Matrix4f;
 public final class ElevatorButtons {
     /** The panel's distance from the shaft's middle; its lowest buttons' middle over the cabin's floor. */
     private static final float LOW = 1.0F;
+    /** (Set to open the list of floors: a strip under the buttons that says so.) */
+    private static final float LIST_TAB = 0.09F;
 
     /** How far its panel is out from the shaft's middle: just in from the wall. */
     static float out(ElevatorBaseBlockEntity be) {
@@ -167,9 +170,18 @@ public final class ElevatorButtons {
         }
         Vec3 hit = eye.add(look.scale(t));
         double u = hit.subtract(p0).dot(r), v = hit.y - landing;
-        for (int i = 0; i < be.floors().length; i++) {
+        int count = be.floors().length;
+        for (int i = 0; i < count; i++) {
             if (Math.abs(u - l.u(i)) <= l.size() / 2 + 0.01 && Math.abs(v - l.v(i)) <= l.size() / 2 + 0.01) {
                 return new double[] {i, t};
+            }
+        }
+        // (set to: the panel's backing, beside its buttons, opens the list of floors - ElevatorFloorsScreen)
+        if (be.floorList()) {
+            float halfW = l.cols() * (l.size() + l.gap()) / 2.0F + 0.04F;
+            float bot = LOW - l.size() / 2 - 0.06F - LIST_TAB, top = l.v(count - 1) + l.size() / 2 + 0.06F;
+            if (Math.abs(u) <= halfW && v >= bot && v <= top) {
+                return new double[] {-2, t};
             }
         }
         return new double[] {-1, 0};
@@ -197,7 +209,7 @@ public final class ElevatorButtons {
             }
             double[] hit = look(player, be, cabin.shownLanding(1.0F), 1.0F);
             int i = (int) hit[0];
-            if (i < 0) {
+            if (i == -1) {
                 continue;
             }
             // (something in front of the button - a mob, a block - is clicked instead; the wall behind it isn't)
@@ -205,6 +217,10 @@ public final class ElevatorButtons {
             if (in != null && in.getType() != HitResult.Type.MISS && !(in instanceof net.minecraft.world.phys.EntityHitResult e && e.getEntity() == cabin)
                     && in.getLocation().distanceTo(player.getEyePosition()) + 0.02 < hit[1]) {
                 continue;
+            }
+            if (i == -2) {
+                ElevatorFloorsScreen.open(be.getBlockPos(), -1);
+                return true;
             }
             PacketDistributor.sendToServer(new ElevatorPayload(be.getBlockPos(), ElevatorPayload.GO, i));
             player.playSound(SoundEvents.STONE_BUTTON_CLICK_ON, 0.5F, 1.6F);
@@ -226,16 +242,19 @@ public final class ElevatorButtons {
         float px = (float) (be.centreX() - be.getBlockPos().getX()) - (float) nn.x * out(be),
                 pz = (float) (be.centreZ() - be.getBlockPos().getZ()) - (float) nn.z * out(be);
         int ar = (accent >> 16) & 255, ag = (accent >> 8) & 255, ab = accent & 255;
+        Player me = mc.player;
+        boolean list = be.floorList();
         ElevatorRenderer.drawNow(ElevatorRenderer.Types.BUTTONS, vc -> {
-            // its backing
+            // its backing (and, set to open the list of floors, a strip under the buttons for it)
             float halfW = l.cols() * (l.size() + l.gap()) / 2.0F + 0.04F;
-            float bot = landingRel + LOW - l.size() / 2 - 0.06F, top = landingRel + l.v(n - 1) + l.size() / 2 + 0.06F;
+            float bot = landingRel + LOW - l.size() / 2 - 0.06F - (list ? LIST_TAB : 0.0F), top = landingRel + l.v(n - 1) + l.size() / 2 + 0.06F;
             rect(vc, m, px, pz, nn, r, 0.0F, halfW, bot, top, 0.004F, 12, 14, 22, 200);
             rect(vc, m, px, pz, nn, r, 0.0F, halfW + 0.012F, bot - 0.012F, top + 0.012F, 0.002F, ar, ag, ab, 230);
             for (int i = 0; i < n; i++) {
                 float u = l.u(i), v = landingRel + l.v(i), h = l.size() / 2;
                 boolean lit = i == at && !moving, going = i == target && moving;
-                int fr = ar, fg = ag, fb = ab;
+                boolean locked = me != null && !be.mayUse(me, i);
+                int fr = locked ? 200 : ar, fg = locked ? 60 : ag, fb = locked ? 60 : ab;
                 int alpha = lit ? 255 : going ? (blink ? 255 : 90) : i == hover ? 200 : 70;
                 rect(vc, m, px, pz, nn, r, u, h, v - h, v + h, 0.008F, fr, fg, fb, alpha);
                 if (!(lit || (going && blink))) {
@@ -262,10 +281,39 @@ public final class ElevatorButtons {
             float s = l.size() * 0.55F / 8.0F;
             ps.scale(s, -s, s);
             String text = String.valueOf(i + 1);
-            font.drawInBatch(text, -font.width(text) / 2.0F + 0.5F, -3.5F, lit ? 0xFF101018 : 0xFF000000 | accent, false, ps.last().pose(), src,
+            boolean locked = me != null && !be.mayUse(me, i);
+            font.drawInBatch(text, -font.width(text) / 2.0F + 0.5F, -3.5F, lit ? 0xFF101018 : locked ? 0xFFE05050 : 0xFF000000 | accent, false, ps.last().pose(), src,
                     Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         }
+        // over the buttons: the floor it's at (or going to, with an arrow) and its name; the one looked at, while you do
+        float topV = landingRel + l.v(n - 1) + l.size() / 2 + 0.06F;
+        int shown = moving ? target : at;
+        String line = (moving ? (target > at ? "\u25B2 " : "\u25BC ") : "") + be.floorLabel(Math.max(0, shown)).getString();
+        int lineColour = 0xFF000000 | accent;
+        if (hover >= 0) {
+            ElevatorBaseBlockEntity.Lock lock = be.lock(hover);
+            boolean locked = me != null && !be.mayUse(me, hover);
+            line = locked ? Component.translatable("screen.skyblocks.elevator.private_floor", hover + 1, lock == null ? "" : lock.ownerName()).getString()
+                    : be.floorLabel(hover).getString();
+            lineColour = locked ? 0xFFE05050 : 0xFFFFFFFF;
+        }
+        text(font, src, m, px, pz, nn, r, yaw, topV + 0.07F, line, lineColour, 0.0055F);
+        if (list) {
+            text(font, src, m, px, pz, nn, r, yaw, landingRel + LOW - l.size() / 2 - 0.06F - LIST_TAB / 2, Component.translatable("screen.skyblocks.elevator.list_tab").getString(),
+                    0xC0FFFFFF, 0.004F);
+        }
         src.endBatch();
+    }
+
+    /** A line of text on the panel's plane, centred across it, its middle at height v; s: its scale (blocks a pixel). */
+    private static void text(Font font, MultiBufferSource src, Matrix4f m, float px, float pz, Vec3 nn, Vec3 r, float yaw, float v, String text,
+                             int colour, float s) {
+        PoseStack ps = new PoseStack();
+        ps.last().pose().set(m);
+        ps.translate(px + (float) nn.x * 0.014F, v, pz + (float) nn.z * 0.014F);
+        ps.mulPose(Axis.YP.rotationDegrees(yaw));
+        ps.scale(s, -s, s);
+        font.drawInBatch(text, -font.width(text) / 2.0F, -4.0F, colour, false, ps.last().pose(), src, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
     }
 
     /** A rectangle on the panel's plane: centred u across, from v0 to v1 up, half-width hw, out from the panel by out. */

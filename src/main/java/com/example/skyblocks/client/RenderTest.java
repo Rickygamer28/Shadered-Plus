@@ -819,7 +819,10 @@ public final class RenderTest {
             // the lectern's album opened by right-clicking it; the tripod's screen
             "1900.5 -60 4.5 180 10", "tripodshot 1900.5 -60 4.5 180 10", "viewfinder 3 1 1900.5 -60 12 180 5", "viewfinder 5 2 1900.5 -60 12 180 5",
             "handshot 3 1900.5 -60 12 180 5", "album 1900.5 -60 4.5 180 10", "albumbig 1900.5 -60 4.5 180 10", "lecternview 1902.5 -60 2.2 180 35",
-            "tripodui 1900.5 -60 1.8 180 40"
+            "tripodui 1900.5 -60 1.8 180 40",
+            // the elevator's floors named, its top one private (ElevatorTest): from inside its cabin, the call panel's display;
+            // looking at its buttons; its floor list at a call panel; sent up and asked for the middle floor on its way
+            "elevnames 706.5 -57.5 6.5 135 12", "elevnames 700.6 -60 1.2 -90 22", "elevnames 700.76 -60 0.6 180 23.6", "elevlist 703.5 -60 1.5 90 10", "elevway 706.5 -57.5 6.5 135 12", "elevui 706.5 -59 3.5 135 10"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1139,6 +1142,7 @@ public final class RenderTest {
                                 }
                             }
                             where = PhotoTest.setup(mc, where);
+                            where = ElevatorTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1615,6 +1619,7 @@ public final class RenderTest {
                             ticks = 98;
                         }
                         PhotoTest.tick(mc, ticks, spot, TAG);
+                        ElevatorTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

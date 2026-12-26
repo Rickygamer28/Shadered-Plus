@@ -43,6 +43,8 @@ public class ElevatorCabinEntity extends Entity {
     private static final EntityDataAccessor<Float> TO = SynchedEntityData.defineId(ElevatorCabinEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(ElevatorCabinEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> TIME = SynchedEntityData.defineId(ElevatorCabinEntity.class, EntityDataSerializers.INT);
+    /** How fast it was already going at its trip's start (blocks a tick): 0 from a stop; a trip cut short for a floor on the way, its speed then. */
+    private static final EntityDataAccessor<Float> V0 = SynchedEntityData.defineId(ElevatorCabinEntity.class, EntityDataSerializers.FLOAT);
     /** How wide it is, how tall (blocks), and its middle from its base's middle (x, z). */
     private static final EntityDataAccessor<Integer> WIDTH = SynchedEntityData.defineId(ElevatorCabinEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HEIGHT = SynchedEntityData.defineId(ElevatorCabinEntity.class, EntityDataSerializers.INT);
@@ -80,6 +82,7 @@ public class ElevatorCabinEntity extends Entity {
         builder.define(TO, 0.0F);
         builder.define(START, 0L);
         builder.define(TIME, 1);
+        builder.define(V0, 0.0F);
         builder.define(WIDTH, 3);
         builder.define(HEIGHT, 3);
         builder.define(OFF_X, 0.0F);
@@ -173,8 +176,15 @@ public class ElevatorCabinEntity extends Entity {
     }
 
     public float landing(float partialTick) {
-        float from = entityData.get(FROM), to = entityData.get(TO);
-        return from + (to - from) * ease(along(partialTick));
+        float from = entityData.get(FROM), to = entityData.get(TO), v0 = entityData.get(V0);
+        float s = along(partialTick);
+        if (v0 == 0.0F) {
+            return from + (to - from) * ease(s);
+        }
+        // (a trip begun on the move: from its speed then, slowing to a stop at the new floor - a Hermite curve, never past it)
+        float time = Math.max(1, entityData.get(TIME));
+        float h10 = s * s * s - 2.0F * s * s + s, h01 = -2.0F * s * s * s + 3.0F * s * s;
+        return from + time * v0 * h10 + (to - from) * h01;
     }
 
     /**
@@ -217,9 +227,37 @@ public class ElevatorCabinEntity extends Entity {
         }
         entityData.set(FROM, from);
         entityData.set(TO, (float) to);
+        entityData.set(V0, 0.0F);
         entityData.set(START, level().getGameTime());
         entityData.set(TIME, time);
         level().playSound(null, middleX(), from + 1.0, middleZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.6F, 1.7F);
+    }
+
+    /**
+     * On its way, a floor before the one it's going to (asked for since it set off): whether it can stop there in time -
+     * gently - and if so it's on its way there now instead, from where it is at the speed it's going.
+     */
+    public boolean stopOnTheWay(int at, float speed) {
+        if (!moving()) {
+            return false;
+        }
+        float from = landing(), v = velocity(0.0F), d = at - from;
+        float to = target();
+        // (it must be ahead, before where it's going, and far enough to slow down over at least a second)
+        if (Math.signum(d) != Math.signum(to - from) || Math.abs(d) >= Math.abs(to - from) - 0.01F || Math.abs(v) < 1e-3F
+                || Math.signum(v) != Math.signum(d) || Math.abs(d) < Math.abs(v) * 10.0F) {
+            return false;
+        }
+        // as long as a trip there from a stop would take, or less (slowing all the way), and never so short it goes past
+        int normal = Math.max(30, Math.round(Math.abs(d) / speed * 1.5F));
+        int time = Math.max(10, Math.min(normal, Math.round(2.0F * Math.abs(d) / Math.abs(v))));
+        time = Math.min(time, (int) Math.floor(3.0F * Math.abs(d) / Math.abs(v)));
+        entityData.set(FROM, from);
+        entityData.set(TO, (float) at);
+        entityData.set(V0, v);
+        entityData.set(START, level().getGameTime());
+        entityData.set(TIME, time);
+        return true;
     }
 
     @Override
@@ -377,6 +415,7 @@ public class ElevatorCabinEntity extends Entity {
         entityData.set(TO, at);
         entityData.set(START, 0L);
         entityData.set(TIME, 1);
+        entityData.set(V0, 0.0F);
     }
 
     @Override

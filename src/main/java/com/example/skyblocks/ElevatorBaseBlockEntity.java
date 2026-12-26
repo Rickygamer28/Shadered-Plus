@@ -1,6 +1,5 @@
 package com.example.skyblocks;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -50,7 +49,32 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
     private int[] floors = new int[0];
     @Nullable
     private UUID cabinId;
-    private final ArrayDeque<Integer> queue = new ArrayDeque<>();
+    /**
+     * The floors it's been asked to stop at (y), and the way it's going: it stops at each on its way (up, then down - as a
+     * lift does), even one asked for after it set off if it can still stop there; a little wait at each, to get on and off.
+     */
+    private final java.util.TreeSet<Integer> stops = new java.util.TreeSet<>();
+    private int heading;
+    private long arrivedAt = Long.MIN_VALUE / 2;
+    private boolean wasMoving;
+    /** Ticks it waits at a floor it stopped at before going on to the next. */
+    public static final int DWELL = 40;
+    /** Its floors' names (by y; "" none) and the floors locked to their owner and the players they let in (by y). */
+    private final java.util.Map<Integer, String> names = new java.util.TreeMap<>();
+    private final java.util.Map<Integer, Lock> locks = new java.util.TreeMap<>();
+    /** Whether its call panels open a list of its floors (client/ElevatorFloorsScreen), rather than just calling it. */
+    private boolean floorList;
+    /** Where its call panels are (client: a floor display over each - ElevatorRenderer). */
+    private long[] panels = new long[0];
+
+    /** A private floor: whose it is (their name, for showing) and who else may stop there (names, in lower case). */
+    public record Lock(UUID owner, String ownerName, List<String> allowed) {
+        public boolean lets(net.minecraft.world.entity.player.Player p) {
+            return p.getUUID().equals(owner) || allowed.contains(p.getGameProfile().getName().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
+    public static final int MAX_NAME = 24;
     /** Its floors to be found again (a call panel put up or taken down by it): at once, rather than at the next look. */
     private boolean floorsChanged = true;
 
@@ -142,6 +166,111 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         return floors.length == 0 ? new int[] {worldPosition.getY() + 1} : floors;
     }
 
+    /** Floor i's name ("" if it has none). */
+    public String name(int floor) {
+        int[] f = floors();
+        return floor < 0 || floor >= f.length ? "" : names.getOrDefault(f[floor], "");
+    }
+
+    /** "Floor 3" or "Floor 3 · Mines". */
+    public net.minecraft.network.chat.Component floorLabel(int floor) {
+        String n = name(floor);
+        return n.isEmpty() ? net.minecraft.network.chat.Component.translatable("message.skyblocks.elevator.floor", floor + 1)
+                : net.minecraft.network.chat.Component.translatable("message.skyblocks.elevator.floor_named", floor + 1, n);
+    }
+
+    /** Floor i's lock (null: anyone may stop there). */
+    @Nullable
+    public Lock lock(int floor) {
+        int[] f = floors();
+        return floor < 0 || floor >= f.length ? null : locks.get(f[floor]);
+    }
+
+    /** Whether this player may stop at floor i. */
+    public boolean mayUse(net.minecraft.world.entity.player.Player p, int floor) {
+        Lock l = lock(floor);
+        return l == null || l.lets(p);
+    }
+
+    /** Whether this player may change floor i (its name, its lock): anyone, if it isn't locked; its owner (or an op) if it is. */
+    public boolean mayChange(net.minecraft.world.entity.player.Player p, int floor) {
+        Lock l = lock(floor);
+        return l == null || p.getUUID().equals(l.owner()) || p.hasPermissions(2);
+    }
+
+    /** Whether this player may name the floor at this height (a call panel named in an anvil, put up there). */
+    public boolean mayChangeAt(net.minecraft.world.entity.player.Player p, int landing) {
+        Lock l = locks.get(landing);
+        return l == null || p.getUUID().equals(l.owner()) || p.hasPermissions(2);
+    }
+
+    public void setName(int landing, String name) {
+        String n = name.strip();
+        if (n.length() > MAX_NAME) {
+            n = n.substring(0, MAX_NAME);
+        }
+        if (n.isEmpty()) {
+            names.remove(landing);
+        } else {
+            names.put(landing, n);
+        }
+        changed();
+    }
+
+    /** Floor i locked to this player (or unlocked). */
+    public void setLocked(net.minecraft.world.entity.player.Player p, int floor, boolean locked) {
+        int y = floors()[floor];
+        if (locked) {
+            Lock old = locks.get(y);
+            locks.put(y, new Lock(p.getUUID(), p.getGameProfile().getName(), old == null ? List.of() : old.allowed()));
+        } else {
+            locks.remove(y);
+        }
+        changed();
+    }
+
+    /** (The render test: floor i locked to someone else; the floors asked for, to see.) */
+    public void setLockedTo(UUID owner, String ownerName, int floor) {
+        locks.put(floors()[floor], new Lock(owner, ownerName, List.of()));
+        changed();
+    }
+
+    public String stopsForTest() {
+        return stops.toString();
+    }
+
+    /** Who else may stop at locked floor i: names, split by commas or spaces. */
+    public void setAllowed(int floor, String list) {
+        int y = floors()[floor];
+        Lock old = locks.get(y);
+        if (old == null) {
+            return;
+        }
+        List<String> names = new ArrayList<>();
+        for (String n : list.split("[,\\s]+")) {
+            String k = n.strip().toLowerCase(java.util.Locale.ROOT);
+            if (k.matches("[a-z0-9_]{1,16}") && !names.contains(k) && names.size() < 16) {
+                names.add(k);
+            }
+        }
+        locks.put(y, new Lock(old.owner(), old.ownerName(), List.copyOf(names)));
+        changed();
+    }
+
+    public boolean floorList() {
+        return floorList;
+    }
+
+    public void toggleFloorList() {
+        floorList = !floorList;
+        changed();
+    }
+
+    /** Where its call panels are. */
+    public long[] panels() {
+        return panels;
+    }
+
     /** The top of the shaft (y): a few blocks over its top floor. */
     public int top() {
         int[] f = floors();
@@ -218,16 +347,25 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         return new AABB(x0(), worldPosition.getY(), z0(), x0() + width, top() + 1, z0() + width);
     }
 
-    /** Sends the cabin to a floor (once it's done with those asked for before). */
+    /** Asks the cabin to stop at a floor (on its way: see stops). */
     public void call(int floor) {
         int[] f = floors();
         if (floor < 0 || floor >= f.length) {
             return;
         }
-        int y = f[floor];
-        if (!queue.contains(y)) {
-            queue.add(y);
+        stops.add(f[floor]);
+    }
+
+    /** A player asking for a floor: refused (and told) if it's a private floor they aren't let in to; whether it was asked for. */
+    public boolean call(int floor, net.minecraft.world.entity.player.Player by) {
+        if (!mayUse(by, floor)) {
+            Lock l = lock(floor);
+            by.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.elevator.private", floorLabel(floor),
+                    l == null ? "" : l.ownerName()).withStyle(net.minecraft.ChatFormatting.RED), true);
+            return false;
         }
+        call(floor);
+        return true;
     }
 
     @Nullable
@@ -279,21 +417,67 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         if (cabin != null) {
             cabin.shape(be.width, (float) (be.centreX() - pos.getX() - 0.5), (float) (be.centreZ() - pos.getZ() - 0.5), be.cabinHeight);
         }
-        if (cabin != null && !cabin.moving() && !be.queue.isEmpty()) {
-            int to = be.queue.poll();
-            int from = Math.round(cabin.landing());
-            if (to != from) {
-                int blocked = be.blockedBetween(from, to);
-                if (blocked == Integer.MIN_VALUE) {
-                    cabin.go(to, SPEEDS[be.speed]);
-                } else {
-                    for (net.minecraft.world.entity.player.Player p : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
-                            be.shaft().inflate(4))) {
-                        p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.elevator.blocked", blocked)
-                                .withStyle(net.minecraft.ChatFormatting.RED), true);
-                    }
-                }
+        if (cabin != null) {
+            be.dispatch(cabin);
+        }
+    }
+
+    /** Where it goes next: on the move, a floor on the way it can still stop at; stopped, the next floor the way it's going. */
+    private void dispatch(ElevatorCabinEntity cabin) {
+        boolean moving = cabin.moving();
+        long now = level.getGameTime();
+        if (moving) {
+            wasMoving = true;
+            // a floor asked for since it set off, between here and where it's going: stopped at on the way, if it can still
+            float at = cabin.landing(), to = cabin.target();
+            Integer on = to > at ? stops.higher((int) Math.floor(at)) : stops.lower((int) Math.ceil(at));
+            if (on != null && on != Math.round(to) && (to > at ? on < to : on > to) && cabin.stopOnTheWay(on, SPEEDS[speed])) {
+                stops.add(Math.round(to)); // (still to go to, after)
             }
+            return;
+        }
+        int here = Math.round(cabin.landing());
+        if (wasMoving) {
+            wasMoving = false;
+            arrived(cabin, here);
+        }
+        if (stops.remove(here)) {
+            arrivedAt = Math.max(arrivedAt, now - DWELL / 2); // (asked for where it already was: a moment's wait, for them to get on)
+        }
+        if (stops.isEmpty()) {
+            heading = 0;
+            return;
+        }
+        if (now - arrivedAt < DWELL) {
+            return;
+        }
+        Integer up = stops.higher(here), down = stops.lower(here);
+        Integer next = heading >= 0 ? (up != null ? up : down) : (down != null ? down : up);
+        if (next == null) {
+            return;
+        }
+        stops.remove(next);
+        int blocked = blockedBetween(here, next);
+        if (blocked == Integer.MIN_VALUE) {
+            heading = next > here ? 1 : -1;
+            cabin.go(next, SPEEDS[speed]);
+        } else {
+            for (net.minecraft.world.entity.player.Player p : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, shaft().inflate(4))) {
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.elevator.blocked", blocked)
+                        .withStyle(net.minecraft.ChatFormatting.RED), true);
+            }
+        }
+    }
+
+    /** Stopped at a floor: a moment's wait there, and those in it told which floor it is. */
+    private void arrived(ElevatorCabinEntity cabin, int landing) {
+        arrivedAt = level.getGameTime();
+        stops.remove(landing);
+        int floor = floorAt(landing);
+        net.minecraft.network.chat.Component label = floorLabel(floor).copy().withStyle(net.minecraft.ChatFormatting.AQUA);
+        for (net.minecraft.world.entity.player.Player p : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
+                new AABB(x0(), landing - 1, z0(), x0() + width, landing + cabinHeight, z0() + width))) {
+            p.displayClientMessage(label, true);
         }
     }
 
@@ -525,6 +709,7 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
 
     private void findFloors() {
         List<Integer> found = new ArrayList<>();
+        List<Long> panelsFound = new ArrayList<>();
         int base = worldPosition.getY() + 1;
         found.add(base);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -563,6 +748,9 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
                     p.set(x, y, z);
                     if (stateAt(chunks, p).getBlock() instanceof ElevatorPanelBlock) {
                         int landing = ElevatorPanelBlock.landing(level, p);
+                        if (panelsFound.size() < 256) {
+                            panelsFound.add(p.asLong());
+                        }
                         if (landing > base && found.stream().allMatch(f -> Math.abs(f - landing) >= GAP)) {
                             found.add(landing);
                         }
@@ -571,8 +759,10 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
             }
         }
         int[] now = found.stream().mapToInt(Integer::intValue).sorted().toArray();
-        if (!Arrays.equals(now, floors)) {
+        long[] spots = panelsFound.stream().mapToLong(Long::longValue).toArray();
+        if (!Arrays.equals(now, floors) || !Arrays.equals(spots, panels)) {
             floors = now;
+            panels = spots;
             changed();
         }
         fitShaft();
@@ -618,6 +808,20 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         tag.putInt("doors_landing", doorsLanding);
         tag.putLongArray("opened", opened.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt("powered_landing", poweredLanding);
+        tag.putBoolean("floor_list", floorList);
+        tag.putLongArray("panels", panels);
+        CompoundTag n = new CompoundTag();
+        names.forEach((y, name) -> n.putString(Integer.toString(y), name));
+        tag.put("names", n);
+        CompoundTag l = new CompoundTag();
+        locks.forEach((y, lock) -> {
+            CompoundTag one = new CompoundTag();
+            one.putUUID("owner", lock.owner());
+            one.putString("owner_name", lock.ownerName());
+            one.putString("allowed", String.join(",", lock.allowed()));
+            l.put(Integer.toString(y), one);
+        });
+        tag.put("locks", l);
     }
 
     @Override
@@ -640,6 +844,31 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
             opened.add(BlockPos.of(l));
         }
         poweredLanding = tag.contains("powered_landing") ? tag.getInt("powered_landing") : Integer.MIN_VALUE;
+        floorList = tag.getBoolean("floor_list");
+        panels = tag.getLongArray("panels");
+        names.clear();
+        CompoundTag n = tag.getCompound("names");
+        for (String k : n.getAllKeys()) {
+            try {
+                names.put(Integer.parseInt(k), n.getString(k));
+            } catch (NumberFormatException ignored) {
+                // (not one of ours)
+            }
+        }
+        locks.clear();
+        CompoundTag l = tag.getCompound("locks");
+        for (String k : l.getAllKeys()) {
+            CompoundTag one = l.getCompound(k);
+            try {
+                if (one.hasUUID("owner")) {
+                    String allowed = one.getString("allowed");
+                    locks.put(Integer.parseInt(k), new Lock(one.getUUID("owner"), one.getString("owner_name"),
+                            allowed.isEmpty() ? List.of() : List.of(allowed.split(","))));
+                }
+            } catch (NumberFormatException ignored) {
+                // (not one of ours)
+            }
+        }
         clientPanelAt = -1000;
         cabinId = tag.hasUUID("cabin") ? tag.getUUID("cabin") : null;
         clientWallsAt = -1000;
