@@ -86,6 +86,14 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         float top = 10.0F / 16, bottom = 1.0F - blocks; // (the top of the block it lands on)
         length = top - bottom;
         time = ((level.getGameTime() % 240000L) + partialTick) / 20.0F + (pos.asLong() & 63);
+        // (its water not drawn when every chunk section it's in is hidden from you, behind walls - its splashes as ever)
+        if (EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            draw(level, pos, facing, bottom, top, poseStack, buffers);
+        }
+        splashes(be, level, pos, facing, bottom);
+    }
+
+    private void draw(ClientLevel level, BlockPos pos, Direction facing, float bottom, float top, PoseStack poseStack, MultiBufferSource buffers) {
         float lit = Math.max(0.3F, brightness(level, pos, facing));
 
         poseStack.pushPose();
@@ -108,7 +116,9 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         vc.addVertex(m, 0.5F + r, bottom + 0.02F, pz - r).setUv(1, 0).setColor(c, c, c, 255);
         source.endBatch(Types.WATER);
         poseStack.popPose();
+    }
 
+    private static void splashes(SimpleRenderedBlockEntity be, ClientLevel level, BlockPos pos, Direction facing, float bottom) {
         // splashes and a little mist where it lands (now and then, not every frame)
         long now = level.getGameTime();
         if (now != be.clientTick && !net.minecraft.client.Minecraft.getInstance().isPaused()) {

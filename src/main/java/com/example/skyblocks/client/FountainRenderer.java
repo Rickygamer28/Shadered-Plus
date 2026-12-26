@@ -88,7 +88,7 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
         // ---- this block's part of the pool ----
         float x0 = state.getValue(FountainBlock.WEST) ? 0 : 3 / 16.0F, x1 = state.getValue(FountainBlock.EAST) ? 1 : 13 / 16.0F;
         float z0 = state.getValue(FountainBlock.NORTH) ? 0 : 3 / 16.0F, z1 = state.getValue(FountainBlock.SOUTH) ? 1 : 13 / 16.0F;
-        Statue s = master ? new Statue(cx, cz, sc, land, t, w * d > 1 ? 12 : 8) : null;
+        Statue s = master ? (w * d > 1 ? bigStatue : smallStatue).set(cx, cz, sc, land, t) : null;
         if (master) {
             BakedModel model = Minecraft.getInstance().getModelManager().getModel(sky ? SKY_STATUE : WATER_STATUE);
             ps.pushPose();
@@ -100,7 +100,7 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
             ps.popPose();
         }
         Vec3 c = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vector3f cam = new Vector3f((float) (c.x - pos.getX()), (float) (c.y - pos.getY()), (float) (c.z - pos.getZ()));
+        Vector3f cam = CAM.set((float) (c.x - pos.getX()), (float) (c.y - pos.getY()), (float) (c.z - pos.getZ()));
         if (sky) {
             SkyblockType type = skyOf(level, be, b);
             RenderType window = type == null ? null : SkyWindow.type(type.name(), "NORMAL");
@@ -184,14 +184,45 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
         return be instanceof SkyHolderBlockEntity h ? h.sky() : null;
     }
 
+    /**
+     * The fountains' statues' water, kept from frame to frame and filled again for each statue drawn (one fountain after
+     * another, on the render thread; each drawn straight from them): a lone fountain's 8 arcs, a basin's 12.
+     */
+    private final Statue smallStatue = new Statue(8), bigStatue = new Statue(12);
+    private static final Vector3f CAM = new Vector3f(), TAN = new Vector3f(), VIEW = new Vector3f(), SIDE = new Vector3f();
+    private static final float[][] SIDES_IN = new float[STEPS + 1][6], SIDES_OUT = new float[STEPS + 1][6], WIDE = new float[STEPS + 1][4];
+
     /** The statue's water: where everything is (from the block drawing it). */
     private static final class Statue {
-        final float bowlIn, bowlWater;
+        float bowlIn, bowlWater;
         final float[][] jet;
         final float[][][] arcs;
         final float[][][][] sheets;
+        private final int count;
+        private static final float[][] SHEET_SIDES = {{-1, -1, 1, -1}, {1, -1, 1, 1}, {1, 1, -1, 1}, {-1, 1, -1, -1}};
 
-        Statue(float cx, float cz, float sc, float land, float t, int count) {
+        Statue(int count) {
+            this.count = count;
+            int n = STEPS + 1;
+            jet = new float[n][4];
+            arcs = new float[count][n][4];
+            sheets = new float[4][4][2][3];
+        }
+
+        private static void put(float[] into, float a, float b, float c) {
+            into[0] = a;
+            into[1] = b;
+            into[2] = c;
+        }
+
+        private static void put(float[] into, float a, float b, float c, float d) {
+            into[0] = a;
+            into[1] = b;
+            into[2] = c;
+            into[3] = d;
+        }
+
+        Statue set(float cx, float cz, float sc, float land, float t) {
             float spout = BASE + (14.5F / 16.0F - BASE) * sc;
             bowlIn = 3.6F / 16.0F * sc;
             bowlWater = BASE + (10.0F / 16.0F - BASE) * sc;
@@ -199,23 +230,20 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
             float peak = spout + 0.45F + 0.3F * sc + 0.04F * Mth.sin(t * 0.21F) + 0.02F * Mth.sin(t * 0.73F);
             int n = STEPS + 1;
             float thick = 0.03F * (float) Math.sqrt(sc);
-            jet = new float[n][];
             for (int i = 0; i < n; i++) {
                 float k = i / (float) STEPS, wob = 0.006F * sc * Mth.sin(t * 0.9F + k * 9.0F);
-                jet[i] = new float[] {cx + wob, Mth.lerp(k, spout, peak), cz - wob, thick * (1.4F - 0.5F * k)};
+                put(jet[i], cx + wob, Mth.lerp(k, spout, peak), cz - wob, thick * (1.4F - 0.5F * k));
             }
-            arcs = new float[count][n][];
             for (int a = 0; a < count; a++) {
                 float ang = a * Mth.TWO_PI / count + 0.2F;
                 float reach = land * (1.0F + 0.03F * Mth.sin(t * 0.3F + a * 1.7F));
                 for (int i = 0; i < n; i++) {
                     float k = i / (float) STEPS, r = reach * k;
-                    arcs[a][i] = new float[] {cx + Mth.cos(ang) * r, peak - (peak - POOL) * k * k, cz + Mth.sin(ang) * r, thick * (0.7F + 0.3F * k)};
+                    put(arcs[a][i], cx + Mth.cos(ang) * r, peak - (peak - POOL) * k * k, cz + Mth.sin(ang) * r, thick * (0.7F + 0.3F * k));
                 }
             }
             // (the bowl brimming over: a thin sheet down each side, curving out a little as it falls)
-            sheets = new float[4][4][2][];
-            float[][] sides = {{-1, -1, 1, -1}, {1, -1, 1, 1}, {1, 1, -1, 1}, {-1, 1, -1, -1}};
+            float[][] sides = SHEET_SIDES;
             for (int sd = 0; sd < 4; sd++) {
                 float[] e = sides[sd];
                 float nx = (e[0] + e[2]) * 0.5F, nz = (e[1] + e[3]) * 0.5F; // (outwards)
@@ -224,10 +252,11 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
                     float y = Mth.lerp(k, bowlRim, POOL);
                     float out = bowlOut + 0.06F * sc * k * k;
                     float ax = e[0] * bowlOut, az = e[1] * bowlOut, bx = e[2] * bowlOut, bz = e[3] * bowlOut;
-                    sheets[sd][i][0] = new float[] {cx + ax + nx * (out - bowlOut), y, cz + az + nz * (out - bowlOut)};
-                    sheets[sd][i][1] = new float[] {cx + bx + nx * (out - bowlOut), y, cz + bz + nz * (out - bowlOut)};
+                    put(sheets[sd][i][0], cx + ax + nx * (out - bowlOut), y, cz + az + nz * (out - bowlOut));
+                    put(sheets[sd][i][1], cx + bx + nx * (out - bowlOut), y, cz + bz + nz * (out - bowlOut));
                 }
             }
+            return this;
         }
     }
 
@@ -240,9 +269,13 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
 
     /** A stream's sides at each point: a ribbon turned to face the camera, its half-width point[3]. */
     private static float[][] sides(float[][] p, Vector3f cam) {
+        return sides(p, cam, SIDES_IN);
+    }
+
+    /** (into kept arrays, as long as a stream: every stream is STEPS + 1 points) */
+    private static float[][] sides(float[][] p, Vector3f cam, float[][] out) {
         int n = p.length;
-        float[][] out = new float[n][6];
-        Vector3f tan = new Vector3f(), view = new Vector3f(), side = new Vector3f();
+        Vector3f tan = TAN, view = VIEW, side = SIDE;
         for (int i = 0; i < n; i++) {
             float[] a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)];
             tan.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -284,11 +317,14 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
 
     /** A soft glow just outside a sky stream's edges. */
     private static void glowEdges(VertexConsumer vc, Matrix4f m, float[][] p, Vector3f cam) {
-        float[][] wide = new float[p.length][];
+        float[][] wide = WIDE;
         for (int i = 0; i < p.length; i++) {
-            wide[i] = new float[] {p[i][0], p[i][1], p[i][2], p[i][3] * 1.9F};
+            wide[i][0] = p[i][0];
+            wide[i][1] = p[i][1];
+            wide[i][2] = p[i][2];
+            wide[i][3] = p[i][3] * 1.9F;
         }
-        float[][] in = sides(p, cam), out = sides(wide, cam);
+        float[][] in = sides(p, cam, SIDES_IN), out = sides(wide, cam, SIDES_OUT);
         for (int side = 0; side < 2; side++) {
             int o = side * 3;
             for (int i = 0; i + 1 < in.length; i++) {

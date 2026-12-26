@@ -179,6 +179,12 @@ public class KoiPondRenderer implements BlockEntityRenderer<KoiPondBlockEntity> 
         if (state.getBlock() instanceof KoiPondBlock && !MirrorRenderer.isRenderingReflection()) { // (the main view's job)
             PondLife.saw(pond(be.getLevel(), be.getBlockPos(), state.getBlock()), be.getBlockPos()); // (its dragonflies, fireflies)
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) { // (behind walls: not drawn - its life and rain rings as ever)
+            if (state.getBlock() == ModBlocks.VANILLA_KOI_POND.get()) {
+                PondLife.sawVanillaWater(be.getBlockPos());
+            }
+            return;
+        }
         if (state.getBlock() == ModBlocks.VANILLA_KOI_POND.get()) {
             vanilla.render(be, poseStack, buffers, light);
             return;

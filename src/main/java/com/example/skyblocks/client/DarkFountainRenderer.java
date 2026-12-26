@@ -33,7 +33,7 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
     @Override
     public void render(DarkFountainBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = be.getLevel();
-        if (level == null) {
+        if (level == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) { // (behind walls: not drawn)
             return;
         }
         RenderType type = SkyWindow.type(be.sky(), be.pass());

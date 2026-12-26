@@ -317,7 +317,23 @@ final class VanillaPondRenderer {
      * A wandering path in a part of the pond (long, lazy curves; reach: how far the body reaches from where it is):
      * {x, z, dx, dz}, in world blocks.
      */
+    private static final float[][] HUDDLE = {{0.0F, 0.0F}, {-0.2F, 0.16F}, {0.2F, 0.14F}, {0.16F, -0.18F}, {-0.17F, -0.16F}};
+    private static final float[][] FOLLOW = {null, new float[4], new float[4], new float[4], new float[4]};
+    private static final float[] BACK = new float[4];
+
+    private static void set(float[] into, float a, float b, float c, float d) {
+        into[0] = a;
+        into[1] = b;
+        into[2] = c;
+        into[3] = d;
+    }
+
     private static float[] wander(long anchor, int seed, int[] part, float reach, float speed, float t) {
+        return wander(anchor, seed, part, reach, speed, t, new float[4]);
+    }
+
+    /** (into {@code into}: the ducklings' look back along her way, 64 points a frame) */
+    private static float[] wander(long anchor, int seed, int[] part, float reach, float speed, float t, float[] into) {
         float lox = part[0] + 0.125F + reach, hix = part[1] + 1 - 0.125F - reach;
         float loz = part[2] + 0.125F + reach, hiz = part[3] + 1 - 0.125F - reach;
         float midx = (part[0] + part[1] + 1) * 0.5F, midz = (part[2] + part[3] + 1) * 0.5F;
@@ -333,7 +349,8 @@ final class VanillaPondRenderer {
         float vx = (0.62F * fx * Mth.cos(t * fx + px) + 0.38F * fx * 1.73F * Mth.cos(t * fx * 1.73F + pz * 1.3F)) * hx;
         float vz = (0.62F * fz * 1.11F * Mth.cos(t * fz * 1.11F + pz) + 0.38F * fz * 1.91F * Mth.cos(t * fz * 1.91F + px * 0.7F)) * hz;
         float l = (float) Math.sqrt(vx * vx + vz * vz);
-        return new float[] {lox + hx + hx * ux, loz + hz + hz * uz, l > 1e-5F ? vx / l : 1.0F, l > 1e-5F ? vz / l : 0.0F};
+        set(into, lox + hx + hx * ux, loz + hz + hz * uz, l > 1e-5F ? vx / l : 1.0F, l > 1e-5F ? vz / l : 0.0F);
+        return into;
     }
 
     private void creatures(KoiPondRenderer.Pond pond, BlockPos anchorPos, PoseStack poseStack, MultiBufferSource buffers, int light, float t) {
@@ -472,18 +489,18 @@ final class VanillaPondRenderer {
                 edgeX = bankX = main[0] + 0.125F + 0.4F;
                 edgeZ = bankZ = main[2] + 0.125F + 0.4F;
             }
-            float[][] huddle = {{0.0F, 0.0F}, {-0.2F, 0.16F}, {0.2F, 0.14F}, {0.16F, -0.18F}, {-0.17F, -0.16F}};
+            float[][] huddle = HUDDLE;
             float tau = famClock(t);
             float[] mum = wander(anchor, 700, main, 0.3F, 0.05F, tau);
             // the ducklings a set distance apart behind her along the way she has swum (however slowly she goes: never
             // bunching up), found by going back along her way
-            float[][] follow = new float[kids + 1][];
+            float[][] follow = FOLLOW; // (kept from frame to frame: at most 4 ducklings behind her)
             follow[0] = mum;
             {
                 float px0 = mum[0], pz0 = mum[1], walked = 0.0F;
                 int next = 1;
                 for (int st = 1; st <= 64 && next <= kids; st++) {
-                    float[] p = wander(anchor, 700, main, 0.3F, 0.05F, tau - st * 0.6F);
+                    float[] p = wander(anchor, 700, main, 0.3F, 0.05F, tau - st * 0.6F, BACK);
                     float seg = (float) Math.hypot(p[0] - px0, p[1] - pz0);
                     while (next <= kids) {
                         float want = 0.19F + next * 0.17F;
@@ -491,7 +508,7 @@ final class VanillaPondRenderer {
                         float uu = seg > 1.0e-5F ? (want - walked) / seg : 0.0F;
                         float fx = px0 + (p[0] - px0) * uu, fz = pz0 + (p[1] - pz0) * uu;
                         float hl = Math.max(seg, 1.0e-5F);
-                        follow[next] = new float[] {fx, fz, (px0 - p[0]) / hl, (pz0 - p[1]) / hl};
+                        set(follow[next], fx, fz, (px0 - p[0]) / hl, (pz0 - p[1]) / hl);
                         next++;
                     }
                     walked += seg;
@@ -500,7 +517,7 @@ final class VanillaPondRenderer {
                 }
                 for (int f = next; f <= kids; f++) { // (not far enough found: carried on straight behind)
                     float more = Math.max(0.19F + f * 0.17F - walked, 0.0F);
-                    follow[f] = new float[] {px0 - mum[2] * more, pz0 - mum[3] * more, mum[2], mum[3]};
+                    set(follow[f], px0 - mum[2] * more, pz0 - mum[3] * more, mum[2], mum[3]);
                 }
             }
             for (int f = 0; f <= kids; f++) {

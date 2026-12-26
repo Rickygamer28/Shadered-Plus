@@ -68,16 +68,27 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
 
     @Override
     public void render(WhirlpoolBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        // (in a tank it's drawn from afar: not when every chunk section it's in is hidden from you, behind walls - its
+        // gauge easing on as ever)
+        boolean seen = be.tank() <= 0 || EntitySightCulling.inView(getRenderBoundingBox(be));
         if (be.tank() > 0) {
             if (be.entries().isEmpty()) {
                 be.shownFull = be.shownFull < 0 ? 0 : be.shownFull * 0.95F;
             }
-            gauges(be, poseStack.last(), buffers, light);
+            if (seen) {
+                gauges(be, poseStack.last(), buffers, light);
+            }
         }
         if (be.entries().isEmpty()) {
             return;
         }
-        List<Look> looks = new ArrayList<>();
+        if (!seen) {
+            float full = be.fullness();
+            be.shownFull = be.shownFull < 0 ? full : be.shownFull + (full - be.shownFull) * 0.05F;
+            return;
+        }
+        List<Look> looks = LOOKS; // (kept from frame to frame: whirlpools are drawn one at a time, on the render thread)
+        looks.clear();
         for (WhirlpoolBlockEntity.Entry e : be.entries()) {
             looks.add(look(e.fluid, e.amount, be.total()));
         }
@@ -207,6 +218,11 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         }
     }
 
+    // (lists and rings kept from frame to frame, filled again for each whirlpool drawn - the same order, the same numbers)
+    private static final List<Look> LOOKS = new ArrayList<>(), BANDS = new ArrayList<>(), RING_BANDS = new ArrayList<>();
+    private static final float[] RING_R = new float[RINGS + 1], RING_Y = new float[RINGS + 1], RING_TURN = new float[RINGS + 1];
+    private static float[] meshR = new float[0], meshY = new float[0];
+
     /** The vortex, its rim this wide round the block's middle at {@code top}, its throat {@code depth} below. */
     private static void vortex(List<Look> looks, float rim, float depth, float top, PoseStack poseStack, MultiBufferSource buffers, int light, float t) {
         if (shader != null && DrawNow.of(buffers) instanceof MultiBufferSource.BufferSource source) {
@@ -219,7 +235,9 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     /** (Without the shader: the funnel's rings, each band its fluid's picture.) */
     private static void vortexWith(List<Look> looks, float rim, float depth, float top, PoseStack poseStack, VertexConsumer v, int light, float t) {
         // bands from the rim inwards: the most first
-        List<Look> bands = new ArrayList<>(looks);
+        List<Look> bands = RING_BANDS;
+        bands.clear();
+        bands.addAll(looks);
         if (!ownOrder) bands.sort((a, b) -> Float.compare(b.share, a.share)); // (as listed: the top of the list outermost)
         if (bands.size() > 6) {
             bands = bands.subList(0, 6);
@@ -230,7 +248,7 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         }
         float throat = 0.035F;
         PoseStack.Pose pose = poseStack.last();
-        float[] r = new float[RINGS + 1], y = new float[RINGS + 1], turn = new float[RINGS + 1];
+        float[] r = RING_R, y = RING_Y, turn = RING_TURN;
         for (int k = 0; k <= RINGS; k++) {
             float u = (float) k / RINGS;
             r[k] = throat + (rim - throat) * (float) Math.pow(1.0 - u, 1.4);
@@ -294,7 +312,9 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
 
     /** This whirlpool's fluids, for the shader: the most first (outermost), at most six. */
     private static List<Look> bands(List<Look> looks) {
-        List<Look> bands = new ArrayList<>(looks);
+        List<Look> bands = BANDS;
+        bands.clear();
+        bands.addAll(looks);
         if (!ownOrder) bands.sort((a, b) -> Float.compare(b.share, a.share)); // (as listed: the top of the list outermost)
         if (bands.size() > 6) {
             bands = bands.subList(0, 6);
@@ -327,7 +347,11 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     /** The funnel's rings round (cx, cz): its rim at {@code top}, down {@code depth} to its throat. */
     private static void funnelMesh(VertexConsumer v, PoseStack.Pose pose, float cx, float cz, float rim, float throat, float depth, float top, int light,
                                    int rings, int step, float darken) {
-        float[] r = new float[rings + 1], y = new float[rings + 1];
+        if (meshR.length < rings + 1) {
+            meshR = new float[rings + 1];
+            meshY = new float[rings + 1];
+        }
+        float[] r = meshR, y = meshY;
         for (int k = 0; k <= rings; k++) {
             float u = (float) k / rings;
             r[k] = throat + (rim - throat) * (float) Math.pow(1.0 - u, 1.4);
