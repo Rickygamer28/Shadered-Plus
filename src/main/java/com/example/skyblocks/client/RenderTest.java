@@ -832,7 +832,11 @@ public final class RenderTest {
             "coreview 1953.5 -60 3.5 180 12", "coregraph 1953.5 -60 3.5 180 12", "corenet 1953.5 -60 3.5 180 12", "monitorui 1953.5 -60 0 180 15",
             // a time crystal farm (TimeTest): range, harvest and quiet shards, the wheat sparkling and picked into a chest; its
             // screen (its shard slots), its area outlined
-            "timefarm 2000.5 -57.5 8 180 32", "timefarmui 2000.5 -59.5 3.5 180 35"
+            "timefarm 2000.5 -57.5 8 180 32", "timefarmui 2000.5 -59.5 3.5 180 35",
+            // the galaxy projector's new skies (GalaxyTest): the real night sky, a meteor shower, aurora waves, a spiral galaxy,
+            // a nebula drift; a constellation looked at; its screen
+            "galaxy 3 11.5 -59 3.5 -45 -25", "galaxy 4 11.5 -59 3.5 -45 -25", "galaxy 5 11.5 -59 3.5 -45 -25", "galaxy 6 11.5 -59 3.5 -45 -25",
+            "galaxy 7 11.5 -59 3.5 -45 -25", "galaxyhover 12.5 -59 4.5 -45 0", "galaxyui 11.5 -59 3.5 -45 -25"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1164,6 +1168,7 @@ public final class RenderTest {
                             where = ElevatorTest.setup(mc, where);
                             where = PowerTest.setup(mc, where);
                             where = TimeTest.setup(mc, where);
+                            where = GalaxyTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1643,6 +1648,7 @@ public final class RenderTest {
                         ElevatorTest.tick(mc, ticks, spot);
                         PowerTest.tick(mc, ticks, spot);
                         TimeTest.tick(mc, ticks, spot);
+                        GalaxyTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

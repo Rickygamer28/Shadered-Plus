@@ -30,13 +30,16 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A galaxy projector: a little dome lamp throwing a slowly turning sky on the walls, floor and ceiling round it - a
- * galaxy (nebulae and stars), a starry night, or the light of the sea (client/GalaxyProjectorRenderer). Right-click: the
- * next sky; sneak + right-click: on / off.
+ * galaxy (nebulae and stars), a starry night, the light of the sea, the real night sky, a meteor shower, aurora waves, a
+ * spiral galaxy or a nebula drift - with made-up constellations and little planets on its starry skies
+ * (client/GalaxyProjectorRenderer). Right-click: the next sky; sneak + right-click: its screen (client/GalaxyProjectorScreen).
  */
 public class GalaxyProjectorBlock extends BaseEntityBlock {
     public static final MapCodec<GalaxyProjectorBlock> CODEC = simpleCodec(GalaxyProjectorBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    public static final int MODES = 3;
+    /** Its skies: a galaxy, a starry night, the sea's light, the real night sky (this world's, as it turns), a meteor
+     *  shower, aurora waves, a spiral galaxy, a nebula drift. */
+    public static final int MODES = 8, REAL_SKY = 3;
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, MODES - 1);
     private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 8, 12);
 
@@ -69,14 +72,16 @@ public class GalaxyProjectorBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
             if (player.isShiftKeyDown()) {
-                level.setBlock(pos, state.cycle(LIT), Block.UPDATE_ALL);
-                level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5F, state.getValue(LIT) ? 0.7F : 1.0F);
+                return InteractionResult.SUCCESS; // (its screen: on the client)
             } else {
                 int mode = (state.getValue(MODE) + 1) % MODES;
                 level.setBlock(pos, state.setValue(MODE, mode).setValue(LIT, true), Block.UPDATE_ALL);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, 1.0F + 0.2F * mode);
                 player.displayClientMessage(Component.translatable("message.skyblocks.galaxy_projector." + mode).withStyle(ChatFormatting.LIGHT_PURPLE), true);
             }
+        }
+        if (level.isClientSide && player.isShiftKeyDown()) {
+            com.example.skyblocks.client.GalaxyProjectorScreen.open(pos); // (client-only class)
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

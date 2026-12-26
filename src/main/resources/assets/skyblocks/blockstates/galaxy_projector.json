@@ -9,6 +9,21 @@
     "lit=true,mode=2": {
       "model": "skyblocks:block/galaxy_projector"
     },
+    "lit=true,mode=3": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=true,mode=4": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=true,mode=5": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=true,mode=6": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=true,mode=7": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
     "lit=false,mode=0": {
       "model": "skyblocks:block/galaxy_projector"
     },
@@ -16,6 +31,21 @@
       "model": "skyblocks:block/galaxy_projector"
     },
     "lit=false,mode=2": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=false,mode=3": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=false,mode=4": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=false,mode=5": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=false,mode=6": {
+      "model": "skyblocks:block/galaxy_projector"
+    },
+    "lit=false,mode=7": {
       "model": "skyblocks:block/galaxy_projector"
     }
   }

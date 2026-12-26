@@ -53,7 +53,7 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
 
     // the projector being drawn now (for the shader's uniforms)
     private static final Matrix4f INV = new Matrix4f();
-    private static float cx, cy, cz, gx, gy, gz, mode, strength;
+    private static float cx, cy, cz, gx, gy, gz, mode, strength, celestial, moonPhase, flags, hover;
     private static int gridTexture;
 
     @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -64,6 +64,11 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         public static void registerGalaxyProjectorRenderer(RegisterShadersEvent event) {
             ShaderLoad.register(event, ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "galaxy_projector"), DefaultVertexFormat.POSITION, s -> shader = s);
         }
+    }
+
+    /** The projectors drawn lately (GalaxySky: the one whose constellation you're looking at). */
+    static java.util.Set<BlockPos> drawn() {
+        return GRIDS.keySet();
     }
 
     /** The solid blocks round a projector (red: solid), a slice per height side by side. */
@@ -115,6 +120,12 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
             shader.safeGetUniform("Strength").set(ok ? strength : 0.0F);
             shader.safeGetUniform("Range").set((float) RANGE);
             shader.safeGetUniform("GalTime").set(LavaLampRenderer.seconds());
+            shader.safeGetUniform("Celestial").set(celestial);
+            shader.safeGetUniform("MoonPhase").set(moonPhase);
+            shader.safeGetUniform("Flags").set(flags);
+            shader.safeGetUniform("Hover").set(hover);
+            shader.safeGetUniform("ConstStars").set(GalaxySky.STARS);
+            shader.safeGetUniform("ConstEnds").set(GalaxySky.ENDS);
         }
     }
 
@@ -150,6 +161,10 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         float around = Math.max(LightTexture.block(light) / 15.0F * 0.6F, LightTexture.sky(light) / 15.0F * day);
         strength = Math.max(0.12F, 1.0F - around * 0.9F);
         mode = state.getValue(GalaxyProjectorBlock.MODE);
+        celestial = level.getTimeOfDay(partialTick);
+        moonPhase = level.getMoonPhase();
+        flags = (be.constellations() ? 1 : 0) + (be.planets() ? 2 : 0);
+        hover = GalaxySky.hoveredFor(pos);
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         cx = (float) (pos.getX() + 0.5 - cam.x);
         cy = (float) (pos.getY() + 0.45 - cam.y);
