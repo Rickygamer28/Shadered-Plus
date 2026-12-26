@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "skyblocks:block/core_monitor"
+    },
+    "facing=east": {
+      "model": "skyblocks:block/core_monitor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "skyblocks:block/core_monitor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "skyblocks:block/core_monitor",
+      "y": 270
+    }
+  }
+}

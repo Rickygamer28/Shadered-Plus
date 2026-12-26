@@ -97,6 +97,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(TankFrameBlockEntity::new, ModBlocks.TANK_FRAME.get()).build(null));
     public static final Supplier<BlockEntityType<PowerCoreBlockEntity>> POWER_CORE = TYPES.register("power_core",
             () -> BlockEntityType.Builder.of(PowerCoreBlockEntity::new, ModBlocks.POWER_CORE.get()).build(null));
+    public static final Supplier<BlockEntityType<CoreMonitorBlockEntity>> CORE_MONITOR = TYPES.register("core_monitor",
+            () -> BlockEntityType.Builder.of(CoreMonitorBlockEntity::new, ModBlocks.CORE_MONITOR.get()).build(null));
     public static final Supplier<BlockEntityType<CoreFrameBlockEntity>> CORE_FRAME = TYPES.register("core_frame",
             () -> BlockEntityType.Builder.of(CoreFrameBlockEntity::new, ModBlocks.CORE_FRAME.get()).build(null));
     public static final Supplier<BlockEntityType<MachineFrameBlockEntity>> MACHINE_FRAME = TYPES.register("machine_frame",

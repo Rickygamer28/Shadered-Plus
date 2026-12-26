@@ -59,6 +59,238 @@ public class PowerCoreBlockEntity extends BlockEntity {
     /** (Client: how full it looks, easing towards what it is.) */
     public float shownFull = -1.0F;
 
+    // ---- its history (the graph on its screen, and on core monitors): what it held and energy in and out ----
+
+    /** The three spans its graph shows: 10 minutes, an hour, a day - each 120 points, one every 5 s, 30 s, 12 min. */
+    public static final int POINTS = 120;
+    public static final int[] STEP_SECONDS = {5, 30, 720};
+    private final long[][] histStored = new long[3][POINTS], histIn = new long[3][POINTS], histOut = new long[3][POINTS];
+    private final int[] histCount = new int[3], histHead = new int[3];
+    private final long[] accIn = new long[3], accOut = new long[3];
+    private final int[] accSeconds = new int[3];
+
+    /** What it held and energy in and out (FE/t) over a span (0 .. 2), oldest first: {stored, in, out}. */
+    public long[][] history(int span) {
+        int r = Math.max(0, Math.min(2, span)), n = histCount[r];
+        long[][] out = new long[3][n];
+        for (int i = 0; i < n; i++) {
+            int at = Math.floorMod(histHead[r] - n + i, POINTS);
+            out[0][i] = histStored[r][at];
+            out[1][i] = histIn[r][at];
+            out[2][i] = histOut[r][at];
+        }
+        return out;
+    }
+
+    /** (The render test: a made-up past - filling up through the day, used in bursts - and this much energy now.) */
+    public void testHistory(long now) {
+        energy = Math.min(now, capacity());
+        for (int r = 0; r < 3; r++) {
+            for (int i = 0; i < POINTS; i++) {
+                double t = i / (double) (POINTS - 1);
+                histStored[r][i] = (long) (capacity() * Math.min(1.0, 0.15 + 0.5 * t + 0.08 * Math.sin(t * 9 + r)));
+                histIn[r][i] = (long) (40000 + 25000 * Math.sin(t * 13 + r));
+                histOut[r][i] = (long) (i % 17 < 5 ? 90000 : 12000);
+            }
+            histCount[r] = POINTS;
+            histHead[r] = 0;
+        }
+        changed(false);
+    }
+
+    /** A second gone by, with this much energy in and out over it: points added to each span, when it's time. */
+    private void historySecond(long in, long out) {
+        for (int r = 0; r < 3; r++) {
+            accIn[r] += in;
+            accOut[r] += out;
+            if (++accSeconds[r] >= STEP_SECONDS[r]) {
+                int ticks = accSeconds[r] * 20, at = histHead[r];
+                histStored[r][at] = energy;
+                histIn[r][at] = accIn[r] / ticks;
+                histOut[r][at] = accOut[r] / ticks;
+                histHead[r] = (at + 1) % POINTS;
+                histCount[r] = Math.min(POINTS, histCount[r] + 1);
+                accIn[r] = accOut[r] = 0;
+                accSeconds[r] = 0;
+            }
+        }
+    }
+
+    // ---- its network (cores linked with a tuner: CoreNetworks) and who charges from it, as the client sees them ----
+
+    /** A core in its network: where (and in which dimension), how full (0-1; -1 not loaded now). */
+    public record Member(String dim, BlockPos pos, float full) {}
+
+    private int netSize;
+    private long netEnergy, netCapacity;
+    private boolean netDims = true, netLoss;
+    private List<Member> netMembers = List.of();
+    private List<java.util.UUID> chargers = List.of();
+
+    public int netSize() {
+        return netSize;
+    }
+
+    public long netEnergy() {
+        return netEnergy;
+    }
+
+    public long netCapacity() {
+        return netCapacity;
+    }
+
+    public boolean netAcrossDimensions() {
+        return netDims;
+    }
+
+    public boolean netLoss() {
+        return netLoss;
+    }
+
+    public List<Member> netMembers() {
+        return netMembers;
+    }
+
+    /** Whether this player charges their gear from it. */
+    public boolean charges(java.util.UUID player) {
+        return chargers.contains(player);
+    }
+
+    /** How far it charges gear from (blocks; -1 anywhere, any dimension): further the bigger its chamber. */
+    public int chargeRange() {
+        return chamber >= 9 ? -1 : chamber >= 7 ? 256 : chamber >= 5 ? 128 : 64;
+    }
+
+    /** Its energy as its network evens it out (not counted as energy in or out). */
+    void setEnergy(long fe) {
+        long n = Math.max(0, Math.min(fe, capacity()));
+        if (n != energy) {
+            energy = n;
+            changed(false);
+        }
+    }
+
+    /** Its network's cores evened out: each the same share of what it can hold (this one the first loaded of them). */
+    private void balance(net.minecraft.server.level.ServerLevel level) {
+        CoreNetworks nets = CoreNetworks.get(level.getServer());
+        net.minecraft.core.GlobalPos here = net.minecraft.core.GlobalPos.of(level.dimension(), worldPosition);
+        Integer id = nets.netOf(here);
+        if (id == null) {
+            return;
+        }
+        CoreNetworks.Settings set = nets.settings(id);
+        List<PowerCoreBlockEntity> group = new ArrayList<>();
+        for (net.minecraft.core.GlobalPos p : nets.members(id)) {
+            if (!set.acrossDimensions() && !p.dimension().equals(level.dimension())) {
+                continue;
+            }
+            PowerCoreBlockEntity be = CoreNetworks.loaded(level.getServer(), p);
+            if (be != null) {
+                group.add(be);
+            }
+        }
+        if (group.size() < 2 || group.get(0) != this) {
+            return; // (the first loaded one does it)
+        }
+        long total = 0, cap = 0;
+        for (PowerCoreBlockEntity be : group) {
+            total += be.energy;
+            cap += be.capacity();
+        }
+        if (cap <= 0) {
+            return;
+        }
+        // what each should hold; what the fuller ones give, the emptier ones get (less the loss, if it has one)
+        long[] target = new long[group.size()];
+        long given = 0, wanted = 0;
+        for (int i = 0; i < group.size(); i++) {
+            PowerCoreBlockEntity be = group.get(i);
+            target[i] = (long) (total * (be.capacity() / (double) cap));
+            long diff = be.energy - target[i];
+            // (a little off is let be: no endless trickle - and no endless loss)
+            if (Math.abs(diff) <= Math.max(1000L, be.capacity() / 20000L)) {
+                target[i] = be.energy;
+            } else if (diff > 0) {
+                given += diff;
+            } else {
+                wanted -= diff;
+            }
+        }
+        if (given == 0 || wanted == 0) {
+            return;
+        }
+        long moving = Math.min(given, wanted);
+        double share = set.loss() ? 1.0 - CoreNetworks.LOSS : 1.0;
+        for (int i = 0; i < group.size(); i++) {
+            PowerCoreBlockEntity be = group.get(i);
+            long diff = be.energy - target[i];
+            if (diff > 0) {
+                be.setEnergy(be.energy - (long) (diff * (moving / (double) given)));
+            } else if (diff < 0) {
+                be.setEnergy(be.energy + (long) (-diff * (moving / (double) wanted) * share));
+            }
+        }
+    }
+
+    /** What the client's told of its network and who charges from it (server: worked out when it's sent). */
+    private void netTag(CompoundTag tag) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) {
+            return;
+        }
+        CoreNetworks nets = CoreNetworks.get(sl.getServer());
+        net.minecraft.core.GlobalPos here = net.minecraft.core.GlobalPos.of(sl.dimension(), worldPosition);
+        CompoundTag t = new CompoundTag();
+        Integer id = nets.netOf(here);
+        if (id != null) {
+            CoreNetworks.Settings set = nets.settings(id);
+            t.putBoolean("dims", set.acrossDimensions());
+            t.putBoolean("loss", set.loss());
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            long total = 0, cap = 0;
+            for (net.minecraft.core.GlobalPos p : nets.members(id)) {
+                PowerCoreBlockEntity be = CoreNetworks.loaded(sl.getServer(), p);
+                CompoundTag m = new CompoundTag();
+                m.putString("d", p.dimension().location().toString());
+                m.putLong("p", p.pos().asLong());
+                m.putFloat("f", be == null ? -1.0F : be.fullness());
+                list.add(m);
+                if (be != null) {
+                    total += be.energy;
+                    cap += be.capacity();
+                }
+            }
+            t.put("members", list);
+            t.putLong("energy", total);
+            t.putLong("cap", cap);
+        }
+        net.minecraft.nbt.ListTag who = new net.minecraft.nbt.ListTag();
+        for (java.util.UUID u : nets.chargersOf(here)) {
+            who.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+        }
+        t.put("chargers", who);
+        tag.put("net", t);
+    }
+
+    private void readNetTag(CompoundTag tag) {
+        CompoundTag t = tag.getCompound("net");
+        List<Member> got = new ArrayList<>();
+        for (net.minecraft.nbt.Tag e : t.getList("members", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag m = (CompoundTag) e;
+            got.add(new Member(m.getString("d"), BlockPos.of(m.getLong("p")), m.getFloat("f")));
+        }
+        netMembers = got;
+        netSize = got.size();
+        netEnergy = t.getLong("energy");
+        netCapacity = t.getLong("cap");
+        netDims = !t.contains("dims") || t.getBoolean("dims");
+        netLoss = t.getBoolean("loss");
+        List<java.util.UUID> who = new ArrayList<>();
+        for (net.minecraft.nbt.Tag e : t.getList("chargers", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
+            who.add(net.minecraft.nbt.NbtUtils.loadUUID(e));
+        }
+        chargers = who;
+    }
+
     public PowerCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.POWER_CORE.get(), pos, state);
     }
@@ -144,6 +376,11 @@ public class PowerCoreBlockEntity extends BlockEntity {
 
     public void relinkSoon() {
         relink = true;
+    }
+
+    /** What the client sees sent soon (its network or who charges from it changed). */
+    public void syncSoon() {
+        syncPending = true;
     }
 
     // ---- energy in and out ----
@@ -494,8 +731,15 @@ public class PowerCoreBlockEntity extends BlockEntity {
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
         long time = level.getGameTime() + pos.hashCode();
+        if (time % 10 == 0) {
+            be.balance((net.minecraft.server.level.ServerLevel) level);
+        }
         if (time % 20 == 0) {
             be.checkChamber();
+            be.historySecond(be.inCount, be.outCount);
+            if (time % 100 == 0) {
+                be.syncPending = true; // (its network, as it is now - the others' energy changes too)
+            }
             long in = be.inCount / 20, out = be.outCount / 20;
             if (in != be.rateIn || out != be.rateOut) {
                 be.rateIn = in;
@@ -518,6 +762,14 @@ public class PowerCoreBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         save(tag);
+        CompoundTag h = new CompoundTag();
+        for (int r = 0; r < 3; r++) {
+            long[][] got = history(r);
+            h.putLongArray("s" + r, got[0]);
+            h.putLongArray("i" + r, got[1]);
+            h.putLongArray("o" + r, got[2]);
+        }
+        tag.put("history", h);
     }
 
     private void save(CompoundTag tag) {
@@ -556,6 +808,23 @@ public class PowerCoreBlockEntity extends BlockEntity {
             links = got;
         }
         chamber = tag.getInt("chamber");
+        if (tag.contains("history")) {
+            CompoundTag h = tag.getCompound("history");
+            for (int r = 0; r < 3; r++) {
+                long[] st = h.getLongArray("s" + r), in = h.getLongArray("i" + r), out = h.getLongArray("o" + r);
+                int n = Math.min(POINTS, Math.min(st.length, Math.min(in.length, out.length)));
+                for (int i = 0; i < n; i++) {
+                    histStored[r][i] = st[st.length - n + i];
+                    histIn[r][i] = in[in.length - n + i];
+                    histOut[r][i] = out[out.length - n + i];
+                }
+                histCount[r] = n;
+                histHead[r] = n % POINTS;
+            }
+        }
+        if (tag.contains("net")) {
+            readNetTag(tag);
+        }
         rateIn = tag.getLong("rate_in");
         rateOut = tag.getLong("rate_out");
         scanSoon = true;
@@ -580,6 +849,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
             found.add(c);
         }
         tag.put("found", found);
+        netTag(tag);
         return tag;
     }
 
@@ -596,6 +866,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
             CompoundTag tag = saveWithoutMetadata(registries);
             tag.remove("chamber");
             tag.remove("links");
+            tag.remove("history");
             net.minecraft.world.item.BlockItem.setBlockEntityData(stack, ModBlockEntities.POWER_CORE.get(), tag);
         }
         return stack;

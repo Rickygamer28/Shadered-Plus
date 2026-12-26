@@ -217,6 +217,8 @@ public class SkyBlocksMod {
                 .playToServer(PortalCrossPayload.TYPE, PortalCrossPayload.STREAM_CODEC, PortalCrossPayload::handle)
                 .playToServer(WhirlpoolPayload.TYPE, WhirlpoolPayload.STREAM_CODEC, WhirlpoolPayload::handle)
                 .playToServer(PowerCorePayload.TYPE, PowerCorePayload.STREAM_CODEC, PowerCorePayload::handle)
+                .playToServer(PowerCorePayload.HistoryRequest.TYPE, PowerCorePayload.HistoryRequest.STREAM_CODEC, PowerCorePayload.HistoryRequest::handle)
+                .playToClient(PowerCorePayload.History.TYPE, PowerCorePayload.History.STREAM_CODEC, PowerCorePayload.History::handle)
                 .playToServer(TimeCrystalPayload.TYPE, TimeCrystalPayload.STREAM_CODEC, TimeCrystalPayload::handle)
                 .playToServer(ElevatorPayload.TYPE, ElevatorPayload.STREAM_CODEC, ElevatorPayload::handle)
                 .playToServer(ElevatorPayload.Floor.TYPE, ElevatorPayload.Floor.STREAM_CODEC, ElevatorPayload.Floor::handle)

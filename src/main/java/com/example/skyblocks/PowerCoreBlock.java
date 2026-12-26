@@ -92,6 +92,9 @@ public class PowerCoreBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
         if (!now.is(this) && level.getBlockEntity(pos) instanceof PowerCoreBlockEntity be) {
             be.unform();
+            if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+                CoreNetworks.get(sl.getServer()).removed(net.minecraft.core.GlobalPos.of(sl.dimension(), pos)); // (out of its network)
+            }
         }
         super.onRemove(state, level, pos, now, moving);
     }

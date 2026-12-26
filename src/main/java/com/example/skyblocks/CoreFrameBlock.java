@@ -60,7 +60,7 @@ public class CoreFrameBlock extends BaseEntityBlock {
     }
 
     @Nullable
-    private static BlockPos core(BlockState state, Level level, BlockPos pos) {
+    public static BlockPos core(BlockState state, Level level, BlockPos pos) {
         if (state.getValue(FORMED) && level.getBlockEntity(pos) instanceof CoreFrameBlockEntity frame && frame.master() != null
                 && level.getBlockState(frame.master()).getBlock() instanceof PowerCoreBlock) {
             return frame.master();

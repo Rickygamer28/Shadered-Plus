@@ -120,6 +120,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.HOT_SPRING.get(), HotSpringRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PHOTO_FRAME.get(), PhotoFrameRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TRIPOD.get(), TripodRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CORE_MONITOR.get(), CoreMonitorRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.OIIA_CAT.get(), OiiaCatEntityRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.YARN_BALL.get(), YarnBallRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GEODE_LAMP.get(), GeodeLampRenderer::new);

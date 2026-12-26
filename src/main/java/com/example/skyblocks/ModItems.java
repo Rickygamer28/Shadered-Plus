@@ -80,6 +80,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> POWER_CORE = ITEMS.registerSimpleBlockItem("power_core", ModBlocks.POWER_CORE,
             new net.minecraft.world.item.Item.Properties().stacksTo(1).fireResistant());
     public static final DeferredItem<BlockItem> CORE_FRAME = ITEMS.registerSimpleBlockItem("core_frame", ModBlocks.CORE_FRAME);
+    public static final DeferredItem<BlockItem> CORE_MONITOR = ITEMS.registerSimpleBlockItem("core_monitor", ModBlocks.CORE_MONITOR);
+    public static final DeferredItem<CoreTunerItem> CORE_TUNER = ITEMS.register("core_tuner", () -> new CoreTunerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<BlockItem> PARTICLE_ACCELERATOR = ITEMS.registerSimpleBlockItem("particle_accelerator", ModBlocks.PARTICLE_ACCELERATOR);
     public static final DeferredItem<BlockItem> ACCELERATOR_FRAME = ITEMS.registerSimpleBlockItem("accelerator_frame", ModBlocks.ACCELERATOR_FRAME);
     public static final DeferredItem<BlockItem> WEATHER_MACHINE = ITEMS.registerSimpleBlockItem("weather_machine", ModBlocks.WEATHER_MACHINE);

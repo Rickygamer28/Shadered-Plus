@@ -583,6 +583,8 @@ public final class RenderTest {
             "fill 1895 -60 -3 1906 -60 8 minecraft:air", "#tripod 1900 -60 0 0 6 2", "#albumlectern 1902 -60 0 south",
             "setblock 1898 -60 1 minecraft:poppy", "setblock 1899 -60 -1 minecraft:oxeye_daisy", "setblock 1903 -60 2 minecraft:cornflower",
             "fill 1897 -60 -3 1903 -57 -3 minecraft:spruce_planks",
+            // two power cores and a core monitor (PowerTest), and a wall behind the monitor (once their chunks are loaded: #cores)
+            "#cores", "fill 1951 -60 -3 1955 -57 -3 minecraft:polished_deepslate",
     };
     /** The newer things (SKYBLOCKS_RENDER_SET=new: only these), well away from the rest. */
     static final boolean NEW = "new".equals(System.getenv("SKYBLOCKS_RENDER_SET"));
@@ -822,7 +824,10 @@ public final class RenderTest {
             "tripodui 1900.5 -60 1.8 180 40",
             // the elevator's floors named, its top one private (ElevatorTest): from inside its cabin, the call panel's display;
             // looking at its buttons; its floor list at a call panel; sent up and asked for the middle floor on its way
-            "elevnames 706.5 -57.5 6.5 135 12", "elevnames 700.6 -60 1.2 -90 22", "elevnames 700.76 -60 0.6 180 23.6", "elevlist 703.5 -60 1.5 90 10", "elevway 706.5 -57.5 6.5 135 12", "elevui 706.5 -59 3.5 135 10"
+            "elevnames 706.5 -57.5 6.5 135 12", "elevnames 700.6 -60 1.2 -90 22", "elevnames 700.76 -60 0.6 180 23.6", "elevlist 703.5 -60 1.5 90 10", "elevway 706.5 -57.5 6.5 135 12", "elevui 706.5 -59 3.5 135 10",
+            // two power cores linked (they even out) and a core monitor showing the first (PowerTest): the cores and the monitor;
+            // the first one's graph; its network page (charging on); the monitor's screen
+            "coreview 1953.5 -60 3.5 180 12", "coregraph 1953.5 -60 3.5 180 12", "corenet 1953.5 -60 3.5 180 12", "monitorui 1953.5 -60 0 180 15"
     };
 
     private static boolean burst, moving, burstOn;
@@ -878,6 +883,9 @@ public final class RenderTest {
     private static void special(MinecraftServer server, String[] a) {
         net.minecraft.server.level.ServerLevel lvl = server.overworld();
         if (PhotoTest.special(server, lvl, a)) {
+            return;
+        }
+        if (PowerTest.special(server, lvl, a)) {
             return;
         }
         if (a[0].equals("#chimes")) {
@@ -1143,6 +1151,7 @@ public final class RenderTest {
                             }
                             where = PhotoTest.setup(mc, where);
                             where = ElevatorTest.setup(mc, where);
+                            where = PowerTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1620,6 +1629,7 @@ public final class RenderTest {
                         }
                         PhotoTest.tick(mc, ticks, spot, TAG);
                         ElevatorTest.tick(mc, ticks, spot);
+                        PowerTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

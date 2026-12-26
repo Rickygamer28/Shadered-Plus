@@ -124,6 +124,11 @@ public final class ModComponents {
     public static final Supplier<DataComponentType<Album>> ALBUM = COMPONENTS.register("album",
             () -> DataComponentType.<Album>builder().persistent(Album.CODEC).networkSynchronized(Album.STREAM_CODEC).cacheEncoding().build());
 
+    /** The power core a core tuner has picked (CoreTunerItem). */
+    public static final Supplier<DataComponentType<net.minecraft.core.GlobalPos>> TUNED_CORE = COMPONENTS.register("tuned_core",
+            () -> DataComponentType.<net.minecraft.core.GlobalPos>builder().persistent(net.minecraft.core.GlobalPos.CODEC)
+                    .networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC).build());
+
     /** A camera's filter (PhotoFilters: 0 none). */
     public static final Supplier<DataComponentType<Integer>> CAMERA_FILTER = COMPONENTS.register("camera_filter",
             () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)

@@ -75,6 +75,7 @@
     "skyblocks:record_lathe",
     "skyblocks:quarry",
     "skyblocks:wave_machine",
-    "skyblocks:tripod"
+    "skyblocks:tripod",
+    "skyblocks:core_monitor"
   ]
 }

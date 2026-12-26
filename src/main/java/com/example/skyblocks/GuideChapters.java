@@ -35,7 +35,7 @@ public final class GuideChapters {
         for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH,
                 ModItems.QUARRY_CHUNK_LOADER, ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.WIND_CHIMES, ModItems.CLOUD,
                 ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.WAVE_MACHINE, ModItems.FROSTED_GLASS, ModItems.MAGNIFYING_GLASS, ModItems.RIPPLED_GLASS,
-                ModItems.PHOTO_ALBUM, ModItems.TRIPOD}) {
+                ModItems.PHOTO_ALBUM, ModItems.TRIPOD, ModItems.CORE_TUNER, ModItems.CORE_MONITOR}) {
             list.add(new ItemStack(i.get()));
         }
         return list;
@@ -63,7 +63,7 @@ public final class GuideChapters {
                 ModItems.BAMBOO_SPOUT));
         out.add(of("space", ModItems.ORRERY, ModItems.PLANETARIUM, ModItems.BLACK_HOLE, ModItems.BIG_BLACK_HOLE, ModItems.SINGULARITY,
                 ModItems.CONTAINMENT_FRAME, ModItems.PORT_FRAME, ModItems.DISPLAY_FRAME, ModItems.MONITOR_FRAME, ModItems.REDSTONE_FRAME, ModItems.CRAFTING_FRAME,
-                ModItems.WHIRLPOOL, ModItems.TANK_FRAME, ModItems.TANK_GLASS, ModItems.POWER_CORE, ModItems.CORE_FRAME, ModItems.PLANET_GLOBE));
+                ModItems.WHIRLPOOL, ModItems.TANK_FRAME, ModItems.TANK_GLASS, ModItems.POWER_CORE, ModItems.CORE_FRAME, ModItems.CORE_TUNER, ModItems.CORE_MONITOR, ModItems.PLANET_GLOBE));
         out.add(of("machines", ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH, ModItems.QUARRY_CHUNK_LOADER,
                 ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.STAR_FORGE, ModItems.FORGE_FRAME, ModItems.STAR_GOLD_INGOT, ModItems.NEBULA_STEEL_INGOT,
                 ModItems.PARTICLE_ACCELERATOR, ModItems.ACCELERATOR_FRAME, ModItems.WEATHER_MACHINE, ModItems.WEATHER_MAST));

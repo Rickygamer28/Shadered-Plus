@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * in the world while that page is open.
  */
 public class PowerCoreScreen extends Screen {
-    private static final int W = 240, H = 170, ROW = 20, ROWS = 5, LIST_Y = 36;
+    private static final int W = 240, H = 206, ROW = 20, ROWS = 5, LIST_Y = 36;
     /** Each look's colour (the bar, the frame round the screen). */
     private static final int[] ACCENT = {0xFFFF9A3C, 0xFF9A9CFF, 0xFFC070FF, 0xFF60C8FF};
     /** Off, take, give: their colours. */
@@ -32,6 +32,11 @@ public class PowerCoreScreen extends Screen {
     private MachineUi.Flat linksButton;
     private Button backButton;
     private boolean linksView;
+    /** Its other pages: the energy graph (and which span), its network. */
+    private boolean graphView, netView;
+    private int span;
+    private MachineUi.Flat graphButton, chargeButton, netButton, dimsButton, lossButton, unlinkButton;
+    private final Button[] spanButtons = new Button[3];
     private int scroll;
     /** (For the core's renderer: the links page open at this core; the link the mouse is on.) */
     private static BlockPos openAt, hovered;
@@ -81,9 +86,62 @@ public class PowerCoreScreen extends Screen {
         framesButton = addRenderableWidget(MachineUi.framesButton(left, top, W, H, height,
                 b -> PacketDistributor.sendToServer(new PowerCorePayload(pos, PowerCorePayload.FRAMES, 0)), this::accent));
         framesButton.visible = false;
+        int half = (W - 16 - 4) / 2;
+        graphButton = (MachineUi.Flat) addRenderableWidget(MachineUi.button(left + 8, top + 142, half, 14, Component.translatable("screen.skyblocks.power_core.graph"),
+                b -> page(2), this::accent));
+        chargeButton = (MachineUi.Flat) addRenderableWidget(MachineUi.button(left + 12 + half, top + 142, half, 14, Component.empty(),
+                b -> PacketDistributor.sendToServer(new PowerCorePayload(pos, PowerCorePayload.CHARGE, 0)), this::accent));
+        netButton = (MachineUi.Flat) addRenderableWidget(MachineUi.button(left + 8, top + 160, W - 16, 14, Component.empty(), b -> {
+            PowerCoreBlockEntity be = be();
+            if (be != null && be.netSize() > 1) {
+                page(3);
+            }
+        }, this::accent));
+        for (int i = 0; i < spanButtons.length; i++) {
+            int k = i;
+            int sw = (W - 16 - 8) / 3;
+            spanButtons[i] = addRenderableWidget(MachineUi.button(left + 8 + i * (sw + 4), top + 24, sw, 14, EnergyGraph.spanName(i), b -> span = k, this::accent));
+        }
+        dimsButton = (MachineUi.Flat) addRenderableWidget(MachineUi.button(left + 8, top + 50, half, 14, Component.empty(),
+                b -> PacketDistributor.sendToServer(new PowerCorePayload(pos, PowerCorePayload.NET_DIMS, 0)), this::accent));
+        lossButton = (MachineUi.Flat) addRenderableWidget(MachineUi.button(left + 12 + half, top + 50, half, 14, Component.empty(),
+                b -> PacketDistributor.sendToServer(new PowerCorePayload(pos, PowerCorePayload.NET_LOSS, 0)), this::accent));
+        unlinkButton = (MachineUi.Flat) addRenderableWidget(MachineUi.button(left + W - 8 - 110, top + H - 20, 110, 14,
+                Component.translatable("screen.skyblocks.power_core.unlink"), b -> {
+                    PacketDistributor.sendToServer(new PowerCorePayload(pos, PowerCorePayload.UNLINK, 0));
+                    page(0);
+                }, this::accent));
         backButton = addRenderableWidget(MachineUi.button(left + 8, top + H - 20, 60, 14, Component.translatable("screen.skyblocks.power_core.back"),
-                b -> view(false), this::accent));
-        view(linksView);
+                b -> page(0), this::accent));
+        page(graphView ? 2 : netView ? 3 : linksView ? 1 : 0);
+    }
+
+    /** A page shown: 0 the core, 1 its links, 2 its graph, 3 its network. */
+    private void page(int p) {
+        graphView = p == 2;
+        netView = p == 3;
+        view(p == 1);
+        boolean main = p == 0;
+        for (Button b : skinButtons) {
+            b.visible = main;
+        }
+        linksButton.visible = main;
+        graphButton.visible = main;
+        chargeButton.visible = main;
+        netButton.visible = main;
+        for (Button b : spanButtons) {
+            b.visible = graphView;
+        }
+        dimsButton.visible = netView;
+        lossButton.visible = netView;
+        unlinkButton.visible = netView;
+        backButton.visible = !main;
+        scroll = 0;
+    }
+
+    /** (The render test: its graph, or its network.) */
+    public void showPage(int p) {
+        page(p);
     }
 
     /** (The render test: its links page.) */
@@ -95,11 +153,6 @@ public class PowerCoreScreen extends Screen {
         linksView = links;
         openAt = links ? pos : null;
         hovered = null;
-        for (Button b : skinButtons) {
-            b.visible = !links;
-        }
-        linksButton.visible = !links;
-        backButton.visible = links;
     }
 
     @Override
@@ -128,6 +181,32 @@ public class PowerCoreScreen extends Screen {
         MachineUi.frames(framesButton, be.chamber() > 0, be.plainFrames());
         linksButton.setMessage(take + give > 0 ? Component.translatable("screen.skyblocks.power_core.links_summary", take, give)
                 : Component.translatable("screen.skyblocks.power_core.links_none"));
+        boolean charging = be.charges(minecraft.player.getUUID());
+        chargeButton.lit = charging;
+        chargeButton.setMessage(Component.translatable("screen.skyblocks.power_core.charge", Component.translatable(charging ? "options.on" : "options.off")));
+        int range = be.chargeRange();
+        chargeButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(range < 0 ? Component.translatable("screen.skyblocks.power_core.charge.tip_anywhere")
+                : Component.translatable("screen.skyblocks.power_core.charge.tip", range)));
+        netButton.lit = be.netSize() > 1; // (not linked: it says how, and does nothing)
+        netButton.setMessage(be.netSize() > 1 ? Component.translatable("screen.skyblocks.power_core.network", be.netSize(),
+                pct(be.netEnergy(), be.netCapacity())) : Component.translatable("screen.skyblocks.power_core.network_none"));
+        if (netView && be.netSize() < 2) {
+            page(0);
+        }
+        for (int i = 0; i < spanButtons.length; i++) {
+            spanButtons[i].active = span != i;
+        }
+        dimsButton.lit = be.netAcrossDimensions();
+        dimsButton.setMessage(Component.translatable("screen.skyblocks.power_core.net_dims", Component.translatable(be.netAcrossDimensions() ? "options.on" : "options.off")));
+        dimsButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.power_core.net_dims.tip")));
+        lossButton.lit = be.netLoss();
+        lossButton.setMessage(Component.translatable("screen.skyblocks.power_core.net_loss", Component.translatable(be.netLoss() ? "options.on" : "options.off")));
+        lossButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.power_core.net_loss.tip")));
+    }
+
+    private static String pct(long energy, long cap) {
+        double f = Math.min(1.0, energy / (double) Math.max(1, cap));
+        return String.format(java.util.Locale.ROOT, "%.1f%%", f * 100);
     }
 
     @Override
@@ -150,6 +229,16 @@ public class PowerCoreScreen extends Screen {
         if (linksView) {
             MachineUi.header(g, font, Component.translatable("screen.skyblocks.power_core.links_title"), chamber, left, top, W, accent);
             renderLinks(g, be, mouseX, mouseY);
+            return;
+        }
+        if (graphView) {
+            MachineUi.header(g, font, Component.translatable("screen.skyblocks.power_core.graph_title"), chamber, left, top, W, accent);
+            EnergyGraph.draw(g, font, left + 8, top + 44, W - 16, H - 72, EnergyGraph.get(pos, span, false), span, accent, mouseX, mouseY);
+            return;
+        }
+        if (netView) {
+            MachineUi.header(g, font, Component.translatable("screen.skyblocks.power_core.net_title"), chamber, left, top, W, accent);
+            renderNetwork(g, be, mouseX, mouseY);
             return;
         }
         MachineUi.header(g, font, title, chamber, left, top, W, be.chamber() > 0 ? accent : MachineUi.DIM);
@@ -193,8 +282,40 @@ public class PowerCoreScreen extends Screen {
         g.drawString(font, eta, left + 8, top + 75, MachineUi.DIM, false);
         MachineUi.divider(g, left + 8, top + 88, W - 16);
         MachineUi.label(g, font, Component.translatable("screen.skyblocks.power_core.look"), left + 8, top + 93);
-        g.drawString(font, MachineUi.fit(font, Component.translatable("screen.skyblocks.power_core.hint").getString(), W - 16), left + 8, top + H - 14,
+        g.drawString(font, MachineUi.fit(font, Component.translatable("screen.skyblocks.power_core.hint").getString(), W - 16), left + 8, top + H - 16,
                 MachineUi.FAINT, false);
+    }
+
+    // ================= the network page =================
+
+    private void renderNetwork(GuiGraphics g, PowerCoreBlockEntity be, int mouseX, int mouseY) {
+        g.drawString(font, Component.translatable("screen.skyblocks.power_core.net_total", PowerCoreBlockEntity.fe(be.netEnergy()), PowerCoreBlockEntity.fe(be.netCapacity()),
+                pct(be.netEnergy(), be.netCapacity())), left + 8, top + 24, MachineUi.TEXT, false);
+        g.drawString(font, Component.translatable("screen.skyblocks.power_core.net_help"), left + 8, top + 36, MachineUi.DIM, false);
+        List<PowerCoreBlockEntity.Member> members = be.netMembers();
+        int rows = 5, y0 = top + 70;
+        scroll = Math.max(0, Math.min(scroll, members.size() - rows));
+        String here = minecraft.level.dimension().location().toString();
+        for (int i = 0; i < rows && scroll + i < members.size(); i++) {
+            PowerCoreBlockEntity.Member m = members.get(scroll + i);
+            int y = y0 + i * 18;
+            boolean self = m.pos().equals(pos) && m.dim().equals(here);
+            g.fill(left + 8, y, left + W - 8, y + 16, self ? 0xFF222C3E : 0xFF182030);
+            String where = m.pos().getX() + ", " + m.pos().getY() + ", " + m.pos().getZ() + "  " + com.example.skyblocks.PhotoItem.dimension(m.dim()).getString();
+            g.drawString(font, MachineUi.fit(font, (self ? "\u25B6 " : "") + where, W - 80), left + 12, y + 4, self ? MachineUi.TEXT : MachineUi.SOFT, false);
+            if (m.full() < 0) {
+                String t = Component.translatable("screen.skyblocks.power_core.not_loaded").getString();
+                g.drawString(font, t, left + W - 12 - font.width(t), y + 4, MachineUi.FAINT, false);
+            } else {
+                int bx = left + W - 62, bw = 50;
+                g.fill(bx, y + 5, bx + bw, y + 11, MachineUi.TRACK);
+                g.fill(bx, y + 5, bx + Math.round(bw * m.full()), y + 11, accent());
+            }
+        }
+        if (members.size() > rows) {
+            String pg = (scroll + 1) + "-" + Math.min(members.size(), scroll + rows) + " / " + members.size();
+            g.drawString(font, pg, left + W / 2 - font.width(pg) / 2, top + H - 17, MachineUi.FAINT, false);
+        }
     }
 
     // ================= the links page =================
@@ -294,7 +415,7 @@ public class PowerCoreScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        if (linksView) {
+        if (linksView || netView) {
             scroll -= (int) Math.signum(dy);
             return true;
         }

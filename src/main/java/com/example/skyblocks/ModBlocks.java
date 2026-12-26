@@ -365,6 +365,10 @@ public final class ModBlocks {
                     .requiresCorrectToolForDrops().mapColor(net.minecraft.world.level.material.MapColor.GOLD));
 
     /** A core frame: built round a power core, a core chamber (CoreFrameBlock). */
+    /** A screen showing a power core, anywhere (CoreMonitorBlock, client/CoreMonitorRenderer). */
+    public static final DeferredBlock<CoreMonitorBlock> CORE_MONITOR = BLOCKS.registerBlock("core_monitor", CoreMonitorBlock::new,
+            BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 5)
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK));
     public static final DeferredBlock<CoreFrameBlock> CORE_FRAME = BLOCKS.registerBlock("core_frame", CoreFrameBlock::new,
             BlockBehaviour.Properties.of().strength(5.0F, 1200.0F).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion()
                     .lightLevel(state -> state.getValue(CoreFrameBlock.FORMED) ? 9 : 2)
