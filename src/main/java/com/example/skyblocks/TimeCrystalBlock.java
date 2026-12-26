@@ -66,10 +66,21 @@ public class TimeCrystalBlock extends BaseEntityBlock {
                 player.displayClientMessage(Component.translatable(be.on() ? "message.skyblocks.time_crystal.on" : "message.skyblocks.time_crystal.off")
                         .withStyle(ChatFormatting.LIGHT_PURPLE), true);
             }
-        } else if (level.isClientSide) {
-            com.example.skyblocks.client.TimeCrystalScreen.open(pos);
+        } else if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            // (its screen: settings, its shard slots, your inventory - TimeCrystalMenu)
+            sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new TimeCrystalMenu(id, inv, pos),
+                    Component.translatable("block.skyblocks.time_crystal")), buf -> buf.writeBlockPos(pos));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Its shards dropped with it. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
+        if (!state.is(now.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof TimeCrystalBlockEntity be) {
+            be.dropShards();
+        }
+        super.onRemove(state, level, pos, now, moving);
     }
 
     @Nullable

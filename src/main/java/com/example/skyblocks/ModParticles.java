@@ -15,5 +15,8 @@ public final class ModParticles {
     /** A hot spring's steam (client/SteamParticle). */
     public static final Supplier<SimpleParticleType> STEAM = TYPES.register("steam", () -> new SimpleParticleType(false));
 
+    /** A time crystal's growth sparkle (client/TimeSparkleParticle). */
+    public static final Supplier<SimpleParticleType> TIME_SPARKLE = TYPES.register("time_sparkle", () -> new SimpleParticleType(false));
+
     private ModParticles() {}
 }

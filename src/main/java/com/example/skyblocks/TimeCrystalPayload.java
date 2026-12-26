@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** The time crystal's screen: its speed or radius chosen (value: which), on / off, its dome shown or not. */
 public record TimeCrystalPayload(BlockPos pos, int action, int value) implements CustomPacketPayload {
-    public static final int SPEED = 0, RADIUS = 1, ON = 2, DOME = 3;
+    public static final int SPEED = 0, RADIUS = 1, ON = 2, DOME = 3, SPARKLES = 4, FOCUS = 5;
     public static final Type<TimeCrystalPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "time_crystal_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TimeCrystalPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
@@ -35,8 +35,28 @@ public record TimeCrystalPayload(BlockPos pos, int action, int value) implements
                 case RADIUS -> be.setRadius(payload.value);
                 case ON -> be.toggleOn();
                 case DOME -> be.toggleDome();
+                case SPARKLES -> be.toggleSparkles();
+                case FOCUS -> be.toggleFocus();
                 default -> {}
             }
         });
+    }
+
+    /** Server -> players near a time crystal: the plants it just made grow a stage, and those that grew up (sparkles). */
+    public record Sparkles(long[] grew, long[] done) implements CustomPacketPayload {
+        public static final Type<Sparkles> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "time_crystal_sparkles"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Sparkles> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+            buf.writeLongArray(p.grew);
+            buf.writeLongArray(p.done);
+        }, buf -> new Sparkles(buf.readLongArray(new long[32]), buf.readLongArray(new long[16])));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        public static void handle(Sparkles m, IPayloadContext context) {
+            context.enqueueWork(() -> com.example.skyblocks.client.TimeSparkleParticle.burst(m.grew, m.done)); // (client-only)
+        }
     }
 }

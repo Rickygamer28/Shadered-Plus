@@ -80,6 +80,10 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> POWER_CORE = ITEMS.registerSimpleBlockItem("power_core", ModBlocks.POWER_CORE,
             new net.minecraft.world.item.Item.Properties().stacksTo(1).fireResistant());
     public static final DeferredItem<BlockItem> CORE_FRAME = ITEMS.registerSimpleBlockItem("core_frame", ModBlocks.CORE_FRAME);
+    public static final DeferredItem<TimeShardItem> TIME_SHARD_RANGE = ITEMS.register("time_shard_range", () -> new TimeShardItem(TimeShardItem.Kind.RANGE, new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<TimeShardItem> TIME_SHARD_FOCUS = ITEMS.register("time_shard_focus", () -> new TimeShardItem(TimeShardItem.Kind.FOCUS, new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<TimeShardItem> TIME_SHARD_HARVEST = ITEMS.register("time_shard_harvest", () -> new TimeShardItem(TimeShardItem.Kind.HARVEST, new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<TimeShardItem> TIME_SHARD_QUIET = ITEMS.register("time_shard_quiet", () -> new TimeShardItem(TimeShardItem.Kind.QUIET, new Item.Properties().stacksTo(16)));
     public static final DeferredItem<BlockItem> CORE_MONITOR = ITEMS.registerSimpleBlockItem("core_monitor", ModBlocks.CORE_MONITOR);
     public static final DeferredItem<CoreTunerItem> CORE_TUNER = ITEMS.register("core_tuner", () -> new CoreTunerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<BlockItem> PARTICLE_ACCELERATOR = ITEMS.registerSimpleBlockItem("particle_accelerator", ModBlocks.PARTICLE_ACCELERATOR);

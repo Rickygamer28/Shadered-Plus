@@ -51,6 +51,7 @@ public final class ClientSetup {
     public static void registerScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         event.register(com.example.skyblocks.SingularityMenu.TYPE.get(), SingularityScreen::new);
         event.register(com.example.skyblocks.SpinPadMenu.TYPE.get(), SpinPadScreen::new);
+        event.register(com.example.skyblocks.TimeCrystalMenu.TYPE.get(), TimeCrystalScreen::new);
         event.register(com.example.skyblocks.QuarryMenu.TYPE.get(), QuarryScreen::new);
         event.register(com.example.skyblocks.MachineMenu.TYPE.get(), MachineScreen::new);
     }
@@ -594,6 +595,7 @@ public final class ClientSetup {
     public static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(com.example.skyblocks.ModParticles.FOG.get(), FogParticle.Provider::new);
         event.registerSpriteSet(com.example.skyblocks.ModParticles.STEAM.get(), SteamParticle.Provider::new);
+        event.registerSpriteSet(com.example.skyblocks.ModParticles.TIME_SPARKLE.get(), TimeSparkleParticle.Provider::new);
     }
 
     /** An arcade cabinet's paint: its dye's colour (a little lighter), over its grey sides and trim. */

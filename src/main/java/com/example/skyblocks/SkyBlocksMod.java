@@ -41,6 +41,7 @@ public class SkyBlocksMod {
         ModSkyShapes.init();
         ModSkyShapes.RECIPES.register(modEventBus);
         java.util.Objects.requireNonNull(SpinPadMenu.TYPE); // (its menu type put on the list before the list is registered)
+        java.util.Objects.requireNonNull(TimeCrystalMenu.TYPE);
         java.util.Objects.requireNonNull(QuarryMenu.TYPE);
         java.util.Objects.requireNonNull(MachineMenu.TYPE); // (the same: the machines' menu)
         SingularityMenu.MENUS.register(modEventBus);
@@ -220,6 +221,7 @@ public class SkyBlocksMod {
                 .playToServer(PowerCorePayload.HistoryRequest.TYPE, PowerCorePayload.HistoryRequest.STREAM_CODEC, PowerCorePayload.HistoryRequest::handle)
                 .playToClient(PowerCorePayload.History.TYPE, PowerCorePayload.History.STREAM_CODEC, PowerCorePayload.History::handle)
                 .playToServer(TimeCrystalPayload.TYPE, TimeCrystalPayload.STREAM_CODEC, TimeCrystalPayload::handle)
+                .playToClient(TimeCrystalPayload.Sparkles.TYPE, TimeCrystalPayload.Sparkles.STREAM_CODEC, TimeCrystalPayload.Sparkles::handle)
                 .playToServer(ElevatorPayload.TYPE, ElevatorPayload.STREAM_CODEC, ElevatorPayload::handle)
                 .playToServer(ElevatorPayload.Floor.TYPE, ElevatorPayload.Floor.STREAM_CODEC, ElevatorPayload.Floor::handle)
                 .playToServer(HourglassPayload.TYPE, HourglassPayload.STREAM_CODEC, HourglassPayload::handle)

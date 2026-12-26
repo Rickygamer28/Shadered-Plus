@@ -106,7 +106,9 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
         float spin = be.spin + be.spinSpeed * partialTick;
         int speed = be.speedIndex();
         float radius = be.radius() + 0.5F;
-        boolean dome = be.dome() && on > 0.01F;
+        boolean dome = be.dome() && !be.quiet() && on > 0.01F;
+        boolean face = !be.quiet(); // (a quiet shard: no dome, no clock face - the crystal alone)
+        boolean preview = TimeCrystalScreen.openFor(be.getBlockPos());
         // (with a shader pack - drawn into Shadered+'s own target, laid over the pack's image where it wrote depth: the
         // crystal and its glow drawn together, writing depth; without, the crystal itself and then its glow, which doesn't)
         boolean pack = com.example.skyblocks.client.iris.IrisDefer.drawing();
@@ -115,7 +117,7 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
                 drawNow(Types.DOME_IN, vc -> dome(vc, m, radius, speed, 0, on));
             }
             drawNow(Types.CRYSTAL, vc -> crystal(vc, m, spin, on, speed, pack ? 0 : 1));
-            if (on > 0.01F) {
+            if (on > 0.01F && face) {
                 drawNow(Types.FACE, vc -> face(vc, m, radius, speed, on));
             }
             if (!pack) {
@@ -128,6 +130,68 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
         if (!LatePass.later(src -> draw.run())) {
             draw.run();
         }
+        if (preview) {
+            outline(be, pose, buffers);
+        }
+    }
+
+    /**
+     * Its area, while its screen is open: the edge of the blocks it hurries - the stepped circle of columns - round its
+     * bottom and its top, and a line up at every eighth of the way round.
+     */
+    private static void outline(TimeCrystalBlockEntity be, PoseStack pose, MultiBufferSource buffers) {
+        int r = be.radius(), y0 = -be.down(), y1 = be.up() + 1;
+        VertexConsumer vc = buffers.getBuffer(RenderType.lines());
+        PoseStack.Pose p = pose.last();
+        int col = 0x5CF0DC;
+        float pulse = 0.65F + 0.35F * Mth.sin((System.currentTimeMillis() % 100000L) / 300.0F);
+        int a = Math.round(255 * pulse);
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (!inside(dx, dz, r)) {
+                    continue;
+                }
+                // (each side of this column with no column of the area beyond it: an edge)
+                if (!inside(dx + 1, dz, r)) {
+                    edge(vc, p, dx + 1, dz, dx + 1, dz + 1, y0, y1, col, a);
+                }
+                if (!inside(dx - 1, dz, r)) {
+                    edge(vc, p, dx, dz, dx, dz + 1, y0, y1, col, a);
+                }
+                if (!inside(dx, dz + 1, r)) {
+                    edge(vc, p, dx, dz + 1, dx + 1, dz + 1, y0, y1, col, a);
+                }
+                if (!inside(dx, dz - 1, r)) {
+                    edge(vc, p, dx, dz, dx + 1, dz, y0, y1, col, a);
+                }
+            }
+        }
+        // (lines up its side, at the eight points of the compass)
+        int[][] posts = {{r + 1, 0}, {-r, 0}, {0, r + 1}, {0, -r}};
+        for (int[] q : posts) {
+            line(vc, p, q[0] + (q[0] == 0 ? 0.5F : 0.0F), y0, q[1] + (q[1] == 0 ? 0.5F : 0.0F), q[0] + (q[0] == 0 ? 0.5F : 0.0F), y1,
+                    q[1] + (q[1] == 0 ? 0.5F : 0.0F), col, a);
+        }
+    }
+
+    private static boolean inside(int dx, int dz, int r) {
+        return dx * dx + dz * dz <= r * r + r;
+    }
+
+    /** One edge, at its bottom and its top: from (x0, z0) to (x1, z1), corners of the base's grid. */
+    private static void edge(VertexConsumer vc, PoseStack.Pose p, int x0, int z0, int x1, int z1, int y0, int y1, int col, int a) {
+        line(vc, p, x0, y0 + 0.02F, z0, x1, y0 + 0.02F, z1, col, a);
+        line(vc, p, x0, y1, z0, x1, y1, z1, col, a / 2);
+    }
+
+    private static void line(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, int col, int a) {
+        float nx = x1 - x0, ny = y1 - y0, nz = z1 - z0, len = Mth.sqrt(nx * nx + ny * ny + nz * nz);
+        nx /= len;
+        ny /= len;
+        nz /= len;
+        int r = col >> 16 & 255, g = col >> 8 & 255, b = col & 255;
+        vc.addVertex(p, x0, y0, z0).setColor(r, g, b, a).setNormal(p, nx, ny, nz);
+        vc.addVertex(p, x1, y1, z1).setColor(r, g, b, a).setNormal(p, nx, ny, nz);
     }
 
     /** One part, drawn right now. */
@@ -207,6 +271,6 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
     @Override
     public AABB getRenderBoundingBox(TimeCrystalBlockEntity be) {
         double r = be.radius() + 1.0;
-        return new AABB(be.getBlockPos()).inflate(r, 2.0, r).expandTowards(0, r, 0);
+        return new AABB(be.getBlockPos()).inflate(r, be.down(), r).expandTowards(0, Math.max(r, be.up() + 1), 0);
     }
 }
