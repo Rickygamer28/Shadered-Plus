@@ -61,6 +61,7 @@ public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEnti
                             if (shader != null) {
                                 shader.safeGetUniform("TankTime").set(LavaLampRenderer.seconds());
                                 shader.safeGetUniform("ItemMode").set(0.0F);
+                                shader.safeGetUniform("TankEv").set(EVENTS.fill());
                             }
                         }, () -> {}))
                         .setTransparencyState(new TransparencyStateShard("skyblocks_small_tank_premultiplied", SmallTankRenderer::premultipliedOn, SmallTankRenderer::premultipliedOff))
@@ -91,6 +92,34 @@ public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEnti
 
     public SmallTankRenderer(BlockEntityRendererProvider.Context context) {}
 
+    /** Taps on the glass (their dart lasts 3 s) and food (14 s: sprinkled, sinking, eaten) - per tank, by its corner. */
+    static final TankEvents EVENTS = new TankEvents(3.0F, 14.0F);
+
+    /** A tap (kind 0) or food (kind 1) at x, y, z on block pos of some small tank: into its own space, for its shader. */
+    public static void event(net.minecraft.world.level.Level level, BlockPos pos, int kind, float x, float y, float z, int seed) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof SmallTankBlock)) {
+            return;
+        }
+        int[] g = SmallTankBlock.group(level, pos, state);
+        int shape = shape(state);
+        int face = shape == SmallTankBlock.SLIM ? state.getValue(SmallTankBlock.FACING).get2DDataValue() : 0;
+        // (the point, from the tank's corner block; then along its axes - box's, turned back)
+        float px = pos.getX() - g[0] + x, py = pos.getY() - g[1] + y, pz = pos.getZ() - g[2] + z;
+        float[] ex = EX[face], ez = EZ[face], o = ORG[face];
+        float lx = (px - o[0]) * ex[0] + (pz - o[2]) * ex[2], lz = (px - o[0]) * ez[0] + (pz - o[2]) * ez[2];
+        long key = BlockPos.asLong(g[0], g[1], g[2]);
+        if (kind == 0) {
+            EVENTS.tap(key, lx, py, lz);
+        } else {
+            EVENTS.food(key, lx, lz, seed);
+        }
+    }
+
+    private static final float[][] EX = {{1, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {0, 0, -1}};
+    private static final float[][] EZ = {{0, 0, 1}, {-1, 0, 0}, {0, 0, -1}, {1, 0, 0}};
+    private static final float[][] ORG = {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}};
+
     private static int shape(BlockState state) {
         return state.getBlock() instanceof SmallTankBlock t ? t.shape() : SmallTankBlock.BOWL;
     }
@@ -113,7 +142,7 @@ public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEnti
         float lit = Math.max(LightTexture.block(light) / 15.0F, LightTexture.sky(light) / 15.0F * day);
         long h = pos.asLong() * 0x9E3779B97F4A7C15L;
         float seed = (float) ((h >>> 40) & 0xFFFF) / 65536.0F;
-        box(buffers.getBuffer(Types.TANK), poseStack.last().pose(), shape, face, g[3], g[4], lit, be.variant(), seed);
+        box(buffers.getBuffer(Types.TANK), poseStack.last().pose(), shape, face, g[3], g[4], lit, be.variant(), seed, EVENTS.slot(pos.asLong()));
     }
 
     /** A tank as an item: one block of it, drawn at once with this item's matrix. */
@@ -124,28 +153,25 @@ public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEnti
         Matrix4f m = poseStack.last().pose();
         ITEM_INV.set(m).invert();
         buffers = DrawNow.into(buffers); // (Iris's: drawn later, together - this one drawn now, with its own matrix)
-        box(buffers.getBuffer(Types.ITEM), m, shape, 0, 1, 1, 1.0F, 0, 0.37F);
+        box(buffers.getBuffer(Types.ITEM), m, shape, 0, 1, 1, 1.0F, 0, 0.37F, 0);
         if (buffers instanceof MultiBufferSource.BufferSource source) {
             source.endBatch(Types.ITEM);
         }
     }
 
     /** The box round the tank, in its own space turned to its wall (the same numbers as the shader's), faces out. */
-    static void box(VertexConsumer vc, Matrix4f m, int shape, int face, int w, int h, float lit, int variant, float seed) {
+    static void box(VertexConsumer vc, Matrix4f m, int shape, int face, int w, int h, float lit, int variant, float seed, int slot) {
         float[] lo = shape == SmallTankBlock.BOWL ? new float[] {0.1F, 0.0F, 0.1F} : shape == SmallTankBlock.TALL ? new float[] {0.07F, 0.125F, 0.07F} : new float[] {0, 0, 0};
         float[] hi = shape == SmallTankBlock.BOWL ? new float[] {0.9F, 0.72F, 0.9F} : shape == SmallTankBlock.TALL ? new float[] {w - 0.07F, h - 0.125F, w - 0.07F} : new float[] {w, h, 0.3125F};
         // (x along the wall, z out of it: the tank's axes and corner in the block's space)
-        float[][] ex = {{1, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {0, 0, -1}};
-        float[][] ez = {{0, 0, 1}, {-1, 0, 0}, {0, 0, -1}, {1, 0, 0}};
-        float[][] org = {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}};
-        float[] x = ex[face], z = ez[face], o = org[face];
+        float[] x = EX[face], z = EZ[face], o = ORG[face];
         int r = Math.min(w, 255), gg = Math.min(h, 255), b = Math.round(Math.max(0.0F, Math.min(1.0F, lit)) * 255.0F), a = variant;
         int[][] faces = {{4, 5, 7, 6}, {1, 0, 2, 3}, {5, 1, 3, 7}, {0, 4, 6, 2}, {6, 7, 3, 2}, {0, 1, 5, 4}};
         for (int[] f : faces) {
             for (int k : f) {
                 float lx = (k & 1) != 0 ? hi[0] : lo[0], ly = (k & 2) != 0 ? hi[1] : lo[1], lz = (k & 4) != 0 ? hi[2] : lo[2];
                 vc.addVertex(m, o[0] + x[0] * lx + z[0] * lz, o[1] + ly, o[2] + x[2] * lx + z[2] * lz)
-                        .setUv(k + 8 * shape + 32 * face, seed).setColor(r, gg, b, a);
+                        .setUv(k + 8 * shape + 32 * face + 128 * slot, seed).setColor(r, gg, b, a);
             }
         }
     }

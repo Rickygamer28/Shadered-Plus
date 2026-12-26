@@ -273,7 +273,87 @@ final class VanillaPondRenderer {
             y = seat + (SURF - 0.14F - seat) * u * u + 0.3F * u * (1.0F - u);
         }
         float yaw = yawOf(mx, mz) + 180.0F * turn - (float) Math.toDegrees(sway); // (the pad's turn, the same way round)
+        // at night, sitting: now and then a firefly drifts down to it - and its tongue flicks out and catches it
+        float flick = 0.0F;
+        if (te > 7.2 && te < 70.0) {
+            flick = fireflySnack(pos, x, y, z, yaw, scale, t, poseStack, buffers);
+        }
+        ModelPart tongue = part(frog, "root", "body", "tongue");
+        if (tongue != null && flick > 0.0F) {
+            tongue.zScale = 1.0F + flick * TONGUE_REACH;
+            tongue.xRot = -TONGUE_UP * flick; // (up, to where the firefly was)
+        }
         model(poseStack, buffers, frog, FROGS[kind], x, y, z, yaw, scale, light, 0xFFFFFFFF, false);
+        if (tongue != null) {
+            tongue.zScale = 1.0F;
+            tongue.xRot = 0.0F;
+        }
+    }
+
+    /** How much longer the tongue grows at full stretch (its own length 1). */
+    private static final float TONGUE_REACH = 1.4F, TONGUE_UP = 0.45F;
+    /** (The render test: the snack's moment, seconds into its round, or -1 as it falls.) */
+    public static float testSnack = -1.0F;
+
+    /**
+     * A firefly drifting down to a frog sitting at x, y, z (this block's own) facing yaw, at night, every 13 s or so (each
+     * frog its own time): circling closer, glowing on and off, until the frog's tongue flicks out and it's gone. Its glow
+     * is drawn here; what's given back is how far out the tongue is (0 in .. 1 out).
+     */
+    private static float fireflySnack(BlockPos pos, float x, float y, float z, float yaw, float scale, float t, PoseStack poseStack,
+                                      MultiBufferSource buffers) {
+        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return 0.0F;
+        }
+        float night = 1.0F - smooth(0.12F, 0.35F, PondLife.day(level));
+        if (night <= 0.0F) {
+            return 0.0F;
+        }
+        float period = 13.0F;
+        float h = KoiPondBlock.u01(KoiPondBlock.hashu(Math.floorMod(pos.getX(), 512), Math.floorMod(pos.getZ(), 512), 4242));
+        float c = testSnack >= 0.0F ? testSnack : ((t + h * period) % period + period) % period;
+        int round = (int) Math.floor((t + h * period) / period);
+        if (testSnack < 0.0F && KoiPondBlock.u01(KoiPondBlock.hashu(round, Math.floorMod(pos.getZ(), 512), 4243)) < 0.35F) {
+            return 0.0F; // (not every time: none came near)
+        }
+        final float come = 3.4F, out = 0.18F, back = 0.22F;
+        if (c > come + out + back) {
+            return 0.0F;
+        }
+        // where it ends up: where the tongue's tip reaches, out of its mouth (the frog model's: its tongue 7 pixels long,
+        // from 3 pixels ahead and 2.5 up - a pixel being scale / 16 here), stretched and tipped up
+        double a = Math.toRadians(yaw);
+        float fx = (float) Math.sin(a), fz = (float) Math.cos(a);
+        float px16 = scale / 16.0F, len = 7.0F * (1.0F + TONGUE_REACH) * px16;
+        float mouthY = 2.5F * px16, mouthF = 3.0F * px16;
+        float ahead = mouthF + len * Mth.cos(TONGUE_UP), up = mouthY + len * Mth.sin(TONGUE_UP);
+        float tx = x + fx * ahead, ty = y + up, tz = z + fz * ahead;
+        float flick = 0.0F;
+        float px, py, pz;
+        if (c < come) { // drifting in: down and round, closer and closer
+            float u = c / come, far = (1.0F - u) * (1.0F - u);
+            float ang = h * 6.2832F + u * 4.0F;
+            px = tx + Mth.cos(ang) * 0.6F * far;
+            pz = tz + Mth.sin(ang) * 0.6F * far;
+            py = ty + 0.7F * far + 0.03F * Mth.sin(t * 3.0F);
+        } else { // the tongue: out to it, and back with it
+            float u = c - come;
+            flick = u < out ? Mth.sin(u / out * Mth.HALF_PI) : Mth.cos((u - out) / back * Mth.HALF_PI);
+            float k = u < out ? 1.0F : flick;
+            px = x + fx * mouthF + (tx - x - fx * mouthF) * k;
+            py = y + mouthY + (ty - y - mouthY) * k;
+            pz = z + fz * mouthF + (tz - z - fz * mouthF) * k;
+        }
+        float glow = c < come ? (0.35F + 0.65F * (float) Math.pow(Math.max(Mth.sin(c * 2.6F + h * 9.0F), 0.0F), 2.0)) : 1.0F - smooth(0.0F, 0.12F, c - come - out);
+        glow *= night;
+        if (glow > 0.02F) {
+            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(PondLife.GLOW));
+            org.joml.Quaternionf facing = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+            PondLife.billboard(vc, poseStack, facing, px, py, pz, 0.14F * (0.6F + 0.4F * glow), 0.55F * glow, 0.85F * glow, 0.18F * glow);
+            PondLife.billboard(vc, poseStack, facing, px, py, pz, 0.03F, glow, glow, 0.6F * glow);
+        }
+        return flick * night;
     }
 
     /** The game's yaw (degrees) for facing along (dx, dz). */
@@ -317,7 +397,23 @@ final class VanillaPondRenderer {
      * A wandering path in a part of the pond (long, lazy curves; reach: how far the body reaches from where it is):
      * {x, z, dx, dz}, in world blocks.
      */
+    private static final float[][] HUDDLE = {{0.0F, 0.0F}, {-0.2F, 0.16F}, {0.2F, 0.14F}, {0.16F, -0.18F}, {-0.17F, -0.16F}};
+    private static final float[][] FOLLOW = {null, new float[4], new float[4], new float[4], new float[4]};
+    private static final float[] BACK = new float[4];
+
+    private static void set(float[] into, float a, float b, float c, float d) {
+        into[0] = a;
+        into[1] = b;
+        into[2] = c;
+        into[3] = d;
+    }
+
     private static float[] wander(long anchor, int seed, int[] part, float reach, float speed, float t) {
+        return wander(anchor, seed, part, reach, speed, t, new float[4]);
+    }
+
+    /** (into {@code into}: the ducklings' look back along her way, 64 points a frame) */
+    private static float[] wander(long anchor, int seed, int[] part, float reach, float speed, float t, float[] into) {
         float lox = part[0] + 0.125F + reach, hix = part[1] + 1 - 0.125F - reach;
         float loz = part[2] + 0.125F + reach, hiz = part[3] + 1 - 0.125F - reach;
         float midx = (part[0] + part[1] + 1) * 0.5F, midz = (part[2] + part[3] + 1) * 0.5F;
@@ -333,7 +429,8 @@ final class VanillaPondRenderer {
         float vx = (0.62F * fx * Mth.cos(t * fx + px) + 0.38F * fx * 1.73F * Mth.cos(t * fx * 1.73F + pz * 1.3F)) * hx;
         float vz = (0.62F * fz * 1.11F * Mth.cos(t * fz * 1.11F + pz) + 0.38F * fz * 1.91F * Mth.cos(t * fz * 1.91F + px * 0.7F)) * hz;
         float l = (float) Math.sqrt(vx * vx + vz * vz);
-        return new float[] {lox + hx + hx * ux, loz + hz + hz * uz, l > 1e-5F ? vx / l : 1.0F, l > 1e-5F ? vz / l : 0.0F};
+        set(into, lox + hx + hx * ux, loz + hz + hz * uz, l > 1e-5F ? vx / l : 1.0F, l > 1e-5F ? vz / l : 0.0F);
+        return into;
     }
 
     private void creatures(KoiPondRenderer.Pond pond, BlockPos anchorPos, PoseStack poseStack, MultiBufferSource buffers, int light, float t) {
@@ -472,18 +569,18 @@ final class VanillaPondRenderer {
                 edgeX = bankX = main[0] + 0.125F + 0.4F;
                 edgeZ = bankZ = main[2] + 0.125F + 0.4F;
             }
-            float[][] huddle = {{0.0F, 0.0F}, {-0.2F, 0.16F}, {0.2F, 0.14F}, {0.16F, -0.18F}, {-0.17F, -0.16F}};
+            float[][] huddle = HUDDLE;
             float tau = famClock(t);
             float[] mum = wander(anchor, 700, main, 0.3F, 0.05F, tau);
             // the ducklings a set distance apart behind her along the way she has swum (however slowly she goes: never
             // bunching up), found by going back along her way
-            float[][] follow = new float[kids + 1][];
+            float[][] follow = FOLLOW; // (kept from frame to frame: at most 4 ducklings behind her)
             follow[0] = mum;
             {
                 float px0 = mum[0], pz0 = mum[1], walked = 0.0F;
                 int next = 1;
                 for (int st = 1; st <= 64 && next <= kids; st++) {
-                    float[] p = wander(anchor, 700, main, 0.3F, 0.05F, tau - st * 0.6F);
+                    float[] p = wander(anchor, 700, main, 0.3F, 0.05F, tau - st * 0.6F, BACK);
                     float seg = (float) Math.hypot(p[0] - px0, p[1] - pz0);
                     while (next <= kids) {
                         float want = 0.19F + next * 0.17F;
@@ -491,7 +588,7 @@ final class VanillaPondRenderer {
                         float uu = seg > 1.0e-5F ? (want - walked) / seg : 0.0F;
                         float fx = px0 + (p[0] - px0) * uu, fz = pz0 + (p[1] - pz0) * uu;
                         float hl = Math.max(seg, 1.0e-5F);
-                        follow[next] = new float[] {fx, fz, (px0 - p[0]) / hl, (pz0 - p[1]) / hl};
+                        set(follow[next], fx, fz, (px0 - p[0]) / hl, (pz0 - p[1]) / hl);
                         next++;
                     }
                     walked += seg;
@@ -500,7 +597,7 @@ final class VanillaPondRenderer {
                 }
                 for (int f = next; f <= kids; f++) { // (not far enough found: carried on straight behind)
                     float more = Math.max(0.19F + f * 0.17F - walked, 0.0F);
-                    follow[f] = new float[] {px0 - mum[2] * more, pz0 - mum[3] * more, mum[2], mum[3]};
+                    set(follow[f], px0 - mum[2] * more, pz0 - mum[3] * more, mum[2], mum[3]);
                 }
             }
             for (int f = 0; f <= kids; f++) {
@@ -550,6 +647,7 @@ final class VanillaPondRenderer {
                 all.add(k);
             }
         }
+        follow(anchor, main, all, t);
         // a visiting duck and the family keep out of each other's way: gently (the family moving aside for it)
         for (int i = 0; i < family; i++) {
             Duck a = all.get(i);
@@ -575,6 +673,71 @@ final class VanillaPondRenderer {
         legs(true);
         if (duck.hasChild("right_wing")) duck.getChild("right_wing").zRot = 0.0F;
         if (duck.hasChild("left_wing")) duck.getChild("left_wing").zRot = 0.0F;
+    }
+
+    /** How much each pond's ducks are coming to you (0 .. 1), eased: by its anchor. */
+    private static final java.util.Map<Long, Following> FOLLOWING = new java.util.HashMap<>();
+
+    private static final class Following {
+        float w;
+        long at;
+    }
+    /** (The render test: a player with seeds stands here - x, z - or not, NaN.) */
+    public static float testSeedsX = Float.NaN, testSeedsZ = Float.NaN;
+
+    private static boolean seeds(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(net.minecraft.world.item.Items.WHEAT_SEEDS) || stack.is(net.minecraft.world.item.Items.BEETROOT_SEEDS)
+                || stack.is(net.minecraft.world.item.Items.MELON_SEEDS) || stack.is(net.minecraft.world.item.Items.PUMPKIN_SEEDS)
+                || stack.is(net.minecraft.world.item.Items.TORCHFLOWER_SEEDS);
+    }
+
+    /**
+     * Holding seeds near the pond, the ducks swimming about come paddling over to you, gathering at the near edge of
+     * the water and looking up at you (easing over, and away again when you put them away or walk off).
+     */
+    private static void follow(long anchor, int[] main, java.util.List<Duck> all, float t) {
+        net.minecraft.world.entity.player.Player player = Minecraft.getInstance().player;
+        float px, pz;
+        boolean want;
+        if (!Float.isNaN(testSeedsX)) {
+            px = testSeedsX;
+            pz = testSeedsZ;
+            want = true;
+        } else {
+            px = player == null ? 0.0F : (float) player.getX();
+            pz = player == null ? 0.0F : (float) player.getZ();
+            want = player != null && (seeds(player.getMainHandItem()) || seeds(player.getOffhandItem()));
+        }
+        float lox = main[0] + 0.45F, hix = main[1] + 1 - 0.45F, loz = main[2] + 0.45F, hiz = main[3] + 1 - 0.45F;
+        lox = Math.min(lox, (main[0] + main[1] + 1) * 0.5F);
+        hix = Math.max(hix, (main[0] + main[1] + 1) * 0.5F);
+        loz = Math.min(loz, (main[2] + main[3] + 1) * 0.5F);
+        hiz = Math.max(hiz, (main[2] + main[3] + 1) * 0.5F);
+        float ex = Mth.clamp(px, lox, hix), ez = Mth.clamp(pz, loz, hiz); // (the water nearest you)
+        want &= (px - ex) * (px - ex) + (pz - ez) * (pz - ez) < 7.0F * 7.0F;
+        Following f = FOLLOWING.computeIfAbsent(anchor, a -> new Following());
+        long now = System.nanoTime();
+        float dt = f.at == 0L ? 0.0F : Math.min((now - f.at) / 1.0e9F, 0.25F);
+        f.at = now;
+        f.w = !Float.isNaN(testSeedsX) ? 1.0F : Math.max(0.0F, Math.min(1.0F, f.w + (want ? dt / 2.5F : -dt / 3.0F)));
+        if (f.w <= 0.0F) {
+            if (!want && FOLLOWING.size() > 64) FOLLOWING.remove(anchor);
+            return;
+        }
+        float k = f.w * f.w * (3.0F - 2.0F * f.w);
+        int n = 0;
+        for (Duck d : all) {
+            if (!d.free) continue;
+            // gathered round the near edge, a little apart, nearer the more of them there are
+            float ang = n * 2.1F + 0.3F * Mth.sin(t * 0.5F + n);
+            float r = n == 0 ? 0.0F : 0.22F + 0.06F * n;
+            float tx = Mth.clamp(ex + Mth.cos(ang) * r, lox, hix), tz = Mth.clamp(ez + Mth.sin(ang) * r, loz, hiz);
+            tx += 0.02F * Mth.sin(t * 1.3F + n * 2.0F);
+            d.x += (tx - d.x) * k;
+            d.z += (tz - d.z) * k;
+            d.yaw = Mth.rotLerp(k, d.yaw, yawOf(px - d.x, pz - d.z));
+            n++;
+        }
     }
 
     /** Asleep (1): its head turned right round and laid down on its back, bill tucked in; awake (0): as it is. */

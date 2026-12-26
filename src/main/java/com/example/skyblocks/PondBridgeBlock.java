@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * arches up from both ends to its middle (RISE: how high this piece of it is), with red railings along both sides.
  * The pond carries on underneath it: the koi swim under the bridge.
  */
-public class PondBridgeBlock extends Block {
+public class PondBridgeBlock extends Block implements BlockSettings {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     public static final IntegerProperty RISE = IntegerProperty.create("rise", 0, 2);
     private static final VoxelShape[][] SHAPES = new VoxelShape[2][3];
@@ -42,14 +42,66 @@ public class PondBridgeBlock extends Block {
         }
     }
 
+    /** Its wood: red lacquer (as it always was), natural spruce, bamboo, cherry - the whole bridge's. */
+    public static final IntegerProperty STYLE = IntegerProperty.create("style", 0, 3);
+    /** Little lanterns on the posts at its ends (lit). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty LANTERNS =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("lanterns");
+
     public PondBridgeBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.Z).setValue(RISE, 0));
+        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.Z).setValue(RISE, 0).setValue(STYLE, 0).setValue(LANTERNS, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(AXIS, RISE);
+        builder.add(AXIS, RISE, STYLE, LANTERNS);
+    }
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return java.util.List.of(STYLE, LANTERNS);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "pond_bridge";
+    }
+
+    /** A setting changed: the whole bridge takes it (every piece of its row). */
+    @Override
+    public void applySetting(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, BlockState changed) {
+        Direction.Axis axis = state.getValue(AXIS);
+        for (Direction d : new Direction[] {Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE),
+                Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE)}) {
+            BlockPos.MutableBlockPos p = pos.mutable();
+            for (int n = 0; n < 16; n++) {
+                p.move(d);
+                BlockState s = level.getBlockState(p);
+                if (s.getBlock() != this || s.getValue(AXIS) != axis) break;
+                level.setBlock(p, s.setValue(STYLE, changed.getValue(STYLE)).setValue(LANTERNS, changed.getValue(LANTERNS)), Block.UPDATE_ALL);
+            }
+        }
+        level.setBlock(pos, changed, Block.UPDATE_ALL);
+    }
+
+    /** Sneak + right-click (empty hand): its settings. */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                                   net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Its lanterns' light (on its end pieces). */
+    @Override
+    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(LANTERNS) && state.getValue(RISE) == 0 ? 12 : 0;
     }
 
     @Override
@@ -69,6 +121,13 @@ public class PondBridgeBlock extends Block {
             }
         }
         BlockState state = defaultBlockState().setValue(AXIS, axis);
+        for (Direction d : Direction.Plane.HORIZONTAL) { // (carrying on a bridge: its wood and lanterns)
+            BlockState next = context.getLevel().getBlockState(context.getClickedPos().relative(d));
+            if (next.getBlock() == this && next.getValue(AXIS) == axis && d.getAxis() == axis) {
+                state = state.setValue(STYLE, next.getValue(STYLE)).setValue(LANTERNS, next.getValue(LANTERNS));
+                break;
+            }
+        }
         return state.setValue(RISE, rise(context.getLevel(), context.getClickedPos(), axis));
     }
 

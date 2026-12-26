@@ -1,17 +1,47 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,width=0": {
       "model": "skyblocks:block/waterfall"
     },
-    "facing=east": {
+    "facing=north,width=1": {
+      "model": "skyblocks:block/waterfall"
+    },
+    "facing=north,width=2": {
+      "model": "skyblocks:block/waterfall"
+    },
+    "facing=east,width=0": {
       "model": "skyblocks:block/waterfall",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,width=1": {
+      "model": "skyblocks:block/waterfall",
+      "y": 90
+    },
+    "facing=east,width=2": {
+      "model": "skyblocks:block/waterfall",
+      "y": 90
+    },
+    "facing=south,width=0": {
       "model": "skyblocks:block/waterfall",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,width=1": {
+      "model": "skyblocks:block/waterfall",
+      "y": 180
+    },
+    "facing=south,width=2": {
+      "model": "skyblocks:block/waterfall",
+      "y": 180
+    },
+    "facing=west,width=0": {
+      "model": "skyblocks:block/waterfall",
+      "y": 270
+    },
+    "facing=west,width=1": {
+      "model": "skyblocks:block/waterfall",
+      "y": 270
+    },
+    "facing=west,width=2": {
       "model": "skyblocks:block/waterfall",
       "y": 270
     }

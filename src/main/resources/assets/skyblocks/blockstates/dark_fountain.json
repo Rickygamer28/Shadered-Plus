@@ -1,6 +1,219 @@
 {
   "variants": {
-    "": {
+    "powered=false,redstone=0,speed=0,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=0,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=0,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=0,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=0,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=0,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=1,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=1,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=1,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=1,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=1,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=1,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=2,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=2,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=2,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=2,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=2,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=2,tall=0": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=0,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=0,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=0,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=0,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=0,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=0,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=1,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=1,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=1,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=1,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=1,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=1,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=2,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=2,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=2,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=2,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=2,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=2,tall=1": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=0,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=0,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=0,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=0,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=0,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=0,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=1,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=1,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=1,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=1,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=1,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=1,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=2,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=2,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=2,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=2,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=2,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=2,tall=2": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=0,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=0,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=0,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=0,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=0,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=0,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=1,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=1,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=1,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=1,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=1,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=1,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=0,speed=2,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=0,speed=2,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=1,speed=2,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=1,speed=2,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=false,redstone=2,speed=2,tall=3": {
+      "model": "skyblocks:block/dark_fountain"
+    },
+    "powered=true,redstone=2,speed=2,tall=3": {
       "model": "skyblocks:block/dark_fountain"
     }
   }

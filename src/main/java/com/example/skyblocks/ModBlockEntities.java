@@ -132,7 +132,7 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<TrophyBlockEntity>> TROPHY = TYPES.register("trophy",
             () -> BlockEntityType.Builder.of(TrophyBlockEntity::new, ModBlocks.TROPHY.get()).build(null));
     public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> WATERFALL = TYPES.register("waterfall",
-            () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.WATERFALL.get(), p, st), ModBlocks.WATERFALL.get()).build(null));
+            () -> BlockEntityType.Builder.<SimpleRenderedBlockEntity>of(WaterfallBlockEntity::new, ModBlocks.WATERFALL.get()).build(null));
     public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> STAGE = TYPES.register("stage",
             () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.STAGE.get(), p, st), ModBlocks.STAGE.get()).build(null));
     public static final Supplier<BlockEntityType<SpotlightBlockEntity>> SPOTLIGHT = TYPES.register("spotlight",

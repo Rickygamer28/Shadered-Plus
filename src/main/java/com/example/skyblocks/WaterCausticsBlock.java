@@ -29,11 +29,48 @@ import org.jetbrains.annotations.Nullable;
  * put it under the water (used up, given back when taken out or broken); sneak + right-click with an empty hand to take
  * it out. Drawn by client/WaterCausticsModel (and client/WaterCausticsRenderer for a sky).
  */
-public class WaterCausticsBlock extends BaseEntityBlock {
+public class WaterCausticsBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<WaterCausticsBlock> CODEC = simpleCodec(WaterCausticsBlock::new);
+
+    /** The light's colour: clear, aqua, lagoon green, warm sunlight, violet (not the rain glass's). */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty TINT =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("tint", 0, 4);
+    /** How fast the light dances: slow, as it always did, fast. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty SPEED =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("speed", 0, 2);
+    /** The light thrown up onto the ceiling over it too (the underside of the first block above, up to 8 blocks). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty CEILING =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("ceiling");
+    /** The tints' colours (0: none - as it always was). */
+    public static final int[] TINTS = {0xFFFFFF, 0x9FF0FF, 0xA6FFC6, 0xFFE0A0, 0xD8BCFF};
 
     public WaterCausticsBlock(Properties properties) {
         super(properties);
+        if (stateDefinition.any().hasProperty(TINT)) {
+            registerDefaultState(stateDefinition.any().setValue(TINT, 0).setValue(SPEED, 1).setValue(CEILING, false));
+        }
+    }
+
+    /** (The caustics' own settings: not the rain glass's, which is made from this.) */
+    private boolean ownSettings() {
+        return !(this instanceof RainGlassBlock);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+        if (ownSettings()) {
+            builder.add(TINT, SPEED, CEILING);
+        }
+    }
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return ownSettings() ? java.util.List.of(TINT, SPEED, CEILING) : java.util.List.of();
+    }
+
+    @Override
+    public String settingsKey() {
+        return "water_caustics";
     }
 
     @Override
@@ -91,6 +128,12 @@ public class WaterCausticsBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.isShiftKeyDown() && ownSettings()) { // (right-click, empty hand: its settings)
+            if (level.isClientSide) {
+                com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof WaterCausticsBlockEntity be) || be.held().isEmpty()) {
             return InteractionResult.PASS;
         }

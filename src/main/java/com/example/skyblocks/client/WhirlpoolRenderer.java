@@ -23,6 +23,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -68,16 +70,27 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
 
     @Override
     public void render(WhirlpoolBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        // (in a tank it's drawn from afar: not when every chunk section it's in is hidden from you, behind walls - its
+        // gauge easing on as ever)
+        boolean seen = be.tank() <= 0 || EntitySightCulling.inView(getRenderBoundingBox(be));
         if (be.tank() > 0) {
             if (be.entries().isEmpty()) {
                 be.shownFull = be.shownFull < 0 ? 0 : be.shownFull * 0.95F;
             }
-            gauges(be, poseStack.last(), buffers, light);
+            if (seen) {
+                gauges(be, poseStack.last(), buffers, light);
+            }
         }
         if (be.entries().isEmpty()) {
             return;
         }
-        List<Look> looks = new ArrayList<>();
+        if (!seen) {
+            float full = be.fullness();
+            be.shownFull = be.shownFull < 0 ? full : be.shownFull + (full - be.shownFull) * 0.05F;
+            return;
+        }
+        List<Look> looks = LOOKS; // (kept from frame to frame: whirlpools are drawn one at a time, on the render thread)
+        looks.clear();
         for (WhirlpoolBlockEntity.Entry e : be.entries()) {
             looks.add(look(e.fluid, e.amount, be.total()));
         }
@@ -132,6 +145,61 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
             // (alone: it starts small at the bottom of its frame, and grows wider and taller the more it holds)
             float grown = Math.max(be.shownFull, 0.05F);
             vortex(looks, rim(grown), depth(grown), BOTTOM + depth(grown), poseStack, buffers, light, seconds);
+            pours(be, looks, poseStack.last(), buffers.getBuffer(Types.POOL), light, seconds, 0.5F, 0.5F, rim(grown) * 0.62F, 0.97F,
+                    BOTTOM + depth(grown), 0.045F);
+        }
+    }
+
+    /**
+     * What's being piped in, poured into the whirlpool (as the plain tank's streams): a stream of each fluid falling
+     * from above onto its funnel's rim - each at its own place round it - and a splash where it lands. Faded in and out
+     * (over a second and a bit after the last of it came in).
+     */
+    private static void pours(WhirlpoolBlockEntity be, List<Look> looks, PoseStack.Pose pose, VertexConsumer v, int light, float t, float cx, float cz,
+                              float ring, float top, float surface, float w) {
+        long now = System.currentTimeMillis();
+        int k = 0;
+        TextureAtlasSprite white = null;
+        for (Look l : looks) {
+            Long at = be.pouredAt.get(l.stack().getFluid());
+            if (at == null || l.gas() || k >= 6) continue;
+            float age = (now - at) / 1000.0F;
+            if (age > 1.6F || age < 0.0F) continue;
+            float fade = Math.min(1.0F, age / 0.12F) * Math.min(1.0F, (1.6F - age) / 0.5F); // (in quickly, out softly)
+            int slot = Math.floorMod(BuiltInRegistries.FLUID.getKey(l.stack().getFluid()).hashCode(), 6) + k;
+            float ang = slot * 1.047F + 0.4F;
+            float x = cx + Mth.cos(ang) * ring, z = cz + Mth.sin(ang) * ring;
+            if (top - surface < 0.04F) continue;
+            int lit = l.glows() ? LightTexture.FULL_BRIGHT : light;
+            int argb = (l.argb() & 0x00FFFFFF) | ((int) (0xF0 * fade) << 24);
+            float ww = w * (0.55F + 0.45F * fade);
+            // (its picture running down it)
+            for (float y0 = surface; y0 < top - 0.001F; y0 += 0.25F) {
+                float y1 = Math.min(top, y0 + 0.25F), vv = frac(y0 * 0.7F + t * 2.0F) * 0.7F;
+                float vh = vv + (y1 - y0) * 0.3F;
+                for (int sd = 0; sd < 4; sd++) {
+                    float ax = sd == 0 ? x - ww : sd == 1 ? x + ww : x - ww, az = sd == 2 ? z - ww : sd == 3 ? z + ww : z - ww;
+                    float bx = sd == 0 ? x - ww : sd == 1 ? x + ww : x + ww, bz = sd == 2 ? z - ww : sd == 3 ? z + ww : z + ww;
+                    vertex(v, pose, ax, y1, az, l.sprite(), 0.3F, vv, argb, lit);
+                    vertex(v, pose, ax, y0, az, l.sprite(), 0.3F, vh, argb, lit);
+                    vertex(v, pose, bx, y0, bz, l.sprite(), 0.5F, vh, argb, lit);
+                    vertex(v, pose, bx, y1, bz, l.sprite(), 0.5F, vv, argb, lit);
+                }
+            }
+            // the splash: a ring spreading out on the surface, over and over while it pours
+            if (white == null) white = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(WHITE);
+            float ph = frac(t * 2.2F + slot * 0.37F), rad = ww * (1.4F + 2.6F * ph);
+            int ring2 = (int) (150 * fade * (1.0F - ph));
+            int col = (0xFFFFFF & 0x00FFFFFF) | ring2 << 24;
+            int seg = 10;
+            for (int i = 0; i < seg; i++) {
+                float a0 = i * Mth.TWO_PI / seg, a1 = (i + 1) * Mth.TWO_PI / seg, r0 = rad * 0.8F, y = surface + 0.004F;
+                vertex(v, pose, x + Mth.cos(a0) * r0, y, z + Mth.sin(a0) * r0, white, 0.5F, 0.5F, col, lit);
+                vertex(v, pose, x + Mth.cos(a0) * rad, y, z + Mth.sin(a0) * rad, white, 0.5F, 0.5F, col, lit);
+                vertex(v, pose, x + Mth.cos(a1) * rad, y, z + Mth.sin(a1) * rad, white, 0.5F, 0.5F, col, lit);
+                vertex(v, pose, x + Mth.cos(a1) * r0, y, z + Mth.sin(a1) * r0, white, 0.5F, 0.5F, col, lit);
+            }
+            k++;
         }
     }
 
@@ -207,6 +275,11 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         }
     }
 
+    // (lists and rings kept from frame to frame, filled again for each whirlpool drawn - the same order, the same numbers)
+    private static final List<Look> LOOKS = new ArrayList<>(), BANDS = new ArrayList<>(), RING_BANDS = new ArrayList<>();
+    private static final float[] RING_R = new float[RINGS + 1], RING_Y = new float[RINGS + 1], RING_TURN = new float[RINGS + 1];
+    private static float[] meshR = new float[0], meshY = new float[0];
+
     /** The vortex, its rim this wide round the block's middle at {@code top}, its throat {@code depth} below. */
     private static void vortex(List<Look> looks, float rim, float depth, float top, PoseStack poseStack, MultiBufferSource buffers, int light, float t) {
         if (shader != null && DrawNow.of(buffers) instanceof MultiBufferSource.BufferSource source) {
@@ -219,7 +292,9 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     /** (Without the shader: the funnel's rings, each band its fluid's picture.) */
     private static void vortexWith(List<Look> looks, float rim, float depth, float top, PoseStack poseStack, VertexConsumer v, int light, float t) {
         // bands from the rim inwards: the most first
-        List<Look> bands = new ArrayList<>(looks);
+        List<Look> bands = RING_BANDS;
+        bands.clear();
+        bands.addAll(looks);
         if (!ownOrder) bands.sort((a, b) -> Float.compare(b.share, a.share)); // (as listed: the top of the list outermost)
         if (bands.size() > 6) {
             bands = bands.subList(0, 6);
@@ -230,7 +305,7 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         }
         float throat = 0.035F;
         PoseStack.Pose pose = poseStack.last();
-        float[] r = new float[RINGS + 1], y = new float[RINGS + 1], turn = new float[RINGS + 1];
+        float[] r = RING_R, y = RING_Y, turn = RING_TURN;
         for (int k = 0; k <= RINGS; k++) {
             float u = (float) k / RINGS;
             r[k] = throat + (rim - throat) * (float) Math.pow(1.0 - u, 1.4);
@@ -294,7 +369,9 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
 
     /** This whirlpool's fluids, for the shader: the most first (outermost), at most six. */
     private static List<Look> bands(List<Look> looks) {
-        List<Look> bands = new ArrayList<>(looks);
+        List<Look> bands = BANDS;
+        bands.clear();
+        bands.addAll(looks);
         if (!ownOrder) bands.sort((a, b) -> Float.compare(b.share, a.share)); // (as listed: the top of the list outermost)
         if (bands.size() > 6) {
             bands = bands.subList(0, 6);
@@ -327,7 +404,11 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
     /** The funnel's rings round (cx, cz): its rim at {@code top}, down {@code depth} to its throat. */
     private static void funnelMesh(VertexConsumer v, PoseStack.Pose pose, float cx, float cz, float rim, float throat, float depth, float top, int light,
                                    int rings, int step, float darken) {
-        float[] r = new float[rings + 1], y = new float[rings + 1];
+        if (meshR.length < rings + 1) {
+            meshR = new float[rings + 1];
+            meshY = new float[rings + 1];
+        }
+        float[] r = meshR, y = meshY;
         for (int k = 0; k <= rings; k++) {
             float u = (float) k / rings;
             r[k] = throat + (rim - throat) * (float) Math.pow(1.0 - u, 1.4);
@@ -431,6 +512,10 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         float lo = -(r - 1) + inset, hi = r - inset;
         if (shader != null && DrawNow.of(buffers) instanceof MultiBufferSource.BufferSource source) {
             tankWhirlpool(be, looks, poseStack, source, light, lo, hi);
+            float full = Math.max(be.shownFull, 0.02F);
+            float surface = lo + (hi - lo) * (0.3F + 0.6F * full);
+            pours(be, looks, poseStack.last(), buffers.getBuffer(Types.POOL), light, t, (lo + hi) * 0.5F, (lo + hi) * 0.5F, (hi - lo) * 0.3F, hi - 0.02F,
+                    surface, 0.07F);
         } else { // (without the shader: the funnel alone, filling the tank)
             float width = 2 * r - 1, full = Math.max(be.shownFull, 0.05F);
             poseStack.pushPose();

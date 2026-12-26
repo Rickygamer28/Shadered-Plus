@@ -107,6 +107,12 @@ public class HotSpringBlock extends BaseEntityBlock {
         if (entity.isOnFire()) {
             entity.clearFire();
         }
+        if (entity.getTicksFrozen() > 0) { // (thawed out: powder snow's chill gone in a few seconds)
+            entity.setTicksFrozen(Math.max(0, entity.getTicksFrozen() - 4));
+        }
+        if (level.isClientSide) {
+            com.example.skyblocks.client.HotSpringFx.inside(entity, pos); // (client-only class, never loaded on a server)
+        }
         if (!level.isClientSide && entity instanceof LivingEntity living && (level.getGameTime() + entity.getId()) % 20 == 0) {
             MobEffectInstance now = living.getEffect(MobEffects.REGENERATION);
             if (now == null || now.getDuration() < 30) {

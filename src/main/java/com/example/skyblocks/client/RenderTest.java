@@ -587,6 +587,9 @@ public final class RenderTest {
             "#cores", "fill 1951 -60 -3 1955 -57 -3 minecraft:polished_deepslate",
             // a time crystal farm (TimeTest)
             "#timefarm",
+            // the water and tanks upgrades (GroupOneTest): waterfalls on a wall, a bamboo spout by a pond, caustics under a
+            // ceiling, a bridge over a pond
+            "#g1falls", "#g1bamboo", "#g1caustics", "#g1bridge",
     };
     /** The newer things (SKYBLOCKS_RENDER_SET=new: only these), well away from the rest. */
     static final boolean NEW = "new".equals(System.getenv("SKYBLOCKS_RENDER_SET"));
@@ -836,7 +839,15 @@ public final class RenderTest {
             // the galaxy projector's new skies (GalaxyTest): the real night sky, a meteor shower, aurora waves, a spiral galaxy,
             // a nebula drift; a constellation looked at; its screen
             "galaxy 3 11.5 -59 3.5 -45 -25", "galaxy 4 11.5 -59 3.5 -45 -25", "galaxy 5 11.5 -59 3.5 -45 -25", "galaxy 6 11.5 -59 3.5 -45 -25",
-            "galaxy 7 11.5 -59 3.5 -45 -25", "galaxyhover 12.5 -59 4.5 -45 0", "galaxyui 11.5 -59 3.5 -45 -25"
+            "galaxy 7 11.5 -59 3.5 -45 -25", "galaxyhover 12.5 -59 4.5 -45 0", "galaxyui 11.5 -59 3.5 -45 -25",
+            // the water and tanks upgrades (GroupOneTest)
+            "g1jelly 2.5 -59 -2.2 0 10", "g1tanks 0.5 -59 40.3 0 -12", "g1koi -4 -58 18.3 0 55", "g1ducks 4.5 -58 18.3 0 55",
+            "g1frog night 4.5 -58 18.3 0 55", "g1warm 343.5 -60.6 0.5 0 40", "g1fountain 1199.5 -58.6 -5.5 0 25",
+            "g1fountain night 1197.5 -57.3 3.3 0 40", "g1fountain night 1202 -57.8 2.6 0 35", "g1coin 1198.5 -59 -4.5 0 30",
+            "g1dark 511.5 -59.5 0.5 -90 -28", "g1darkoff 511.5 -59.5 0.5 -90 -28", "g1falls 2104 -55 -9 0 8", "g1pour 58.5 -59 -11.5 180 40",
+            "g1pour 62.5 -59 -16 180 8", "g1bamboo 2110.5 -58.5 3.5 180 30", "g1caustic 2121 -59.4 -2.8 0 -8", "g1bridge 2132 -58.5 -3 0 25",
+            "g1bridge night 2132 -58.5 -3 0 25", "g1settings 1199.5 -58.6 -5.5 0 25",
+            "g1bowl -3 -59.3 40.9 0 32"
     };
 
     private static boolean burst, moving, burstOn;
@@ -898,6 +909,9 @@ public final class RenderTest {
             return;
         }
         if (TimeTest.special(server, lvl, a)) {
+            return;
+        }
+        if (GroupOneTest.special(server, lvl, a)) {
             return;
         }
         if (a[0].equals("#chimes")) {
@@ -1169,6 +1183,7 @@ public final class RenderTest {
                             where = PowerTest.setup(mc, where);
                             where = TimeTest.setup(mc, where);
                             where = GalaxyTest.setup(mc, where);
+                            where = GroupOneTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1649,6 +1664,7 @@ public final class RenderTest {
                         PowerTest.tick(mc, ticks, spot);
                         TimeTest.tick(mc, ticks, spot);
                         GalaxyTest.tick(mc, ticks, spot);
+                        GroupOneTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

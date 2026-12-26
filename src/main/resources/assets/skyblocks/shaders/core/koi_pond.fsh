@@ -22,6 +22,8 @@ uniform float PondTime;
 uniform float Daylight;
 uniform float Rain;    // how hard it's raining on the pond (0 none): rings on the water, the koi swimming lower
 uniform vec3 MoonDir;  // where the moon is (its reflection on the water at night)
+uniform float KoiTest;     // (the render test: a leap this many seconds in, now - or -1)
+uniform float KoiFood[64]; // per slot: food thrown in lately (_, _, _, _, x, z, seconds ago or -1, seed) - client/TankEvents
 
 out vec4 fragColor;
 
@@ -156,16 +158,183 @@ void koiPath(int i, float size, float t, out vec2 pos, out vec2 dir) {
 // for this pixel, then looked up by the shadows and the koi themselves
 vec4 gKoiInfo[24];
 vec4 gKoiAt[24];
+float gRise[24]; // (how far up it has come to the food: 0 down in its layer .. 1 just under the surface)
+
+// ---- feeding: food thrown in (KoiPondBlock) floats where it landed, the koi near come crowding round it, rising to
+// the surface, and gulp it down, pellet by pellet ----
+vec4 gFood = vec4(0.0, 0.0, -1.0, 0.0); // x, z (world, as the pond's), seconds ago (-1: none), seed
+const float FOOD_TIME = 16.0;
+const int PELLETS = 9;
+const float FEED_Y = SURF - 1.2 / 16.0; // (the koi at the food: just under the surface)
+
+// pellet k: where it floats (drifting a little apart), and when it's gulped
+vec3 pellet(int k, float t) {
+    vec2 h = hash22(vec2(float(k) * 3.1, gFood.w * 57.0 + 1.3));
+    float ang = h.x * 6.2832, r = 0.03 + 0.16 * sqrt(h.y);
+    float a = gFood.z;
+    vec2 at = gFood.xy + vec2(cos(ang), sin(ang)) * r * (0.6 + 0.4 * smoothstep(0.0, 3.0, a)) + 0.01 * vec2(sin(t * 0.7 + h.x * 9.0), cos(t * 0.6 + h.y * 9.0));
+    float gone = 2.4 + float(k) * 0.95 + 1.4 * hash22(h * 7.7).x;
+    return vec3(at, gone);
+}
+
+// the part of the pond the food is in (the koi keep inside it)
+vec4 foodPart() {
+    for (int r = 0; r < 8; r++) {
+        if (r >= pondRects) break;
+        if (all(greaterThanEqual(gFood.xy, pondRect[r].xy)) && all(lessThan(gFood.xy, pondRect[r].zw))) return pondRect[r];
+    }
+    return vec4(pondLo, pondHi);
+}
 
 void placeKoi(float t) {
+    bool feeding = gFood.z >= 0.0 && gFood.z < FOOD_TIME;
+    vec4 part = feeding ? foodPart() : vec4(0.0);
     for (int i = 0; i < 24; i++) {
         if (i >= pondFish) break;
         vec4 info = koiOf(i);
         vec2 pos, dir;
         koiPath(i, info.z, t, pos, dir);
+        gRise[i] = 0.0;
+        if (feeding) {
+            // the nearer it is, the sooner it comes (from up to 4 blocks off), circling in close round the food, jostling
+            float d = length(pos - gFood.xy);
+            vec2 h = hash22(vec2(float(i) * 1.7, gFood.w * 31.0));
+            float delay = 0.3 + d * 0.55 + h.x * 0.8;
+            float w = d < 4.0 ? smoothstep(delay, delay + 1.7, gFood.z) * (1.0 - smoothstep(FOOD_TIME - 4.0, FOOD_TIME - 0.5, gFood.z)) : 0.0;
+            if (w > 0.0) {
+                float ang = h.y * 6.2832 + 0.25 * sin(t * 0.8 + float(i));
+                vec2 to = gFood.xy + vec2(cos(ang), sin(ang)) * (0.12 + 0.14 * h.x) * info.z + 0.025 * vec2(sin(t * 2.1 + float(i) * 1.3), cos(t * 1.8 + float(i)));
+                float m = 0.125 + 0.12 * info.z;
+                to = clamp(to, part.xy + m, part.zw - m);
+                pos = mix(pos, to, w);
+                vec2 face = gFood.xy - pos;
+                dir = normalize(mix(dir, length(face) > 1e-4 ? normalize(face) : dir, w) + vec2(1e-4, 0.0));
+                gRise[i] = smoothstep(0.35, 0.9, w);
+            }
+        }
         gKoiInfo[i] = info;
         gKoiAt[i] = vec4(pos, dir);
     }
+}
+
+float sdEllipsoid(vec3 p, vec3 r); // (further down)
+float smin(float a, float b, float k);
+
+// ---- now and then a koi leaps: up out of the water in an arc and back in, a splash where it goes in and where it
+// comes out (every pond its own times; every block of it the same leap) ----
+const float LEAP_EVERY = 24.0, LEAP_TIME = 1.1;
+int gLeaper = -1;           // (which koi: hidden from its layer while it's in the air)
+float gLeap0;               // (when it went up)
+vec2 gLeapFrom, gLeapDir;   // (where it went up, and which way)
+float gLeapSize, gLeapD, gLeapH;
+
+bool leapNow(float t) {
+    if (KoiTest >= 0.0) { // (the render test's: koi 0, now)
+        vec4 ti = koiOf(0);
+        vec2 tf, td;
+        koiPath(0, ti.z, t - KoiTest, tf, td);
+        gLeaper = 0; gLeap0 = t - KoiTest; gLeapFrom = tf; gLeapDir = td; gLeapSize = ti.z; gLeapD = 0.55 * ti.z; gLeapH = 0.28 + 0.14 * ti.z;
+        return true;
+    }
+    float k = hash22(pondLo * 0.71 + pondHi * 1.37 + 3.3).x;
+    float slot = floor(t / LEAP_EVERY + k);
+    vec2 h = hash22(vec2(slot * 1.13, k * 91.0) + pondLo * 0.13);
+    if (h.x < 0.3) return false; // (not every time)
+    float t0 = (slot - k) * LEAP_EVERY + 1.0 + h.y * (LEAP_EVERY - 5.0);
+    if (t < t0 - 0.2 || t > t0 + LEAP_TIME + 2.0) return false;
+    int i = min(int(fract(h.x * 17.3 + h.y * 3.1) * float(pondFish)), pondFish - 1);
+    vec4 info = koiOf(i);
+    vec2 from, dir;
+    koiPath(i, info.z, t0, from, dir);
+    float D = 0.55 * info.z;
+    vec2 to = from + dir * D;
+    // (only where it lands in the water, clear of the rim)
+    bool ok = false;
+    for (int r = 0; r < 8; r++) {
+        if (r >= pondRects) break;
+        if (all(greaterThan(to, pondRect[r].xy + 0.3)) && all(lessThan(to, pondRect[r].zw - 0.3))) ok = true;
+    }
+    if (!ok) return false;
+    gLeaper = i; gLeap0 = t0; gLeapFrom = from; gLeapDir = dir; gLeapSize = info.z; gLeapD = D; gLeapH = 0.28 + 0.14 * info.z;
+    return true;
+}
+
+// the leaping koi (in its own frame: x forward, y up, z to its side, in body lengths): x = distance, y = 0 body, 1 fin
+vec2 leapSDF(vec3 p, float u) {
+    float bend = 0.12 * sin(u * 6.2832); // (a flick of the body through the leap)
+    p.z -= bend * p.x * p.x * 2.0 * sign(-p.x + 1e-4) * step(p.x, 0.0);
+    float body = sdEllipsoid(p - vec3(0.08, 0.0, 0.0), vec3(0.44, 0.16, 0.14));
+    float stalk = sdEllipsoid(p - vec3(-0.32, 0.0, 0.0), vec3(0.24, 0.07, 0.05));
+    body = smin(body, stalk, 0.06);
+    vec3 q = p - vec3(-0.62, 0.0, 0.0);
+    q.z -= 0.05 * sin(u * 25.0 + q.x * 6.0);
+    float fin = sdEllipsoid(q, vec3(0.18, 0.2, 0.018));
+    vec3 df = p - vec3(0.12, 0.17, 0.0); // (the fin along its back)
+    fin = min(fin, sdEllipsoid(df, vec3(0.2, 0.05, 0.012)));
+    return fin < body ? vec2(fin, 1.0) : vec2(body, 0.0);
+}
+
+// where the leaping koi is at u (0 up .. 1 back in): its middle, and its frame
+void leapPose(float u, out vec3 c, out vec3 fw, out vec3 up, out vec3 sd) {
+    float y = SURF - 0.04 + (gLeapH + 0.04) * 4.0 * u * (1.0 - u);
+    vec2 xz = gLeapFrom + gLeapDir * gLeapD * u;
+    c = vec3(xz.x, y, xz.y);
+    float slope = (gLeapH + 0.04) * 4.0 * (1.0 - 2.0 * u) / gLeapD;
+    vec3 f = normalize(vec3(gLeapDir.x, slope, gLeapDir.y));
+    fw = f;
+    sd = normalize(cross(f, vec3(0.0, 1.0, 0.0)));
+    up = cross(sd, f);
+}
+
+// the leaping koi in front of the water along the view (from gStart to p0): (colour, 1) or nothing
+vec4 leapHit(vec3 p0, vec3 rd, float t, float light) {
+    if (gLeaper < 0) return vec4(0.0);
+    float u = (t - gLeap0) / LEAP_TIME;
+    if (u <= 0.0 || u >= 1.0) return vec4(0.0);
+    vec3 c, fw, up, sd;
+    leapPose(u, c, fw, up, sd);
+    float L = 0.34 * gLeapSize;
+    float R = L * 0.85;
+    vec3 oc = gStart - c;
+    float b = dot(oc, rd), cq = dot(oc, oc) - R * R, h = b * b - cq;
+    if (h <= 0.0) return vec4(0.0);
+    float tEnd = dot(p0 - gStart, rd);
+    float tm = max(-b - sqrt(h), 0.0), t1 = min(-b + sqrt(h), tEnd);
+    for (int k = 0; k < 40; k++) {
+        if (tm > t1) break;
+        vec3 p = gStart + rd * tm;
+        vec3 lp = vec3(dot(p - c, fw), dot(p - c, up), dot(p - c, sd)) / L;
+        vec2 d = leapSDF(lp, u);
+        if (d.x < 0.004) {
+            if (p.y < SURF) return vec4(0.0); // (under the water: the water draws it)
+            vec2 e = vec2(0.004, 0.0);
+            vec3 nl = normalize(vec3(leapSDF(lp + e.xyy, u).x - leapSDF(lp - e.xyy, u).x, leapSDF(lp + e.yxy, u).x - leapSDF(lp - e.yxy, u).x,
+                                     leapSDF(lp + e.yyx, u).x - leapSDF(lp - e.yyx, u).x));
+            vec3 n = normalize(fw * nl.x + up * nl.y + sd * nl.z);
+            vec4 info = koiOf(gLeaper);
+            vec2 hh = vec2(info.w, fract(info.w * 13.7));
+            vec2 pl = vec2(lp.x, lp.z * 1.6 + lp.y * 0.4);
+            float nn = vnoise2(pl * 9.0 + hh * 40.0), n2 = vnoise2(pl * 17.0 + hh * 77.0);
+            vec3 white = vec3(0.96, 0.94, 0.9), red = vec3(0.86, 0.2, 0.08), black = vec3(0.06, 0.06, 0.07);
+            float kind = info.y;
+            vec3 col;
+            if (kind < 0.5) col = nn > 0.5 ? red : white;
+            else if (kind < 1.5) col = mix(vec3(1.0, 0.72, 0.22), vec3(1.0, 0.9, 0.55), n2 * 0.6);
+            else if (kind < 2.5) col = n2 > 0.74 ? black : (nn > 0.52 ? red : white);
+            else if (kind < 3.5) col = nn > 0.45 ? (n2 > 0.55 ? white : red) : black;
+            else col = lp.x > 0.3 ? white : vec3(1.0, 0.46, 0.1);
+            if (lp.y < -0.06 && d.y < 0.5) col = mix(col, white, 0.6); // (its pale belly)
+            if (d.y > 0.5) col = mix(vec3(1.0, 0.75, 0.6), vec3(1.0), 0.5);
+            if (d.y < 0.5 && length(vec2(lp.x - 0.4, lp.y - 0.04)) < 0.03 && abs(lp.z) > 0.08) col = vec3(0.03); // (eyes)
+            vec3 sun = normalize(SUN);
+            float diff = max(dot(n, sun), 0.0) * 0.7 + 0.35;
+            float spec = pow(max(dot(reflect(rd, n), sun), 0.0), 50.0); // (wet: shining)
+            gHit = p;
+            return vec4(col * diff * light + vec3(spec) * 0.6 * light, 1.0);
+        }
+        tm += max(d.x * L * 0.8, 0.002);
+    }
+    return vec4(0.0);
 }
 
 // a koi at q (world x, z): (colour, how much it covers); body = only its body (for shadows)
@@ -222,13 +391,29 @@ vec4 koiAt(vec2 q, int i, float t, bool body) {
     return vec4(0.0);
 }
 
-// the koi at q in a depth layer
+// is koi i in the air just now (the leaper)?
+bool inAir(int i, float t) {
+    return i == gLeaper && t > gLeap0 - 0.05 && t < gLeap0 + LEAP_TIME + 0.05;
+}
+
+// the koi at q in a depth layer (those come up to the food fading out of it as they rise)
 vec4 koiLayer(vec2 q, int L, float t, bool body) {
     for (int i = 0; i < 24; i++) {
         if (i >= pondFish) break;
-        if (int(gKoiInfo[i].x) != L) continue;
+        if (int(gKoiInfo[i].x) != L || gRise[i] >= 0.999 || inAir(i, t)) continue;
         vec4 k = koiAt(q, i, t, body);
-        if (k.a > 0.0) return k;
+        if (k.a > 0.0) return vec4(k.rgb, k.a * (1.0 - gRise[i]));
+    }
+    return vec4(0.0);
+}
+
+// the koi up at the food, just under the surface (fading in as they rise)
+vec4 koiFeeding(vec2 q, float t, bool body) {
+    for (int i = 0; i < 24; i++) {
+        if (i >= pondFish) break;
+        if (gRise[i] <= 0.001 || inAir(i, t)) continue;
+        vec4 k = koiAt(q, i, t, body);
+        if (k.a > 0.0) return vec4(k.rgb, k.a * gRise[i]);
     }
     return vec4(0.0);
 }
@@ -910,6 +1095,12 @@ void main() {
         pondBlocks = (pondHi.x - pondLo.x) * (pondHi.y - pondLo.y);
     }
     pondFish = clamp(int(pondBlocks * 0.45 + 0.75), 1, 24);
+    int foodSlot = (word >> 25) & 15; // (food thrown in lately: client/KoiPondRenderer's slot)
+    if (foodSlot > 0) {
+        int o = (foodSlot - 1) * 8;
+        gFood = vec4(KoiFood[o + 4], KoiFood[o + 5], KoiFood[o + 6], KoiFood[o + 7]);
+    }
+    bool leaping = leapNow(t);
     // the box over the water (from the water up, over each pond block, its sides only where the pond ends - any
     // shape of pond). Every pixel is drawn once, where the view LEAVES it, worked out from which face this is (the
     // face's own slope on screen) and which way that face looks out - not from its winding; the ray starts at the eye
@@ -945,6 +1136,16 @@ void main() {
     float ripple;
     vec4 duck = duckHit(p0, rd, t, light, ripple);
     vec3 duckAt = gHit;
+    vec4 leap = leapHit(p0, rd, t, light);
+    if (leap.a > 0.0) { // (the leaping koi: unless a frog or duck is nearer)
+        vec3 leapAt = gHit;
+        float tl = dot(leapAt - start, rd);
+        if ((frog.a <= 0.0 || tl < dot(frogAt - start, rd)) && (duck.a <= 0.0 || tl < dot(duckAt - start, rd))) {
+            fragColor = vec4(leap.rgb, 1.0);
+            gl_FragDepth = depthOf(leapAt, entry);
+            return;
+        }
+    }
     if (frog.a > 0.0 && (duck.a <= 0.0 || dot(frogAt - start, rd) < dot(duckAt - start, rd))) {
         fragColor = vec4(frog.rgb, 1.0);
         gl_FragDepth = depthOf(frogAt, entry);
@@ -971,6 +1172,7 @@ void main() {
         return;
     }
 
+    placeKoi(t);
     // the surface: gentle ripples
     vec2 x = p0.xz;
     vec2 g = vec2(0.0);
@@ -979,6 +1181,32 @@ void main() {
     g += vec2(0.7, -0.7) * cos(dot(x, vec2(0.7, -0.7)) * 47.0 - t * 2.6) * 0.0015;
     vec3 rings = rainRings(x, t);
     g += rings.xy;
+    float foam = 0.0;
+    if (leaping) { // the leap's splashes: where it went up, and where it came back down
+        for (int e = 0; e < 2; e++) {
+            float age = t - (gLeap0 + float(e) * LEAP_TIME);
+            if (age < 0.0 || age > 2.0) continue;
+            vec2 at = gLeapFrom + gLeapDir * gLeapD * float(e);
+            vec2 dv = x - at;
+            float d = length(dv);
+            float ring = exp(-pow((d - 0.05 - 0.32 * age) * 30.0, 2.0)) * exp(-age * 1.8);
+            g += dv / max(d, 1e-3) * ring * 0.012;
+            foam += smoothstep(0.09 * gLeapSize, 0.0, d) * exp(-age * 5.0) + ring * 0.35;
+        }
+    }
+    bool feeding = gFood.z >= 0.0 && gFood.z < FOOD_TIME;
+    if (feeding) { // the koi's mouths at the surface, gulping: little rings
+        for (int i = 0; i < 24; i++) {
+            if (i >= pondFish) break;
+            if (gRise[i] < 0.6) continue;
+            vec2 head = gKoiAt[i].xy + gKoiAt[i].zw * 0.15 * gKoiInfo[i].z;
+            float ph = fract(t * 0.85 + gKoiInfo[i].w * 7.0);
+            vec2 dv = x - head;
+            float d = length(dv);
+            float ring = exp(-pow((d - 0.015 - 0.09 * ph) * 70.0, 2.0)) * (1.0 - ph) * gRise[i];
+            g += dv / max(d, 1e-3) * ring * 0.006;
+        }
+    }
     if (Rain > 0.0) { // (the rain roughening the whole surface)
         g += Rain * (vec2(vnoise2(x * 90.0 + vec2(t * 21.0, 0.0)), vnoise2(x * 90.0 + vec2(7.0, -t * 23.0))) - 0.5) * 0.004;
     }
@@ -997,7 +1225,6 @@ void main() {
     vec3 ph = p0 + rr * tHit;
 
     vec3 water = vec3(0.05, 0.17, 0.15) * light;
-    placeKoi(t);
     // the bottom or the side
     vec3 bg;
     if (what == 0) {
@@ -1019,6 +1246,7 @@ void main() {
         bg = stone;
         // shadows: koi in each layer, and the lily pads on top
         float sh = 1.0;
+        if (feeding && koiFeeding(ph.xz + SUN.xz * (FEED_Y - ph.y), t, true).a > 0.0) sh *= 0.62;
         for (int L = 0; L < 3; L++) {
             vec2 sp = ph.xz + SUN.xz * (layerY(L) - ph.y);
             if (koiLayer(sp, L, t, true).a > 0.0) sh *= 0.62;
@@ -1039,6 +1267,15 @@ void main() {
     // the koi above it, front to back (the fins are see-through)
     vec3 acc = vec3(0.0);
     float accA = 0.0;
+    if (feeding) { // (the koi up at the food first: nearest the surface)
+        float tl = (FEED_Y - SURF) / rr.y;
+        vec4 k = koiFeeding(p0.xz + rr.xz * tl, t, false);
+        if (k.a > 0.0) {
+            vec3 kc = mix(k.rgb * light, water, 1.0 - exp(-tl * 2.6));
+            acc += k.a * kc;
+            accA += k.a;
+        }
+    }
     for (int L = 0; L < 3; L++) {
         float tl = (layerY(L) - SURF) / rr.y;
         if (tl > tHit) break;
@@ -1062,6 +1299,20 @@ void main() {
     vec3 col = mix(under, sky, fres);
     col += vec3(1.0, 0.95, 0.85) * pow(max(dot(rf, normalize(SUN)), 0.0), 160.0) * day * 0.7;
     col += vec3(0.8, 0.9, 0.9) * ripple * light; // (rings round a swimming duck)
+    col = mix(col, vec3(0.92, 0.95, 0.95) * light, clamp(foam, 0.0, 0.8)); // (the leap's splash)
+    if (feeding) { // the food: little pellets floating, gulped one by one
+        for (int k = 0; k < PELLETS; k++) {
+            vec3 pl = pellet(k, t);
+            if (gFood.z > pl.z) continue;
+            float d = length(x - pl.xy);
+            float cover = smoothstep(0.019, 0.014, d);
+            if (cover > 0.0) {
+                vec3 pc = mix(vec3(0.5, 0.3, 0.12), vec3(0.8, 0.56, 0.26), hash22(vec2(float(k), gFood.w)).x);
+                float lit = 0.75 + 0.35 * smoothstep(0.016, 0.0, length(x - pl.xy + vec2(0.005, 0.005))); // (a round pellet, lit from one side)
+                col = mix(col, pc * (0.55 + 0.45 * day) * lit, cover);
+            }
+        }
+    }
     col += vec3(0.7, 0.78, 0.85) * min(rings.z, 1.0) * 0.18 * light;
     // the moon at night: its reflection, broken up a little by the ripples, a soft glow round it
     if (MoonDir.y > 0.02) {

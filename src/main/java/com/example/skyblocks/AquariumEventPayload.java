@@ -35,7 +35,8 @@ public record AquariumEventPayload(BlockPos pos, int kind, int x, int y, int z, 
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer sp) || p.kind() != 0) return;
             if (sp.distanceToSqr(p.pos().getCenter()) > 10 * 10) return;
-            if (!(sp.level().getBlockState(p.pos()).getBlock() instanceof AquariumBlock)) return;
+            net.minecraft.world.level.block.Block block = sp.level().getBlockState(p.pos()).getBlock();
+            if (!(block instanceof AquariumBlock) && !(block instanceof JellyfishTankBlock) && !(block instanceof SmallTankBlock)) return;
             for (ServerPlayer other : sp.serverLevel().getChunkSource().chunkMap.getPlayers(new net.minecraft.world.level.ChunkPos(p.pos()), false)) {
                 if (other != sp) PacketDistributor.sendToPlayer(other, p);
             }

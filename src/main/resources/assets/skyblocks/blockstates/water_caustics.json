@@ -1,7 +1,94 @@
 {
   "variants": {
-    "": {
+    "ceiling=false,speed=0,tint=0": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=true,speed=0,tint=0": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=false,speed=1,tint=0": {
       "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=true,speed=1,tint=0": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=false,speed=2,tint=0": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=true,speed=2,tint=0": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=false,speed=0,tint=1": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=true,speed=0,tint=1": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=false,speed=1,tint=1": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=true,speed=1,tint=1": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=false,speed=2,tint=1": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=true,speed=2,tint=1": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=false,speed=0,tint=2": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=true,speed=0,tint=2": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=false,speed=1,tint=2": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=true,speed=1,tint=2": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=false,speed=2,tint=2": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=true,speed=2,tint=2": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=false,speed=0,tint=3": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=true,speed=0,tint=3": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=false,speed=1,tint=3": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=true,speed=1,tint=3": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=false,speed=2,tint=3": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=true,speed=2,tint=3": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=false,speed=0,tint=4": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=true,speed=0,tint=4": {
+      "model": "skyblocks:block/water_caustics_slow"
+    },
+    "ceiling=false,speed=1,tint=4": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=true,speed=1,tint=4": {
+      "model": "skyblocks:block/water_caustics"
+    },
+    "ceiling=false,speed=2,tint=4": {
+      "model": "skyblocks:block/water_caustics_fast"
+    },
+    "ceiling=true,speed=2,tint=4": {
+      "model": "skyblocks:block/water_caustics_fast"
     }
   }
 }

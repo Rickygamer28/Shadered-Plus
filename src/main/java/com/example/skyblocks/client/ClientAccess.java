@@ -28,6 +28,20 @@ public final class ClientAccess {
 
     /** An aquarium tapped or fed (by someone near): its fish answer. */
     public static void aquariumEvent(net.minecraft.core.BlockPos pos, int kind, float x, float y, float z, int seed) {
+        var level = Minecraft.getInstance().level;
+        var block = level == null ? null : level.getBlockState(pos).getBlock();
+        if (block instanceof com.example.skyblocks.JellyfishTankBlock) { // (the jellyfish tank, the small tanks: theirs)
+            if (kind == 0) JellyTankRenderer.tap(level, pos, x, y, z);
+            return;
+        }
+        if (block instanceof com.example.skyblocks.KoiPondBlock) {
+            if (kind == 1) KoiPondRenderer.food(level, pos, x, z, seed);
+            return;
+        }
+        if (block instanceof com.example.skyblocks.SmallTankBlock) {
+            SmallTankRenderer.event(level, pos, kind, x, y, z, seed);
+            return;
+        }
         AquariumRenderer.event(pos, kind, x, y, z, seed);
     }
 
@@ -228,6 +242,11 @@ public final class ClientAccess {
             mc.setScreen(new NeonSignScreen(pos, sign.text(), sign.colour(), sign.mode() | (sign.outline() ? com.example.skyblocks.NeonSignBlockEntity.OUTLINE_BIT : 0), sign.size(), sign.background(),
                     sign.font(), sign.colour2()));
         }
+    }
+
+    /** A block's settings screen (BlockSettings). */
+    public static void openSettings(BlockPos pos) {
+        BlockSettingsScreen.open(pos);
     }
 
     public static void openVanillaPond(BlockPos pos) {

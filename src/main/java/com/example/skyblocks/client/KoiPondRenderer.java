@@ -52,6 +52,8 @@ public class KoiPondRenderer implements BlockEntityRenderer<KoiPondBlockEntity> 
                             pondTiming = WorldTiming.start(WorldTiming.KOI_PONDS);
                             if (shader != null) {
                                 shader.safeGetUniform("PondTime").set(LavaLampRenderer.seconds());
+                                shader.safeGetUniform("KoiFood").set(FOOD.fill());
+                                shader.safeGetUniform("KoiTest").set(testLeap);
                                 net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
                                 float day = level == null ? 1.0F : (level.getSkyDarken(1.0F) - 0.2F) / 0.8F; // (1 day .. 0 night)
                                 shader.safeGetUniform("Daylight").set(Math.max(0.0F, Math.min(1.0F, day)));
@@ -88,6 +90,21 @@ public class KoiPondRenderer implements BlockEntityRenderer<KoiPondBlockEntity> 
      * shapes texture (the shader one).
      */
     record Pond(int[] rect, int[][] parts, int blocks, long anchor, int row) {}
+
+    /** Food thrown in lately, per pond (by its anchor): the koi crowd round it for 16 s, gulping it down. */
+    static final TankEvents FOOD = new TankEvents(0.0F, 16.0F);
+    /** (The render test: a koi this many seconds into a leap, in every pond - or -1.) */
+    public static float testLeap = -1.0F;
+
+    /** Food landed at x, z on block pos of a koi pond: where, in the shader's own blocks (world x, z kept under 512). */
+    public static void food(net.minecraft.world.level.Level level, BlockPos pos, float x, float z, int seed) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() != ModBlocks.KOI_POND.get()) {
+            return;
+        }
+        Pond pond = pond(level, pos, state.getBlock());
+        FOOD.food(pond.anchor(), Math.floorMod(pos.getX(), 512) + x, Math.floorMod(pos.getZ(), 512) + z, seed);
+    }
 
     /** Each pond, found once and kept a second (ponds rarely change). */
     private static final java.util.Map<Long, Pond> PONDS = new java.util.HashMap<>();
@@ -179,6 +196,12 @@ public class KoiPondRenderer implements BlockEntityRenderer<KoiPondBlockEntity> 
         if (state.getBlock() instanceof KoiPondBlock && !MirrorRenderer.isRenderingReflection()) { // (the main view's job)
             PondLife.saw(pond(be.getLevel(), be.getBlockPos(), state.getBlock()), be.getBlockPos()); // (its dragonflies, fireflies)
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) { // (behind walls: not drawn - its life and rain rings as ever)
+            if (state.getBlock() == ModBlocks.VANILLA_KOI_POND.get()) {
+                PondLife.sawVanillaWater(be.getBlockPos());
+            }
+            return;
+        }
         if (state.getBlock() == ModBlocks.VANILLA_KOI_POND.get()) {
             vanilla.render(be, poseStack, buffers, light);
             return;
@@ -222,7 +245,7 @@ public class KoiPondRenderer implements BlockEntityRenderer<KoiPondBlockEntity> 
         if (known == null) {
             ROUNDS.put(p.asLong(), round | stones << 8);
         }
-        int word = pond.row() | round << 8 | stones << 16;
+        int word = pond.row() | round << 8 | stones << 16 | FOOD.slot(pond.anchor()) << 25; // (and food lately: its slot)
         int k0 = word & 0xFFFF, k1 = (word >>> 16) & 0xFFFF;
         Matrix4f m = poseStack.last().pose();
         KoiPondData.ensure();

@@ -129,6 +129,9 @@ public class KoiPondBlock extends BaseEntityBlock {
     /** stone: a stepping stone on this pond block (frogs sit on that, lily pad or not). */
     public static double frogTime(BlockPos pos, double seconds, boolean stone) {
         int cx = Math.floorMod(pos.getX(), 512), cz = Math.floorMod(pos.getZ(), 512);
+        if (testFrogTime >= 0.0 && (stone || padHere(pos))) {
+            return testFrogTime; // (the render test's: a frog sitting on every pad)
+        }
         if (!stone && (!padHere(pos) || 0.08F + 0.07F * u01(hashu(cx, cz, 100)) < 0.09F)) {
             return -1.0; // (no pad, or too small for a frog)
         }
@@ -138,6 +141,9 @@ public class KoiPondBlock extends BaseEntityBlock {
         double te = (phase - epoch) * 75.0;
         return (stone || hy < 0.55F) && u01(hashu(cx, cz, 200000 + epoch)) < 0.6F && te > 5.0 && te < 71.0 ? te : -1.0; // (a stone: frogs like it more)
     }
+
+    /** (The render test: every pad's frog this far into its visit - or -1.) */
+    public static double testFrogTime = -1.0;
 
     /** Which frog is visiting now (0 orange temperate, 1 green cold, 2 white warm: as in shaders/core/koi_pond). */
     public static int frogKind(BlockPos pos, double seconds) {
@@ -167,6 +173,26 @@ public class KoiPondBlock extends BaseEntityBlock {
             level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.9, pos.getZ() + 0.5, net.minecraft.sounds.SoundEvents.FISH_SWIM,
                     net.minecraft.sounds.SoundSource.AMBIENT, 0.25F, 1.0F, false);
         }
+    }
+
+    /** Food for the koi (as the aquariums'): thrown in where clicked - the koi near come crowding round it. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                                  net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+                                                                  net.minecraft.world.phys.BlockHitResult hit) {
+        if (this != ModBlocks.KOI_POND.get() || player.isShiftKeyDown() || !AquariumBlock.fishFood(stack)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            net.minecraft.world.phys.Vec3 at = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+            AquariumEventPayload p = new AquariumEventPayload(pos, 1, Math.round((float) at.x * 100), Math.round((float) at.y * 100),
+                    Math.round((float) at.z * 100), level.random.nextInt(1 << 20));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk((net.minecraft.server.level.ServerLevel) level,
+                    new net.minecraft.world.level.ChunkPos(pos), p);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.GENERIC_SPLASH, net.minecraft.sounds.SoundSource.BLOCKS, 0.3F, 1.5F);
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** A vanilla koi pond: its menu (what its rim and floor are made of, for the whole pond). */

@@ -25,7 +25,7 @@ public class BambooSpoutBlockEntity extends BlockEntity {
 
     static void clientTick(Level level, BlockPos pos, BlockState state, BambooSpoutBlockEntity be) {
         double seconds = (level.getGameTime() % 1_728_000L) / 20.0;
-        double p = BambooSpoutBlock.phase(pos, seconds);
+        double p = BambooSpoutBlock.phase(pos, seconds, state);
         double last = be.lastPhase;
         be.lastPhase = p;
         if (last < 0.0) {
@@ -49,6 +49,16 @@ public class BambooSpoutBlockEntity extends BlockEntity {
         }
         if (level.random.nextInt(100) == 0) { // (the trickle)
             level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, SoundEvents.WATER_AMBIENT, SoundSource.BLOCKS, 0.12F, 1.6F, false);
+        }
+    }
+
+    /** On the server (with its pulse or scaring on): its knock, as its round passes the clack. */
+    static void serverTick(Level level, BlockPos pos, BlockState state, BambooSpoutBlockEntity be) {
+        double p = BambooSpoutBlock.phase(pos, (level.getGameTime() % 1_728_000L) / 20.0, state);
+        double last = be.lastPhase;
+        be.lastPhase = p;
+        if (last >= 0.0 && crossed(last, p, p < last, BambooSpoutBlock.CLACK)) {
+            BambooSpoutBlock.knocked(level, pos, state);
         }
     }
 

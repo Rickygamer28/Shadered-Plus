@@ -13,9 +13,11 @@ in vec3 lp;
 in vec3 lray;
 flat in vec4 info;  // shape, width, height (blocks), variant
 flat in vec2 extra; // seed, light (0..1)
+flat in float slot;  // what's going on in it lately (TankEv's slot + 1; 0 nothing)
 
 uniform float TankTime;
 uniform float ItemMode;
+uniform float TankEv[64]; // per slot: a tap (x, y, z, seconds ago or -1), food (x, z, seconds ago or -1, seed) - client/TankEvents
 
 out vec4 fragColor;
 
@@ -156,6 +158,84 @@ float fishSize(int kind) {
 
 float gSqueeze = 0.0; // (a jellyfish's squeeze, for the fish just placed)
 
+// ---- what's been done to it lately: a tap on the glass (the fish dart away), food sprinkled in (flakes drifting down, the
+// fish rising to them, each to its own, and eating it) ----
+
+vec4 gTap = vec4(0.0, 0.0, 0.0, -1.0);  // x, y, z (the tank's space), seconds ago (-1: none)
+vec4 gFood = vec4(0.0, 0.0, -1.0, 0.0); // x, z, seconds ago (-1: none), seed
+const int FLAKES = 6;
+
+// somewhere a fish can be: inside the water, clear of the glass
+vec3 keepIn(vec3 c) {
+    c.y = clamp(c.y, floorY() + 0.08, waterTop() - 0.06);
+    if (gShape == 2) {
+        c.x = clamp(c.x, 0.12, gW - 0.12);
+        c.z = clamp(c.z, 0.07, SLIM_D - 0.06);
+    } else {
+        float R = gShape == 0 ? 0.24 : cylR() - 0.08;
+        vec2 o = c.xz - cylC();
+        float l = length(o);
+        if (l > R) c.xz = cylC() + o * (R / l);
+    }
+    return c;
+}
+
+// flake k: when it's eaten (seconds after the food went in)
+float flakeEaten(int k) {
+    return 2.6 + float(k) * 1.15 + 1.6 * hash11(float(k) * 3.7 + gFood.w * 91.0);
+}
+
+// flake k, a seconds after the food went in (stopping where it was eaten): floating a moment, then sinking slowly
+vec3 flakeAt(int k, float a) {
+    float h1 = hash11(float(k) * 3.7 + gFood.w * 91.0), h2 = hash11(float(k) * 5.3 + gFood.w * 37.0);
+    a = min(a - float(k) * 0.1, flakeEaten(k)); // (sprinkled one after another)
+    vec2 xz = gFood.xy + (vec2(h1, h2) - 0.5) * (gShape == 2 ? vec2(0.22, 0.06) : vec2(0.14)) + 0.015 * vec2(sin(a * 1.3 + h1 * 6.0), cos(a * 1.1 + h2 * 6.0));
+    float y = max(waterTop() - 0.008 - 0.04 * max(a - 0.8, 0.0), floorY() + 0.012);
+    vec3 p = vec3(xz.x, y, xz.y);
+    if (gShape == 2) {
+        p.x = clamp(p.x, 0.09, gW - 0.09);
+        p.z = clamp(p.z, 0.04, SLIM_D - 0.03);
+    } else {
+        float R = gShape == 0 ? 0.26 : cylR() - 0.04;
+        vec2 o = p.xz - cylC();
+        float l = length(o);
+        if (l > R) p.xz = cylC() + o * (R / l);
+    }
+    return p;
+}
+
+bool flakeShown(int k, float a) {
+    return a >= float(k) * 0.1 && a < flakeEaten(k) + float(k) * 0.1;
+}
+
+// the fish answering: darting away from a tap, rising to its flake
+void tankAnswer(int i, int kind, float size, inout vec3 c, inout vec3 fwd) {
+    if (kind == 15) return; // (a jellyfish just drifts)
+    if (gFood.z >= 0.0) {
+        int k = i - (i / FLAKES) * FLAKES;
+        float a = gFood.z, start = float(k) * 0.1, done = flakeEaten(k) + start;
+        float w = smoothstep(start + 0.2, start + 1.5, a) * (1.0 - smoothstep(done, done + 1.6, a));
+        if (w > 0.0) {
+            vec3 fp = flakeAt(k, a);
+            vec3 to = fp - c;
+            float l = length(to);
+            vec3 dirTo = l > 1e-4 ? to / l : fwd;
+            float mouth = size * species(kind).body.x * 0.95;
+            c = mix(c, fp - dirTo * mouth, w * 0.92);
+            fwd = normalize(mix(fwd, dirTo, w * 0.9) + vec3(0.0, 0.0, 1e-4));
+        }
+    }
+    if (gTap.w >= 0.0) {
+        vec3 away = c - gTap.xyz;
+        float d = length(away) + 1e-3, a = gTap.w;
+        float k = smoothstep(0.0, 0.12, a) * exp(-a * 1.5) * clamp(0.3 / (d + 0.08), 0.0, 1.6);
+        vec3 dirA = away / d;
+        c += dirA * k * 0.16;
+        fwd = normalize(mix(fwd, dirA, clamp(k * 0.8, 0.0, 0.85)) + vec3(0.0, 0.0, 1e-4));
+    }
+    c = keepIn(c);
+}
+
 void tankFish(int i, float t, out int kind, out vec3 c, out vec3 fwd, out vec3 up, out vec3 side, out float size) {
     float fi = float(i), s = extra.x * 37.0;
     kind = fishKind(i);
@@ -202,6 +282,7 @@ void tankFish(int i, float t, out int kind, out vec3 c, out vec3 fwd, out vec3 u
         vel = vec3(-sin(a), 0.05 * cos(t * 0.23 + fi * 1.7), cos(a)) * dir;
     }
     fwd = normalize(vel);
+    tankAnswer(i, kind, size, c, fwd);
     gSqueeze = 0.0;
     if (kind == 15) { // (a jellyfish upright, drifting, squeezing and relaxing)
         float jph = fract(t * 0.4 + fi * 0.37);
@@ -325,6 +406,11 @@ void main() {
     gShape = int(info.x + 0.5);
     gW = info.y;
     gH = info.z;
+    if (slot > 0.5 && ItemMode < 0.5) {
+        int o = (int(slot + 0.5) - 1) * 8;
+        gTap = vec4(TankEv[o], TankEv[o + 1], TankEv[o + 2], TankEv[o + 3]);
+        gFood = vec4(TankEv[o + 4], TankEv[o + 5], TankEv[o + 6], TankEv[o + 7]);
+    }
     float t = TankTime + extra.x * 60.0;
     float light = clamp(extra.y, 0.0, 1.0);
     float lit = gShape == 0 ? max(light, 0.22) : max(light, 0.62); // (the tanks have a lamp; the bowl doesn't)
@@ -427,6 +513,20 @@ void main() {
         }
     }
 
+    // food: its flakes, drifting down
+    int flakeK = -1;
+    if (gFood.z >= 0.0) {
+        for (int k = 0; k < FLAKES; k++) {
+            if (!flakeShown(k, gFood.z)) continue;
+            vec3 oc = ro - flakeAt(k, gFood.z);
+            float fr = 0.011;
+            float b = dot(oc, rd), cq = dot(oc, oc) - fr * fr, h = b * b - cq;
+            if (h <= 0.0) continue;
+            float tf = -b - sqrt(h);
+            if (tf > t0 && tf < min(hitT, t1)) { hitT = tf; what = 5; flakeK = k; }
+        }
+    }
+
     vec3 sunDir = normalize(vec3(0.25, 1.0, 0.35));
     vec3 col = vec3(0.0);
     float alpha = 0.0;
@@ -483,6 +583,10 @@ void main() {
         shade += vec3(0.6, 0.9, 1.0) * caustic(hp.xz, t) * max(n.y, 0.0) * 0.3;
         if (kind == 3 && part == 0 && abs(q.y - 0.12) < 0.13) shade += vec3(0.1, 0.6, 0.8) * 0.6; // (the neon stripe)
         hitCol = shade * lit;
+    } else if (what == 5) { // a flake of food: a crumb, warm brown, lit from above
+        vec3 n = normalize(hp - flakeAt(flakeK, gFood.z));
+        vec3 base = mix(vec3(0.55, 0.32, 0.14), vec3(0.85, 0.6, 0.3), hash11(float(flakeK) * 2.3 + gFood.w * 17.0));
+        hitCol = base * (0.45 + 0.55 * clamp(dot(n, sunDir) * 0.5 + 0.5, 0.0, 1.0)) * lit;
     }
 
     // ---- the water between: how much of the way is under the surface ----
