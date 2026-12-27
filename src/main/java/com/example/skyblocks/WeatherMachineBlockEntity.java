@@ -227,6 +227,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     @Override
     protected void work(ServerLevel level) {
         ACTIVE.computeIfAbsent(level.dimension(), k -> new HashSet<>()).add(worldPosition.immutable());
+        forecast(level);
         // the weather: turning it (a burst of energy, drawn in over a few seconds), then holding it
         if (mode != 0) {
             if (holding) {
@@ -339,6 +340,82 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
         }
     }
 
+    // ---- its forecast: when the weather will change by itself (the world's own hidden clocks), for its screen ----
+
+    /** (On the client: ticks till the rain changes, and the thunder; -1 not known; when they were told; raining, thundering, clear held.) */
+    private int fcRain = -1, fcThunder = -1, fcClear;
+    private long fcAt;
+    private boolean fcRaining, fcThundering;
+    private int forecastTick;
+    private boolean lastRaining, lastThundering;
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        if (level instanceof ServerLevel server && server.getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData data) {
+            tag.putInt("fc_rain", data.getRainTime());
+            tag.putInt("fc_thunder", data.getThunderTime());
+            tag.putInt("fc_clear", data.getClearWeatherTime());
+            tag.putBoolean("fc_raining", server.isRaining());
+            tag.putBoolean("fc_thundering", server.isThundering());
+            tag.putLong("fc_at", server.getGameTime());
+        }
+        return tag;
+    }
+
+    /** (On the server, every tick: the forecast sent again when the weather changes, and every half minute.) */
+    private void forecast(ServerLevel level) {
+        boolean raining = level.isRaining(), thundering = level.isThundering();
+        if (raining != lastRaining || thundering != lastThundering || ++forecastTick >= 600) {
+            lastRaining = raining;
+            lastThundering = thundering;
+            forecastTick = 0;
+            sync();
+        }
+    }
+
+    /**
+     * Its forecast, as words: the weather held by it; or clear for a while; or how long till the rain starts or stops,
+     * and the thunder (while it rains).
+     */
+    public net.minecraft.network.chat.Component forecastText() {
+        if (mode != 0 && holding) {
+            return net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.held");
+        }
+        if (fcRain < 0 || level == null) {
+            return net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.unknown");
+        }
+        long gone = Math.max(0L, level.getGameTime() - fcAt);
+        if (fcClear > 0) {
+            return net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.clear_for", when(fcClear - gone));
+        }
+        long rain = fcRain - gone, thunder = fcThunder - gone;
+        if (!fcRaining) {
+            return net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.rain_in", when(rain));
+        }
+        if (fcThundering) {
+            return net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.storm_ends",
+                    when(Math.min(rain, thunder)));
+        }
+        return thunder < rain
+                ? net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.thunder_in", when(thunder), when(rain))
+                : net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.rain_stops", when(rain));
+    }
+
+    /** A time to come, as words ("4 min", "40 s", "soon"). */
+    private static net.minecraft.network.chat.Component when(long ticks) {
+        if (ticks <= 20) {
+            return net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.soon");
+        }
+        long s = ticks / 20;
+        if (s < 60) {
+            return net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.seconds", s);
+        }
+        long m = Math.round(s / 60.0);
+        return m < 60 ? net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.minutes", m)
+                : net.minecraft.network.chat.Component.translatable("screen.skyblocks.weather_machine.forecast.hours", String.format("%.1f", m / 60.0));
+    }
+
     @Override
     protected void saveMore(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("mode", mode);
@@ -357,5 +434,13 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
         holding = tag.getBoolean("holding");
         harvested = tag.getLong("harvested");
         caught.set(tag.getInt("caught"));
+        if (tag.contains("fc_at")) { // (its forecast: sent to its screen only)
+            fcRain = tag.getInt("fc_rain");
+            fcThunder = tag.getInt("fc_thunder");
+            fcClear = tag.getInt("fc_clear");
+            fcRaining = tag.getBoolean("fc_raining");
+            fcThundering = tag.getBoolean("fc_thundering");
+            fcAt = tag.getLong("fc_at");
+        }
     }
 }

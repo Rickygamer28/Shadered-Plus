@@ -483,6 +483,12 @@ public final class ClientSetup {
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/water_caustics_overlay_fast"));
 
+    private static final net.minecraft.client.resources.model.ModelResourceLocation RAIN_OVERLAY_FEW =
+            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/rain_glass_overlay_few"));
+    private static final net.minecraft.client.resources.model.ModelResourceLocation RAIN_OVERLAY_HEAVY =
+            net.minecraft.client.resources.model.ModelResourceLocation.standalone(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/rain_glass_overlay_heavy"));
     private static final net.minecraft.client.resources.model.ModelResourceLocation RAIN_OVERLAY =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "block/rain_glass_overlay"));
@@ -498,6 +504,8 @@ public final class ClientSetup {
         event.register(CAUSTICS_OVERLAY_SLOW);
         event.register(CAUSTICS_OVERLAY_FAST);
         event.register(RAIN_OVERLAY);
+        event.register(RAIN_OVERLAY_FEW);
+        event.register(RAIN_OVERLAY_HEAVY);
         event.register(BambooSpoutRenderer.TUBE);
         event.register(FountainRenderer.WATER_STATUE);
         event.register(FountainRenderer.SKY_STATUE);
@@ -592,12 +600,14 @@ public final class ClientSetup {
             }
         }
         net.minecraft.client.resources.model.BakedModel rain = models.get(RAIN_OVERLAY);
-        if (rain != null) { // (rain glass: the same, with the rain textures)
+        if (rain != null) { // (rain glass: the same, with the rain textures - a few drops, rain, or streaming: RainGlassBlock.DROPS)
+            net.minecraft.client.resources.model.BakedModel few = models.getOrDefault(RAIN_OVERLAY_FEW, rain), heavy = models.getOrDefault(RAIN_OVERLAY_HEAVY, rain);
             for (net.minecraft.world.level.block.state.BlockState state : com.example.skyblocks.ModBlocks.RAIN_GLASS.get().getStateDefinition().getPossibleStates()) {
                 var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
                 net.minecraft.client.resources.model.BakedModel glass = models.get(key);
+                int drops = state.hasProperty(com.example.skyblocks.RainGlassBlock.DROPS) ? state.getValue(com.example.skyblocks.RainGlassBlock.DROPS) : 1;
                 if (glass != null) {
-                    models.put(key, new WaterCausticsModel(glass, rain));
+                    models.put(key, new WaterCausticsModel(glass, drops == 0 ? few : drops == 2 ? heavy : rain));
                 }
             }
         }

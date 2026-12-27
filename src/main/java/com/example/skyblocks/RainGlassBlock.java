@@ -17,8 +17,75 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 public class RainGlassBlock extends WaterCausticsBlock {
     public static final MapCodec<RainGlassBlock> CODEC = simpleCodec(RainGlassBlock::new);
 
+    /** How wet: a few drops, rain (as it always was), streaming. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty DROPS =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("drops", 0, 2);
+    /** Following the weather outside: a few drops when it's clear, rain when it rains, streaming in a storm. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty WEATHER =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("weather");
+
     public RainGlassBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(DROPS, 1).setValue(WEATHER, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block,
+            net.minecraft.world.level.block.state.BlockState> builder) {
+        builder.add(DROPS, WEATHER);
+    }
+
+    // ---- its settings (right-click with an empty hand) ----
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return java.util.List.of(DROPS, WEATHER);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "rain_glass";
+    }
+
+    @Override
+    public void applySetting(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+                             net.minecraft.world.level.block.state.BlockState changed) {
+        if (changed.getValue(WEATHER)) {
+            changed = changed.setValue(DROPS, weatherDrops(level, pos));
+            level.scheduleTick(pos, this, 100);
+        }
+        level.setBlock(pos, changed, net.minecraft.world.level.block.Block.UPDATE_ALL);
+    }
+
+    /** How wet the weather makes it: a few drops when clear (or where it never rains), rain, streaming in a storm. */
+    private static int weatherDrops(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        if (!level.isRaining() || level.getBiome(pos).value().getPrecipitationAt(pos) == net.minecraft.world.level.biome.Biome.Precipitation.NONE) {
+            return 0;
+        }
+        return level.isThundering() ? 2 : 1;
+    }
+
+    @Override
+    protected void onPlace(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+                           net.minecraft.world.level.block.state.BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (state.getValue(WEATHER) && !old.is(this)) {
+            level.scheduleTick(pos, this, 100);
+        }
+    }
+
+    /** (Following the weather: looked at every 5 seconds.) */
+    @Override
+    protected void tick(net.minecraft.world.level.block.state.BlockState state, net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos,
+                        net.minecraft.util.RandomSource random) {
+        if (!state.getValue(WEATHER)) {
+            return;
+        }
+        int drops = weatherDrops(level, pos);
+        if (drops != state.getValue(DROPS)) {
+            level.setBlock(pos, state.setValue(DROPS, drops), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        }
+        level.scheduleTick(pos, this, 100);
     }
 
     @Override

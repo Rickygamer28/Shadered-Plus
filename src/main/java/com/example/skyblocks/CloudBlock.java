@@ -51,7 +51,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * fires put out), a snowball a snow cloud (snow under it, building up in layers), a copper ingot a storm cloud (lightning
  * flickering in it, a rumble and a redstone pulse with each flash), shears a plain cloud again.
  */
-public class CloudBlock extends BaseEntityBlock {
+public class CloudBlock extends BaseEntityBlock implements BlockSettings {
     public enum Kind {
         PLAIN("cloud"), RAIN("rain_cloud"), SNOW("snow_cloud"), STORM("storm_cloud");
 
@@ -64,6 +64,9 @@ public class CloudBlock extends BaseEntityBlock {
 
     /** A storm cloud's flash (a redstone pulse while it lasts). */
     public static final BooleanProperty FLASH = BooleanProperty.create("flash");
+    /** A rain cloud's rain: a drizzle, rain (as it always was), a downpour. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty STRENGTH =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("strength", 0, 2);
     private static final VoxelShape STAND = box(0, 0, 0, 16, 13, 16);
 
     private final Kind kind;
@@ -71,7 +74,7 @@ public class CloudBlock extends BaseEntityBlock {
     public CloudBlock(Properties properties, Kind kind) {
         super(properties);
         this.kind = kind;
-        registerDefaultState(stateDefinition.any().setValue(FLASH, false));
+        registerDefaultState(stateDefinition.any().setValue(FLASH, false).setValue(STRENGTH, 1));
     }
 
     public Kind kind() {
@@ -85,7 +88,7 @@ public class CloudBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FLASH);
+        builder.add(FLASH, STRENGTH);
     }
 
     public static Block of(Kind kind) {
@@ -208,6 +211,47 @@ public class CloudBlock extends BaseEntityBlock {
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    // ---- a rain cloud's settings (sneak + right-click with an empty hand): how hard it rains ----
+
+    @Override
+    public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return kind == Kind.RAIN ? List.of(STRENGTH) : List.of();
+    }
+
+    @Override
+    public String settingsKey() {
+        return "rain_cloud";
+    }
+
+    /** A setting changed: the whole cloud takes it (every rain cloud block joined to it, up to 64). */
+    @Override
+    public void applySetting(Level level, BlockPos pos, BlockState state, BlockState changed) {
+        int to = changed.getValue(STRENGTH);
+        java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<>(List.of(pos));
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>(open);
+        while (!open.isEmpty() && seen.size() <= 64) {
+            BlockPos p = open.poll();
+            BlockState s = level.getBlockState(p);
+            if (!s.is(this)) continue;
+            level.setBlock(p, s.setValue(STRENGTH, to), Block.UPDATE_ALL);
+            for (Direction d : Direction.values()) {
+                BlockPos q = p.relative(d);
+                if (seen.add(q) && level.getBlockState(q).is(this)) open.add(q);
+            }
+        }
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (kind != Kind.RAIN || !player.isShiftKeyDown()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     // ---- rain, snow, lightning ----
 
     @Override
@@ -236,6 +280,19 @@ public class CloudBlock extends BaseEntityBlock {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        // (a drizzle: half as often; a downpour: twice)
+        int times = kind != Kind.RAIN ? 1 : switch (state.getValue(STRENGTH)) {
+            case 0 -> random.nextBoolean() ? 1 : 0;
+            case 2 -> 2;
+            default -> 1;
+        };
+        for (int i = 0; i < times; i++) {
+            fall(level, pos, random);
+        }
+    }
+
+    /** Its rain or snow, once, on what's under it. */
+    private void fall(ServerLevel level, BlockPos pos, RandomSource random) {
         BlockPos p = under(level, pos);
         if (p == null) {
             return;
@@ -265,6 +322,20 @@ public class CloudBlock extends BaseEntityBlock {
                 level.setBlock(p, s.setValue(FarmBlock.MOISTURE, FarmBlock.MAX_MOISTURE), Block.UPDATE_CLIENTS);
             }
         } else if (kind == Kind.SNOW) {
+            // a cauldron fills with powder snow; still water freezes over
+            if (s.is(Blocks.CAULDRON)) {
+                level.setBlockAndUpdate(p, Blocks.POWDER_SNOW_CAULDRON.defaultBlockState());
+                return;
+            }
+            if (s.is(Blocks.POWDER_SNOW_CAULDRON) && s.getValue(LayeredCauldronBlock.LEVEL) < 3) {
+                level.setBlockAndUpdate(p, s.setValue(LayeredCauldronBlock.LEVEL, s.getValue(LayeredCauldronBlock.LEVEL) + 1));
+                return;
+            }
+            if (s.is(Blocks.WATER) && s.getFluidState().isSource()) {
+                level.setBlockAndUpdate(p, Blocks.ICE.defaultBlockState());
+                level.playSound(null, p, SoundEvents.GLASS_PLACE, SoundSource.BLOCKS, 0.3F, 1.6F);
+                return;
+            }
             if (s.is(Blocks.SNOW)) {
                 int layers = s.getValue(SnowLayerBlock.LAYERS);
                 if (layers < 4) {
@@ -321,9 +392,13 @@ public class CloudBlock extends BaseEntityBlock {
         switch (kind) {
             case RAIN -> {
                 if (bottom) {
-                    for (int i = 0; i < 2; i++) {
+                    // (a drizzle: a drop now and then; a downpour: streaming)
+                    int strength = state.getValue(STRENGTH);
+                    int drops = strength == 0 ? (random.nextBoolean() ? 1 : 0) : strength == 2 ? 6 : 2;
+                    for (int i = 0; i < drops; i++) {
                         level.addParticle(ParticleTypes.FALLING_WATER, pos.getX() + random.nextDouble(), pos.getY() - 0.05, pos.getZ() + random.nextDouble(), 0.0, 0.0, 0.0);
                     }
+                    com.example.skyblocks.client.Puddles.rain(level, pos, strength); // (client-only class: animateTick's only on a client)
                 }
             }
             case SNOW -> {

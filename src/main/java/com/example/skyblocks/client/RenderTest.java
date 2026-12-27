@@ -590,6 +590,8 @@ public final class RenderTest {
             // the water and tanks upgrades (GroupOneTest): waterfalls on a wall, a bamboo spout by a pond, caustics under a
             // ceiling, a bridge over a pond
             "#g1falls", "#g1bamboo", "#g1caustics", "#g1bridge",
+            // the weather and sky upgrades (GroupTwoTest): rain glass, four ways wet
+            "#g2glass", "#g2puddles",
     };
     /** The newer things (SKYBLOCKS_RENDER_SET=new: only these), well away from the rest. */
     static final boolean NEW = "new".equals(System.getenv("SKYBLOCKS_RENDER_SET"));
@@ -847,7 +849,11 @@ public final class RenderTest {
             "g1dark 511.5 -59.5 0.5 -90 -28", "g1darkoff 511.5 -59.5 0.5 -90 -28", "g1falls 2104 -55 -9 0 8", "g1pour 58.5 -59 -11.5 180 40",
             "g1pour 62.5 -59 -16 180 8", "g1bamboo 2110.5 -58.5 3.5 180 30", "g1caustic 2121 -59.4 -2.8 0 -8", "g1bridge 2132 -58.5 -3 0 25",
             "g1bridge night 2132 -58.5 -3 0 25", "g1settings 1199.5 -58.6 -5.5 0 25",
-            "g1bowl -3 -59.3 40.9 0 32"
+            "g1bowl -3 -59.3 40.9 0 32",
+            // the weather and sky upgrades (GroupTwoTest)
+            "g2rain 1515.5 -58 10.5 180 32", "g2snow 1521.5 -58 9.5 180 30", "g2glass 2143.5 -59.5 -3.2 0 5", "g2clock 478.5 -58.6 1.5 180 0",
+            "g2aurora night 1204.5 -59.5 7.5 180 -5", "g2auroraday 1204.5 -59.5 7.5 180 -5",
+            "g2puddle 2151.5 -58.4 -2.8 0 38"
     };
 
     private static boolean burst, moving, burstOn;
@@ -912,6 +918,9 @@ public final class RenderTest {
             return;
         }
         if (GroupOneTest.special(server, lvl, a)) {
+            return;
+        }
+        if (GroupTwoTest.special(server, lvl, a)) {
             return;
         }
         if (a[0].equals("#chimes")) {
@@ -1184,6 +1193,7 @@ public final class RenderTest {
                             where = TimeTest.setup(mc, where);
                             where = GalaxyTest.setup(mc, where);
                             where = GroupOneTest.setup(mc, where);
+                            where = GroupTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1665,6 +1675,7 @@ public final class RenderTest {
                         TimeTest.tick(mc, ticks, spot);
                         GalaxyTest.tick(mc, ticks, spot);
                         GroupOneTest.tick(mc, ticks, spot);
+                        GroupTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

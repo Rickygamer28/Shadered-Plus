@@ -54,13 +54,13 @@ public final class SkyQuads {
 
     /** Adds a quad (corners a b c d, each x y z, posed) both ways round; returns the new count. */
     public static int quad(float[] out, int n, float[] a, float[] b, float[] c, float[] e) {
-        float[][] q = {a, b, c, e};
         for (int pass = 0; pass < 2; pass++) {
             for (int k = 0; k < 4; k++) {
                 int kk = pass == 0 ? k : 3 - k;
-                out[n++] = q[kk][0];
-                out[n++] = q[kk][1];
-                out[n++] = q[kk][2];
+                float[] p = kk == 0 ? a : kk == 1 ? b : kk == 2 ? c : e;
+                out[n++] = p[0];
+                out[n++] = p[1];
+                out[n++] = p[2];
                 out[n++] = kk == 1 || kk == 2 ? 1 : 0;
                 out[n++] = kk >= 2 ? 1 : 0;
             }

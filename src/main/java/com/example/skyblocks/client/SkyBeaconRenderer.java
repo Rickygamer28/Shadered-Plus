@@ -21,6 +21,12 @@ import org.joml.Vector3f;
  */
 public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEntity> {
     private final float[] quads = new float[(6 + 4) * 40];
+    // (kept from frame to frame, filled again for each beacon drawn)
+    private static final float[] P0 = new float[3], P1 = new float[3], P2 = new float[3], P3 = new float[3];
+    private static final float[][] CUBE = new float[8][3];
+    private static final int[][] SIDES = {{0, 1, 5, 4}, {2, 6, 7, 3}, {0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 3, 7, 5}};
+    private static final float[][] CORNERS = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+    private static final Vector3f V = new Vector3f();
 
     public SkyBeaconRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -48,7 +54,7 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
     @Override
     public void render(SkyHolderBlockEntity be, float partialTick, PoseStack ps, MultiBufferSource buffers, int light, int overlay) {
         Level level = be.getLevel();
-        if (level == null) {
+        if (level == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) { // (none of it to be seen: behind walls)
             return;
         }
         SkyblockType type = be.sky();
@@ -70,10 +76,10 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
             ps.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
             Matrix4f m = ps.last().pose();
             float y0 = 1.0F, y1 = 1.0F + height;
-            float[][] c = {{-r, -r}, {r, -r}, {r, r}, {-r, r}};
             for (int i = 0; i < 4; i++) {
-                float[] a = c[i], b = c[(i + 1) % 4];
-                n = SkyQuads.quad(quads, n, at(m, a[0], y0, a[1]), at(m, a[0], y1, a[1]), at(m, b[0], y1, b[1]), at(m, b[0], y0, b[1]));
+                float[] a = CORNERS[i], b = CORNERS[(i + 1) % 4];
+                n = SkyQuads.quad(quads, n, at(m, a[0] * r, y0, a[1] * r, P0), at(m, a[0] * r, y1, a[1] * r, P1), at(m, b[0] * r, y1, b[1] * r, P2),
+                        at(m, b[0] * r, y0, b[1] * r, P3));
             }
             ps.popPose();
         }
@@ -90,15 +96,14 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
                 Matrix4f m = ps.last().pose();
                 float rr = r + 0.05F + layer * 0.07F;
                 int alpha = layer == 0 ? 14 : 7;
-                float[][] c = {{-rr, -rr}, {rr, -rr}, {rr, rr}, {-rr, rr}};
                 for (int i = 0; i < 4; i++) {
-                    float[] a = c[i], b = c[(i + 1) % 4];
+                    float[] a = CORNERS[i], b = CORNERS[(i + 1) % 4];
                     for (int pass = 0; pass < 2; pass++) {
                         float[] p = pass == 0 ? a : b, q = pass == 0 ? b : a;
-                        put(glow, m, p[0], 1.0F, p[1], alpha);
-                        put(glow, m, p[0], y1, p[1], alpha / 3);
-                        put(glow, m, q[0], y1, q[1], alpha / 3);
-                        put(glow, m, q[0], 1.0F, q[1], alpha);
+                        put(glow, m, p[0] * rr, 1.0F, p[1] * rr, alpha);
+                        put(glow, m, p[0] * rr, y1, p[1] * rr, alpha / 3);
+                        put(glow, m, q[0] * rr, y1, q[1] * rr, alpha / 3);
+                        put(glow, m, q[0] * rr, 1.0F, q[1] * rr, alpha);
                     }
                 }
                 ps.popPose();
@@ -121,12 +126,11 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
 
     /** A cube (half-size h, about the pose's origin), sky-filled. */
     private static int box(float[] out, int n, Matrix4f m, float h) {
-        float[][] v = new float[8][];
+        float[][] v = CUBE;
         for (int i = 0; i < 8; i++) {
-            v[i] = at(m, (i & 1) == 0 ? -h : h, (i & 2) == 0 ? -h : h, (i & 4) == 0 ? -h : h);
+            at(m, (i & 1) == 0 ? -h : h, (i & 2) == 0 ? -h : h, (i & 4) == 0 ? -h : h, v[i]);
         }
-        int[][] sides = {{0, 1, 5, 4}, {2, 6, 7, 3}, {0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 3, 7, 5}};
-        for (int[] s : sides) {
+        for (int[] s : SIDES) {
             n = SkyQuads.quad(out, n, v[s[0]], v[s[1]], v[s[2]], v[s[3]]);
         }
         return n;
@@ -136,9 +140,12 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
         c.addVertex(m, x, y, z).setColor(225, 220, 255, a);
     }
 
-    private static float[] at(Matrix4f m, float x, float y, float z) {
-        Vector3f v = m.transformPosition(x, y, z, new Vector3f());
-        return new float[] {v.x, v.y, v.z};
+    private static float[] at(Matrix4f m, float x, float y, float z, float[] into) {
+        Vector3f v = m.transformPosition(x, y, z, V);
+        into[0] = v.x;
+        into[1] = v.y;
+        into[2] = v.z;
+        return into;
     }
 
     @Override
@@ -153,6 +160,10 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
 
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox(SkyHolderBlockEntity be) {
-        return net.minecraft.world.phys.AABB.INFINITE;
+        // (all of it: the case, the beam up to where it stops, and its glow round it - so it's skipped when none of that
+        // is on screen, rather than drawn wherever you look)
+        BlockPos p = be.getBlockPos();
+        int height = be.getLevel() == null ? 0 : Math.max(0, beamHeight(be, be.getLevel()));
+        return new net.minecraft.world.phys.AABB(p.getX() - 0.25, p.getY(), p.getZ() - 0.25, p.getX() + 1.25, p.getY() + 1.1 + height, p.getZ() + 1.25);
     }
 }

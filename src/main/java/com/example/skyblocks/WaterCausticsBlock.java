@@ -128,7 +128,7 @@ public class WaterCausticsBlock extends BaseEntityBlock implements BlockSettings
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.isShiftKeyDown() && ownSettings()) { // (right-click, empty hand: its settings)
+        if (!player.isShiftKeyDown() && !settings().isEmpty()) { // (right-click, empty hand: its settings)
             if (level.isClientSide) {
                 com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
             }

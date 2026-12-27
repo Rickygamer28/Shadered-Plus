@@ -1,17 +1,152 @@
 {
   "variants": {
-    "facing=south": {
+    "alarm=0,facing=south,ringing=false": {
       "model": "skyblocks:block/sky_clock"
     },
-    "facing=west": {
+    "alarm=0,facing=south,ringing=true": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=1,facing=south,ringing=false": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=1,facing=south,ringing=true": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=2,facing=south,ringing=false": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=2,facing=south,ringing=true": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=3,facing=south,ringing=false": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=3,facing=south,ringing=true": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=4,facing=south,ringing=false": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=4,facing=south,ringing=true": {
+      "model": "skyblocks:block/sky_clock"
+    },
+    "alarm=0,facing=west,ringing=false": {
       "model": "skyblocks:block/sky_clock",
       "y": 90
     },
-    "facing=north": {
+    "alarm=0,facing=west,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=1,facing=west,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=1,facing=west,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=2,facing=west,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=2,facing=west,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=3,facing=west,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=3,facing=west,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=4,facing=west,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=4,facing=west,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 90
+    },
+    "alarm=0,facing=north,ringing=false": {
       "model": "skyblocks:block/sky_clock",
       "y": 180
     },
-    "facing=east": {
+    "alarm=0,facing=north,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=1,facing=north,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=1,facing=north,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=2,facing=north,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=2,facing=north,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=3,facing=north,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=3,facing=north,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=4,facing=north,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=4,facing=north,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 180
+    },
+    "alarm=0,facing=east,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=0,facing=east,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=1,facing=east,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=1,facing=east,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=2,facing=east,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=2,facing=east,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=3,facing=east,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=3,facing=east,ringing=true": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=4,facing=east,ringing=false": {
+      "model": "skyblocks:block/sky_clock",
+      "y": 270
+    },
+    "alarm=4,facing=east,ringing=true": {
       "model": "skyblocks:block/sky_clock",
       "y": 270
     }

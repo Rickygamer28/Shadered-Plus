@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
+    "drops=0,weather=false": {
+      "model": "skyblocks:block/rain_glass_few"
+    },
+    "drops=0,weather=true": {
+      "model": "skyblocks:block/rain_glass_few"
+    },
+    "drops=1,weather=false": {
       "model": "skyblocks:block/rain_glass"
+    },
+    "drops=1,weather=true": {
+      "model": "skyblocks:block/rain_glass"
+    },
+    "drops=2,weather=false": {
+      "model": "skyblocks:block/rain_glass_heavy"
+    },
+    "drops=2,weather=true": {
+      "model": "skyblocks:block/rain_glass_heavy"
     }
   }
 }

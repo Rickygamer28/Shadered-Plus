@@ -31,20 +31,77 @@ import org.jetbrains.annotations.Nullable;
  * waving, brightest at its lower edge (client/AuroraCurtainRenderer, shaders/core/aurora_curtain). Curtains side by
  * side make one. Right-click it with a dye for its lower colour; sneak and right-click for its upper colour.
  */
-public class AuroraCurtainBlock extends Block implements EntityBlock {
+public class AuroraCurtainBlock extends Block implements EntityBlock, BlockSettings {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     public static final EnumProperty<DyeColor> BOTTOM = EnumProperty.create("bottom", DyeColor.class);
     public static final EnumProperty<DyeColor> TOP = EnumProperty.create("top", DyeColor.class);
     private static final VoxelShape ALONG_X = box(0, 13, 6, 16, 16, 10), ALONG_Z = box(6, 13, 0, 10, 16, 16);
 
+    /** Only at night: fading in at dusk and out at dawn (indoors, where no daylight reaches, it's always night). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty NIGHT =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("night");
+    /** How fast its folds sway: slowly, as ever, briskly. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty SPEED =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("speed", 0, 2);
+
     public AuroraCurtainBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X).setValue(BOTTOM, DyeColor.LIME).setValue(TOP, DyeColor.PURPLE));
+        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X).setValue(BOTTOM, DyeColor.LIME).setValue(TOP, DyeColor.PURPLE)
+                .setValue(NIGHT, false).setValue(SPEED, 1));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(AXIS, BOTTOM, TOP);
+        builder.add(AXIS, BOTTOM, TOP, NIGHT, SPEED);
+    }
+
+    // ---- its settings (sneak + right-click with an empty hand): the whole curtain's ----
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return java.util.List.of(NIGHT, SPEED);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "aurora_curtain";
+    }
+
+    /** A setting changed: the curtains side by side with it (in its line) take it too. */
+    @Override
+    public void applySetting(Level level, BlockPos pos, BlockState state, BlockState changed) {
+        Direction.Axis axis = state.getValue(AXIS);
+        for (Direction d : new Direction[] {Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE),
+                Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE)}) {
+            BlockPos.MutableBlockPos p = pos.mutable();
+            for (int n = 0; n < 32; n++) {
+                p.move(d);
+                BlockState s = level.getBlockState(p);
+                if (!s.is(this) || s.getValue(AXIS) != axis) break;
+                level.setBlock(p, s.setValue(NIGHT, changed.getValue(NIGHT)).setValue(SPEED, changed.getValue(SPEED)), 3);
+            }
+        }
+        level.setBlock(pos, changed, 3);
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Little sparkles drifting off its lower edge, in its lower colour (none while it's faded out by day). */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextInt(3) != 0) {
+            return;
+        }
+        com.example.skyblocks.client.AuroraCurtainRenderer.sparkle(level, pos, state, random); // (client-only class: animateTick's only on a client)
     }
 
     @Override

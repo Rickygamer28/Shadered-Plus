@@ -28,7 +28,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         super(menu, inventory, title);
         boolean weather = menu.machine() instanceof WeatherMachineBlockEntity;
         imageWidth = weather ? 220 : 176;
-        imageHeight = weather ? 116 : MachineMenu.INVENTORY_Y + 82;
+        imageHeight = weather ? 128 : MachineMenu.INVENTORY_Y + 82;
         inventoryLabelY = MachineMenu.INVENTORY_Y - 10;
     }
 
@@ -222,8 +222,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 compact(w.energy.getMaxEnergyStored())), 8, 66, MachineUi.TEXT, false);
         g.drawString(font, Component.translatable("screen.skyblocks.weather_machine.caught", compactLong(w.harvested())), 8, 77, 0xFFD8B8FF, false);
         MachineUi.divider(g, 8, 89, imageWidth - 16);
-        g.drawString(font, Component.translatable("screen.skyblocks.weather_machine.reach", w.reach()), 8, 94, MachineUi.DIM, false);
-        g.drawString(font, MachineUi.fit(font, Component.translatable("screen.skyblocks.weather_machine.hint").getString(), imageWidth - 16), 8, 104,
+        g.drawString(font, MachineUi.fit(font, w.forecastText().getString(), imageWidth - 16), 8, 94, 0xFFB8DCFF, false);
+        g.drawString(font, Component.translatable("screen.skyblocks.weather_machine.reach", w.reach()), 8, 106, MachineUi.DIM, false);
+        g.drawString(font, MachineUi.fit(font, Component.translatable("screen.skyblocks.weather_machine.hint").getString(), imageWidth - 16), 8, 116,
                 MachineUi.FAINT, false);
     }
 
