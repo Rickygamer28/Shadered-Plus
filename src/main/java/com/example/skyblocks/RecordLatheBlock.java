@@ -102,7 +102,46 @@ public class RecordLatheBlock extends BaseEntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(ModItems.BLANK_RECORD.get()) || !(level.getBlockEntity(pos) instanceof RecordLatheBlockEntity lathe) || !lathe.record().isEmpty()) {
+        if (!(level.getBlockEntity(pos) instanceof RecordLatheBlockEntity lathe)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        // a dye, a blank on it: the record will be cut on vinyl of that colour
+        if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye && lathe.record().is(ModItems.BLANK_RECORD.get()) && !lathe.cutting()) {
+            if (!level.isClientSide) {
+                ItemStack blank = lathe.record().copy();
+                blank.set(ModComponents.VINYL.get(), dye.getDyeColor().getTextureDiffuseColor() & 0xFFFFFF);
+                lathe.setRecord(blank);
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // a blank, a cut record on it: a copy cut (the same music, the same cover) - the original handed back
+        if (stack.is(ModItems.BLANK_RECORD.get()) && lathe.record().is(ModItems.BURNED_RECORD.get()) && !lathe.cutting()) {
+            ModComponents.Burned what = lathe.record().get(ModComponents.RECORD.get());
+            if (what == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (!level.isClientSide) {
+                ItemStack original = lathe.record();
+                lathe.setRecord(stack.copyWithCount(1));
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                if (!player.getInventory().add(original)) player.drop(original, false);
+                lathe.start(what);
+                level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 0.8F);
+                player.displayClientMessage(Component.translatable("message.skyblocks.record_lathe.copying"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // a cut record on the empty lathe: there to be copied
+        if (stack.is(ModItems.BURNED_RECORD.get()) && lathe.record().isEmpty() && stack.has(ModComponents.RECORD.get())) {
+            if (!level.isClientSide) {
+                lathe.setRecord(stack.copyWithCount(1));
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 0.8F);
+                player.displayClientMessage(Component.translatable("message.skyblocks.record_lathe.to_copy"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (!stack.is(ModItems.BLANK_RECORD.get()) || !lathe.record().isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {

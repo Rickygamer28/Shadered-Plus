@@ -91,6 +91,9 @@ public class MusicBoxBlock extends BaseEntityBlock {
                 box.start(level.getGameTime() + 4L);
             }
             level.setBlock(pos, next, Block.UPDATE_ALL);
+            if (player.isShiftKeyDown()) { // (which tune)
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.music_box." + MusicBoxSongs.NAMES[next.getValue(SONG)]), true);
+            }
             level.playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.25F, next.getValue(PLAYING) ? 1.8F : 1.5F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

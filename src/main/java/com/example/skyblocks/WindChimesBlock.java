@@ -112,6 +112,25 @@ public class WindChimesBlock extends BaseEntityBlock {
         return new WindChimesBlockEntity(pos, state);
     }
 
+    /** Bamboo, glass or a copper ingot: its tubes made of that - looking and sounding it (a hollow clonk, a bright ring, warm metal). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                  Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        int m = stack.is(net.minecraft.world.item.Items.BAMBOO) ? 1
+                : stack.is(net.minecraft.world.item.Items.GLASS) || stack.is(net.minecraft.world.item.Items.GLASS_PANE) ? 2
+                : stack.is(net.minecraft.world.item.Items.COPPER_INGOT) ? 0 : -1;
+        if (m < 0 || !(level.getBlockEntity(pos) instanceof WindChimesBlockEntity chimes)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            chimes.setMaterial(m);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.wind_chimes.material." + m), true);
+            level.playSound(null, pos, m == 1 ? net.minecraft.sounds.SoundEvents.BAMBOO_HIT : m == 2 ? net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME
+                    : net.minecraft.sounds.SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.3F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
@@ -136,5 +155,6 @@ public class WindChimesBlock extends BaseEntityBlock {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.wind_chimes").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.skyblocks.wind_chimes.song").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.skyblocks.wind_chimes.material").withStyle(ChatFormatting.GRAY));
     }
 }

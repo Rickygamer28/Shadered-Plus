@@ -122,6 +122,7 @@ public final class ChimesSound {
                 free.add(AL10.alSourceUnqueueBuffers(source));
                 queued--;
             }
+            synth.material = be.material(); // (its tubes: how they sound)
             BlockPos pos = be.getBlockPos();
             Vec3 c = pos.getCenter();
             AL10.alSource3f(source, AL10.AL_POSITION, (float) c.x, (float) c.y, (float) c.z);

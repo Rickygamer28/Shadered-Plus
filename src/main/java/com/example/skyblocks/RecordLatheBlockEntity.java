@@ -75,6 +75,8 @@ public class RecordLatheBlockEntity extends BlockEntity {
         if (t >= CUT) {
             ItemStack out = new ItemStack(ModItems.BURNED_RECORD.get());
             out.set(ModComponents.RECORD.get(), be.cutting);
+            Integer vinyl = be.record.get(ModComponents.VINYL.get()); // (cut on coloured vinyl: that colour)
+            if (vinyl != null) out.set(ModComponents.VINYL.get(), vinyl);
             be.record = out;
             be.cutting = null;
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);

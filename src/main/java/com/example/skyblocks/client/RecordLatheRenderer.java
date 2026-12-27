@@ -41,6 +41,7 @@ public class RecordLatheRenderer implements BlockEntityRenderer<RecordLatheBlock
     @Override
     public void render(RecordLatheBlockEntity be, float pt, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (be.getLevel() == null) return;
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.3))) return; // (hidden behind walls: nothing to see)
         ItemStack rec = be.record();
         boolean cutting = be.cutting() || testProgress >= 0;
         float progress = testProgress >= 0 ? testProgress : be.progress(pt);
@@ -72,13 +73,17 @@ public class RecordLatheRenderer implements BlockEntityRenderer<RecordLatheBlock
         if (!rec.isEmpty()) {
             if (rec.is(ModItems.BLANK_RECORD.get())) {
                 // (a blank: smooth - its grooves from its edge in to where the cutter is)
-                VertexConsumer b = buffers.getBuffer(RenderType.entityCutoutNoCull(RecordDraw.BLANK));
+                int colour = RecordDraw.vinyl(rec); // (dyed: the pale blank and grooves in its colour)
+                VertexConsumer b = buffers.getBuffer(RenderType.entityCutoutNoCull(colour == -1 ? RecordDraw.BLANK : RecordDraw.BLANK_LIGHT));
+                RecordDraw.tint = colour;
                 RecordDraw.disc(b, pose.last(), 0, 0, RR, 6.4F, true, light, overlay);
                 RecordDraw.rim(b, pose.last(), 0, 0, RR, 6.3F, 6.4F, light, overlay);
                 if (cutting) {
                     float r = Math.max(INNER, s[2] - CX);
-                    RecordDraw.ring(buffers.getBuffer(RenderType.entityCutoutNoCull(RecordDraw.VINYL)), pose.last(), 0, 0, r, OUTER, RR, 6.402F, light, overlay);
+                    RecordDraw.ring(buffers.getBuffer(RenderType.entityCutoutNoCull(colour == -1 ? RecordDraw.VINYL : RecordDraw.VINYL_LIGHT)), pose.last(),
+                            0, 0, r, OUTER, RR, 6.402F, light, overlay);
                 }
+                RecordDraw.tint = -1;
                 RecordDraw.disc(buffers.getBuffer(RenderType.entityCutoutNoCull(RecordDraw.BLANK_LABEL)), pose.last(), 0, 0, RR * 0.36F, 6.405F, true, light, overlay);
             } else {
                 RecordDraw.record(buffers, pose.last(), rec, 0, 0, RR, 6.35F, 0.1F, light, overlay);

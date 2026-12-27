@@ -157,8 +157,12 @@ final class AudioOut {
         for (int i = 0; i < extras.length && i < at.size(); i++) {
             Vec3 p = at.get(i);
             AL10.alSource3f(extras[i], AL10.AL_POSITION, (float) p.x, (float) p.y, (float) p.z);
-            AL10.alSourcef(extras[i], AL10.AL_MAX_DISTANCE, 24.0F);
-            AL10.alSourcef(extras[i], AL10.AL_GAIN, gain);
+            // (its own settings: how loud, how far it carries)
+            net.minecraft.client.multiplayer.ClientLevel lv = net.minecraft.client.Minecraft.getInstance().level;
+            net.minecraft.world.level.block.state.BlockState st = lv != null ? lv.getBlockState(net.minecraft.core.BlockPos.containing(p)) : null;
+            boolean spk = st != null && st.getBlock() instanceof com.example.skyblocks.SpeakerBlock;
+            AL10.alSourcef(extras[i], AL10.AL_MAX_DISTANCE, spk ? com.example.skyblocks.SpeakerBlock.reach(st) : 24.0F);
+            AL10.alSourcef(extras[i], AL10.AL_GAIN, gain * (spk ? com.example.skyblocks.SpeakerBlock.gain(st) : 1.0F));
         }
         AL10.alGetError();
         return changed;

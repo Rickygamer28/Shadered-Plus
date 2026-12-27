@@ -42,6 +42,8 @@ public class RecordCrateRenderer implements BlockEntityRenderer<RecordCrateBlock
     public void render(RecordCrateBlockEntity be, float pt, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         int n = be.count();
         if (n == 0) return;
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.4))) return; // (hidden behind walls: nothing to see)
+
         int shown = be.shown();
         Anim a = ANIMS.computeIfAbsent(be.getBlockPos().immutable(), k -> new Anim());
         long now = System.nanoTime();

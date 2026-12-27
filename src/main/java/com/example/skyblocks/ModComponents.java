@@ -12,6 +12,11 @@ public final class ModComponents {
             DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, SkyBlocksMod.MOD_ID);
 
     /** The scanned island a Sky Island item holds. */
+    /** A record's vinyl colour (dyed on the lathe while blank), RGB. None: black. */
+    public static final Supplier<DataComponentType<Integer>> VINYL = COMPONENTS.register("vinyl",
+            () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
+
     public static final Supplier<DataComponentType<IslandData>> ISLAND = COMPONENTS.register("island",
             () -> DataComponentType.<IslandData>builder()
                     .persistent(IslandData.CODEC)

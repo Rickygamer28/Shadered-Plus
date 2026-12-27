@@ -36,8 +36,9 @@ public class MusicBoxRenderer implements BlockEntityRenderer<MusicBoxBlockEntity
     @Override
     public void render(MusicBoxBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         BlockState state = be.getBlockState();
-        if (!(state.getBlock() instanceof MusicBoxBlock) || be.getLevel() == null) {
-            return;
+        if (!(state.getBlock() instanceof MusicBoxBlock) || be.getLevel() == null
+                || !EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.2))) {
+            return; // (or hidden behind walls)
         }
         boolean playing = state.getValue(MusicBoxBlock.PLAYING);
         // (the lid eased open and shut: by the time gone since the last frame)

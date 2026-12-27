@@ -25,13 +25,40 @@ import org.jetbrains.annotations.Nullable;
  * music's reaction further: a speaker within 24 blocks of a playing jukebox makes everything near the speaker react
  * as if the jukebox were there.
  */
-public class SpeakerBlock extends BaseEntityBlock {
+public class SpeakerBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<SpeakerBlock> CODEC = simpleCodec(SpeakerBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    /** How loud it plays what it carries: quiet, normal, loud. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty VOLUME =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("volume", 0, 2);
+    /** How far its sound carries: 8, 16 or 24 blocks. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty REACH =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("reach", 0, 2);
+    private static final float[] GAIN = {0.45F, 1.0F, 1.6F};
+
+    /** Its sound's loudness (times the screen's). */
+    public static float gain(BlockState state) {
+        return state.hasProperty(VOLUME) ? GAIN[state.getValue(VOLUME)] : 1.0F;
+    }
+
+    /** How far its sound carries (blocks). */
+    public static float reach(BlockState state) {
+        return state.hasProperty(REACH) ? 8.0F * (state.getValue(REACH) + 1) : 24.0F;
+    }
+
+    @Override
+    public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return List.of(VOLUME, REACH);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "speaker";
+    }
 
     public SpeakerBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(VOLUME, 1).setValue(REACH, 2));
     }
 
     @Override
@@ -41,7 +68,7 @@ public class SpeakerBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, VOLUME, REACH);
     }
 
     @Override
@@ -73,11 +100,15 @@ public class SpeakerBlock extends BaseEntityBlock {
         return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /** Sneak + right-click with an empty hand: RGB mode on / off. */
+    /** Right-click with an empty hand: its settings (volume, reach). Sneak + right-click: RGB mode on / off. */
     @Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
                                                                    net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
-        if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker)) {
+        if (!player.isShiftKeyDown()) {
+            if (level.isClientSide) com.example.skyblocks.client.ClientAccess.openSettings(pos);
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (!(level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker)) {
             return net.minecraft.world.InteractionResult.PASS;
         }
         if (!level.isClientSide) {

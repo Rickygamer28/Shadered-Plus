@@ -41,7 +41,7 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
     @Override
     public void render(WindChimesBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = be.getLevel();
-        if (level == null) return;
+        if (level == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (or hidden behind walls)
         // the swing: each tube a damped pendulum
         long now = System.nanoTime();
         float dt = be.lastFrame == 0 ? 0 : Math.min(0.05F, (now - be.lastFrame) / 1e9F);
@@ -56,6 +56,8 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
             be.glow[i] = Math.max(0.0F, be.glow[i] - dt * 1.6F);
         }
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
+        // (its tubes: metal as ever, bamboo or glass - WindChimesBlockEntity.material)
+        TextureAtlasSprite tube = sprite(be.material() == 1 ? "block/bamboo_block" : be.material() == 2 ? "block/light_blue_stained_glass" : "block/iron_block");
         TextureAtlasSprite wood = sprite("block/dark_oak_planks"), metal = sprite("block/iron_block"), thread = sprite("block/white_wool"),
                 sail = sprite("block/oak_planks"), gold = sprite("block/gold_block");
         boolean hanging = be.getBlockState().getValue(WindChimesBlock.HANGING);
@@ -94,7 +96,7 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
             float glow = be.glow[i];
             int lit = glow > 0.05F ? LightTexture.pack(15, 15) : light;
             float bright = 0.85F + 0.15F * glow;
-            prism(pose, vc, glow > 0.3F ? gold : metal, 0.022F, -threadLen - len, -threadLen, lit, bright);
+            prism(pose, vc, glow > 0.3F ? gold : tube, 0.022F, -threadLen - len, -threadLen, lit, bright);
             pose.popPose();
         }
         // the striker, and the sail it hangs over

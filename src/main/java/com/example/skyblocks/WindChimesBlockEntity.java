@@ -99,6 +99,19 @@ public class WindChimesBlockEntity extends BlockEntity {
         changed();
     }
 
+    /** What its tubes are: 0 metal (as ever), 1 bamboo, 2 glass. */
+    private int material;
+
+    public int material() {
+        return material;
+    }
+
+    public void setMaterial(int m) {
+        material = Math.floorMod(m, 3);
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS); // (its song left as it is)
+    }
+
     public void clear() {
         song = new byte[0];
         title = "";
@@ -139,6 +152,7 @@ public class WindChimesBlockEntity extends BlockEntity {
         tag.putLong("start", start);
         tag.putBoolean("playing", playing);
         tag.putBoolean("loop", loop);
+        if (material != 0) tag.putInt("material", material);
         tag.putInt("rev", revision);
     }
 
@@ -151,6 +165,7 @@ public class WindChimesBlockEntity extends BlockEntity {
         by = tag.getString("by");
         start = tag.getLong("start");
         playing = tag.getBoolean("playing");
+        material = Math.floorMod(tag.getInt("material"), 3);
         loop = !tag.contains("loop") || tag.getBoolean("loop");
         revision = tag.getInt("rev") + 1000; // (read again here, whatever it was)
     }

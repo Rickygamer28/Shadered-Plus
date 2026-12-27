@@ -277,7 +277,10 @@ public final class MusicReactor {
                     for (net.minecraft.core.BlockPos speaker : com.example.skyblocks.SpeakerBlockEntity.CLIENT_SPEAKERS) {
                         Vec3 s = Vec3.atCenterOf(speaker);
                         if (s.distanceToSqr(at) < 24.0 * 24.0) {
-                            strength = Math.max(strength, (float) Math.max(0.0, 1.0 - cam.distanceTo(s) / 32.0));
+                            // (as far as its reach lets it: 32 blocks at its widest, as ever)
+                            net.minecraft.world.level.block.state.BlockState st = mc.level != null ? mc.level.getBlockState(speaker) : null;
+                            double far = st != null && st.getBlock() instanceof com.example.skyblocks.SpeakerBlock ? com.example.skyblocks.SpeakerBlock.reach(st) * 32.0 / 24.0 : 32.0;
+                            strength = Math.max(strength, (float) Math.max(0.0, 1.0 - cam.distanceTo(s) / far));
                         }
                     }
                 }

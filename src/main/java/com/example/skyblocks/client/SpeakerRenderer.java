@@ -30,13 +30,15 @@ public class SpeakerRenderer implements BlockEntityRenderer<SpeakerBlockEntity> 
     public void render(SpeakerBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         Direction facing = be.getBlockState().getBlock() instanceof SpeakerBlock ? be.getBlockState().getValue(SpeakerBlock.FACING) : Direction.NORTH;
         MusicReactor.tick();
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.1))) return; // (hidden behind walls: nothing to see)
         float bass = MusicReactor.bass();
         // a little spring: the cone jumps out on a hit and settles back
         float[] push = PUSH.computeIfAbsent(be, b -> new float[] {0.0F, 0.0F, System.nanoTime() / 1.0e9F, (b.getBlockPos().hashCode() & 255) / 255.0F});
         float now = System.nanoTime() / 1.0e9F;
         float dt = Math.min(0.05F, Math.max(0.0F, now - push[2]));
         push[2] = now;
-        float target = bass * bass * 0.07F;
+        // (quiet: a gentler push; loud: harder)
+        float target = bass * bass * 0.07F * (0.55F + 0.45F * com.example.skyblocks.SpeakerBlock.gain(be.getBlockState()));
         push[1] += ((target - push[0]) * 900.0F - push[1] * 30.0F) * dt;
         push[0] += push[1] * dt;
         float out = Math.max(-0.02F, Math.min(0.09F, push[0]));

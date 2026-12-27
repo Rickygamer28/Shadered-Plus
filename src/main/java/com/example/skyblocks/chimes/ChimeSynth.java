@@ -12,6 +12,16 @@ public final class ChimeSynth {
     private static final double[] RATIO = {1.0, 2.0, 2.756, 4.07, 5.404};
     private static final double[] LOUD = {1.0, 0.3, 0.07, 0.08, 0.03};
     private static final double[] FADE = {1.0, 1.5, 3.0, 3.4, 4.5};
+    // bamboo: a hollow wooden tube - few, inharmonic overtones, its ring dying in a moment (a clonk)
+    private static final double[] BAMBOO_RATIO = {1.0, 2.76, 5.4};
+    private static final double[] BAMBOO_LOUD = {1.0, 0.22, 0.06};
+    private static final double[] BAMBOO_FADE = {1.0, 2.2, 4.0};
+    // glass: bright, glassy overtones ringing long and high
+    private static final double[] GLASS_RATIO = {1.0, 2.32, 4.25, 6.63, 9.38};
+    private static final double[] GLASS_LOUD = {1.0, 0.45, 0.22, 0.12, 0.06};
+    private static final double[] GLASS_FADE = {1.0, 1.2, 1.6, 2.2, 3.0};
+    /** What its tubes are (WindChimesBlockEntity): 0 metal, 1 bamboo, 2 glass. */
+    public int material;
     private static final int MAX_VOICES = 32;
     public static final int LOW = 60, HIGH = 96;
     /** At most this many tubes struck in this long (samples): the tune (the highest) always. */
@@ -23,10 +33,22 @@ public final class ChimeSynth {
         final int pitch;
         int age;
 
-        Voice(int pitch, double vel, double seed) {
+        Voice(int pitch, double vel, double seed, int material) {
             this.pitch = pitch;
             double f = 440.0 * Math.pow(2, (pitch - 69) / 12.0);
             double tau = Math.max(0.7, Math.min(4.0, 2.6 * Math.sqrt(523.25 / f)));
+            double[] RATIO = ChimeSynth.RATIO, LOUD = ChimeSynth.LOUD, FADE = ChimeSynth.FADE;
+            if (material == 1) {
+                RATIO = BAMBOO_RATIO;
+                LOUD = BAMBOO_LOUD;
+                FADE = BAMBOO_FADE;
+                tau = Math.max(0.12, Math.min(0.45, 0.32 * Math.sqrt(523.25 / f)));
+            } else if (material == 2) {
+                RATIO = GLASS_RATIO;
+                LOUD = GLASS_LOUD;
+                FADE = GLASS_FADE;
+                tau = Math.max(0.6, Math.min(2.6, 1.7 * Math.sqrt(523.25 / f)));
+            }
             int n = 0;
             double[][] tmp = new double[RATIO.length + 1][];
             for (int k = 0; k < RATIO.length; k++) {
@@ -134,7 +156,7 @@ public final class ChimeSynth {
             for (int i = 1; i < count; i++) if (voices[i].amp[0] < voices[q].amp[0]) q = i;
             voices[q] = voices[--count];
         }
-        voices[count++] = new Voice(p, vel, rand());
+        voices[count++] = new Voice(p, vel, rand(), material);
         return true;
     }
 

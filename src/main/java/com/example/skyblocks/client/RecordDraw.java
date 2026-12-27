@@ -15,6 +15,18 @@ public final class RecordDraw {
     public static final ResourceLocation PLAIN_LABEL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_label.png");
     public static final ResourceLocation BLANK = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_blank.png");
     public static final ResourceLocation BLANK_LABEL = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_label_blank.png");
+    /** The vinyl and a blank, pale: tinted by a coloured record's colour (ModComponents.VINYL). */
+    public static final ResourceLocation VINYL_LIGHT = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_vinyl_light.png");
+    public static final ResourceLocation BLANK_LIGHT = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_blank_light.png");
+    /** (The colour the next discs, rings and rims are drawn in: white, or a coloured record's vinyl.) */
+    public static int tint = -1;
+
+    /** A record's vinyl colour, as drawn (opaque ARGB), or -1 for black vinyl. */
+    public static int vinyl(ItemStack stack) {
+        Integer c = stack.get(com.example.skyblocks.ModComponents.VINYL.get());
+        return c == null ? -1 : 0xFF000000 | c;
+    }
+
     public static final ResourceLocation SLEEVE = ResourceLocation.fromNamespaceAndPath("skyblocks", "textures/entity/record_sleeve.png");
     private static final int SEG = 40;
 
@@ -56,10 +68,10 @@ public final class RecordDraw {
         for (int i = 0; i < SEG; i++) {
             float a0 = i * Mth.TWO_PI / SEG, a1 = (i + 1) * Mth.TWO_PI / SEG;
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            v.addVertex(p, cx + c0 * r0, cy + s0 * r0, z).setColor(-1).setUv(0.5F + c0 * f0, 0.5F - s0 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-            v.addVertex(p, cx + c0 * r1, cy + s0 * r1, z).setColor(-1).setUv(0.5F + c0 * f1, 0.5F - s0 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-            v.addVertex(p, cx + c1 * r1, cy + s1 * r1, z).setColor(-1).setUv(0.5F + c1 * f1, 0.5F - s1 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-            v.addVertex(p, cx + c1 * r0, cy + s1 * r0, z).setColor(-1).setUv(0.5F + c1 * f0, 0.5F - s1 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+            v.addVertex(p, cx + c0 * r0, cy + s0 * r0, z).setColor(tint).setUv(0.5F + c0 * f0, 0.5F - s0 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+            v.addVertex(p, cx + c0 * r1, cy + s0 * r1, z).setColor(tint).setUv(0.5F + c0 * f1, 0.5F - s0 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+            v.addVertex(p, cx + c1 * r1, cy + s1 * r1, z).setColor(tint).setUv(0.5F + c1 * f1, 0.5F - s1 * f1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+            v.addVertex(p, cx + c1 * r0, cy + s1 * r0, z).setColor(tint).setUv(0.5F + c1 * f0, 0.5F - s1 * f0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
         }
     }
 
@@ -69,20 +81,24 @@ public final class RecordDraw {
             float a0 = i * Mth.TWO_PI / SEG, a1 = (i + 1) * Mth.TWO_PI / SEG;
             float x0 = cx + Mth.cos(a0) * r, y0 = cy + Mth.sin(a0) * r, x1 = cx + Mth.cos(a1) * r, y1 = cy + Mth.sin(a1) * r;
             float nx = Mth.cos((a0 + a1) / 2), ny = Mth.sin((a0 + a1) / 2);
-            v.addVertex(p, x0, y0, z0).setColor(-1).setUv(0.98F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
-            v.addVertex(p, x1, y1, z0).setColor(-1).setUv(0.98F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
-            v.addVertex(p, x1, y1, z1).setColor(-1).setUv(0.99F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
-            v.addVertex(p, x0, y0, z1).setColor(-1).setUv(0.99F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
+            v.addVertex(p, x0, y0, z0).setColor(tint).setUv(0.98F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
+            v.addVertex(p, x1, y1, z0).setColor(tint).setUv(0.98F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
+            v.addVertex(p, x1, y1, z1).setColor(tint).setUv(0.99F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
+            v.addVertex(p, x0, y0, z1).setColor(tint).setUv(0.99F, 0.5F).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, 0);
         }
     }
 
     /** A whole record in the XY plane: vinyl both sides, its edge, its label both sides. */
     public static void record(MultiBufferSource buffers, PoseStack.Pose p, ItemStack stack, float cx, float cy, float r, float z, float thick, int light, int overlay) {
-        VertexConsumer v = buffers.getBuffer(RenderType.entityCutoutNoCull(VINYL));
+        int colour = vinyl(stack); // (coloured vinyl: the pale vinyl in its colour)
+        boolean blank = stack.is(com.example.skyblocks.ModItems.BLANK_RECORD.get()); // (a dyed blank: smooth, its label blank)
+        VertexConsumer v = buffers.getBuffer(RenderType.entityCutoutNoCull(blank ? (colour == -1 ? BLANK : BLANK_LIGHT) : colour == -1 ? VINYL : VINYL_LIGHT));
+        tint = colour;
         disc(v, p, cx, cy, r, z + thick / 2, true, light, overlay);
         disc(v, p, cx, cy, r, z - thick / 2, false, light, overlay);
         rim(v, p, cx, cy, r, z - thick / 2, z + thick / 2, light, overlay);
-        VertexConsumer l = buffers.getBuffer(RenderType.entityCutoutNoCull(label(stack)));
+        tint = -1;
+        VertexConsumer l = buffers.getBuffer(RenderType.entityCutoutNoCull(blank ? BLANK_LABEL : label(stack)));
         float lr = r * 0.36F;
         disc(l, p, cx, cy, lr, z + thick / 2 + 0.0015F, true, light, overlay);
         disc(l, p, cx, cy, lr, z - thick / 2 - 0.0015F, false, light, overlay);
@@ -113,6 +129,6 @@ public final class RecordDraw {
     }
 
     private static void vert(VertexConsumer v, PoseStack.Pose p, float x, float y, float z, float u, float vv, float nz, int light, int overlay) {
-        v.addVertex(p, x, y, z).setColor(-1).setUv(u, vv).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, nz);
+        v.addVertex(p, x, y, z).setColor(tint).setUv(u, vv).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, nz);
     }
 }

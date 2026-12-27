@@ -38,6 +38,7 @@ public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEnti
     @Override
     public void render(TurntableBlockEntity be, float pt, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (be.getLevel() == null) return;
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.1))) return; // (hidden behind walls: nothing to see)
         ItemStack rec = be.record();
         boolean has = !rec.isEmpty() && !be.source().isEmpty();
         VideoPlayer player = has ? TvPlayers.get(be) : null; // (its sound: started here, played by TvPlayers)

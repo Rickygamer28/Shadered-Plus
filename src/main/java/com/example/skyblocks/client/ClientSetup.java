@@ -30,6 +30,10 @@ public final class ClientSetup {
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.example.skyblocks.ModItems.MOON_JAR.get(),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "moon"),
                 (stack, level, entity, seed) -> com.example.skyblocks.MoonJarBlock.full(stack) ? 1.0F : 0.0F));
+        // (a blank record dyed on the lathe: drawn as a record, in its colour - plain blanks keep their flat icon)
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.example.skyblocks.ModItems.BLANK_RECORD.get(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "coloured"),
+                (stack, level, entity, seed) -> stack.has(com.example.skyblocks.ModComponents.VINYL.get()) ? 1.0F : 0.0F));
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.example.skyblocks.ModItems.SUN_JAR.get(),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "sun"),
                 (stack, level, entity, seed) -> com.example.skyblocks.SunJarBlock.full(stack) ? 1.0F : 0.0F));
@@ -204,7 +208,7 @@ public final class ClientSetup {
                 }
                 return renderer;
             }
-        }, ModItems.BURNED_RECORD.get());
+        }, ModItems.BURNED_RECORD.get(), ModItems.BLANK_RECORD.get()); // (a blank: only once dyed - its model then drawn like this)
         event.registerItem(new IClientItemExtensions() {
             private PocketPlayerRenderer renderer;
 
