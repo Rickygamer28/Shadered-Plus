@@ -30,6 +30,7 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
     public void render(GamingGearBlockEntity be, float pt, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         BlockState st = be.getBlockState();
         if (!(st.getBlock() instanceof GamingGearBlock gear) || be.getLevel() == null) return;
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.1))) return; // (hidden behind walls)
         float t = (be.getLevel().getGameTime() % 72000 + pt) / 20.0F;
         float[] bands = TvPlayers.bandsNear(be.getBlockPos().getCenter(), 24);
         if (testMusic) {
@@ -37,6 +38,14 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
             for (int i = 0; i < 16; i++) bands[i] = 0.5F + 0.5F * Mth.sin(t * 3 + i * 0.7F);
         }
         float bass = Math.max(bands[0], Math.max(bands[1], bands[2]));
+        // (a PC's lighting: pulsing to the music as ever, or set steady - rainbow, breathing, one colour)
+        lightMode = gear.keyboard ? GamingGearBlockEntity.MUSIC : be.lightMode();
+        lightColour = be.lightColour();
+        lightTime = t;
+        if (lightMode != GamingGearBlockEntity.MUSIC) {
+            bass = 0.5F;
+            bands = STEADY;
+        }
         pose.pushPose();
         pose.translate(0.5F, 0.0F, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(-st.getValue(GamingGearBlock.FACING).toYRot() + 180.0F)); // (its front to the north)
@@ -52,29 +61,47 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
     }
 
     private static final float PX = 1.0F / 16;
+    private static final float[] STEADY = filled(0.5F);
+    private static int lightMode, lightColour;
+    private static float lightTime;
+
+    private static float[] filled(float v) {
+        float[] a = new float[16];
+        java.util.Arrays.fill(a, v);
+        return a;
+    }
+
+    /** A PC's light at this point of the colour wheel and brightness - as its lighting has it. */
+    private static int light(float h, float bright) {
+        if (lightMode <= GamingGearBlockEntity.RAINBOW) return hue(h, bright);
+        float k = Mth.clamp(bright, 0, 1);
+        if (lightMode == GamingGearBlockEntity.BREATHING) k *= 0.18F + 0.82F * (0.5F + 0.5F * Mth.sin(lightTime * 1.7F));
+        int r = (int) ((lightColour >> 16 & 255) * k), g = (int) ((lightColour >> 8 & 255) * k), b = (int) ((lightColour & 255) * k);
+        return 0xFF000000 | r << 16 | g << 8 | b;
+    }
 
     private static void tower(VertexConsumer v, Matrix4f m, float t, float bass, float[] bands) {
         float strength = 0.45F + 0.55F * bass;
         // three fans down its front (at z 2, just before it), turning through the colours
         for (int f = 0; f < 3; f++) {
             float cx = 8 * PX, cy = (11.5F - f * 4) * PX, z = 2 * PX - 0.002F;
-            int c = hue(t * 0.15F + f * 0.12F, strength);
+            int c = light(t * 0.15F + f * 0.12F, strength);
             ring(v, m, cx, cy, z, 1.75F * PX, 1.25F * PX, c, -1);
             // (a faint glow over the whole fan, its blades)
-            disc(v, m, cx, cy, z + 0.0005F, 1.25F * PX, hue(t * 0.15F + f * 0.12F, strength * 0.25F), -1);
+            disc(v, m, cx, cy, z + 0.0005F, 1.25F * PX, light(t * 0.15F + f * 0.12F, strength * 0.25F), -1);
         }
         // inside, through its glass side (the east, as it's turned): a wash of colour, brighter on the beat
         float gx = 13 * PX + 0.002F; // (over its glass: lighting what is behind it)
-        int inside = hue(t * 0.1F + 0.5F, 0.18F + 0.35F * bass);
+        int inside = light(t * 0.1F + 0.5F, 0.18F + 0.35F * bass);
         quadX(v, m, gx, 1 * PX, 2.5F * PX, 14 * PX, 13.5F * PX, inside);
         // the graphics card's strip (a line along it, its colours running)
         for (int i = 0; i < 8; i++) {
             float z0 = (3 + i) * PX, z1 = (4 + i) * PX;
-            int c = hue(t * 0.3F + i * 0.06F, 0.5F + 0.5F * bands[Math.min(15, 2 + i)]);
+            int c = light(t * 0.3F + i * 0.06F, 0.5F + 0.5F * bands[Math.min(15, 2 + i)]);
             quadX(v, m, gx + 0.0005F, 6.2F * PX, z0, 6.8F * PX, z1, c);
         }
         // its power light
-        int p = hue(t * 0.05F, 0.9F);
+        int p = light(t * 0.05F, 0.9F);
         quadZ(v, m, 7.6F * PX, 14.0F * PX, 8.4F * PX, 14.4F * PX, 2 * PX - 0.003F, p);
     }
 

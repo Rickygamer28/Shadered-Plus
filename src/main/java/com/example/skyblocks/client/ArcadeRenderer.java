@@ -125,6 +125,7 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
         if (shader == null || level == null || !(be.getBlockState().getBlock() instanceof ArcadeBlock)) {
             return;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be).inflate(0.1))) return; // (hidden behind walls)
         Direction facing = be.getBlockState().getValue(ArcadeBlock.FACING);
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.0F, 0.5F);
@@ -134,6 +135,7 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
         boolean playing = playing(be, level);
         drawTube(poseStack, buffers, be, be.getBlockPos(), level, partialTick, X0, Y0, X1, Y1, Z);
         panel(be, poseStack, buffers, light, playing);
+        marquee(be, poseStack, buffers, light, playing);
 
         // who's playing and their score; nobody: the best score at the game being shown, "insert coin" blinking
         double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(be.getBlockPos().getCenter());
@@ -201,6 +203,65 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
             box(poseStack, vc, cap, light, x + 0.45F, 13.7F - down, z + 0.45F, x + 1.15F, 13.8F - down, z + 1.15F);
         }
         poseStack.popPose();
+    }
+
+    // ---- the marquee's bulbs: chasing round it - slowly, faster while someone plays, all flashing at a new best score ----
+
+    /** Each cabinet's best scores added up as last seen, and till when its bulbs flash (ns). */
+    private static final java.util.Map<ArcadeBlockEntity, long[]> BESTS = new java.util.WeakHashMap<>();
+    private static final float[][] BULBS = bulbs();
+
+    /** Where the bulbs sit round the marquee (the model's pixels, the upper block's), in order round it. */
+    private static float[][] bulbs() {
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        float x0 = 1.75F, x1 = 14.25F, y0 = 16 + 12.45F, y1 = 16 + 15.05F;
+        int across = 12;
+        for (int i = 0; i <= across; i++) out.add(new float[] {x0 + (x1 - x0) * i / across, y1}); // (along the top)
+        for (int i = 1; i <= 2; i++) out.add(new float[] {x1, y1 - (y1 - y0) * i / 3}); // (down the right side)
+        for (int i = across; i >= 0; i--) out.add(new float[] {x0 + (x1 - x0) * i / across, y0}); // (along the bottom, back)
+        for (int i = 2; i >= 1; i--) out.add(new float[] {x0, y1 - (y1 - y0) * i / 3}); // (up the left)
+        return out.toArray(new float[0][]);
+    }
+
+    private void marquee(ArcadeBlockEntity be, PoseStack poseStack, MultiBufferSource buffers, int light, boolean playing) {
+        long now = System.nanoTime();
+        int sum = 0;
+        for (int g = 0; g < ArcadeBlockEntity.GAMES.length; g++) sum += be.best(g);
+        long[] seen = BESTS.get(be);
+        if (seen == null) BESTS.put(be, seen = new long[] {sum, 0});
+        if (sum > seen[0]) seen[1] = now + 5_000_000_000L; // (a new best: five seconds of flashing)
+        seen[0] = sum;
+        if (GroupSevenTest.arcadeFlash()) seen[1] = now + 1_000_000_000L;
+        double t = now / 1.0e9;
+        boolean flashing = now < seen[1];
+        int step = (int) Math.floor(t * (playing ? 11 : 3.5));
+        boolean flashOn = ((int) Math.floor(t * 8) & 1) == 0;
+        TextureAtlasSprite white = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS)
+                .getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/white_concrete"));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
+        PoseStack.Pose pose = poseStack.last();
+        float s = 0.34F, zf = 0.12F / 16, zb = 0.5F / 16;
+        for (int i = 0; i < BULBS.length; i++) {
+            boolean on = flashing ? flashOn : (i + step) % 3 == 0;
+            int r = on ? 255 : 120, g = on ? 214 : 84, b = on ? 128 : 40;
+            int l = on ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light;
+            float x = BULBS[i][0] / 16, y = BULBS[i][1] / 16, h = s / 16;
+            // (a little bulb: its face and its four sides, out from the marquee)
+            bulbQuad(pose, vc, white, l, r, g, b, 0, 0, -1, x + h, y - h, zf, x - h, y - h, zf, x - h, y + h, zf, x + h, y + h, zf);
+            bulbQuad(pose, vc, white, l, r, g, b, 0, 1, 0, x - h, y + h, zf, x - h, y + h, zb, x + h, y + h, zb, x + h, y + h, zf);
+            bulbQuad(pose, vc, white, l, r, g, b, 0, -1, 0, x + h, y - h, zf, x + h, y - h, zb, x - h, y - h, zb, x - h, y - h, zf);
+            bulbQuad(pose, vc, white, l, r, g, b, -1, 0, 0, x - h, y - h, zf, x - h, y - h, zb, x - h, y + h, zb, x - h, y + h, zf);
+            bulbQuad(pose, vc, white, l, r, g, b, 1, 0, 0, x + h, y + h, zf, x + h, y + h, zb, x + h, y - h, zb, x + h, y - h, zf);
+        }
+    }
+
+    private static void bulbQuad(PoseStack.Pose pose, VertexConsumer vc, TextureAtlasSprite sp, int light, int r, int g, int b, float nx, float ny, float nz,
+                                 float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3) {
+        float u = sp.getU(0.5F), v = sp.getV(0.5F);
+        vc.addVertex(pose, x0, y0, z0).setColor(r, g, b, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x1, y1, z1).setColor(r, g, b, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x2, y2, z2).setColor(r, g, b, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x3, y3, z3).setColor(r, g, b, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
     }
 
     /** A box (the model's pixels), the block's texture on each face. */

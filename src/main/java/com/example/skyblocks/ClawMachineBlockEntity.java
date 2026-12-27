@@ -41,6 +41,8 @@ public class ClawMachineBlockEntity extends BlockEntity {
     public boolean liveOpen = true;
     public int liveHolding = -1;
     public long liveAt = Long.MIN_VALUE / 2;
+    /** Client only: when a prize was last won here (game time) - its lights flash. */
+    public long wonAt = Long.MIN_VALUE / 2;
 
     public ClawMachineBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CLAW_MACHINE.get(), pos, state);
@@ -109,7 +111,7 @@ public class ClawMachineBlockEntity extends BlockEntity {
 
     /** Uses up one paid go; false if there's none (creative players always play). */
     public boolean useCredit(Player player) {
-        if (player.getAbilities().instabuild) return true;
+        if (player.getAbilities().instabuild || ClawMachineBlock.price(getBlockState()) == 0) return true; // (creative, or set free)
         Integer n = credits.get(player.getUUID());
         if (n == null || n <= 0) return false;
         if (n == 1) credits.remove(player.getUUID());

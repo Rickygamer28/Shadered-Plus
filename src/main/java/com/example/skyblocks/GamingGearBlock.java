@@ -95,6 +95,29 @@ public class GamingGearBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                  Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        // (a PC's lighting: a dye, that colour - steady; glowstone dust, the next way it lights up)
+        boolean dye = stack.getItem() instanceof net.minecraft.world.item.DyeItem, glow = stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST);
+        if (keyboard || !(dye || glow) || !(level.getBlockEntity(pos) instanceof GamingGearBlockEntity pc)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            if (dye) {
+                pc.setLighting(pc.lightMode() == GamingGearBlockEntity.BREATHING ? GamingGearBlockEntity.BREATHING : GamingGearBlockEntity.FIXED,
+                        ((net.minecraft.world.item.DyeItem) stack.getItem()).getDyeColor().getTextureDiffuseColor());
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.DYE_USE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+            } else {
+                pc.setLighting(pc.lightMode() + 1, pc.lightColour());
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON, net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 1.6F);
+            }
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.gaming_pc.light." + pc.lightMode()), true);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
             // (the keyboard: its search; the tower: the monitor's own window - client-only classes, never loaded on a server)

@@ -310,10 +310,15 @@ public class ClawScreen extends Screen {
         }
         float d = Mth.sqrt((p.x() - x) * (p.x() - x) + (p.z() - z) * (p.z() - z));
         float chance = Mth.clamp(0.95F - d * 0.3F, 0.12F, 0.9F) + (p.top() ? 0.05F : 0.0F);
+        // (its grip setting: easy holds more often and slips less, hard the other way)
+        net.minecraft.world.level.block.state.BlockState st = minecraft != null && minecraft.level != null ? minecraft.level.getBlockState(pos) : null;
+        int grip = st != null && st.hasProperty(ClawMachineBlock.GRIP) ? st.getValue(ClawMachineBlock.GRIP) : 1;
+        chance = Mth.clamp(chance + (grip == 0 ? 0.15F : grip == 2 ? -0.15F : 0.0F), 0.05F, 0.98F);
+        float weak = grip == 0 ? 0.8F : grip == 2 ? 0.35F : 0.55F;
         float roll = random.nextFloat();
         if (roll < chance) {
             holding = p.id();
-            if (roll > chance * 0.55F) { // (a weak grip: it'll slip on the way up)
+            if (roll > chance * weak) { // (a weak grip: it'll slip on the way up)
                 slipAt = 6 + random.nextInt(30);
             }
         }

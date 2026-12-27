@@ -38,11 +38,19 @@ public class ProjectorBlock extends BaseEntityBlock {
     public static final MapCodec<ProjectorBlock> CODEC = simpleCodec(ProjectorBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final double THROW = 32;
-    private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 7, 14);
+    private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 7, 14), HANGING_SHAPE = Block.box(2, 6, 2, 14, 16, 14);
+    /** Hung upside down from the ceiling (placed against one), on a short pole. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty HANGING =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING;
+
+    /** Its lens's height in its block (blocks). */
+    public static double lensY(BlockState state) {
+        return state.hasProperty(HANGING) && state.getValue(HANGING) ? 9.5 / 16 : 3.5 / 16;
+    }
 
     public ProjectorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HANGING, false));
     }
 
     @Override
@@ -52,7 +60,7 @@ public class ProjectorBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, HANGING);
     }
 
     @Override
@@ -62,13 +70,14 @@ public class ProjectorBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return state.getValue(HANGING) ? HANGING_SHAPE : SHAPE;
     }
 
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection()); // (throwing where you look)
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection()) // (throwing where you look)
+                .setValue(HANGING, context.getClickedFace() == Direction.DOWN); // (against a ceiling: hung from it)
     }
 
     @Override
@@ -82,7 +91,7 @@ public class ProjectorBlock extends BaseEntityBlock {
     /** Where its picture lands: the wall it hits (and that wall's side), or null if there's none within reach. */
     @Nullable
     public static BlockHitResult screen(Level level, BlockPos pos, Direction facing) {
-        Vec3 lens = Vec3.atLowerCornerOf(pos).add(0.5 + facing.getStepX() * 0.45, 3.5 / 16, 0.5 + facing.getStepZ() * 0.45);
+        Vec3 lens = Vec3.atLowerCornerOf(pos).add(0.5 + facing.getStepX() * 0.45, lensY(level.getBlockState(pos)), 0.5 + facing.getStepZ() * 0.45);
         Vec3 end = lens.add(facing.getStepX() * THROW, 0, facing.getStepZ() * THROW);
         BlockHitResult hit = level.clip(new ClipContext(lens, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
         return hit.getType() == HitResult.Type.BLOCK ? hit : null;

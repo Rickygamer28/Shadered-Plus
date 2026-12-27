@@ -132,6 +132,18 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
 
     public static final int LIFT_DOWN = 16, LIFT_UP = 64;
 
+    /** Its ambient glow: a soft light on the wall round it in the colour of what's playing (glowstone dust: on / off). */
+    private boolean noAmbient;
+
+    public boolean ambient() {
+        return !noAmbient;
+    }
+
+    public void setAmbient(boolean on) {
+        noAmbient = !on;
+        changed();
+    }
+
     @Override
     public int playId() {
         return playId;
@@ -413,6 +425,7 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         tag.putInt("play", playId);
         tag.putInt("projection", projection);
         tag.putInt("lift", lift);
+        if (noAmbient) tag.putBoolean("no_ambient", true);
         net.minecraft.nbt.ListTag qu = new net.minecraft.nbt.ListTag();
         for (Queued q : queue) {
             CompoundTag e = new CompoundTag();
@@ -445,6 +458,7 @@ public class TelevisionBlockEntity extends BlockEntity implements TvState {
         playId = tag.getInt("play");
         projection = tag.getInt("projection");
         lift = tag.getInt("lift");
+        noAmbient = tag.getBoolean("no_ambient");
         queue.clear();
         net.minecraft.nbt.ListTag qu = tag.getList("queue", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < qu.size(); i++) queue.add(new Queued(qu.getCompound(i).getString("s"), qu.getCompound(i).getString("by")));

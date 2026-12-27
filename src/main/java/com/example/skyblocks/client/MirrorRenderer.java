@@ -255,7 +255,12 @@ public final class MirrorRenderer {
         }
     }
     private static long frame;
-    private static long blockChanges;
+    private static long blockChanges, chunkChanges;
+
+    /** Goes up whenever a block changes or a chunk comes or goes on the client (for what's worked out from the world, to know when to again). */
+    public static long worldChanges() {
+        return blockChanges + chunkChanges;
+    }
     private static MirrorBuffers entityBuffers;
     private static boolean rendering;
     private static boolean warnedSky, warnedFail;
@@ -294,6 +299,7 @@ public final class MirrorRenderer {
 
     /** A chunk came or went (SectionFinds.Chunks): what was found in it forgotten, and a look round. */
     static void chunkChanged(int chunkX, int chunkZ) {
+        chunkChanges++;
         FOUND_IN.forgetChunk(chunkX, chunkZ);
         if (Math.abs(chunkX - lastChunkX) <= SCAN_RADIUS + 1 && Math.abs(chunkZ - lastChunkZ) <= SCAN_RADIUS + 1) {
             dirty = true;

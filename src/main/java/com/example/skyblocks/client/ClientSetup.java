@@ -96,6 +96,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.LASER_PROJECTOR.get(), LaserProjectorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ARCADE.get(), ArcadeRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BIG_SCREEN.get(), BigScreenRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.PROJECTOR_SCREEN.get(), ProjectorScreenRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TELEVISION.get(), TelevisionRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PROJECTOR.get(), ProjectorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BEAT_LAMP.get(), BeatRenderers.Lamp::new);
@@ -156,7 +157,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.SKY_TRAIL.get(), SkyTrailRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.SKY_LANTERN.get(), SkyLanternEntityRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.ELEVATOR_CABIN.get(), net.minecraft.client.renderer.entity.NoopRenderer::new); // (its base draws it)
-        event.registerEntityRenderer(com.example.skyblocks.ModEntities.CHAIR_SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new); // (unseen)
+        event.registerEntityRenderer(com.example.skyblocks.ModEntities.CHAIR_SEAT.get(), ChairSeatRenderer::new); // (unseen - but the seat it's in, turning)
         BlockEntityRendererProvider<OiiaCatBlockEntity> big = OiiaCatRenderer::new;
         event.registerBlockEntityRenderer(ModBlockEntities.BIG_OIIA_CAT.get(), big);
         event.registerBlockEntityRenderer(ModBlockEntities.SKY_ISLAND.get(), SkyIslandRenderer::new);
@@ -514,6 +515,7 @@ public final class ClientSetup {
         event.register(BambooSpoutRenderer.TUBE);
         event.register(FountainRenderer.WATER_STATUE);
         event.register(FountainRenderer.SKY_STATUE);
+        for (var top : ChairSeatRenderer.TOPS) event.register(top);
         event.register(MusicBoxRenderer.LID);
         event.register(MusicBoxRenderer.DANCER);
         event.register(MusicBoxRenderer.KEY);

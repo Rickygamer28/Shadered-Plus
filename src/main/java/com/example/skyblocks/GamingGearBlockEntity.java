@@ -16,6 +16,24 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class GamingGearBlockEntity extends BlockEntity {
     public static final int GAMES = 16;
+    /** A PC's lighting: 0 music (its colours turning, pulsing to the music), 1 rainbow, 2 breathing, 3 one colour. */
+    public static final int MUSIC = 0, RAINBOW = 1, BREATHING = 2, FIXED = 3, MODES = 4;
+    private int lightMode = MUSIC, lightColour = 0x3AB3DA;
+
+    public int lightMode() {
+        return lightMode;
+    }
+
+    public int lightColour() {
+        return lightColour;
+    }
+
+    public void setLighting(int mode, int colour) {
+        lightMode = Math.floorMod(mode, MODES);
+        lightColour = colour & 0xFFFFFF;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
     private final int[] best = new int[GAMES];
     private final String[] bestBy = new String[GAMES];
 
@@ -54,6 +72,8 @@ public class GamingGearBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putIntArray("best", best);
         for (int i = 0; i < GAMES; i++) if (!bestBy[i].isEmpty()) tag.putString("by" + i, bestBy[i]);
+        if (lightMode != MUSIC) tag.putInt("light_mode", lightMode);
+        tag.putInt("light_colour", lightColour);
     }
 
     @Override
@@ -64,6 +84,8 @@ public class GamingGearBlockEntity extends BlockEntity {
             best[i] = i < b.length ? b[i] : 0;
             bestBy[i] = tag.getString("by" + i);
         }
+        lightMode = Math.floorMod(tag.getInt("light_mode"), MODES);
+        if (tag.contains("light_colour")) lightColour = tag.getInt("light_colour") & 0xFFFFFF;
     }
 
     @Override

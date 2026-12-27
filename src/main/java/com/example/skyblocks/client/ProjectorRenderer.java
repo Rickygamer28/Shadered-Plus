@@ -40,9 +40,10 @@ public class ProjectorRenderer implements BlockEntityRenderer<TelevisionBlockEnt
         if (be.getLevel() == null || !(st.getBlock() instanceof ProjectorBlock) || be.source().isEmpty()) return;
         Direction f = st.getValue(ProjectorBlock.FACING);
         BlockPos pos = be.getBlockPos();
-        BlockHitResult hit = ProjectorBlock.screen(be.getLevel(), pos, f);
+        BlockHitResult hit = screen(be, f);
         VideoPlayer player = TvPlayers.get(be);
-        Vec3 lens = new Vec3(0.5 + f.getStepX() * 0.45, 3.5 / 16, 0.5 + f.getStepZ() * 0.45);
+        boolean hanging = st.getValue(ProjectorBlock.HANGING);
+        Vec3 lens = new Vec3(0.5 + f.getStepX() * 0.45, ProjectorBlock.lensY(st), 0.5 + f.getStepZ() * 0.45);
         if (hit == null || player == null) return;
         Vec3 c = hit.getLocation().subtract(Vec3.atLowerCornerOf(pos)).subtract(f.getStepX() * 0.012, 0, f.getStepZ() * 0.012);
         double dist = Math.max(1.0, hit.getLocation().distanceTo(Vec3.atLowerCornerOf(pos).add(lens)));
@@ -54,8 +55,25 @@ public class ProjectorRenderer implements BlockEntityRenderer<TelevisionBlockEnt
         float rx = right.getStepX() * w / 2, rz = right.getStepZ() * w / 2;
         // (thrown a little upwards, as projectors are: its bottom edge where the beam's middle lands)
         // (then raised or lowered as chosen - a cinema's screen up high)
-        float cx = (float) c.x, cy = (float) c.y + h * 0.5F + be.lift(), cz = (float) c.z;
+        // (hung from a ceiling: thrown a little downwards instead - its top edge where the beam's middle lands)
+        float cx = (float) c.x, cy = (float) c.y + (hanging ? -h * 0.5F : h * 0.5F) + be.lift(), cz = (float) c.z;
+        // (on the wall under a projector screen: the screen comes down - and once it's down, the picture fitted onto it)
+        ProjectorScreenRenderer.Fit fit = ProjectorScreenRenderer.fit(be.getLevel(), hit.getLocation(), f, ar);
+        if (fit != null) {
+            w = fit.w();
+            h = fit.h();
+            rx = right.getStepX() * w / 2;
+            rz = right.getStepZ() * w / 2;
+            c = fit.centre().subtract(Vec3.atLowerCornerOf(pos));
+            cx = (float) c.x;
+            cy = (float) c.y;
+            cz = (float) c.z;
+        }
         float[][] q = {{cx - rx, cy - h / 2, cz - rz}, {cx + rx, cy - h / 2, cz + rz}, {cx + rx, cy + h / 2, cz + rz}, {cx - rx, cy + h / 2, cz - rz}};
+        // (the projector, its beam and its picture all hidden behind walls: nothing to see)
+        AABB seen = new AABB(pos);
+        for (float[] k : q) seen = seen.minmax(new AABB(pos.getX() + k[0], pos.getY() + k[1], pos.getZ() + k[2], pos.getX() + k[0], pos.getY() + k[1], pos.getZ() + k[2]));
+        if (!EntitySightCulling.inView(seen.inflate(0.2))) return;
         Matrix4f m = pose.last().pose();
         Music music = player.music();
         if (music != null && player.state() != VideoPlayer.State.ERROR) {
@@ -133,6 +151,20 @@ public class ProjectorRenderer implements BlockEntityRenderer<TelevisionBlockEnt
     @Override
     public int getViewDistance() {
         return 96;
+    }
+
+    /** Where its picture lands, worked out again only once something in the world changed (or a second on, to be sure). */
+    private record Throw(BlockHitResult hit, Direction facing, long changes, long at, net.minecraft.world.level.Level level) {}
+
+    private static final java.util.Map<TelevisionBlockEntity, Throw> THROWS = new java.util.WeakHashMap<>();
+
+    public static BlockHitResult screen(TelevisionBlockEntity be, Direction f) {
+        Throw t = THROWS.get(be);
+        long changes = MirrorRenderer.worldChanges(), now = be.getLevel().getGameTime();
+        if (t == null || t.facing() != f || t.changes() != changes || t.level() != be.getLevel() || now - t.at() >= 20 || now < t.at()) {
+            THROWS.put(be, t = new Throw(ProjectorBlock.screen(be.getLevel(), be.getBlockPos(), f), f, changes, now, be.getLevel()));
+        }
+        return t.hit();
     }
 
     @Override

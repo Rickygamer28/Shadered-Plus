@@ -43,13 +43,21 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         if (!TelevisionBlock.isAnchor(level, pos, st.getValue(TelevisionBlock.FACING))) return; // (drawn by the wall's first one)
         com.example.skyblocks.TvWall wall = com.example.skyblocks.TvWall.of(level, pos);
         boolean on = !be.source().isEmpty();
-        VideoPlayer player = on ? TvPlayers.get(be) : null;
+        VideoPlayer player = on ? TvPlayers.get(be) : null; // (started whether seen or not: its sound plays on)
+        if (!EntitySightCulling.inView(box(wall))) return; // (the whole wall hidden behind walls: nothing to see)
         // (a monitor on its stand: its screen starts above the stand)
         float lift = com.example.skyblocks.MonitorBlock.lift(st);
         if (!wall.curved()) {
             column(poseStack, pos, wall.columns().get(0));
             poseStack.translate(0, lift, 0);
             flat(poseStack, buffers, be, player, wall.width(), wall.height() - lift, light, true);
+            float[] glow = ambient(be, player);
+            if (glow != null) {
+                boolean[] backed = backed(level, wall);
+                for (int i = 0; i < backed.length; i++) {
+                    if (backed[i]) halo(buffers, poseStack.last().pose(), 1 - i, -i, wall.height() - lift, i == 0 || !backed[i - 1], i == backed.length - 1 || !backed[i + 1], glow);
+                }
+            }
             poseStack.popPose();
             return;
         }
@@ -59,15 +67,12 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         int n = wall.width();
         float h = wall.height() - lift;
         Matrix4f base = new Matrix4f(poseStack.last().pose()).translate(0, lift, 0);
-        Vector3f[] lefts = new Vector3f[n], rights = new Vector3f[n];
-        Matrix4f[] locals = new Matrix4f[n];
-        for (int i = 0; i < n; i++) {
-            PoseStack ps = new PoseStack();
-            column(ps, pos, wall.columns().get(i));
-            locals[i] = new Matrix4f(ps.last().pose());
-            lefts[i] = locals[i].transformPosition(new Vector3f(1, 0, FRONT));
-            rights[i] = locals[i].transformPosition(new Vector3f(0, 0, FRONT));
+        // (the wall's shape - each column's frame, the bends between them - worked out once, till the wall changes)
+        Shape shape = SHAPES.get(be);
+        if (shape == null || !shape.wall().equals(wall)) {
+            SHAPES.put(be, shape = shape(pos, wall));
         }
+        Matrix4f[] locals = shape.locals();
         java.util.List<Matrix4f> frames = new java.util.ArrayList<>();
         java.util.List<Float> widths = new java.util.ArrayList<>();
         java.util.List<Matrix4f> bends = new java.util.ArrayList<>();
@@ -80,9 +85,8 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             float l = i == 0 ? 1 - EDGE : 1, r = i == n - 1 ? EDGE : 0;
             rect(buffers.getBuffer(RenderType.textBackground()), m, l, EDGE, r, h - EDGE, FRONT - 0.002F, on ? 0xFF050608 : 0xFF0C0D11,
                     on ? LightTexture.FULL_BRIGHT : light);
-            if (i + 1 < n && rights[i].distance(lefts[i + 1]) > 0.01F) {
-                Vector3f d0 = new Vector3f(rights[i]).sub(lefts[i]).normalize(), d1 = new Vector3f(rights[i + 1]).sub(lefts[i + 1]).normalize();
-                Bend curve = bend(rights[i], d0, lefts[i + 1], d1);
+            Bend curve = shape.curves()[i];
+            if (curve != null) {
                 curves.add(curve);
                 for (Matrix4f[] seg : curve.pieces()) {
                     Matrix4f bm = new Matrix4f(base).mul(seg[0]);
@@ -107,6 +111,13 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             flat(new PoseStack(), bent, be, player, total, h, light, false);
             bent.finish();
         }
+        float[] glow = ambient(be, player);
+        if (glow != null) { // (round its corners too: each column's own, on the wall behind it)
+            boolean[] backed = backed(level, wall);
+            for (int i = 0; i < n; i++) {
+                if (backed[i]) halo(buffers, new Matrix4f(base).mul(locals[i]), 1, 0, h, i == 0 || !backed[i - 1], i == n - 1 || !backed[i + 1], glow);
+            }
+        }
     }
 
     /**
@@ -115,7 +126,37 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
      * start to 0, its glass at FRONT) and, in the second's m00, how wide it is.
      */
     /** A bend: its flat pieces (as below), and the curve they follow - from a, towards c, to b - in how many pieces. */
-    record Bend(java.util.List<Matrix4f[]> pieces, Vector3f a, Vector3f c, Vector3f b, int segs) {
+    /** A wall's shape: its columns' frames (from the anchor) and the bend after each column (null: none). */
+    private record Shape(com.example.skyblocks.TvWall wall, Matrix4f[] locals, Bend[] curves) {}
+
+    private static final java.util.Map<TelevisionBlockEntity, Shape> SHAPES = new java.util.WeakHashMap<>();
+
+    private static Shape shape(BlockPos pos, com.example.skyblocks.TvWall wall) {
+        int n = wall.width();
+        Vector3f[] lefts = new Vector3f[n], rights = new Vector3f[n];
+        Matrix4f[] locals = new Matrix4f[n];
+        for (int i = 0; i < n; i++) {
+            PoseStack ps = new PoseStack();
+            column(ps, pos, wall.columns().get(i));
+            locals[i] = new Matrix4f(ps.last().pose());
+            lefts[i] = locals[i].transformPosition(new Vector3f(1, 0, FRONT));
+            rights[i] = locals[i].transformPosition(new Vector3f(0, 0, FRONT));
+        }
+        Bend[] curves = new Bend[n];
+        for (int i = 0; i + 1 < n; i++) {
+            if (rights[i].distance(lefts[i + 1]) > 0.01F) {
+                Vector3f d0 = new Vector3f(rights[i]).sub(lefts[i]).normalize(), d1 = new Vector3f(rights[i + 1]).sub(lefts[i + 1]).normalize();
+                curves[i] = bend(rights[i], d0, lefts[i + 1], d1);
+            }
+        }
+        return new Shape(wall, locals, curves);
+    }
+
+    /**
+     * A bend: its flat pieces (as below), and the curve they follow - from a, towards c, to b - in how many pieces; and
+     * its case's profile along it (glass, back and outwards at each of its points: caseOf).
+     */
+    record Bend(java.util.List<Matrix4f[]> pieces, Vector3f a, Vector3f c, Vector3f b, int segs, Vector3f[][] profile) {
         /** The point s (0-1) along it, on the glass. */
         Vector3f at(float s) {
             float r = 1 - s;
@@ -166,7 +207,20 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
             }
             prev = p;
         }
-        return new Bend(out, new Vector3f(a), c, new Vector3f(b), segs);
+        Bend made = new Bend(out, new Vector3f(a), c, new Vector3f(b), segs, new Vector3f[3][]);
+        int n = Math.max(1, segs) * 2;
+        float depth = 15.2F / 16 - FRONT; // (the panel's depth: caseOf's)
+        Vector3f[] glass = new Vector3f[n + 1], rear = new Vector3f[n + 1], outs = new Vector3f[n + 1];
+        for (int k = 0; k <= n; k++) {
+            float s = k / (float) n;
+            glass[k] = made.at(s);
+            outs[k] = made.out(s);
+            rear[k] = new Vector3f(glass[k]).fma(-depth, outs[k]);
+        }
+        made.profile()[0] = glass;
+        made.profile()[1] = rear;
+        made.profile()[2] = outs;
+        return made;
     }
 
     /** The bends' case: their frame above and below the glass, their back, their top and bottom - in the wall's case. */
@@ -197,13 +251,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         float depth = back - FRONT;
         for (Bend b : curves) {
             int n = Math.max(1, b.segs()) * 2;
-            Vector3f[] glass = new Vector3f[n + 1], rear = new Vector3f[n + 1], outs = new Vector3f[n + 1];
-            for (int k = 0; k <= n; k++) {
-                float s = k / (float) n;
-                glass[k] = b.at(s);
-                outs[k] = b.out(s);
-                rear[k] = new Vector3f(glass[k]).fma(-depth, outs[k]);
-            }
+            Vector3f[] glass = b.profile()[0], rear = b.profile()[1], outs = b.profile()[2]; // (worked out with the bend)
             org.joml.Matrix3f nb = new org.joml.Matrix3f(base).invert().transpose();
             for (int k = 0; k < n; k++) {
                 float ua = sp.getU0() + (sp.getU1() - sp.getU0()) * (k / (float) n), ub = sp.getU0() + (sp.getU1() - sp.getU0()) * ((k + 1) / (float) n);
@@ -671,6 +719,87 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         font.drawInBatch(line, -font.width(line) / 2.0F, 0.0F, colour, false, poseStack.last().pose(), buffers,
                 Font.DisplayMode.POLYGON_OFFSET, 0, LightTexture.FULL_BRIGHT);
         poseStack.popPose();
+    }
+
+    // ---- the ambient glow: a soft light on the wall round the screen, in the colour of what's playing ----
+
+    private static final java.util.Map<TelevisionBlockEntity, float[]> GLOWS = new java.util.WeakHashMap<>();
+    /** How far the glow reaches out from the screen's edges (blocks). */
+    private static final float HALO = 0.75F;
+
+    /** Its glow now (r, g, b, how strong; eased towards the picture's colour), or null if none. */
+    @org.jetbrains.annotations.Nullable
+    private static float[] ambient(TelevisionBlockEntity be, @org.jetbrains.annotations.Nullable VideoPlayer player) {
+        boolean showing = be.ambient() && player != null && player.hasPicture() && player.music() == null
+                && (player.state() == VideoPlayer.State.PLAYING || player.state() == VideoPlayer.State.PAUSED);
+        float[] g = GLOWS.get(be);
+        if (!showing && g == null) return null;
+        if (g == null) GLOWS.put(be, g = new float[] {0, 0, 0, 0, System.nanoTime()});
+        long now = System.nanoTime();
+        float dt = Math.min(0.25F, Math.max(0, (now - g[4]) / 1.0e9F));
+        g[4] = now;
+        int c = showing ? player.ambient() : 0;
+        float want = !showing ? 0 : player.state() == VideoPlayer.State.PLAYING ? 0.5F : 0.22F, k = 1 - (float) Math.exp(-dt * 5);
+        g[0] += (((c >> 16) & 255) / 255.0F - g[0]) * k;
+        g[1] += (((c >> 8) & 255) / 255.0F - g[1]) * k;
+        g[2] += ((c & 255) / 255.0F - g[2]) * k;
+        g[3] += (want - g[3]) * (1 - (float) Math.exp(-dt * 3));
+        if (!showing && g[3] < 0.01F) {
+            GLOWS.remove(be);
+            return null;
+        }
+        return g;
+    }
+
+    /** Which of its columns have a wall right behind them (the glow needs one to fall on). */
+    private static boolean[] backed(Level level, com.example.skyblocks.TvWall wall) {
+        boolean[] b = new boolean[wall.width()];
+        for (int i = 0; i < b.length; i++) {
+            com.example.skyblocks.TvWall.Column c = wall.columns().get(i);
+            BlockPos behind = c.bottom().relative(c.facing().getOpposite());
+            b[i] = level.getBlockState(behind).isFaceSturdy(level, behind, c.facing());
+        }
+        return b;
+    }
+
+    /**
+     * The glow on the wall round one column (x from xl down to xr, y 0 to h, in a column's frame): soft strips fading
+     * out from its top and bottom edges, and from its sides where they're the end of the lit wall.
+     */
+    private static void halo(MultiBufferSource buffers, Matrix4f m, float xl, float xr, float h, boolean leftEnd, boolean rightEnd, float[] g) {
+        VertexConsumer v = buffers.getBuffer(RenderType.lightning());
+        float z = 1.0F - 0.004F, a = g[3], ol = leftEnd ? xl + HALO : xl, or = rightEnd ? xr - HALO : xr;
+        // top and bottom (out to the corners at the ends)
+        glowQuad(v, m, xl, h, xr, h, or, h + HALO, ol, h + HALO, z, g, a);
+        glowQuad(v, m, xr, 0, xl, 0, ol, -HALO, or, -HALO, z, g, a);
+        if (leftEnd) glowQuad(v, m, xl, 0, xl, h, xl + HALO, h + HALO, xl + HALO, -HALO, z, g, a);
+        if (rightEnd) glowQuad(v, m, xr, h, xr, 0, xr - HALO, -HALO, xr - HALO, h + HALO, z, g, a);
+    }
+
+    /** A quad from an inner edge (a, b: glowing) to an outer one (c, d: dark), facing out from the wall both ways. */
+    private static void glowQuad(VertexConsumer v, Matrix4f m, float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy, float z, float[] g, float a) {
+        float r = g[0] * a, gg = g[1] * a, b = g[2] * a;
+        v.addVertex(m, ax, ay, z).setColor(r, gg, b, 1.0F);
+        v.addVertex(m, bx, by, z).setColor(r, gg, b, 1.0F);
+        v.addVertex(m, cx, cy, z).setColor(0, 0, 0, 1.0F);
+        v.addVertex(m, dx, dy, z).setColor(0, 0, 0, 1.0F);
+        v.addVertex(m, dx, dy, z).setColor(0, 0, 0, 1.0F);
+        v.addVertex(m, cx, cy, z).setColor(0, 0, 0, 1.0F);
+        v.addVertex(m, bx, by, z).setColor(r, gg, b, 1.0F);
+        v.addVertex(m, ax, ay, z).setColor(r, gg, b, 1.0F);
+    }
+
+    /** Where a wall is: all its columns, all its height. */
+    private static AABB box(com.example.skyblocks.TvWall wall) {
+        int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (com.example.skyblocks.TvWall.Column c : wall.columns()) {
+            x0 = Math.min(x0, c.bottom().getX());
+            z0 = Math.min(z0, c.bottom().getZ());
+            x1 = Math.max(x1, c.bottom().getX());
+            z1 = Math.max(z1, c.bottom().getZ());
+        }
+        int y = wall.anchor().getY();
+        return new AABB(x0, y, z0, x1 + 1, y + wall.height(), z1 + 1).inflate(1.0); // (its ambient glow round it too)
     }
 
     @Override

@@ -131,6 +131,15 @@ public class TelevisionBlock extends BaseEntityBlock {
     @Override
     protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                                                   net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST)) { // (its wall's ambient glow on / off)
+            if (!level.isClientSide && level.getBlockEntity(anchor(level, pos)) instanceof TelevisionBlockEntity tv) {
+                tv.setAmbient(!tv.ambient());
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(tv.ambient() ? "message.skyblocks.television.ambient_on"
+                        : "message.skyblocks.television.ambient_off"), true);
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, tv.ambient() ? 1.4F : 0.8F);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         int frame = frameOf(stack);
         if (frame < 0) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

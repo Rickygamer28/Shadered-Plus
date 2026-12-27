@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,hanging=false": {
       "model": "skyblocks:block/projector"
     },
-    "facing=east": {
+    "facing=north,hanging=true": {
+      "model": "skyblocks:block/projector_ceiling"
+    },
+    "facing=east,hanging=false": {
       "model": "skyblocks:block/projector",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,hanging=true": {
+      "model": "skyblocks:block/projector_ceiling",
+      "y": 90
+    },
+    "facing=south,hanging=false": {
       "model": "skyblocks:block/projector",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,hanging=true": {
+      "model": "skyblocks:block/projector_ceiling",
+      "y": 180
+    },
+    "facing=west,hanging=false": {
       "model": "skyblocks:block/projector",
+      "y": 270
+    },
+    "facing=west,hanging=true": {
+      "model": "skyblocks:block/projector_ceiling",
       "y": 270
     }
   }

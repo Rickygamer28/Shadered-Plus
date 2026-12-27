@@ -101,6 +101,35 @@ public final class VideoPlayer {
     private Decoder.Picture waiting;
     private int picW, picH;
 
+    /** The picture's colour on the whole (RGB), as last uploaded: a television's ambient glow. */
+    private int ambient;
+
+    public int ambient() {
+        return ambient;
+    }
+
+    /** A picture's colour on the whole: 12 x 8 points across it, averaged - its colour pushed a little richer (as ambient lights are). */
+    private static int average(java.nio.ByteBuffer rgba, int w, int h) {
+        if (rgba == null || w <= 0 || h <= 0 || rgba.capacity() < w * h * 4) return 0;
+        long r = 0, g = 0, b = 0;
+        int n = 0;
+        for (int j = 0; j < 8; j++) {
+            int y = (int) ((j + 0.5F) * h / 8);
+            for (int i = 0; i < 12; i++) {
+                int x = (int) ((i + 0.5F) * w / 12), at = (y * w + x) * 4;
+                r += rgba.get(at) & 255;
+                g += rgba.get(at + 1) & 255;
+                b += rgba.get(at + 2) & 255;
+                n++;
+            }
+        }
+        float fr = r / (float) n, fg = g / (float) n, fb = b / (float) n, grey = (fr + fg + fb) / 3;
+        fr = Math.max(0, Math.min(255, grey + (fr - grey) * 1.4F));
+        fg = Math.max(0, Math.min(255, grey + (fg - grey) * 1.4F));
+        fb = Math.max(0, Math.min(255, grey + (fb - grey) * 1.4F));
+        return ((int) fr << 16) | ((int) fg << 8) | (int) fb;
+    }
+
     /**
      * Its picture, ready to be drawn where these corners are (in the pose's space; in order: the picture's top-left,
      * top-right, bottom-right, bottom-left - top-left being the corner drawn with the texture's (0, 1)): the newest
@@ -109,6 +138,7 @@ public final class VideoPlayer {
     public ResourceLocation textureFor(org.joml.Matrix4f pose, float[] corners) {
         if (pending && waiting != null) {
             pending = false;
+            ambient = average(waiting.rgba(), waiting.w(), waiting.h());
             texture.upload(waiting.rgba(), waiting.w(), waiting.h());
         }
         waiting = null;

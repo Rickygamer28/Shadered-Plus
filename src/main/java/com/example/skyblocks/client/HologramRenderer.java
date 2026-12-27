@@ -184,6 +184,7 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
 
     @Override
     public void render(HologramBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource given, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         MultiBufferSource buffers = DrawNow.into(given); // (Iris's: drawn later, together - each hologram drawn now, in its own colour)
         int c = com.example.skyblocks.GlowColourBlockEntity.shown(be, LavaLampRenderer.seconds());
         float r = ((c >> 16) & 255) / 255.0F, g = ((c >> 8) & 255) / 255.0F, b = (c & 255) / 255.0F;
@@ -237,7 +238,7 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
             drawMob(be, poseStack, holo, buffers, scale, t, partialTick, r, g, b);
         } else {
             poseStack.translate(0.5, centre, 0.5);
-            poseStack.mulPose(Axis.YP.rotation(t * 0.7F));
+            poseStack.mulPose(Axis.YP.rotation(turn(be, t, 0.7F, false)));
             float s = scale * (stack.getItem() instanceof BlockItem ? 1.0F : 0.9F);
             poseStack.scale(s, s, s);
             Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, 0xF000F0, OverlayTexture.NO_OVERLAY,
@@ -299,11 +300,46 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
         model.rightPants.copyFrom(model.rightLeg);
         float s = scale * 0.5F; // (medium: a player about a block tall)
         poseStack.translate(0.5, 0.33, 0.5);
-        poseStack.mulPose(Axis.YP.rotation(t * 0.45F));
+        poseStack.mulPose(Axis.YP.rotation(turn(be, t, 0.45F, false)));
         poseStack.scale(s, s, s);
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0F, -1.501F, 0.0F);
         model.renderToBuffer(poseStack, holo.getBuffer(RenderType.entityTranslucent(skin.texture())), 0xF000F0, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+    }
+
+    // ---- how it turns (its motion setting) ----
+
+    /** Each hologram's way it's turned to face (world yaw, radians), eased round, and when last turned (ns). */
+    private static final java.util.Map<HologramBlockEntity, double[]> FACING = new java.util.WeakHashMap<>();
+
+    /**
+     * How far it's turned (radians, about +y): a slow spin (as ever), a fast one, still - facing south - or turned
+     * smoothly to face the nearest player (spinning slowly with nobody near). mob: drawn facing +z unturned (a mob's
+     * renderer turns it round itself), else facing -z.
+     */
+    private static float turn(HologramBlockEntity be, float t, float rate, boolean mob) {
+        net.minecraft.world.level.block.state.BlockState st = be.getBlockState();
+        int motion = st.hasProperty(HologramProjectorBlock.MOTION) ? st.getValue(HologramProjectorBlock.MOTION) : 0;
+        float back = mob ? 0.0F : (float) Math.PI; // (turned this much it faces south)
+        if (motion == 1) return t * rate * 3.2F;
+        if (motion == 2) return back;
+        if (motion == 3) {
+            net.minecraft.world.phys.Vec3 at = be.getBlockPos().getCenter();
+            net.minecraft.world.entity.player.Player near = be.getLevel() == null ? null : be.getLevel().getNearestPlayer(at.x, at.y, at.z, 24.0, false);
+            double[] f = FACING.get(be);
+            long now = System.nanoTime();
+            if (near != null) {
+                double want = Math.atan2(near.getX() - at.x, near.getZ() - at.z);
+                if (f == null) FACING.put(be, f = new double[] {want, now});
+                double dt = Math.min(0.25, Math.max(0, (now - f[1]) / 1.0e9));
+                double d = net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(want - f[0])) * Math.PI / 180;
+                f[0] += d * (1 - Math.exp(-dt * 5));
+                f[1] = now;
+                return (float) f[0] + back; // (its front towards them)
+            }
+            FACING.remove(be);
+        }
+        return t * rate;
     }
 
     // ---- a mob: the real mob's model, turning, in a cage of light ----
@@ -340,7 +376,7 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
         // the cage: the edges of a box of light round the mob
         cageBox(buffers.getBuffer(RenderType.lines()), poseStack.last(), 0.5F, mid, 0.5F, cage, r, g, b);
         poseStack.translate(0.5, mid - e.getBbHeight() * fit * 0.5F, 0.5);
-        poseStack.mulPose(Axis.YP.rotation(t * 0.45F));
+        poseStack.mulPose(Axis.YP.rotation(turn(be, t, 0.45F, true)));
         poseStack.scale(fit, fit, fit);
         var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
         try {

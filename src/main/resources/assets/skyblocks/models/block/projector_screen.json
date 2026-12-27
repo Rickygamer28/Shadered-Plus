@@ -1,0 +1,119 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "case": "skyblocks:block/projector_screen_case",
+    "particle": "skyblocks:block/projector_screen_case"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        12,
+        12
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#case",
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#case",
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "cullface": "south"
+        },
+        "up": {
+          "texture": "#case",
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#case",
+          "uv": [
+            0,
+            12,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#case",
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#case",
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        12.6,
+        11.6
+      ],
+      "to": [
+        15.5,
+        15.4,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#case",
+          "uv": [
+            0,
+            4,
+            15,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#case",
+          "uv": [
+            0,
+            4,
+            15,
+            5
+          ]
+        },
+        "down": {
+          "texture": "#case",
+          "uv": [
+            0,
+            4,
+            15,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}

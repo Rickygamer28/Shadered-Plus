@@ -52,6 +52,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> TV_STAND = ITEMS.registerSimpleBlockItem("tv_stand", ModBlocks.TV_STAND);
     public static final DeferredItem<BlockItem> TV_WALL_MOUNT = ITEMS.registerSimpleBlockItem("tv_wall_mount", ModBlocks.TV_WALL_MOUNT);
     public static final DeferredItem<BlockItem> SPEAKER = ITEMS.registerSimpleBlockItem("speaker", ModBlocks.SPEAKER);
+    public static final DeferredItem<BlockItem> PROJECTOR_SCREEN = ITEMS.registerSimpleBlockItem("projector_screen", ModBlocks.PROJECTOR_SCREEN);
 
     public static final DeferredItem<BlockItem> AQUARIUM = ITEMS.registerSimpleBlockItem("aquarium", ModBlocks.AQUARIUM);
 

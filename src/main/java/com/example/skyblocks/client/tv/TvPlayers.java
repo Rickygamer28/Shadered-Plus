@@ -185,8 +185,8 @@ public final class TvPlayers {
             if (st.getBlock() instanceof com.example.skyblocks.ProjectorBlock && mc.level.getBlockEntity(pos) instanceof TelevisionBlockEntity pbe
                     && !pbe.source().isEmpty() && pos.getCenter().distanceToSqr(cam) < FAR * FAR) {
                 // (a projector: its sound from where its picture lands)
-                net.minecraft.world.phys.BlockHitResult hit = com.example.skyblocks.ProjectorBlock.screen(mc.level, pos,
-                        st.getValue(com.example.skyblocks.ProjectorBlock.FACING));
+                net.minecraft.world.phys.BlockHitResult hit = com.example.skyblocks.client.ProjectorRenderer.screen(pbe,
+                        st.getValue(com.example.skyblocks.ProjectorBlock.FACING)); // (worked out again only when the world changes)
                 Vec3 centre = hit != null ? hit.getLocation() : pos.getCenter();
                 e.getValue().speakers(speakersNear(mc, centre));
                 try {
@@ -270,6 +270,23 @@ public final class TvPlayers {
             for (int i = 0; i < 16; i++) NEAR[i] = Math.max(NEAR[i], b[i] * w);
         }
         return NEAR;
+    }
+
+    /** The nearest Television, Gaming Monitor or Projector playing a picture or a song within this distance (a big screen's), or null. */
+    @org.jetbrains.annotations.Nullable
+    public static VideoPlayer nearestScreen(Vec3 at, double dist) {
+        VideoPlayer best = null;
+        double bestD = dist * dist;
+        for (Map.Entry<Object, VideoPlayer> e : PLAYERS.entrySet()) {
+            VideoPlayer p = e.getValue();
+            if (!(e.getKey() instanceof BlockPos) || p.soundOnly || p.state() == VideoPlayer.State.ERROR || !(p.hasPicture() || p.music() != null)) continue;
+            double d = p.at().distanceToSqr(at);
+            if (d < bestD) {
+                bestD = d;
+                best = p;
+            }
+        }
+        return best;
     }
 
     /** The speakers within 24 blocks of a screen (up to 8): they play its sound too. */

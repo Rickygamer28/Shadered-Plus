@@ -38,6 +38,7 @@ public class ChairSeatEntity extends Entity {
         player.startRiding(s, true);
         player.setYRot(facing.toYRot());
         player.setYHeadRot(facing.toYRot());
+        GamingChairBlock.setOccupied(level, pos, true); // (its seat now turns with them)
     }
 
     /** The seat's own height (blocks above the chair's block): its riders' hips on the cushion. */
@@ -52,6 +53,7 @@ public class ChairSeatEntity extends Entity {
     public void tick() {
         super.tick();
         if (!level().isClientSide && (!isVehicle() || !(level().getBlockState(chair()).getBlock() instanceof GamingChairBlock))) {
+            GamingChairBlock.setOccupied(level(), chair(), false); // (its seat back as it stands)
             ejectPassengers();
             discard();
         }

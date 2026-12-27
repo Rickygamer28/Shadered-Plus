@@ -35,14 +35,26 @@ import org.jetbrains.annotations.Nullable;
  * yourself. Empty hand on a showing one: clear it; sneak + right-click: small / medium / large; a dye: the hologram's
  * colour. Drawn by client/HologramRenderer.
  */
-public class HologramProjectorBlock extends BaseEntityBlock {
+public class HologramProjectorBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<HologramProjectorBlock> CODEC = simpleCodec(HologramProjectorBlock::new);
     public static final IntegerProperty SIZE = IntegerProperty.create("size", 0, 2);
+    /** How the hologram moves: a slow spin, a fast spin, still (facing south), or turning to face the nearest player. */
+    public static final IntegerProperty MOTION = IntegerProperty.create("motion", 0, 3);
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return java.util.List.of(SIZE, MOTION);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "hologram_projector";
+    }
     private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 4.6, 13.0);
 
     public HologramProjectorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(SIZE, 1));
+        registerDefaultState(stateDefinition.any().setValue(SIZE, 1).setValue(MOTION, 0));
     }
 
     @Override
@@ -52,7 +64,7 @@ public class HologramProjectorBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(SIZE);
+        builder.add(SIZE, MOTION);
     }
 
     @Override
@@ -72,7 +84,9 @@ public class HologramProjectorBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; // (an empty hand: clear / size, below)
         }
         if (!level.isClientSide) {
-            if (stack.getItem() instanceof DyeItem dye) {
+            if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
+                projectNamed(level, pos, be, player, stack.getHoverName().getString().trim()); // (a named name tag: that player)
+            } else if (stack.getItem() instanceof DyeItem dye) {
                 be.setColour(dye.getDyeColor().getTextureDiffuseColor());
                 level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             } else if (stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem egg) {
@@ -88,10 +102,10 @@ public class HologramProjectorBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.isClientSide && player.isShiftKeyDown()) com.example.skyblocks.client.ClientAccess.openSettings(pos); // (sneak: its settings)
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof HologramBlockEntity be) {
             if (player.isShiftKeyDown()) {
-                level.setBlock(pos, state.cycle(SIZE), Block.UPDATE_ALL);
-                level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.4F, 1.6F);
+                // (its settings: size and how it moves - on the client, below)
             } else if (be.showing()) {
                 be.clear();
                 level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.3F, 2.0F);
@@ -101,6 +115,41 @@ public class HologramProjectorBlock extends BaseEntityBlock {
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * A player's hologram by name (a name tag's): one on this server now, at once; else looked up (their skin too) in
+     * the background, then shown - or a word that there's nobody of that name.
+     */
+    private static void projectNamed(Level level, BlockPos pos, HologramBlockEntity be, Player by, String name) {
+        net.minecraft.server.MinecraftServer server = level.getServer();
+        if (server == null || name.isEmpty()) return;
+        net.minecraft.server.level.ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+        if (online != null) {
+            be.setPlayer(online.getGameProfile());
+            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.4F, 1.3F);
+            return;
+        }
+        var cache = server.getProfileCache();
+        if (cache == null) {
+            by.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.hologram.no_player", name), true);
+            return;
+        }
+        cache.getAsync(name).thenApplyAsync(found -> found.map(p -> {
+            try {
+                var result = server.getSessionService().fetchProfile(p.getId(), true); // (with their skin)
+                return result != null ? result.profile() : p;
+            } catch (RuntimeException e) {
+                return p;
+            }
+        }), net.minecraft.Util.backgroundExecutor()).whenComplete((profile, error) -> server.execute(() -> {
+            if (profile != null && profile.isPresent() && level.getBlockEntity(pos) == be) {
+                be.setPlayer(profile.get());
+                level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.4F, 1.3F);
+            } else {
+                by.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.hologram.no_player", name), true);
+            }
+        }));
     }
 
     @Nullable

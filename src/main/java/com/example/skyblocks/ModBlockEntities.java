@@ -78,6 +78,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<FogMachineBlockEntity>> FOG_MACHINE = TYPES.register("fog_machine",
             () -> BlockEntityType.Builder.of(FogMachineBlockEntity::new, ModBlocks.FOG_MACHINE.get()).build(null));
 
+    public static final Supplier<BlockEntityType<ProjectorScreenBlockEntity>> PROJECTOR_SCREEN = TYPES.register("projector_screen",
+            () -> BlockEntityType.Builder.of(ProjectorScreenBlockEntity::new, ModBlocks.PROJECTOR_SCREEN.get()).build(null));
     public static final Supplier<BlockEntityType<SpeakerBlockEntity>> SPEAKER = TYPES.register("speaker",
             () -> BlockEntityType.Builder.of(SpeakerBlockEntity::new, ModBlocks.SPEAKER.get()).build(null));
 

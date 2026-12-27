@@ -46,6 +46,7 @@ public final class ClawPayloads {
                         player.drop(prize, false);
                     }
                     level.playSound(null, p.pos(), SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6F, 1.4F);
+                    level.blockEvent(p.pos(), level.getBlockState(p.pos()).getBlock(), 1, 0); // (its lights flash for everyone)
                     level.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.pos().getX() + 0.5, p.pos().getY() + 1.0, p.pos().getZ() + 0.5,
                             12, 0.3, 0.3, 0.3, 0.0);
                 }

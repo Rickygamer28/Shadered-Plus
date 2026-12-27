@@ -41,6 +41,26 @@ public class GamingChairBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<GamingChairBlock> CODEC = simpleCodec(GamingChairBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final IntegerProperty COLOUR = IntegerProperty.create("colour", 0, 3);
+    /** Someone sits in it: its seat and back are drawn by the seat (client/ChairSeatRenderer), turned the way they look. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty OCCUPIED =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.OCCUPIED;
+
+    /** Sat in or got up from. */
+    public static void setOccupied(Level level, BlockPos pos, boolean occupied) {
+        BlockState st = level.getBlockState(pos);
+        if (st.getBlock() instanceof GamingChairBlock && st.getValue(OCCUPIED) != occupied) {
+            level.setBlock(pos, st.setValue(OCCUPIED, occupied), Block.UPDATE_CLIENTS);
+        }
+        if (occupied) level.scheduleTick(pos, st.getBlock(), 20);
+    }
+
+    /** Now and then while sat in: still is? (Nobody's after a reload - the seat isn't kept - so its seat comes back.) */
+    @Override
+    protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (!state.getValue(OCCUPIED)) return;
+        if (ChairSeatEntity.taken(level, pos)) level.scheduleTick(pos, this, 20);
+        else level.setBlock(pos, state.setValue(OCCUPIED, false), Block.UPDATE_CLIENTS);
+    }
     /** How high its seat is (blocks): where a sitter sits. */
     public static final double SEAT = 9.0 / 16;
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
@@ -61,7 +81,7 @@ public class GamingChairBlock extends HorizontalDirectionalBlock {
 
     public GamingChairBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COLOUR, 0));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COLOUR, 0).setValue(OCCUPIED, false));
     }
 
     @Override
@@ -71,7 +91,7 @@ public class GamingChairBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, COLOUR);
+        builder.add(FACING, COLOUR, OCCUPIED);
     }
 
     @Override

@@ -58,6 +58,10 @@ public final class ModBlocks {
     /** A speaker: its cone thumps with the bass, and it carries the music's reaction further (SpeakerBlock). */
     public static final DeferredBlock<ProjectorBlock> PROJECTOR = BLOCKS.registerBlock("projector", ProjectorBlock::new,
             BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 3));
+    /** A pull-down projector screen (ProjectorScreenBlock). */
+    public static final DeferredBlock<ProjectorScreenBlock> PROJECTOR_SCREEN = BLOCKS.registerBlock("projector_screen", ProjectorScreenBlock::new,
+            BlockBehaviour.Properties.of().strength(1.0F).sound(SoundType.WOOL).noOcclusion()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY));
     public static final DeferredBlock<TvStandBlock> TV_STAND = BLOCKS.registerBlock("tv_stand", p -> new TvStandBlock(p, TvStandBlock.STAND_SHAPES),
             BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<TvStandBlock> TV_WALL_MOUNT = BLOCKS.registerBlock("tv_wall_mount", p -> new TvStandBlock(p, TvStandBlock.MOUNT_SHAPES),

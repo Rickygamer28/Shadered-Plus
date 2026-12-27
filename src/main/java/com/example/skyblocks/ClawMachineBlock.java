@@ -37,15 +37,57 @@ import org.jetbrains.annotations.Nullable;
  * A claw machine, two blocks tall: a glass case of plushies (client/ClawMachineRenderer). Right-click with a gold
  * nugget to play (free in creative): steer the claw, drop it, and whatever it brings to the chute is yours.
  */
-public class ClawMachineBlock extends BaseEntityBlock {
+public class ClawMachineBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<ClawMachineBlock> CODEC = simpleCodec(ClawMachineBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+    /** How firmly the claw holds: easy, normal, hard. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty GRIP =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("grip", 0, 2);
+    /** What a go costs: free, one gold nugget, three. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty PRICE =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("price", 0, 2);
+    private static final int[] NUGGETS = {0, 1, 3};
+
+    /** How many gold nuggets a go costs here. */
+    public static int price(BlockState state) {
+        return state.hasProperty(PRICE) ? NUGGETS[state.getValue(PRICE)] : 1;
+    }
+
+    @Override
+    public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return List.of(GRIP, PRICE);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "claw_machine";
+    }
+
+    /** Both halves set alike. */
+    @Override
+    public void applySetting(Level level, BlockPos pos, BlockState state, BlockState changed) {
+        BlockPos base = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+        for (BlockPos p : new BlockPos[] {base, base.above()}) {
+            BlockState s = level.getBlockState(p);
+            if (s.is(this)) level.setBlock(p, s.setValue(GRIP, changed.getValue(GRIP)).setValue(PRICE, changed.getValue(PRICE)), Block.UPDATE_ALL);
+        }
+    }
+
+    /** A prize won (event 1): its lights flash. */
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == 1) {
+            if (level.isClientSide && level.getBlockEntity(pos) instanceof ClawMachineBlockEntity be) be.wonAt = level.getGameTime();
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
+    }
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
 
     public ClawMachineBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER).setValue(GRIP, 1).setValue(PRICE, 1));
     }
 
     @Override
@@ -55,7 +97,7 @@ public class ClawMachineBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, HALF);
+        builder.add(FACING, HALF, GRIP, PRICE);
     }
 
     @Override
@@ -112,15 +154,20 @@ public class ClawMachineBlock extends BaseEntityBlock {
     protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                                                   net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
         boolean coin = stack.is(net.minecraft.world.item.Items.GOLD_NUGGET);
-        if (!coin && !player.getAbilities().instabuild) {
-            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        int price = price(state);
+        if (!coin && !player.getAbilities().instabuild || price == 0) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; // (free: played with any hand)
+        }
+        if (coin && stack.getCount() < price && !player.getAbilities().instabuild) { // (not enough for a go)
+            if (!level.isClientSide) player.displayClientMessage(Component.translatable("message.skyblocks.claw_coins", price), true);
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         BlockPos base = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
         if (level.isClientSide) {
             com.example.skyblocks.client.ClientAccess.openClawMachine(base);
         } else if (level.getBlockEntity(base) instanceof ClawMachineBlockEntity be) {
             if (!player.getAbilities().instabuild) {
-                stack.shrink(1);
+                stack.shrink(price);
             }
             be.addCredit(player);
             level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.6F);
@@ -130,7 +177,11 @@ public class ClawMachineBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.getAbilities().instabuild) { // (free in creative)
+        if (player.isShiftKeyDown()) { // (sneak: its settings - grip and price)
+            if (level.isClientSide) com.example.skyblocks.client.ClientAccess.openSettings(pos);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (player.getAbilities().instabuild || price(state) == 0) { // (free in creative, or set free)
             BlockPos base = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
             if (level.isClientSide) {
                 com.example.skyblocks.client.ClientAccess.openClawMachine(base);
@@ -138,7 +189,8 @@ public class ClawMachineBlock extends BaseEntityBlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!level.isClientSide) {
-            player.displayClientMessage(Component.translatable("message.skyblocks.claw_coin"), true);
+            player.displayClientMessage(price(state) > 1 ? Component.translatable("message.skyblocks.claw_coins", price(state))
+                    : Component.translatable("message.skyblocks.claw_coin"), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
