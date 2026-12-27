@@ -6,6 +6,7 @@
 in vec3 lp;
 in vec3 lray;
 flat in float seedIn;
+flat in float paceIn;
 flat in vec4 vColor;
 in vec2 uv; // (big lamp or not, the height in the lamp's block)
 
@@ -69,8 +70,12 @@ void main() {
         rd = normalize(rd / sc);
     }
     float seed = seedIn;
-    float t = LampTime + seed * 137.0;
-    float on = vColor.a > 0.5 ? 1.0 : 0.0;
+    float pace = paceIn < 0.5 ? 0.5 : paceIn > 1.5 ? 1.9 : 1.0; // (lazy, as ever, lively)
+    float t = LampTime * pace + seed * 137.0;
+    // (alpha: lit from 128 up; how warm its wax is, 0..1, in the rest - warming up once it's switched on, cooling once off)
+    float a255 = vColor.a * 255.0;
+    float on = a255 > 127.5 ? 1.0 : 0.0;
+    float warm = smoothstep(0.0, 1.0, clamp((on > 0.5 ? a255 - 128.0 : a255) / 127.0, 0.0, 1.0)); // (slow to start, slow to settle)
     vec3 wc = vColor.rgb;
 
     // find the glass
@@ -109,7 +114,7 @@ void main() {
         if (glass(q) > 0.003) {
             break;
         }
-        float d = wax(q, t, on);
+        float d = wax(q, t, warm);
         if (d < 0.0012) {
             w = true;
             break;
@@ -118,8 +123,8 @@ void main() {
     }
     if (w) {
         vec2 e = vec2(0.002, -0.002);
-        vec3 n = normalize(e.xyy * wax(q + e.xyy, t, on) + e.yyx * wax(q + e.yyx, t, on)
-                         + e.yxy * wax(q + e.yxy, t, on) + e.xxx * wax(q + e.xxx, t, on));
+        vec3 n = normalize(e.xyy * wax(q + e.xyy, t, warm) + e.yyx * wax(q + e.yyx, t, warm)
+                         + e.yxy * wax(q + e.yxy, t, warm) + e.xxx * wax(q + e.xxx, t, warm));
         float heat = on * (0.55 + 0.45 * smoothstep(0.65, 0.33, q.y));
         float rim = pow(1.0 - max(dot(n, -rd), 0.0), 2.0);
         vec3 waxCol = wc * (0.25 + 1.1 * heat) * (0.75 + 0.25 * n.y) + wc * rim * 0.6 * (0.3 + on);

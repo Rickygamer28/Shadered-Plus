@@ -119,6 +119,9 @@ public class TeslaCoilBlock extends BaseEntityBlock {
 
     /** Powered by redstone: a jolt now and then for each hostile mob within reach. */
     private static void serverTick(Level level, BlockPos pos, BlockState state, GlowColourBlockEntity be) {
+        if (state.getValue(LIT) && level.getGameTime() % 40L == (pos.asLong() & 31L)) {
+            strikeRod(level, pos);
+        }
         if (!state.getValue(LIT) || level.getGameTime() % 25L != (pos.asLong() & 15L) || !level.hasNeighborSignal(pos)) {
             return;
         }
@@ -132,6 +135,47 @@ public class TeslaCoilBlock extends BaseEntityBlock {
         if (zapped) {
             level.playSound(null, pos, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, 0.3F, 1.9F);
         }
+    }
+
+    /**
+     * Now and then (about every three seconds, lit) a bolt hits a lightning rod near it - as real lightning would, it
+     * powers the rod for a moment (a redstone pulse) - and every player near sees that bolt.
+     */
+    private static void strikeRod(Level level, BlockPos pos) {
+        if (level.random.nextFloat() > 0.65F) {
+            return;
+        }
+        java.util.List<BlockPos> rods = new java.util.ArrayList<>();
+        int r = (int) Math.ceil(ZAP_RANGE);
+        double cx = pos.getX() + 0.5, cy = pos.getY() + 0.85, cz = pos.getZ() + 0.5;
+        for (BlockPos q : BlockPos.betweenClosed(pos.offset(-r, -r, -r), pos.offset(r, r, r))) {
+            BlockState s = level.getBlockState(q);
+            if (s.getBlock() instanceof net.minecraft.world.level.block.LightningRodBlock && !s.getValue(net.minecraft.world.level.block.LightningRodBlock.POWERED)
+                    && q.distToCenterSqr(cx, cy, cz) <= ZAP_RANGE * ZAP_RANGE) {
+                rods.add(q.immutable());
+            }
+        }
+        if (rods.isEmpty()) {
+            return;
+        }
+        BlockPos rod = rods.get(level.random.nextInt(rods.size()));
+        BlockState s = level.getBlockState(rod);
+        ((net.minecraft.world.level.block.LightningRodBlock) s.getBlock()).onLightningStrike(s, level, rod);
+        int dx = rod.getX() - pos.getX() + 8, dy = rod.getY() - pos.getY() + 8, dz = rod.getZ() - pos.getZ() + 8;
+        level.blockEvent(pos, level.getBlockState(pos).getBlock(), 3, dx | dy << 4 | dz << 8);
+        level.playSound(null, rod, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, 0.35F, 1.7F + level.random.nextFloat() * 0.3F);
+    }
+
+    /** (3: a bolt to the lightning rod at this offset - seen by the players near.) */
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == 3) {
+            if (level.isClientSide) {
+                com.example.skyblocks.client.ClientAccess.teslaStrike(pos, pos.offset((param & 15) - 8, (param >> 4 & 15) - 8, (param >> 8 & 15) - 8));
+            }
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
     }
 
     @Nullable

@@ -59,6 +59,15 @@ public class ShaderLightBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST) && level.getBlockEntity(pos) instanceof ShaderLightBlockEntity light) {
+            // glowstone dust: how its light behaves (steady, flickering, pulsing, cycling colours, to the beat)
+            if (!level.isClientSide) {
+                light.setMode(light.mode() + 1);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.shader_light.mode." + light.mode()), true);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6F, 1.1F + light.mode() * 0.1F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem dye) || !(level.getBlockEntity(pos) instanceof ShaderLightBlockEntity be)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

@@ -33,6 +33,14 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
     /** Where the bolts start: the ring's middle (block units) and its radius. */
     static final double TOP_Y = 13.25 / 16.0, RING = 0.46;
     private static final double PLAYER_REACH = 5.0, MOB_REACH = 4.0, COIL_REACH = 8.0;
+    /** Bolts to lightning rods: coil -> (rod, when). */
+    private static final Map<BlockPos, long[]> STRIKES = new HashMap<>();
+
+    static void strike(BlockPos coil, BlockPos rod) {
+        if (STRIKES.size() > 64) STRIKES.clear();
+        STRIKES.put(coil.immutable(), new long[] {rod.asLong(), System.nanoTime()});
+    }
+
     /** The coils drawn lately (pos -> frame), for the arcs between them. */
     private static final Map<BlockPos, Long> COILS = new HashMap<>();
     private static long frame;
@@ -55,6 +63,7 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
 
     @Override
     public void render(GlowColourBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(new AABB(be.getBlockPos()).inflate(COIL_REACH))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         if (be.getLevel() == null || !be.getBlockState().hasProperty(TeslaCoilBlock.LIT) || !be.getBlockState().getValue(TeslaCoilBlock.LIT)) {
             return;
         }
@@ -116,6 +125,20 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
             double key = 2000.0 + (long) (at.x * 7.0 + at.y * 131.0 + at.z * 977.0) % 4096;
             double on = smooth(-0.6, 0.1, noise(t * 0.55 + key)); // (on most of the time)
             arcs.add(new Arc(start(top, target.subtract(top)), target, key, on));
+        }
+        // a bolt to a lightning rod (TeslaCoilBlock.strikeRod: it powered the rod), bright, for a moment
+        long[] hit = STRIKES.get(pos);
+        if (hit != null) {
+            float age = (System.nanoTime() - hit[1]) / 1.0E9F;
+            if (age > 0.6F || age < 0.0F) {
+                STRIKES.remove(pos);
+            } else {
+                BlockPos rod = BlockPos.of(hit[0]);
+                Vec3 target = Vec3.atCenterOf(rod).add(0.0, 0.3, 0.0).subtract(origin);
+                double fade = age < 0.1F ? 1.0 : 1.0 - (age - 0.1F) / 0.5F;
+                arcs.add(new Arc(start(top, target.subtract(top)), target, 3100.0 + (hit[0] & 255), fade));
+                arcs.add(new Arc(start(top, target.subtract(top)), target, 3400.0 + (hit[0] & 255), fade * 0.7));
+            }
         }
         // between coils (drawn by one of each pair), coming and going
         for (Map.Entry<BlockPos, Long> e : COILS.entrySet()) {

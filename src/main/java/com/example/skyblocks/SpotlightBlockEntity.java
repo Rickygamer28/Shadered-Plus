@@ -29,6 +29,30 @@ public class SpotlightBlockEntity extends BlockEntity {
         return colour;
     }
 
+    /** Its pattern (a gobo, cut from paper) in the pool of light: 0 plain, 1 stars, 2 dots, 3 a ring, 4 leaves. */
+    private int pattern;
+    /** How wide its beam spreads: 0 narrow, 1 as ever, 2 wide. */
+    private int width = 1;
+    public static final int PATTERNS = 5;
+
+    public int pattern() {
+        return pattern;
+    }
+
+    public int width() {
+        return width;
+    }
+
+    public void setPattern(int p) {
+        pattern = Math.floorMod(p, PATTERNS);
+        changed();
+    }
+
+    public void setWidth(int w) {
+        width = Math.floorMod(w, 3);
+        changed();
+    }
+
     public boolean on() {
         return on;
     }
@@ -81,6 +105,8 @@ public class SpotlightBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt("colour", colour);
         tag.putBoolean("off", !on);
+        if (pattern != 0) tag.putInt("pattern", pattern);
+        if (width != 1) tag.putInt("width", width);
         if (aimed) {
             tag.putFloat("aim_yaw", aimYaw);
             tag.putFloat("aim_pitch", aimPitch);
@@ -92,6 +118,8 @@ public class SpotlightBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         colour = tag.contains("colour") ? tag.getInt("colour") : getBlockState().getBlock() instanceof BeamLightBlock ? 0xFFFFFF : 0xFFF4D8;
         on = !tag.getBoolean("off");
+        pattern = Math.floorMod(tag.getInt("pattern"), PATTERNS);
+        width = tag.contains("width") ? Math.floorMod(tag.getInt("width"), 3) : 1;
         aimed = tag.contains("aim_yaw");
         aimYaw = tag.getFloat("aim_yaw");
         aimPitch = tag.getFloat("aim_pitch");

@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
@@ -31,6 +32,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * The sky lantern's sky - its picture inside the glass, as the infusion altar's paint shows a sky (shaders/core/sky_paint)
@@ -110,6 +112,7 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
 
     @Override
     public void render(SkyLanternBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         Level level = be.getLevel();
         BlockState state = be.getBlockState();
         if (level == null || !state.hasProperty(LanternBlock.HANGING)) {
@@ -122,12 +125,10 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
             return;
         }
         MultiBufferSource.BufferSource source = DrawNow.now(buffers);
-        // the sky inside the glass: each side of it a window of the sky's picture
-        float y0 = (hanging ? 2.0F : 1.0F) / 16.0F, y1 = y0 + 8.0F / 16.0F, a = 5.02F / 16.0F, b = 10.98F / 16.0F;
-        Matrix4f m = poseStack.last().pose();
-        VertexConsumer vc = source.getBuffer(sky);
-        box(vc, m, a, y0, a, b, y1, b, style);
-        source.endBatch(sky);
+        // the paper lantern: the sky glowing through its paper, its little burner lit under it
+        long nowTick = level.getGameTime();
+        float flame = 0.9F + 0.1F * Mth.sin((nowTick + partialTick) * 0.37F + be.getBlockPos().hashCode());
+        drawLantern(poseStack, source, style, hanging ? BODY_HANGING : BODY_STANDING, 1.0F, flame);
         // its light on the room
         Lit lit = LIT.computeIfAbsent(be, k -> new Lit());
         long now = level.getGameTime();
@@ -331,6 +332,130 @@ public class SkyLanternRenderer implements BlockEntityRenderer<SkyLanternBlockEn
     }
 
     /** A box of sky (all six sides, each the whole picture), seen from inside or out. */
+    /** Where its paper starts (just over its bamboo ring), standing or hanging. */
+    static final float BODY_STANDING = 1.75F / 16.0F, BODY_HANGING = 3.75F / 16.0F;
+    /** Its paper: this wide at the bottom and at the top (half widths), this tall, and its rounded top's step. */
+    private static final float LOW = 2.95F / 16.0F, HIGH = 4.25F / 16.0F, TALL = 10.25F / 16.0F, CAP = 3.5F / 16.0F, CAP_H = 0.6F / 16.0F;
+    private static final net.minecraft.resources.ResourceLocation PAPER = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/block/sky_lantern_paper.png"),
+            BURNER = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/block/sky_lantern_burner.png"),
+            BAMBOO = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/block/sky_lantern_bamboo.png");
+
+    /**
+     * A sky lantern's paper body (placed, or drifting away: SkyLanternEntity): tapering out from its bamboo ring to its
+     * rounded top, the sky filling it and showing through the thin paper, its seams and ribs darker; the ember of its
+     * burner glowing under it. In block units, the lantern's corner at the pose; its paper from {@code y0} up.
+     */
+    public static void drawLantern(PoseStack pose, MultiBufferSource.BufferSource source, int style, float y0, float paperAlpha, float flame) {
+        drawLantern(pose, source, style, y0, paperAlpha, flame, false);
+    }
+
+    /** (ring: its bamboo ring and wires too - flying, with no block model under it.) */
+    public static void drawLantern(PoseStack pose, MultiBufferSource.BufferSource source, int style, float y0, float paperAlpha, float flame, boolean ring) {
+        RenderType sky = ShaderPaintRender.type(style);
+        Matrix4f m = pose.last().pose();
+        float y1 = y0 + TALL, c = 0.5F;
+        if (sky != null) {
+            VertexConsumer vc = source.getBuffer(sky);
+            taper(vc, m, c, y0, y1, LOW - 0.002F, HIGH - 0.002F, style);
+            taper(vc, m, c, y1, y1 + CAP_H, HIGH - 0.002F, CAP - 0.002F, style);
+            float yt = y1 + CAP_H - 0.001F, a = c - CAP + 0.002F, b = c + CAP - 0.002F;
+            ShaderPaintRender.vertex(vc, m, a, yt, b, 0, 0, style, 16);
+            ShaderPaintRender.vertex(vc, m, b, yt, b, 1, 0, style, 16);
+            ShaderPaintRender.vertex(vc, m, b, yt, a, 1, 1, style, 16);
+            ShaderPaintRender.vertex(vc, m, a, yt, a, 0, 1, style, 16);
+            source.endBatch(sky);
+        }
+        PoseStack.Pose p = pose.last();
+        int full = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        VertexConsumer paper = source.getBuffer(RenderType.entityTranslucent(PAPER));
+        int al = Math.round(255 * paperAlpha);
+        paperSides(paper, p, c, y0, y1, LOW, HIGH, al, full, 0.0F, 1.0F);
+        paperSides(paper, p, c, y1, y1 + CAP_H, HIGH, CAP, al, full, 0.0F, 0.1F);
+        float yt = y1 + CAP_H, a = c - CAP, b = c + CAP;
+        quad(paper, p, a, yt, b, b, yt, b, b, yt, a, a, yt, a, 0, 1, 0, al, full);
+        source.endBatch(RenderType.entityTranslucent(PAPER));
+        if (ring) {
+            VertexConsumer bamboo = source.getBuffer(RenderType.entityTranslucent(BAMBOO));
+            int ba = Math.round(255 * paperAlpha), lt = full;
+            float r0 = 5.0F / 16, r1 = 11.0F / 16, w = 0.75F / 16, ry0 = y0 - 0.75F / 16;
+            cube(bamboo, p, r0, ry0, r0, r1, y0, r0 + w, ba, lt);
+            cube(bamboo, p, r0, ry0, r1 - w, r1, y0, r1, ba, lt);
+            cube(bamboo, p, r0, ry0, r0 + w, r0 + w, y0, r1 - w, ba, lt);
+            cube(bamboo, p, r1 - w, ry0, r0 + w, r1, y0, r1 - w, ba, lt);
+            cube(bamboo, p, r0 + w, ry0 + 0.25F / 16, c - 0.15F / 16, r1 - w, ry0 + 0.55F / 16, c + 0.15F / 16, ba, lt);
+            cube(bamboo, p, c - 0.15F / 16, ry0 + 0.25F / 16, r0 + w, c + 0.15F / 16, ry0 + 0.55F / 16, r1 - w, ba, lt);
+            source.endBatch(RenderType.entityTranslucent(BAMBOO));
+        }
+        // its burner: an ember glowing in the wires across its ring, and the soft light of its little flame
+        VertexConsumer ember = source.getBuffer(RenderType.entityTranslucent(BURNER));
+        float e0 = c - 1.0F / 16, e1 = c + 1.0F / 16, ey0 = y0 - 1.5F / 16, ey1 = y0 - 0.5F / 16;
+        cube(ember, p, e0, ey0, e0, e1, ey1, e1, Math.round(255 * Math.min(1.0F, paperAlpha * 1.2F)), full);
+        source.endBatch(RenderType.entityTranslucent(BURNER));
+        if (com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse()) {
+            source.endBatch(); // (a shader pack lights its ember itself: no soft glows - drawn at once, they'd show as squares)
+            return;
+        }
+        Vector3f[] cam = MachineRenderers.camera();
+        VertexConsumer g = MachineRenderers.glows(source);
+        MachineRenderers.glow(g, m, cam[0], cam[1], c, ey1 + 0.6F / 16, c, 0.16F * flame, 1.0F, 0.62F, 0.22F, 0.75F * flame * paperAlpha);
+        MachineRenderers.glow(g, m, cam[0], cam[1], c, y0 + TALL * 0.35F, c, 0.5F, 1.0F, 0.8F, 0.5F, 0.18F * flame * paperAlpha);
+        source.endBatch();
+    }
+
+    /** The four sides of a tapering band of sky, from half width {@code w0} at {@code y0} to {@code w1} at {@code y1}. */
+    private static void taper(VertexConsumer vc, Matrix4f m, float c, float y0, float y1, float w0, float w1, int style) {
+        float a0 = c - w0, b0 = c + w0, a1 = c - w1, b1 = c + w1;
+        float[][][] faces = {
+                {{a1, y1, a1}, {b1, y1, a1}, {b0, y0, a0}, {a0, y0, a0}},
+                {{b1, y1, b1}, {a1, y1, b1}, {a0, y0, b0}, {b0, y0, b0}},
+                {{a1, y1, b1}, {a1, y1, a1}, {a0, y0, a0}, {a0, y0, b0}},
+                {{b1, y1, a1}, {b1, y1, b1}, {b0, y0, b0}, {b0, y0, a0}}};
+        float[][] uv = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        for (float[][] f : faces) {
+            for (int i = 0; i < 4; i++) {
+                ShaderPaintRender.vertex(vc, m, f[i][0], f[i][1], f[i][2], uv[i][0], uv[i][1], style, 16);
+            }
+        }
+    }
+
+    /** The paper over a tapering band: its four sides, just outside the sky (texture rows v0 to v1, bottom to top). */
+    private static void paperSides(VertexConsumer vc, PoseStack.Pose p, float c, float y0, float y1, float w0, float w1, int alpha, int light, float v0, float v1) {
+        float a0 = c - w0, b0 = c + w0, a1 = c - w1, b1 = c + w1;
+        float slope = (w1 - w0) / (y1 - y0); // (its sides lean out: their normals tilt down a little)
+        float ny = -slope / (float) Math.sqrt(1 + slope * slope), nh = 1.0F / (float) Math.sqrt(1 + slope * slope);
+        quadUv(vc, p, a0, y0, a0, b0, y0, a0, b1, y1, a1, a1, y1, a1, 0, ny, -nh, alpha, light, v0, v1);
+        quadUv(vc, p, b0, y0, b0, a0, y0, b0, a1, y1, b1, b1, y1, b1, 0, ny, nh, alpha, light, v0, v1);
+        quadUv(vc, p, a0, y0, b0, a0, y0, a0, a1, y1, a1, a1, y1, b1, -nh, ny, 0, alpha, light, v0, v1);
+        quadUv(vc, p, b0, y0, a0, b0, y0, b0, b1, y1, b1, b1, y1, a1, nh, ny, 0, alpha, light, v0, v1);
+    }
+
+    private static void quadUv(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2,
+                               float x3, float y3, float z3, float nx, float ny, float nz, int alpha, int light, float v0, float v1) {
+        corner(vc, p, x0, y0, z0, 0, 1 - v0, nx, ny, nz, alpha, light);
+        corner(vc, p, x1, y1, z1, 1, 1 - v0, nx, ny, nz, alpha, light);
+        corner(vc, p, x2, y2, z2, 1, 1 - v1, nx, ny, nz, alpha, light);
+        corner(vc, p, x3, y3, z3, 0, 1 - v1, nx, ny, nz, alpha, light);
+    }
+
+    private static void quad(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2,
+                             float x3, float y3, float z3, float nx, float ny, float nz, int alpha, int light) {
+        quadUv(vc, p, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, nx, ny, nz, alpha, light, 0, 1);
+    }
+
+    private static void cube(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, int alpha, int light) {
+        quad(vc, p, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0, 0, 1, 0, alpha, light);
+        quad(vc, p, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, 0, -1, 0, alpha, light);
+        quad(vc, p, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, 0, 0, -1, alpha, light);
+        quad(vc, p, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, 0, 0, 1, alpha, light);
+        quad(vc, p, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, -1, 0, 0, alpha, light);
+        quad(vc, p, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, 1, 0, 0, alpha, light);
+    }
+
+    private static void corner(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, float nx, float ny, float nz, int alpha, int light) {
+        vc.addVertex(p, x, y, z).setColor(255, 255, 255, alpha).setUv(u, v).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setLight(light).setNormal(p, nx, ny, nz);
+    }
+
     private static void box(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int style) {
         float[][][] faces = {
                 {{x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0}, {x0, y0, z0}},

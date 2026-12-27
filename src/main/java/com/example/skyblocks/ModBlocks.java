@@ -581,8 +581,8 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.CHAIN).noOcclusion().noCollission().lightLevel(state -> 9)
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_GREEN));
     public static final DeferredBlock<SkyLanternBlock> SKY_LANTERN = BLOCKS.registerBlock("sky_lantern", SkyLanternBlock::new,
-            BlockBehaviour.Properties.of().strength(3.5F).sound(SoundType.LANTERN).noOcclusion().lightLevel(state -> 15)
-                    .requiresCorrectToolForDrops().pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.METAL));
+            BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.BAMBOO_WOOD).noOcclusion().lightLevel(state -> 15)
+                    .pushReaction(PushReaction.DESTROY).mapColor(net.minecraft.world.level.material.MapColor.SAND)); // (paper and bamboo now)
 
     public static final DeferredBlock<CatWindowPerchBlock> CAT_WINDOW_PERCH = BLOCKS.registerBlock("cat_window_perch", CatWindowPerchBlock::new,
             BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.WOOL).noOcclusion().pushReaction(PushReaction.DESTROY)

@@ -16,6 +16,7 @@ uniform mat4 LampInv;
 out vec3 lp;
 out vec3 lray;
 flat out float seedIn;
+flat out float paceIn;
 flat out vec4 vColor;
 out vec2 uv;
 
@@ -39,7 +40,10 @@ void main() {
         hi = vec3(0.5 + 0.175 * 1.55, 0.805 * 2.2 - 0.143, 0.5 + 0.175 * 1.55);
     }
     lp = mix(lo, hi, vec3(float(corner & 1), float((corner >> 1) & 1), float((corner >> 2) & 1)));
-    seedIn = UV0.y;
+    // (UV0.y: the lamp's seed, plus 2 for each step of its pace)
+    float pace = floor(UV0.y * 0.5);
+    seedIn = UV0.y - pace * 2.0;
+    paceIn = pace;
     mat4 iv = inverse(ModelViewMat);
     bool persp = ProjMat[2][3] < -0.5;
     vec3 dir = persp ? Position - sbEye() : (iv * vec4(0.0, 0.0, -1.0, 0.0)).xyz;

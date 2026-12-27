@@ -67,6 +67,7 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
 
     @Override
     public void render(DiscoBallBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         Level level = be.getLevel();
         if (level == null) {
             return;
@@ -190,8 +191,7 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
 
     /** The ball: dark behind, little mirror tiles in front, each glinting when it catches a light towards you. */
     static void drawBall(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f toCam, float angle, int mode, double seconds, boolean rod) {
-        Vector3f[] lights = {new Vector3f(0.3F, 0.9F, 0.3F).normalize(), new Vector3f(-0.8F, 0.2F, 0.4F).normalize(),
-                new Vector3f(0.5F, -0.3F, -0.8F).normalize()};
+        Vector3f[] lights = LIGHTS;
         // the hanging rod
         if (rod) box(out, pose, c.x - 0.02F, c.y + RADIUS, c.z - 0.02F, c.x + 0.02F, 1.0F, c.z + 0.02F, 0.15F, 0.15F, 0.17F);
         float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
@@ -199,12 +199,16 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
             float lat0 = (float) (-Math.PI / 2 + Math.PI * i / RINGS), lat1 = (float) (-Math.PI / 2 + Math.PI * (i + 1) / RINGS);
             for (int j = 0; j < SEGMENTS; j++) {
                 float lon0 = (float) (2 * Math.PI * j / SEGMENTS) + angle, lon1 = (float) (2 * Math.PI * (j + 1) / SEGMENTS) + angle;
-                Vector3f[] q = {sphere(lat0, lon0), sphere(lat0, lon1), sphere(lat1, lon1), sphere(lat1, lon0)};
-                Vector3f mid = new Vector3f(q[0]).add(q[1]).add(q[2]).add(q[3]).normalize();
+                Vector3f[] q = Q;
+                sphere(lat0, lon0, q[0]);
+                sphere(lat0, lon1, q[1]);
+                sphere(lat1, lon1, q[2]);
+                sphere(lat1, lon0, q[3]);
+                Vector3f mid = MID.set(q[0]).add(q[1]).add(q[2]).add(q[3]).normalize();
                 // grout behind
                 quad(out, pose, c, q, RADIUS * 0.97F, 1.0F, mid, 0.05F, 0.05F, 0.06F);
                 // the tile: a bit smaller, silver, glinting
-                Vector3f reflect = new Vector3f(mid).mul(2.0F * mid.dot(toCam)).sub(toCam);
+                Vector3f reflect = REFLECT.set(mid).mul(2.0F * mid.dot(toCam)).sub(toCam);
                 float glint = 0.0F;
                 for (Vector3f l : lights) {
                     glint = Math.max(glint, (float) Math.pow(Math.max(0.0F, reflect.dot(l)), 40.0));
@@ -225,15 +229,21 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
         }
     }
 
-    private static Vector3f sphere(float lat, float lon) {
-        return new Vector3f((float) (Math.cos(lat) * Math.cos(lon)), (float) Math.sin(lat), (float) (Math.cos(lat) * Math.sin(lon)));
+    // (the ball's tiles worked out in these, again and again - drawn on the render thread only - not thousands of new ones a frame)
+    private static final Vector3f[] LIGHTS = {new Vector3f(0.3F, 0.9F, 0.3F).normalize(), new Vector3f(-0.8F, 0.2F, 0.4F).normalize(),
+            new Vector3f(0.5F, -0.3F, -0.8F).normalize()};
+    private static final Vector3f[] Q = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
+    private static final Vector3f MID = new Vector3f(), REFLECT = new Vector3f(), CORNER = new Vector3f();
+
+    private static void sphere(float lat, float lon, Vector3f into) {
+        into.set((float) (Math.cos(lat) * Math.cos(lon)), (float) Math.sin(lat), (float) (Math.cos(lat) * Math.sin(lon)));
     }
 
     /** One tile: its corners on the sphere, shrunk towards its middle by {@code shrink}. */
     private static void quad(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f[] q, float radius, float shrink, Vector3f mid,
                              float r, float g, float b) {
         for (int k = 3; k >= 0; k--) { // (wound to face outwards)
-            Vector3f v = new Vector3f(q[k]).sub(mid).mul(shrink).add(mid).mul(radius).add(c);
+            Vector3f v = CORNER.set(q[k]).sub(mid).mul(shrink).add(mid).mul(radius).add(c);
             out.addVertex(pose, v.x, v.y, v.z).setColor(r, g, b, 1.0F);
         }
     }
@@ -284,9 +294,15 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
         out.addVertex(pose, (float) (e.x - ew.x), (float) (e.y - ew.y), (float) (e.z - ew.z)).setColor(r, g, b, strength * 0.3F);
     }
 
+    private static final float[] HSV = new float[3];
+
+    /** A colour round the wheel (into one shared array: read it straight away). */
     private static float[] hsv(float h) {
         float r = Math.abs(h * 6.0F - 3.0F) - 1.0F, g = 2.0F - Math.abs(h * 6.0F - 2.0F), b = 2.0F - Math.abs(h * 6.0F - 4.0F);
-        return new float[] {0.35F + 0.65F * clamp(r), 0.35F + 0.65F * clamp(g), 0.35F + 0.65F * clamp(b)};
+        HSV[0] = 0.35F + 0.65F * clamp(r);
+        HSV[1] = 0.35F + 0.65F * clamp(g);
+        HSV[2] = 0.35F + 0.65F * clamp(b);
+        return HSV;
     }
 
     private static float clamp(float v) {

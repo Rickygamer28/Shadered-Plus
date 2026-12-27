@@ -7,6 +7,8 @@ import org.jetbrains.annotations.Nullable;
 public final class FogParticleBounds {
     @Nullable
     public static AABB next;
+    /** The next fog particle's tint (RGB), or -1 for plain white fog. */
+    public static int tint = -1;
 
     private FogParticleBounds() {}
 }

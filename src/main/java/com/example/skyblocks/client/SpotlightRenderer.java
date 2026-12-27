@@ -76,6 +76,7 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
 
     @Override
     public void render(SpotlightBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         if (!(be.getLevel() instanceof ClientLevel level)) {
             return;
         }
@@ -167,11 +168,13 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
         float strength = small ? (fog ? 0.9F : 0.5F) : (fog ? 0.75F : 0.28F) * (0.85F + MusicReactor.bass() * 0.3F);
         float len = (float) to.distanceTo(from);
         // (a beam light's: thin, hardly spreading)
-        float endR = small ? 0.05F + len * 0.012F : 0.25F + len * 0.09F;
+        float widen = be.width() == 0 ? 0.5F : be.width() == 2 ? 1.7F : 1.0F; // (its beam: narrow, as ever, wide)
+        float endR = small ? 0.05F + len * 0.012F : 0.25F + len * 0.09F * widen;
         List<float[]> verts = new ArrayList<>();
         ribbon(verts, pos, from, to, cam, small ? 0.03F : 0.12F, endR, c, strength);
         if (hit.getType() == HitResult.Type.BLOCK) {
-            spot(verts, pos, to.add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.02)), hit.getDirection(), endR, c, Math.min(1.0F, strength * 1.6F));
+            spot(verts, pos, to.add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.02)), hit.getDirection(), endR, c, Math.min(1.0F, strength * 1.6F),
+                    small ? 0 : be.pattern(), t * 0.35F);
         }
         Matrix4f m = new Matrix4f(poseStack.last().pose());
         java.util.function.Consumer<MultiBufferSource.BufferSource> draw = source -> {
@@ -205,16 +208,26 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
         put(out, pos, b.subtract(sb.scale(r1)), 1, -1, c, strength);
     }
 
-    /** The pool of light, flat on the face it lands on. */
-    private static void spot(List<float[]> out, BlockPos pos, Vec3 p, net.minecraft.core.Direction face, float r, int c, float strength) {
+    /**
+     * The pool of light, flat on the face it lands on; with a pattern (u + 10 for each: see spotlight_beam.fsh), turning
+     * slowly ({@code turn} radians).
+     */
+    private static void spot(List<float[]> out, BlockPos pos, Vec3 p, net.minecraft.core.Direction face, float r, int c, float strength, int pattern,
+                             float turn) {
         Vec3 n = Vec3.atLowerCornerOf(face.getNormal());
         Vec3 u = Math.abs(n.y) > 0.5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
         Vec3 v = n.cross(u).normalize();
         u = v.cross(n).normalize();
-        put(out, pos, p.subtract(u.scale(r)).subtract(v.scale(r)), 2, -1, c, strength);
-        put(out, pos, p.add(u.scale(r)).subtract(v.scale(r)), 4, -1, c, strength);
-        put(out, pos, p.add(u.scale(r)).add(v.scale(r)), 4, 1, c, strength);
-        put(out, pos, p.subtract(u.scale(r)).add(v.scale(r)), 2, 1, c, strength);
+        if (pattern != 0) { // (the pattern turning)
+            Vec3 u2 = u.scale(Math.cos(turn)).add(v.scale(Math.sin(turn))), v2 = v.scale(Math.cos(turn)).subtract(u.scale(Math.sin(turn)));
+            u = u2;
+            v = v2;
+        }
+        float k = pattern * 10.0F;
+        put(out, pos, p.subtract(u.scale(r)).subtract(v.scale(r)), 2 + k, -1, c, strength);
+        put(out, pos, p.add(u.scale(r)).subtract(v.scale(r)), 4 + k, -1, c, strength);
+        put(out, pos, p.add(u.scale(r)).add(v.scale(r)), 4 + k, 1, c, strength);
+        put(out, pos, p.subtract(u.scale(r)).add(v.scale(r)), 2 + k, 1, c, strength);
     }
 
     private static void put(List<float[]> out, BlockPos pos, Vec3 p, float u, float v, int c, float strength) {

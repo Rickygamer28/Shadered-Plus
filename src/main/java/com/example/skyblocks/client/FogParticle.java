@@ -29,7 +29,13 @@ public class FogParticle extends TextureSheetParticle {
         endSize = 1.6F + random.nextFloat() * 1.0F;
         quadSize = startSize;
         float shade = 0.85F + random.nextFloat() * 0.15F;
-        setColor(shade, shade, Math.min(1.0F, shade + 0.05F));
+        int tint = com.example.skyblocks.FogParticleBounds.tint;
+        if (tint < 0) {
+            setColor(shade, shade, Math.min(1.0F, shade + 0.05F));
+        } else { // (a dyed fog machine's: that colour, still soft - a little white left in it)
+            setColor(shade * (0.3F + 0.7F * ((tint >> 16) & 255) / 255.0F), shade * (0.3F + 0.7F * ((tint >> 8) & 255) / 255.0F),
+                    shade * (0.3F + 0.7F * (tint & 255) / 255.0F));
+        }
         alpha = 0.0F;
         roll = oRoll = random.nextFloat() * Mth.TWO_PI;
         pickSprite(sprites);

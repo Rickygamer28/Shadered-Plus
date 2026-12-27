@@ -84,21 +84,37 @@ public class LavaLampRenderer implements BlockEntityRenderer<GlowColourBlockEnti
 
     @Override
     public void render(GlowColourBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         if (shader == null) {
             return;
         }
         boolean on = be.getBlockState().hasProperty(LavaLampBlock.LIT) && be.getBlockState().getValue(LavaLampBlock.LIT);
         int c = GlowColourBlockEntity.shown(be, seconds());
-        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, a = on ? 255 : 40;
+        // its wax warming up after it's switched on (half a minute before it rises freely, as a real lamp's does) and
+        // cooling once it's off (sinking and settling over twenty seconds); a lamp first seen is as warm as it would be
+        long nowNanos = System.nanoTime();
+        if (be.warmth < 0.0F) {
+            be.warmth = on ? 1.0F : 0.0F;
+        } else {
+            float dt = Math.min((nowNanos - be.warmthTime) / 1.0E9F, 60.0F);
+            be.warmth = on ? Math.min(1.0F, be.warmth + dt / WARM_UP) : Math.max(0.0F, be.warmth - dt / COOL_DOWN);
+        }
+        be.warmthTime = nowNanos;
+        // (alpha: lit, 128 and up, or not; and how warm, in the rest)
+        int warm = Math.round(be.warmth * 127.0F);
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, a = on ? 128 + warm : warm;
         VertexConsumer vc = buffers.getBuffer(Types.LAMP);
         if (be.getBlockState().getBlock() instanceof com.example.skyblocks.BigLavaLampBlock) {
             // the big lamp: the same lamp stretched (see the shader), its glass from 0.55 to 1.62 blocks up
             box(vc, poseStack.last().pose(), 0.5F - 0.175F * BIG_H, 0.305F * BIG_V + BIG_Y, 0.5F - 0.175F * BIG_H,
-                    0.5F + 0.175F * BIG_H, 0.805F * BIG_V + BIG_Y, 0.5F + 0.175F * BIG_H, r, g, b, a, 1.0F, seed(be));
+                    0.5F + 0.175F * BIG_H, 0.805F * BIG_V + BIG_Y, 0.5F + 0.175F * BIG_H, r, g, b, a, 1.0F, seed(be) + 2.0F * be.speed());
         } else {
-            box(vc, poseStack.last().pose(), 0.325F, 0.305F, 0.325F, 0.675F, 0.805F, 0.675F, r, g, b, a, 0.0F, seed(be));
+            box(vc, poseStack.last().pose(), 0.325F, 0.305F, 0.325F, 0.675F, 0.805F, 0.675F, r, g, b, a, 0.0F, seed(be) + 2.0F * be.speed());
         }
     }
+
+    /** Seconds its wax takes to warm up once switched on, and to cool once off. */
+    static final float WARM_UP = 30.0F, COOL_DOWN = 20.0F;
 
     /** Each lamp's own timing (from where it stands). */
     private static float seed(GlowColourBlockEntity be) {
@@ -123,9 +139,9 @@ public class LavaLampRenderer implements BlockEntityRenderer<GlowColourBlockEnti
         VertexConsumer vc = buffers.getBuffer(Types.ITEM);
         if (big) {
             box(vc, m, 0.5F - 0.175F * BIG_H, 0.305F * BIG_V + BIG_Y, 0.5F - 0.175F * BIG_H,
-                    0.5F + 0.175F * BIG_H, 0.805F * BIG_V + BIG_Y, 0.5F + 0.175F * BIG_H, r, g, b, 255, 1.0F, 0.0F);
+                    0.5F + 0.175F * BIG_H, 0.805F * BIG_V + BIG_Y, 0.5F + 0.175F * BIG_H, r, g, b, 255, 1.0F, 2.0F);
         } else {
-            box(vc, m, 0.325F, 0.305F, 0.325F, 0.675F, 0.805F, 0.675F, r, g, b, 255, 0.0F, 0.0F);
+            box(vc, m, 0.325F, 0.305F, 0.325F, 0.675F, 0.805F, 0.675F, r, g, b, 255, 0.0F, 2.0F); // (seed 0, its pace as ever: + 2)
         }
         if (buffers instanceof MultiBufferSource.BufferSource source) {
             source.endBatch(Types.ITEM); // (now, while the matrix is this lamp's)

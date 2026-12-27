@@ -13,6 +13,21 @@ import org.jetbrains.annotations.Nullable;
 /** A neon tube space: for each side with a tube, which way it lies when it's on its own (0 none yet, 1 x, 2 y, 3 z). */
 public class NeonTubeBlockEntity extends BlockEntity {
     private final byte[] axes = new byte[6];
+    /** How its run glows: 0 steady, 1 flickering, 2 pulsing, 3 a light chasing along it, 4 to the beat. */
+    private int mode;
+    public static final int MODES = 5;
+
+    public int mode() {
+        return mode;
+    }
+
+    public void setMode(int mode) {
+        this.mode = Math.floorMod(mode, MODES);
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
 
     public NeonTubeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.NEON_TUBE.get(), pos, state);
@@ -40,6 +55,7 @@ public class NeonTubeBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putByteArray("axes", axes);
+        if (mode != 0) tag.putInt("mode", mode);
     }
 
     @Override
@@ -47,6 +63,7 @@ public class NeonTubeBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         byte[] a = tag.getByteArray("axes");
         System.arraycopy(a, 0, axes, 0, Math.min(a.length, axes.length));
+        mode = Math.floorMod(tag.getInt("mode"), MODES);
     }
 
     @Override

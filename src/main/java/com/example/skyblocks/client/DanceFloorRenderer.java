@@ -185,6 +185,10 @@ public final class DanceFloorRenderer {
             }
             RenderSystem.setShader(() -> shader);
             for (Floor floor : floors) {
+                if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(floor.min.getX(), floor.min.getY(), floor.min.getZ(),
+                        floor.min.getX() + floor.sizeX, floor.min.getY() + floor.sizeY, floor.min.getZ() + floor.sizeZ))) {
+                    continue; // (the whole floor hidden behind walls)
+                }
                 List<Face> shown = new ArrayList<>();
                 for (Face f : floor.faces) {
                     Direction d = f.side();

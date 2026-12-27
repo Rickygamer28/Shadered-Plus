@@ -122,6 +122,7 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
 
     @Override
     public void render(SimpleRenderedBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         Level level = be.getLevel();
         if (level == null || crystalShader == null || spotShader == null || !(be.getBlockState().getBlock() instanceof GeodeLampBlock)) {
             return;
@@ -161,14 +162,45 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         if (!spots.list.isEmpty()) {
             VertexConsumer vc = source.getBuffer(Types.SPOTS);
             PoseStack.Pose p = poseStack.last();
+            // (with the music: each spot flaring now and then on the beat, its own moment)
+            boolean music = be.getBlockState().getValue(GeodeLampBlock.MUSIC);
+            float bass = 0.0F, treble = 0.0F, tt = (float) LavaLampRenderer.seconds();
+            if (music) {
+                MusicReactor.tick();
+                bass = MusicReactor.bass();
+                treble = MusicReactor.band(12);
+            }
             for (Spot s : spots.list) {
-                spot(vc, p, pos, s);
+                float flare = music ? 1.0F + bass * 0.7F + treble * 1.4F * Math.max(0.0F, Mth.sin(s.seed * 2.39F + tt * 7.0F)) : 1.0F;
+                spot(vc, p, pos, s, flare);
             }
             source.endBatch(Types.SPOTS);
         }
     }
 
+    /** Each crystal kind's cluster worked out once (x y z, colour, normal x y z per corner) - not again every frame. */
+    private static final float[][] MESHES = new float[8][];
+
     private static void crystals(VertexConsumer vc, PoseStack.Pose p, int crystal) {
+        float[] m = crystal >= 0 && crystal < MESHES.length ? MESHES[crystal] : null;
+        if (m == null) {
+            java.util.List<float[]> corners = new java.util.ArrayList<>();
+            build(corners, crystal);
+            m = new float[corners.size() * 7];
+            for (int i = 0; i < corners.size(); i++) {
+                System.arraycopy(corners.get(i), 0, m, i * 7, 7);
+            }
+            if (crystal >= 0 && crystal < MESHES.length) {
+                MESHES[crystal] = m;
+            }
+        }
+        for (int i = 0; i < m.length; i += 7) {
+            int col = Float.floatToRawIntBits(m[i + 3]);
+            vc.addVertex(p, m[i], m[i + 1], m[i + 2]).setColor((col >> 16) & 255, (col >> 8) & 255, col & 255, 255).setNormal(p, m[i + 4], m[i + 5], m[i + 6]);
+        }
+    }
+
+    private static void build(java.util.List<float[]> vc, int crystal) {
         for (int i = 0; i < CLUSTER.length; i++) {
             float[] c = CLUSTER[i];
             int col = colour(crystal, i);
@@ -184,24 +216,24 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
                 Vector3f b0 = new Vector3f(base).add(o0).sub(new Vector3f(axis).mul(1.5F)), b1 = new Vector3f(base).add(o1).sub(new Vector3f(axis).mul(1.5F));
                 Vector3f t0 = new Vector3f(base).add(o0).add(new Vector3f(axis).mul(body)), t1 = new Vector3f(base).add(o1).add(new Vector3f(axis).mul(body));
                 Vector3f side = new Vector3f(o0).add(o1).normalize();
-                quad(vc, p, b0, b1, t1, t0, side, col);
+                quad(vc, b0, b1, t1, t0, side, col);
                 // the tip's facet, a triangle (as a quad with its last corner twice)
                 Vector3f facet = new Vector3f(t1).sub(t0).cross(new Vector3f(tip).sub(t0)).normalize();
                 if (facet.dot(side) < 0) {
                     facet.negate();
                 }
-                quad(vc, p, t0, t1, tip, tip, facet, col);
+                quad(vc, t0, t1, tip, tip, facet, col);
             }
         }
     }
 
-    private static void quad(VertexConsumer vc, PoseStack.Pose p, Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f n, int col) {
+    private static void quad(java.util.List<float[]> vc, Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f n, int col) {
         // (anticlockwise seen from outside: a, b go round the crystal one way - flipped here if need be)
         Vector3f cross = new Vector3f(b).sub(a).cross(new Vector3f(c).sub(a));
         boolean flip = cross.dot(n) < 0;
         Vector3f[] pts = flip ? new Vector3f[] {d, c, b, a} : new Vector3f[] {a, b, c, d};
         for (Vector3f q : pts) {
-            vc.addVertex(p, q.x, q.y, q.z).setColor((col >> 16) & 255, (col >> 8) & 255, col & 255, 255).setNormal(p, n.x, n.y, n.z);
+            vc.add(new float[] {q.x, q.y, q.z, Float.intBitsToFloat(col), n.x, n.y, n.z});
         }
     }
 
@@ -309,19 +341,21 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         }
     }
 
-    private static void spot(VertexConsumer vc, PoseStack.Pose p, BlockPos lamp, Spot s) {
+    private static void spot(VertexConsumer vc, PoseStack.Pose p, BlockPos lamp, Spot s, float flare) {
         Vector3f n = s.normal;
         Vector3f a = Math.abs(n.y) > 0.5F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
         Vector3f b = new Vector3f(n).cross(a);
         float ox = (float) (s.at.x - lamp.getX()), oy = (float) (s.at.y - lamp.getY()), oz = (float) (s.at.z - lamp.getZ());
-        int alpha = Mth.clamp((int) (s.strength * 255), 0, 255);
-        float[][] c = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        int alpha = Mth.clamp((int) (s.strength * flare * 255), 0, 255);
+        float[][] c = CORNERS;
         for (float[] q : c) {
             float x = ox + (a.x * q[0] + b.x * q[1]) * s.size, y = oy + (a.y * q[0] + b.y * q[1]) * s.size, z = oz + (a.z * q[0] + b.z * q[1]) * s.size;
             // (the spot's corner, and its seed for the shader's own sparkle: u = corner + 4 * seed)
             vc.addVertex(p, x, y, z).setUv(q[0] + 4 * s.seed, q[1]).setColor((s.colour >> 16) & 255, (s.colour >> 8) & 255, s.colour & 255, alpha);
         }
     }
+
+    private static final float[][] CORNERS = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
 
     @Override
     public AABB getRenderBoundingBox(SimpleRenderedBlockEntity be) {

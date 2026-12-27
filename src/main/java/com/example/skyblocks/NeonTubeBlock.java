@@ -149,11 +149,14 @@ public class NeonTubeBlock extends BaseEntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(stack.getItem() instanceof DyeItem dye)) {
+        boolean glow = stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST);
+        if (!(stack.getItem() instanceof DyeItem) && !glow) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
-            DyeColor colour = dye.getDyeColor();
+            DyeColor colour = stack.getItem() instanceof DyeItem dye ? dye.getDyeColor() : null;
+            // glowstone dust: how the whole run glows (steady, flickering, pulsing, chasing, to the beat)
+            int mode = glow && level.getBlockEntity(pos) instanceof NeonTubeBlockEntity here ? (here.mode() + 1) % NeonTubeBlockEntity.MODES : 0;
             // the whole joined run - tubes touching it, edges and corners included (sneaking: just this one)
             Set<BlockPos> seen = new HashSet<>();
             ArrayDeque<BlockPos> todo = new ArrayDeque<>();
@@ -161,7 +164,11 @@ public class NeonTubeBlock extends BaseEntityBlock {
             seen.add(pos);
             while (!todo.isEmpty() && seen.size() <= 2048) {
                 BlockPos p = todo.poll();
-                level.setBlock(p, level.getBlockState(p).setValue(COLOR, colour), Block.UPDATE_CLIENTS);
+                if (colour != null) {
+                    level.setBlock(p, level.getBlockState(p).setValue(COLOR, colour), Block.UPDATE_CLIENTS);
+                } else if (level.getBlockEntity(p) instanceof NeonTubeBlockEntity tube) {
+                    tube.setMode(mode);
+                }
                 if (player.isShiftKeyDown()) break;
                 for (BlockPos n : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
                     if (!seen.contains(n) && level.getBlockState(n).getBlock() instanceof NeonTubeBlock) {
@@ -171,7 +178,12 @@ public class NeonTubeBlock extends BaseEntityBlock {
                     }
                 }
             }
-            level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            if (colour != null) {
+                level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            } else {
+                player.displayClientMessage(Component.translatable("message.skyblocks.neon_tube.mode." + mode).withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6F, 1.2F + mode * 0.1F);
+            }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

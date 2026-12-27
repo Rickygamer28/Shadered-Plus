@@ -24,6 +24,11 @@ public final class ModEntities {
             () -> EntityType.Builder.<SkyTrailEntity>of(SkyTrailEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(10)
                     .updateInterval(2).fireImmune().build("sky_trail"));
 
+    /** A sky lantern let go: drifting up and away on the wind. */
+    public static final Supplier<EntityType<SkyLanternEntity>> SKY_LANTERN = TYPES.register("sky_lantern",
+            () -> EntityType.Builder.<SkyLanternEntity>of(SkyLanternEntity::new, MobCategory.MISC).sized(0.5F, 0.8F).clientTrackingRange(12)
+                    .updateInterval(3).noSave().fireImmune().build("sky_lantern"));
+
     /** An elevator's cabin: a floor riding up and down its shaft. */
     public static final Supplier<EntityType<ChairSeatEntity>> CHAIR_SEAT = TYPES.register("chair_seat",
             () -> EntityType.Builder.<ChairSeatEntity>of(ChairSeatEntity::new, MobCategory.MISC).sized(0.2F, 0.01F)

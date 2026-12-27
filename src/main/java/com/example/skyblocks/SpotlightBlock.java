@@ -76,6 +76,20 @@ public class SpotlightBlock extends BaseEntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(Items.PAPER)) {
+            // paper: a pattern cut for its pool of light (sneaking: how wide its beam spreads)
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof SpotlightBlockEntity be) {
+                if (player.isShiftKeyDown()) {
+                    be.setWidth(be.width() + 1);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.spotlight.width." + be.width()), true);
+                } else {
+                    be.setPattern(be.pattern() + 1);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.spotlight.pattern." + be.pattern()), true);
+                }
+                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.8F, 1.2F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem) && !stack.is(Items.GLOWSTONE_DUST)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

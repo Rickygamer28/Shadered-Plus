@@ -101,14 +101,48 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
                     net.minecraft.core.BlockPos p = be.getBlockPos();
                     if (p.distToCenterSqr(cam) > 80 * 80) continue;
                     int reach = be.getBlockState().hasProperty(ShaderLightBlock.LEVEL) ? be.getBlockState().getValue(ShaderLightBlock.LEVEL) : 12;
-                    if (reach <= 0 || !event.getFrustum().isVisible(new AABB(p).inflate(reach))) continue;
+                    AABB lit = new AABB(p).inflate(reach);
+                    if (reach <= 0 || !event.getFrustum().isVisible(lit) || !EntitySightCulling.inView(lit)) continue; // (all it lights hidden: no light pass for it)
                     pose.pushPose();
                     pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
-                    add(pose, 0.5F, 0.5F, 0.5F, reach, be.colour());
+                    add(pose, 0.5F, 0.5F, 0.5F, reach * reachNow(be), colourNow(be));
                     pose.popPose();
                 }
             }
         }
+    }
+
+    /** A shader light's colour now, by its mode (ShaderLightBlockEntity): dimmed as it flickers, pulses or beats, or cycling round. */
+    private static int colourNow(ShaderLightBlockEntity be) {
+        int c = be.colour();
+        float t = (float) LavaLampRenderer.seconds() + (be.getBlockPos().hashCode() & 255) * 0.37F;
+        float k = switch (be.mode()) {
+            case 1 -> { // a candle: wavering, now and then dipping
+                float w = 0.82F + 0.1F * net.minecraft.util.Mth.sin(t * 7.3F) + 0.06F * net.minecraft.util.Mth.sin(t * 13.1F + 1.7F);
+                yield w - (net.minecraft.util.Mth.sin(t * 2.1F) > 0.93F ? 0.25F : 0.0F);
+            }
+            case 2 -> 0.55F + 0.45F * net.minecraft.util.Mth.sin(t * 1.3F);
+            case 4 -> {
+                float b = com.example.skyblocks.client.tv.TvPlayers.beatNear(be.getBlockPos().getCenter(), 24);
+                yield b < 0 ? 0.5F : 0.4F + 0.6F * b;
+            }
+            default -> 1.0F;
+        };
+        if (be.mode() == 3) { // colours cycling: round the wheel, as bright as its own colour
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            float v = Math.max(r, Math.max(g, b)) / 255.0F;
+            return net.minecraft.util.Mth.hsvToRgb((t * 0.05F) % 1.0F, 0.75F, Math.max(0.6F, v)) & 0xFFFFFF;
+        }
+        if (k >= 0.999F) return c;
+        k = Math.max(0.0F, Math.min(1.0F, k));
+        return ((int) (((c >> 16) & 255) * k) << 16) | ((int) (((c >> 8) & 255) * k) << 8) | (int) ((c & 255) * k);
+    }
+
+    /** Its reach now: a candle's light wavering in and out a little with its flame. */
+    private static float reachNow(ShaderLightBlockEntity be) {
+        if (be.mode() != 1) return 1.0F;
+        float t = (float) LavaLampRenderer.seconds() + (be.getBlockPos().hashCode() & 255) * 0.37F;
+        return 0.93F + 0.07F * net.minecraft.util.Mth.sin(t * 5.7F);
     }
 
     public ShaderLightRenderer(BlockEntityRendererProvider.Context context) {}
@@ -137,6 +171,12 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
         }
     }
 
+    // (worked in again each frame, not made new)
+    private static final Matrix4f[] PLACES = {new Matrix4f(), new Matrix4f()}, COLOURS = {new Matrix4f(), new Matrix4f()};
+    private static final Matrix4f INVERSE = new Matrix4f();
+    private static final Vector4f COLUMN = new Vector4f();
+    private static final int[] VIEWPORT = new int[4];
+
     private static void drawAll(MultiBufferSource.BufferSource source) {
         queued = false;
         if (LIGHTS.isEmpty() || shader == null) {
@@ -145,12 +185,13 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
         }
         LIGHTS.sort(Comparator.comparingDouble(Light::far));
         int count = Math.min(LIGHTS.size(), 8);
-        Matrix4f[] places = {new Matrix4f().zero(), new Matrix4f().zero()};
-        Matrix4f[] colours = {new Matrix4f().zero(), new Matrix4f().zero()};
+        Matrix4f[] places = PLACES, colours = COLOURS;
+        for (Matrix4f mat : places) mat.zero();
+        for (Matrix4f mat : colours) mat.zero();
         for (int i = 0; i < count; i++) {
             Light l = LIGHTS.get(i);
-            places[i / 4].setColumn(i % 4, new Vector4f(l.x(), l.y(), l.z(), l.reach()));
-            colours[i / 4].setColumn(i % 4, new Vector4f(((l.colour() >> 16) & 255) / 255.0F, ((l.colour() >> 8) & 255) / 255.0F,
+            places[i / 4].setColumn(i % 4, COLUMN.set(l.x(), l.y(), l.z(), l.reach()));
+            colours[i / 4].setColumn(i % 4, COLUMN.set(((l.colour() >> 16) & 255) / 255.0F, ((l.colour() >> 8) & 255) / 255.0F,
                     (l.colour() & 255) / 255.0F, 1.0F));
         }
         LIGHTS.clear();
@@ -158,7 +199,7 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
         if (!copyScreen()) {
             return;
         }
-        Matrix4f inverse = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).invert();
+        Matrix4f inverse = INVERSE.set(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).invert();
         shader.safeGetUniform("InvViewProj").set(inverse);
         shader.safeGetUniform("LightsA").set(places[0]);
         shader.safeGetUniform("LightsB").set(places[1]);
@@ -185,7 +226,7 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
 
     /** Copies the picture drawn so far and its depth (false if it can't be). */
     private static boolean copyScreen() {
-        int[] vp = new int[4];
+        int[] vp = VIEWPORT;
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
         int w = Math.max(vp[2], 1), h = Math.max(vp[3], 1);
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);

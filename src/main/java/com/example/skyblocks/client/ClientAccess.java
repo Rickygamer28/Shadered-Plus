@@ -22,7 +22,7 @@ public final class ClientAccess {
     public static void openFogMachine(BlockPos pos) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(pos) instanceof com.example.skyblocks.FogMachineBlockEntity machine) {
-            mc.setScreen(new FogMachineScreen(pos, machine.front(), machine.back(), machine.left(), machine.right(), machine.height(), machine.showArea()));
+            mc.setScreen(new FogMachineScreen(pos, machine.front(), machine.back(), machine.left(), machine.right(), machine.height(), machine.showArea(), machine.bursts()));
         }
     }
 
@@ -245,6 +245,11 @@ public final class ClientAccess {
     }
 
     /** A block's settings screen (BlockSettings). */
+    /** A tesla coil's bolt to a lightning rod (TeslaCoilBlock): drawn bright for a moment. */
+    public static void teslaStrike(BlockPos coil, BlockPos rod) {
+        TeslaCoilRenderer.strike(coil, rod);
+    }
+
     public static void openSettings(BlockPos pos) {
         BlockSettingsScreen.open(pos);
     }

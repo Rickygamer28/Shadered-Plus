@@ -16,20 +16,21 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * visible behind it, with the outline following the values. Shift-click - / + for steps of 4.
  */
 public class FogMachineScreen extends Screen {
-    private static final int PANEL_W = 200;
+    private static final int PANEL_W = 284;
     private static final int PANEL_H = 180;
     private static final String[] ROWS = {"front", "back", "left", "right", "height"};
 
     private final BlockPos pos;
     /** front, back, left, right, height */
     private final int[] values;
-    private boolean showArea;
+    private boolean showArea, bursts;
 
-    public FogMachineScreen(BlockPos pos, int front, int back, int left, int right, int height, boolean showArea) {
+    public FogMachineScreen(BlockPos pos, int front, int back, int left, int right, int height, boolean showArea, boolean bursts) {
         super(Component.translatable("screen.skyblocks.fog_machine"));
         this.pos = pos;
         this.values = new int[] {front, back, left, right, height};
         this.showArea = showArea;
+        this.bursts = bursts;
     }
 
     public BlockPos pos() { return pos; }
@@ -60,12 +61,22 @@ public class FogMachineScreen extends Screen {
             b.setMessage(areaLabel());
             send();
         }).bounds(left() + 12, top() + PANEL_H - 28, 84, 20).build());
+        addRenderableWidget(Button.builder(burstLabel(), b -> {
+            bursts = !bursts;
+            b.setMessage(burstLabel());
+            send();
+        }).bounds(left() + 100, top() + PANEL_H - 28, 84, 20)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.fog_redstone.tip"))).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
                 .bounds(left() + PANEL_W - 96, top() + PANEL_H - 28, 84, 20).build());
     }
 
     private Component areaLabel() {
         return Component.translatable(showArea ? "screen.skyblocks.area_shown" : "screen.skyblocks.area_hidden");
+    }
+
+    private Component burstLabel() {
+        return Component.translatable(bursts ? "screen.skyblocks.fog_redstone.bursts" : "screen.skyblocks.fog_redstone.switch");
     }
 
     @Override
@@ -83,7 +94,7 @@ public class FogMachineScreen extends Screen {
     }
 
     private void send() {
-        PacketDistributor.sendToServer(new FogAreaPayload(pos, values[0], values[1], values[2], values[3], values[4], showArea));
+        PacketDistributor.sendToServer(new FogAreaPayload(pos, values[0], values[1], values[2], values[3], values[4], showArea, bursts));
     }
 
     @Override

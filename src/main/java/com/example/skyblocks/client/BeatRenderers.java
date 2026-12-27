@@ -17,6 +17,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** Things that move to a screen's music: a beat lamp's light. */
+@net.neoforged.fml.common.EventBusSubscriber(modid = com.example.skyblocks.SkyBlocksMod.MOD_ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME, value = net.neoforged.api.distmarker.Dist.CLIENT)
 public final class BeatRenderers {
     /** Forced beat, for the render test (no sound there). */
     public static float testBeat = -1;
@@ -32,6 +33,7 @@ public final class BeatRenderers {
 
         @Override
         public void render(BeatLampBlockEntity be, float pt, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+            if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(2.0))) return; // (hidden behind walls - all of it, light and all: nothing to see)
             BlockState st = be.getBlockState();
             if (!(st.getBlock() instanceof BeatLampBlock)) return;
             int c = BeatLampBlock.COLOURS[st.getValue(BeatLampBlock.COLOUR)];
@@ -49,6 +51,56 @@ public final class BeatRenderers {
             }
         }
     }
+
+    /**
+     * Listening, for the beat lamps near: each beat heard (the beat rising past a flash) and how loud the music is (a
+     * few times a second, when it changes) told to the server - for their redstone (BeatLampPayload).
+     */
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void onTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.isPaused() || BeatLampBlockEntity.CLIENT_LAMPS.isEmpty()) {
+            if (mc.level == null) HEARD.clear();
+            return;
+        }
+        net.minecraft.world.phys.Vec3 me = mc.player.position();
+        long now = ++listened; // (its own count of ticks: the game's time can stand still)
+        java.util.List<net.minecraft.core.BlockPos> lamps;
+        synchronized (BeatLampBlockEntity.CLIENT_LAMPS) {
+            lamps = new java.util.ArrayList<>(BeatLampBlockEntity.CLIENT_LAMPS);
+        }
+        HEARD.keySet().retainAll(lamps);
+        for (net.minecraft.core.BlockPos pos : lamps) {
+            if (pos.distToCenterSqr(me) > 32 * 32) continue;
+            double[] h = HEARD.computeIfAbsent(pos, p -> new double[] {0, -1, -100});
+            net.minecraft.world.phys.Vec3 at = pos.getCenter();
+            float beat = testBeat >= 0 ? testBeat : TvPlayers.beatNear(at, 24);
+            if (beat > 0.6F && h[0] <= 0.4F) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.example.skyblocks.BeatLampPayload(pos, -1));
+            }
+            h[0] = beat;
+            if (now - (long) h[2] >= 5) { // (how loud: told when it changes, at most four times a second)
+                int loud = 0;
+                if (testBeat >= 0) {
+                    loud = Math.round(testBeat * 15);
+                } else if (beat >= 0) {
+                    float[] bands = TvPlayers.bandsNear(at, 24);
+                    float sum = 0;
+                    for (float b : bands) sum += b;
+                    loud = Math.round(Math.min(1.0F, sum / bands.length * 2.2F) * 15);
+                }
+                if (loud != (int) h[1]) {
+                    h[1] = loud;
+                    h[2] = now;
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.example.skyblocks.BeatLampPayload(pos, loud));
+                }
+            }
+        }
+    }
+
+    /** (Each lamp near: the beat last heard, and the loudness last told.) */
+    private static final java.util.Map<net.minecraft.core.BlockPos, double[]> HEARD = new java.util.HashMap<>();
+    private static long listened;
 
     private BeatRenderers() {}
 }

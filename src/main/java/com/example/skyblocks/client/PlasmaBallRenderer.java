@@ -98,6 +98,7 @@ public class PlasmaBallRenderer implements BlockEntityRenderer<GlowColourBlockEn
 
     @Override
     public void render(GlowColourBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.25))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         if (shader == null) {
             return;
         }

@@ -11,7 +11,18 @@ import org.jetbrains.annotations.Nullable;
 
 /** A party laser: on or off (a redstone signal turns it on too), its pattern, its colour (-1: rainbow). */
 public class LaserProjectorBlockEntity extends BlockEntity {
-    public static final String[] PATTERNS = {"fan", "cone", "tunnel", "scan", "music"};
+    public static final String[] PATTERNS = {"fan", "cone", "tunnel", "scan", "music", "waves", "starburst"};
+    /** How fast its patterns move: 0 slow, 1 as ever, 2 fast. */
+    private int speed = 1;
+
+    public int speed() {
+        return speed;
+    }
+
+    public void setSpeed(int s) {
+        speed = Math.floorMod(s, 3);
+        changed();
+    }
     private boolean on = true, powered;
     private int pattern;
     private int colour = -1;
@@ -73,6 +84,7 @@ public class LaserProjectorBlockEntity extends BlockEntity {
         tag.putBoolean("powered", powered);
         tag.putInt("pattern", pattern);
         tag.putInt("colour", colour);
+        if (speed != 1) tag.putInt("speed", speed);
     }
 
     @Override
@@ -82,6 +94,7 @@ public class LaserProjectorBlockEntity extends BlockEntity {
         powered = tag.getBoolean("powered");
         pattern = Math.floorMod(tag.getInt("pattern"), PATTERNS.length);
         colour = tag.contains("colour") ? tag.getInt("colour") : -1;
+        speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
     }
 
     @Override

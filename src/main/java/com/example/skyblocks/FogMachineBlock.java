@@ -101,10 +101,41 @@ public class FogMachineBlock extends BaseEntityBlock {
         if (powered != state.getValue(POWERED)) {
             BlockState next = state.setValue(POWERED, powered);
             level.setBlock(pos, next, Block.UPDATE_ALL);
-            if (powered) {
+            boolean bursts = level.getBlockEntity(pos) instanceof FogMachineBlockEntity machine && machine.bursts();
+            if (powered && bursts) { // (set to bursts: each pulse puffs one out - seen by every player near)
+                level.blockEvent(pos, this, 1, 0);
+                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 0.45F);
+            } else if (powered) {
                 toggle(next, level, pos);
             }
         }
+    }
+
+    /** (1: a burst of fog, three seconds.) */
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == 1) {
+            if (level.isClientSide && level.getBlockEntity(pos) instanceof FogMachineBlockEntity machine) {
+                machine.burstUntil = level.getGameTime() + 60;
+            }
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
+    }
+
+    /** A dye: its fog's colour (the same dye again: plain white). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                  Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.DyeItem dye) || !(level.getBlockEntity(pos) instanceof FogMachineBlockEntity machine)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            int c = dye.getDyeColor().getTextureDiffuseColor() & 0xFFFFFF;
+            machine.setTint(machine.tint() == c ? -1 : c);
+            level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     private static void toggle(BlockState state, Level level, BlockPos pos) {

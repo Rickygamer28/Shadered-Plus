@@ -30,6 +30,22 @@ public class ShaderLightBlockEntity extends BlockEntity {
         return colour;
     }
 
+    /** How its light behaves: 0 steady, 1 a candle's flicker, 2 a slow pulse, 3 colours cycling, 4 to the beat. */
+    private int mode;
+    public static final int MODES = 5;
+
+    public int mode() {
+        return mode;
+    }
+
+    public void setMode(int m) {
+        mode = Math.floorMod(m, MODES);
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
     public void setColour(int colour) {
         this.colour = colour;
         setChanged();
@@ -42,12 +58,14 @@ public class ShaderLightBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("colour", colour);
+        if (mode != 0) tag.putInt("mode", mode);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         colour = tag.contains("colour") ? tag.getInt("colour") : FIRST;
+        mode = Math.floorMod(tag.getInt("mode"), MODES);
     }
 
     @Override

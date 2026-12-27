@@ -56,6 +56,37 @@ public class BeatLampBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    // ---- redstone: a pulse on each beat; a comparator reads how loud the music is (BeatLampBlockEntity) ----
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        return level.getBlockEntity(pos) instanceof BeatLampBlockEntity lamp && lamp.pulsing ? 15 : 0;
+    }
+
+    /** (The beat's pulse over.) */
+    @Override
+    protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof BeatLampBlockEntity lamp && lamp.pulsing) {
+            lamp.pulsing = false;
+            level.updateNeighborsAt(pos, this);
+        }
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof BeatLampBlockEntity lamp ? lamp.loudness() : 0;
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

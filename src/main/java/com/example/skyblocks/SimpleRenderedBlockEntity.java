@@ -9,6 +9,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class SimpleRenderedBlockEntity extends BlockEntity {
     /** Client only: for its renderer (when it last made particles ...). */
     public long clientTick;
+    /** (Client: a stage's last burst of pyro, so each beat shoots once.) */
+    public long clientBlast = -1;
     public float clientA, clientB;
 
     public SimpleRenderedBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {

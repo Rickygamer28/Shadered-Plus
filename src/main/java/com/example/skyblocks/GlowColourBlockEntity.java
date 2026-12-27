@@ -17,6 +17,11 @@ public class GlowColourBlockEntity extends BlockEntity {
     /** (Client only: how lit the fire looks now, 0..1, easing on and off; -1 = not yet drawn.) */
     public float shownLit = -1.0F;
     public long shownLitTime;
+    /** A lava lamp's pace: 0 lazy, 1 as ever, 2 lively. */
+    private int speed = 1;
+    /** (Client only, a lava lamp: how warm its wax is, 0..1 - warming up after it's switched on, cooling after it's off; -1 = not yet seen.) */
+    public float warmth = -1.0F;
+    public long warmthTime;
 
     public GlowColourBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int defaultColour) {
         super(type, pos, state);
@@ -54,6 +59,12 @@ public class GlowColourBlockEntity extends BlockEntity {
     }
 
     public int colour() { return colour; }
+    public int speed() { return speed; }
+
+    public void setSpeed(int speed) {
+        this.speed = Math.floorMod(speed, 3);
+        changed();
+    }
     public boolean rgb() { return rgb; }
 
     public void setColour(int colour) {
@@ -79,6 +90,7 @@ public class GlowColourBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt("colour", colour);
         tag.putBoolean("rgb", rgb);
+        if (speed != 1) tag.putInt("speed", speed);
     }
 
     @Override
@@ -88,6 +100,7 @@ public class GlowColourBlockEntity extends BlockEntity {
             colour = tag.getInt("colour") & 0xFFFFFF;
             rgb = tag.getBoolean("rgb");
         }
+        speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
     }
 
     @Override

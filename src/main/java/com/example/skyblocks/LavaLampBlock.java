@@ -75,6 +75,15 @@ public class LavaLampBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.CLOCK) && level.getBlockEntity(pos) instanceof GlowColourBlockEntity lamp) {
+            // a clock: its pace (lazy, as ever, lively)
+            if (!level.isClientSide) {
+                lamp.setSpeed(lamp.speed() + 1);
+                player.displayClientMessage(Component.translatable("message.skyblocks.lava_lamp.speed." + lamp.speed()).withStyle(ChatFormatting.GOLD), true);
+                level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5F, 0.8F + 0.25F * lamp.speed());
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem dye) || !(level.getBlockEntity(pos) instanceof GlowColourBlockEntity be)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

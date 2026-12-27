@@ -181,6 +181,9 @@ public class NeonSignRenderer implements BlockEntityRenderer<NeonSignBlockEntity
 
     @Override
     public void render(NeonSignBlockEntity sign, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        // (hidden behind walls - all its letters: nothing to see; scrolling text runs along the whole joined row, so always drawn)
+        if (sign.mode() != NeonSignBlockEntity.SCROLL
+                && !EntitySightCulling.inView(new net.minecraft.world.phys.AABB(sign.getBlockPos()).inflate(1.5 + sign.text().length() * 0.13 * sign.size()))) return;
         String text = sign.text();
         if (shader == null || text.isBlank() || !sign.getBlockState().hasProperty(NeonSignBlock.FACING)) {
             return;

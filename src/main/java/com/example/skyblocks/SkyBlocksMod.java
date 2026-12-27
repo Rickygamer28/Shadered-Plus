@@ -223,6 +223,7 @@ public class SkyBlocksMod {
                 .playToServer(TimeCrystalPayload.TYPE, TimeCrystalPayload.STREAM_CODEC, TimeCrystalPayload::handle)
                 .playToServer(GalaxyProjectorPayload.TYPE, GalaxyProjectorPayload.STREAM_CODEC, GalaxyProjectorPayload::handle)
                 .playToServer(BlockSettingPayload.TYPE, BlockSettingPayload.STREAM_CODEC, BlockSettingPayload::handle)
+                .playToServer(BeatLampPayload.TYPE, BeatLampPayload.STREAM_CODEC, BeatLampPayload::handle)
                 .playToClient(TimeCrystalPayload.Sparkles.TYPE, TimeCrystalPayload.Sparkles.STREAM_CODEC, TimeCrystalPayload.Sparkles::handle)
                 .playToServer(ElevatorPayload.TYPE, ElevatorPayload.STREAM_CODEC, ElevatorPayload::handle)
                 .playToServer(ElevatorPayload.Floor.TYPE, ElevatorPayload.Floor.STREAM_CODEC, ElevatorPayload.Floor::handle)

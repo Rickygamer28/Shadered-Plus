@@ -21,6 +21,7 @@ public class FogMachineRenderer implements BlockEntityRenderer<FogMachineBlockEn
 
     @Override
     public void render(FogMachineBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         if (com.example.skyblocks.client.island.IslandRendering.inIsland) {
             if (be.getBlockState().getValue(FogMachineBlock.ON)) {
                 islandFog(be, partialTick, poseStack, buffers); // (no particles in an island: soft layers of fog instead)

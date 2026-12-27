@@ -85,6 +85,14 @@ public class LaserProjectorBlock extends BaseEntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(Items.CLOCK)) { // a clock: how fast its patterns move
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof LaserProjectorBlockEntity be) {
+                be.setSpeed(be.speed() + 1);
+                player.displayClientMessage(Component.translatable("message.skyblocks.laser.speed." + be.speed()), true);
+                level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5F, 0.8F + 0.25F * be.speed());
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean dye = stack.getItem() instanceof DyeItem, rainbow = stack.is(Items.GLOWSTONE_DUST);
         if (!dye && !rainbow) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

@@ -23,7 +23,18 @@ public class StageRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
     private static final BlockState WARM = Blocks.YELLOW_CONCRETE.defaultBlockState(), WHITE = Blocks.WHITE_CONCRETE.defaultBlockState(),
             OFF = Blocks.GRAY_CONCRETE.defaultBlockState();
     private static float lastMusic;
-    private static long smokeUntil, checkedAt = -1;
+    private static long smokeUntil, checkedAt = -1, blastAt = -100;
+    private static float lastBass;
+    /** (The render test: the bass as if heard; -1 as heard.) */
+    public static float testBass = -1;
+    private static final BlockState[] DYED = new BlockState[16];
+
+    static {
+        for (net.minecraft.world.item.DyeColor c : net.minecraft.world.item.DyeColor.values()) {
+            DYED[c.getId()] = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                    net.minecraft.resources.ResourceLocation.withDefaultNamespace(c.getName() + "_concrete")).defaultBlockState();
+        }
+    }
 
     public StageRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -38,6 +49,12 @@ public class StageRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             smokeUntil = now + 40;
         }
         lastMusic = music;
+        // (a hard beat: the bass jumping up past three quarters - at most every half second)
+        float bass = testBass >= 0 ? testBass : MusicReactor.bass();
+        if (bass > 0.75F && lastBass <= 0.5F && now - blastAt > 10) {
+            blastAt = now;
+        }
+        lastBass = bass;
     }
 
     @Override
@@ -46,7 +63,12 @@ public class StageRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             return;
         }
         listen(level);
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.1))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         BlockPos pos = be.getBlockPos();
+        BlockState stage = be.getBlockState();
+        int dyed = stage.hasProperty(StageBlock.BULBS) ? stage.getValue(StageBlock.BULBS) : 16;
+        BlockState warm = dyed >= 16 ? WARM : DYED[dyed]; // (dyed: that colour and white, by turns)
+        boolean pyro = stage.hasProperty(StageBlock.PYRO) && stage.getValue(StageBlock.PYRO);
         float t = (level.getGameTime() + partialTick) / 20.0F;
         float beat = MusicReactor.bass();
         float speed = 4.0F + MusicReactor.music() * 10.0F;
@@ -66,11 +88,31 @@ public class StageRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
                     default -> { x = 16 + out / 2; z = along; }
                 }
                 boolean on = ((int) (t * speed) + index + i) % 3 != 0 || beat > 0.6F;
-                BlockState bulb = on ? ((index + i) % 2 == 0 ? WARM : WHITE) : OFF;
+                BlockState bulb = on ? ((index + i) % 2 == 0 ? warm : WHITE) : OFF;
                 float r = 0.7F;
                 BlockSkin.box(bulb, level, pos, poseStack, buffers, on ? LightTexture.FULL_BRIGHT : light, overlay,
                         x - (d.getAxis() == Direction.Axis.X ? out / 2 : r), 3.3F, z - (d.getAxis() == Direction.Axis.Z ? out / 2 : r),
                         x + (d.getAxis() == Direction.Axis.X ? out / 2 : r), 4.7F, z + (d.getAxis() == Direction.Axis.Z ? out / 2 : r));
+            }
+        }
+        // pyro: on the hardest beats, sparks shooting up off its outer edges (and a whoosh now and then)
+        if (pyro && level.getGameTime() == blastAt && be.clientBlast != blastAt && !Minecraft.getInstance().isPaused()) {
+            be.clientBlast = blastAt;
+            boolean any = false;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (level.getBlockState(pos.relative(d)).getBlock() instanceof StageBlock || level.random.nextInt(2) != 0) continue;
+                any = true;
+                double px = pos.getX() + 0.5 + d.getStepX() * 0.55 + (level.random.nextDouble() - 0.5) * (d.getStepX() == 0 ? 0.8 : 0.05);
+                double pz = pos.getZ() + 0.5 + d.getStepZ() * 0.55 + (level.random.nextDouble() - 0.5) * (d.getStepZ() == 0 ? 0.8 : 0.05);
+                for (int k = 0; k < 7; k++) {
+                    level.addParticle(ParticleTypes.FIREWORK, px, pos.getY() + 0.5, pz, (level.random.nextDouble() - 0.5) * 0.06,
+                            0.32 + level.random.nextDouble() * 0.22, (level.random.nextDouble() - 0.5) * 0.06);
+                }
+                level.addParticle(ParticleTypes.FLAME, px, pos.getY() + 0.55, pz, 0.0, 0.12, 0.0);
+            }
+            if (any && Math.floorMod(pos.getX() + pos.getZ(), 4) == 0) {
+                level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 0.35F, 1.3F + level.random.nextFloat() * 0.3F, false);
             }
         }
         // the smoke when a song starts: off the stage's outer edges

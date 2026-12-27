@@ -28,6 +28,12 @@ public class FogMachineBlockEntity extends BlockEntity {
     /** How many blocks the fog goes out from the machine: in front, behind, to its left, to its right; how high. */
     private int front = 8, back = 0, left = 3, right = 3, height = 2;
     private boolean showArea;
+    /** Its fog's tint (a dye's colour), -1 plain white. */
+    private int tint = -1;
+    /** Redstone: false switches it on and off (as ever); true - each pulse puffs out a burst of fog. */
+    private boolean bursts;
+    /** (Client: its burst goes on till this game time.) */
+    public long burstUntil = -1;
 
     public FogMachineBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FOG_MACHINE.get(), pos, state);
@@ -39,6 +45,21 @@ public class FogMachineBlockEntity extends BlockEntity {
     public int right() { return right; }
     public int height() { return height; }
     public boolean showArea() { return showArea; }
+    public int tint() { return tint; }
+    public boolean bursts() { return bursts; }
+
+    public void setTint(int tint) {
+        this.tint = tint;
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
+    public void setBursts(boolean bursts) {
+        this.bursts = bursts;
+        setChanged();
+    }
 
     public void setSettings(int front, int back, int left, int right, int height, boolean showArea) {
         this.front = Mth.clamp(front, 0, MAX_REACH);
@@ -69,11 +90,32 @@ public class FogMachineBlockEntity extends BlockEntity {
     }
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, FogMachineBlockEntity be) {
-        if (!state.getValue(FogMachineBlock.ON)) {
+        boolean burst = level.getGameTime() < be.burstUntil;
+        if (!state.getValue(FogMachineBlock.ON) && !burst) {
             ACTIVE.remove(pos);
             return;
         }
         ACTIVE.put(pos.immutable(), System.nanoTime());
+        FogParticleBounds.tint = be.tint;
+        if (burst) { // a redstone pulse's burst: a hard blast out of the nozzle, the area filling fast
+            RandomSource random = level.getRandom();
+            Direction facing = state.getValue(FogMachineBlock.FACING);
+            AABB area = be.area();
+            for (int i = 0; i < 6; i++) {
+                double x = pos.getX() + 0.5 + facing.getStepX() * 0.56 + (random.nextDouble() - 0.5) * 0.16;
+                double y = pos.getY() + 0.31 + (random.nextDouble() - 0.5) * 0.12;
+                double z = pos.getZ() + 0.5 + facing.getStepZ() * 0.56 + (random.nextDouble() - 0.5) * 0.16;
+                double speed = 0.22 + random.nextDouble() * 0.14;
+                FogParticleBounds.next = area;
+                level.addParticle(ModParticles.FOG.get(), x, y, z, facing.getStepX() * speed + (random.nextDouble() - 0.5) * 0.08,
+                        0.0, facing.getStepZ() * speed + (random.nextDouble() - 0.5) * 0.08);
+            }
+            FogParticleBounds.next = null;
+            if (!state.getValue(FogMachineBlock.ON)) {
+                FogParticleBounds.tint = -1;
+                return;
+            }
+        }
         Direction facing = state.getValue(FogMachineBlock.FACING);
         RandomSource random = level.getRandom();
         AABB area = be.area();
@@ -101,6 +143,7 @@ public class FogMachineBlockEntity extends BlockEntity {
             level.addParticle(ModParticles.FOG.get(), x, y, z, (random.nextDouble() - 0.5) * 0.02, 0.0, (random.nextDouble() - 0.5) * 0.02);
         }
         FogParticleBounds.next = null;
+        FogParticleBounds.tint = -1;
     }
 
     /** Whether a fog machine has been going within {@code range} blocks of pos in the last couple of seconds. */
@@ -124,6 +167,8 @@ public class FogMachineBlockEntity extends BlockEntity {
         tag.putInt("right", right);
         tag.putInt("height", height);
         tag.putBoolean("show_area", showArea);
+        if (tint >= 0) tag.putInt("tint", tint);
+        if (bursts) tag.putBoolean("bursts", true);
     }
 
     @Override
@@ -137,6 +182,8 @@ public class FogMachineBlockEntity extends BlockEntity {
             height = Mth.clamp(tag.getInt("height"), 1, MAX_HEIGHT);
             showArea = tag.getBoolean("show_area");
         }
+        tint = tag.contains("tint") ? tag.getInt("tint") & 0xFFFFFF : -1;
+        bursts = tag.getBoolean("bursts");
     }
 
     @Override

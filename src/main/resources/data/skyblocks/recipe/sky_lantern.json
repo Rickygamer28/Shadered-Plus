@@ -1,23 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "misc",
   "pattern": [
-    "NCN",
-    "GLG",
-    "NNN"
+    "PPP",
+    "PGP",
+    "BSB"
   ],
   "key": {
-    "N": {
-      "item": "minecraft:iron_nugget"
-    },
-    "C": {
-      "item": "minecraft:chain"
+    "P": {
+      "item": "minecraft:paper"
     },
     "G": {
-      "item": "minecraft:glass_pane"
-    },
-    "L": {
       "item": "minecraft:glowstone_dust"
+    },
+    "B": {
+      "item": "minecraft:bamboo"
+    },
+    "S": {
+      "item": "minecraft:string"
     }
   },
   "result": {

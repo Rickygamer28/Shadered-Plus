@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Fog machine menu -> server: the fog's area and whether it's outlined. */
-public record FogAreaPayload(BlockPos pos, int front, int back, int left, int right, int height, boolean showArea) implements CustomPacketPayload {
+public record FogAreaPayload(BlockPos pos, int front, int back, int left, int right, int height, boolean showArea, boolean bursts) implements CustomPacketPayload {
     public static final Type<FogAreaPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "fog_area"));
 
     // (more fields than StreamCodec.composite takes: written out by hand)
@@ -24,10 +24,11 @@ public record FogAreaPayload(BlockPos pos, int front, int back, int left, int ri
                 ByteBufCodecs.VAR_INT.encode(buf, p.right());
                 ByteBufCodecs.VAR_INT.encode(buf, p.height());
                 ByteBufCodecs.BOOL.encode(buf, p.showArea());
+                ByteBufCodecs.BOOL.encode(buf, p.bursts());
             },
             buf -> new FogAreaPayload(BlockPos.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf)));
+                    ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.BOOL.decode(buf)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -40,6 +41,7 @@ public record FogAreaPayload(BlockPos pos, int front, int back, int left, int ri
             if (player.level() instanceof ServerLevel level && level.isLoaded(payload.pos())
                     && player.distanceToSqr(payload.pos().getCenter()) <= 8 * 8
                     && level.getBlockEntity(payload.pos()) instanceof FogMachineBlockEntity machine) {
+                machine.setBursts(payload.bursts());
                 machine.setSettings(payload.front(), payload.back(), payload.left(), payload.right(), payload.height(), payload.showArea());
             }
         });

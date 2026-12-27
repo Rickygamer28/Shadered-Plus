@@ -28,6 +28,7 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
 
     @Override
     public void render(NeonTubeBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.25))) return; // (hidden behind walls - all of it, light and all: nothing to see)
         Level level = be.getLevel();
         BlockState state = be.getBlockState();
         if (level == null || !(state.getBlock() instanceof NeonTubeBlock)) {
@@ -35,6 +36,7 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
         }
         BlockPos pos = be.getBlockPos();
         int rgb = neon(state.getValue(NeonTubeBlock.COLOR).getTextureDiffuseColor());
+        litNow = lit(be, pos, level);
         Matrix4f m = poseStack.last().pose();
         VertexConsumer glow = buffers.getBuffer(RenderType.debugQuads());
         // how many tubes each side's joins on its own surface (and over its edges): corners only join two that would
@@ -78,8 +80,45 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
                 arm(glow, m, c, Direction.fromAxisAndDirection(a, Direction.AxisDirection.POSITIVE), 0.42F, rgb);
                 arm(glow, m, c, Direction.fromAxisAndDirection(a, Direction.AxisDirection.NEGATIVE), 0.42F, rgb);
             }
-            box(glow, m, c, c, GLOW * 0.6F, rgb, 255); // (the joint)
+            box(glow, m, c, c, GLOW * 0.6F, dim(rgb, litNow), 255); // (the joint)
         }
+    }
+
+    /** (The tube being drawn: how lit it is now.) */
+    private static float litNow = 1.0F;
+
+    /** How lit its run's glow is now (NeonTubeBlockEntity's mode), 0..1. */
+    private static float lit(NeonTubeBlockEntity be, BlockPos pos, Level level) {
+        float t = (float) LavaLampRenderer.seconds();
+        return switch (be.mode()) {
+            case 1 -> { // flickering: steady most of the time, now and then a stutter (each tube its own)
+                int n = (int) Math.floor(t * 14.0F);
+                double r = hash(pos.hashCode() * 31 + n), slow = hash(pos.hashCode() * 17 + (int) Math.floor(t * 0.7F));
+                yield slow < 0.25 && r < 0.55 ? 0.25F + 0.3F * (float) r : 1.0F;
+            }
+            case 2 -> 0.55F + 0.45F * net.minecraft.util.Mth.sin(t * 2.2F); // pulsing: the whole run breathing together
+            case 3 -> { // chasing: a bright run racing along, block by block
+                float k = (float) ((pos.getX() + pos.getY() + pos.getZ()) * 0.25 - t * 1.6);
+                float f = k - (float) Math.floor(k);
+                yield 0.3F + 0.7F * (float) Math.pow(1.0F - f, 3.0);
+            }
+            case 4 -> { // to the beat of a screen playing near
+                float b = com.example.skyblocks.client.tv.TvPlayers.beatNear(pos.getCenter(), 24);
+                yield b < 0 ? 0.45F : 0.35F + 0.65F * b;
+            }
+            default -> 1.0F;
+        };
+    }
+
+    private static double hash(int n) {
+        double x = Math.sin(n * 12.9898) * 43758.5453;
+        return x - Math.floor(x);
+    }
+
+    /** A colour this lit (0..1). */
+    private static int dim(int rgb, float k) {
+        if (k >= 0.999F) return rgb;
+        return ((int) (((rgb >> 16) & 255) * k) << 16) | ((int) (((rgb >> 8) & 255) * k) << 8) | (int) ((rgb & 255) * k);
     }
 
     /** Whether a tube runs only along this axis (or nowhere): then it turns the corner here. */
@@ -93,8 +132,8 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
     /** A tube from the middle {@code c} out along {@code d} for {@code reach}: its bright core and its glow. */
     private static void arm(VertexConsumer vc, Matrix4f m, Vector3f c, Direction d, float reach, int rgb) {
         Vector3f end = new Vector3f(c).add(d.getStepX() * reach, d.getStepY() * reach, d.getStepZ() * reach);
-        box(vc, m, c, end, CORE / 2, 0xFFFFFF & mix(rgb, 0xFFFFFF, 0.55F), 255);
-        box(vc, m, c, end, GLOW / 2, rgb, 90);
+        box(vc, m, c, end, CORE / 2, dim(0xFFFFFF & mix(rgb, 0xFFFFFF, 0.55F), litNow), 255);
+        box(vc, m, c, end, GLOW / 2, dim(rgb, litNow), 90);
     }
 
     private static int mix(int a, int b, float t) {

@@ -857,7 +857,11 @@ public final class RenderTest {
             // the space upgrades (GroupThreeTest)
             "g3feed -2.5 -59.3 10.4 0 30", "g3pull 4.5 -58 8.5 0 25", "g3vacuum 2200.5 -59 -1 0 15", "g3orrery 2214.5 -58.4 1 0 30",
             "g3holo 2239.5 -57 -9 0 10", "g3holoclose 2236.5 -58.6 3.4 0 12", "g3globe 2261 -59.3 2.6 0 10", "g3cube night 2273 -59 0.5 0 12",
-            "g3moon night 513.5 -59.5 1.4 180 30", "g3sun 2285.5 -58.6 -3 0 20", "g3flare 1312.5 -57.5 9.5 180 5"
+            "g3moon night 513.5 -59.5 1.4 180 30", "g3sun 2285.5 -58.6 -3 0 20", "g3flare 1312.5 -57.5 9.5 180 5",
+            // the lights and party upgrades (GroupFourTest)
+            "g4lava 2314.5 -59.3 1.6 0 12", "g4tesla 2323.5 -58.8 0.5 0 20", "g4beat 2330.5 -59 1.5 0 20", "g4neon night 2339.5 -56 3 0 0",
+            "g4spot night 2352.5 -58 -1 0 5", "g4stage 2364 -58.6 -0.5 0 25", "g4fog 2373.5 -58.6 -2.5 0 18", "g4laser night 2382 -57.5 -3 0 5",
+            "g4shader 2392.5 -58.6 0.5 0 25", "g4lantern 2399.5 -59 1.4 0 5", "g4fly 2396.5 -59 1.5 0 -35"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1036,6 +1040,9 @@ public final class RenderTest {
                                 for (String c : GroupThreeTest.SCENE) { // (the space upgrades' corner)
                                     run(server, c);
                                 }
+                                for (String c : GroupFourTest.SCENE) { // (the lights and party upgrades' corner)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1204,6 +1211,7 @@ public final class RenderTest {
                             where = GroupOneTest.setup(mc, where);
                             where = GroupTwoTest.setup(mc, where);
                             where = GroupThreeTest.setup(mc, where);
+                            where = GroupFourTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1583,7 +1591,8 @@ public final class RenderTest {
                         if (ticks == 2) {
                             mc.options.setCameraType(spot == 384 ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
                         }
-                        com.example.skyblocks.client.BeatRenderers.testBeat = spot == 375 ? (float) (0.5 + 0.5 * Math.sin(ticks * 0.6)) : -1;
+                        com.example.skyblocks.client.BeatRenderers.testBeat = spot == 375 ? (float) (0.5 + 0.5 * Math.sin(ticks * 0.6))
+                                : GroupFourTest.holdsBeat() ? com.example.skyblocks.client.BeatRenderers.testBeat : -1; // (GroupFourTest's beat lamp spot: its own beat)
                         if (spot >= 391 && spot <= 405) {
                             // (pocket players: its words round you, in each style; the settings; dyed ones in frames)
                             LyricsWorld.testAt = spot == 395 ? -1 : 2300;
@@ -1687,6 +1696,7 @@ public final class RenderTest {
                         GroupOneTest.tick(mc, ticks, spot);
                         GroupTwoTest.tick(mc, ticks, spot);
                         GroupThreeTest.tick(mc, ticks, spot);
+                        GroupFourTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }
