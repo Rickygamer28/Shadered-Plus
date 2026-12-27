@@ -124,6 +124,52 @@ public class SunJarBlock extends BaseEntityBlock {
         }
     }
 
+    /** Solar power: FE a tick it gives to what's beside it (machines, a power core...). */
+    public static final int SOLAR_FE = 300;
+    /** Plants this far round it grow about twice as fast. */
+    private static final int GROW_REACH = 4;
+
+    /**
+     * With the sun in it: its power given to what's next to it (every other tick, twice as much), and the crops, saplings
+     * and berry bushes round it given an extra growth tick now and then - four a second over its 9x3x9, about one more for
+     * each of them as often as the world's own random ticks give them (so roughly twice as fast).
+     */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                         net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (level.isClientSide || !state.getValue(SUN)) {
+            return null;
+        }
+        return (l, p, s, be) -> {
+            long now = l.getGameTime() + p.asLong();
+            if ((now & 1) == 0) {
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                    net.neoforged.neoforge.energy.IEnergyStorage next = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
+                            p.relative(d), d.getOpposite());
+                    if (next != null && next.canReceive()) {
+                        next.receiveEnergy(SOLAR_FE * 2, false);
+                    }
+                }
+            }
+            if (now % 20 == 0 && l instanceof ServerLevel server) {
+                net.minecraft.util.RandomSource random = server.random;
+                for (int i = 0; i < 4; i++) {
+                    BlockPos at = p.offset(random.nextInt(GROW_REACH * 2 + 1) - GROW_REACH, random.nextInt(3) - 1, random.nextInt(GROW_REACH * 2 + 1) - GROW_REACH);
+                    BlockState there = server.getBlockState(at);
+                    if ((there.is(net.minecraft.tags.BlockTags.CROPS) || there.is(net.minecraft.tags.BlockTags.SAPLINGS)
+                            || there.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH) || there.is(net.minecraft.world.level.block.Blocks.COCOA))
+                            && there.isRandomlyTicking()) {
+                        there.randomTick(server, at, random);
+                        if (random.nextInt(4) == 0) {
+                            server.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.0);
+                        }
+                    }
+                }
+            }
+        };
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

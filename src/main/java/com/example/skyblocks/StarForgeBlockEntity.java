@@ -342,6 +342,14 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
         if (burn > 0) {
             burn--;
             made.add(MAKES[colour] * size);
+            // now and then (about every minute and a half, burning) a solar flare: a burst of light and sparks, and for
+            // five seconds it makes twice the energy
+            if (flare > 0) {
+                flare--;
+                made.add(MAKES[colour] * size);
+            } else if (level.random.nextInt(1800) == 0) {
+                flare(level);
+            }
             if (burn == 0) {
                 sync();
             }
@@ -488,6 +496,22 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
         sync();
     }
 
+    /** Ticks of its solar flare left (twice the energy while it lasts). */
+    private int flare;
+    /** (Client: when its last solar flare went off.) */
+    public long flareAt;
+
+    /** A solar flare: the burst seen and heard by everyone near, and a short boost of energy. */
+    public void flare(ServerLevel level) {
+        flare = 100;
+        level.blockEvent(worldPosition, getBlockState().getBlock(), 6, colour);
+        level.playSound(null, worldPosition, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 1.0F, 0.5F);
+        level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.7F, 1.6F);
+        double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 0.5, z = worldPosition.getZ() + 0.5;
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, x, y, z, 40, 0.3, 0.3, 0.3, 0.12);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, x, y, z, 30, 0.3, 0.3, 0.3, 0.09);
+    }
+
     /** (Client: what it made last - shown red-hot on its crucible, cooling - and when.) */
     public ItemStack hotItem = ItemStack.EMPTY;
     public long hotAt;
@@ -500,6 +524,12 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
                 hotAt = System.currentTimeMillis();
             }
             return true; // (the server too: only then is it sent on to the players watching)
+        }
+        if (id == 6) {
+            if (level != null && level.isClientSide) {
+                flareAt = System.currentTimeMillis();
+            }
+            return true;
         }
         return super.triggerEvent(id, param);
     }

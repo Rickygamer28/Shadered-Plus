@@ -30,6 +30,11 @@ final class InfinityCubeRenderer {
 
     private InfinityCubeRenderer() {}
 
+    // (kept from frame to frame: drawn on the render thread, one picture at a time)
+    private static final FrustumIntersection SEEN = new FrustumIntersection();
+    private static final Matrix4f VIEW = new Matrix4f();
+    private static final int[] VIEWPORT = new int[4];
+
     /**
      * Draws the boxes (the view and projection set, positions relative to {@code origin}): {@code eye} where the eye is
      * (same coordinates as the boxes), {@code eyeRel} the same relative to origin. What was drawn (for the shader pack
@@ -41,9 +46,9 @@ final class InfinityCubeRenderer {
         if (shader == null || boxes.isEmpty()) {
             return;
         }
-        FrustumIntersection seen = new FrustumIntersection(new Matrix4f(projection).mul(modelView));
+        FrustumIntersection seen = SEEN.set(VIEW.set(projection).mul(modelView));
         // (the picture being drawn into: in a mirror, its own picture - not the screen - sets how big a pixel is)
-        int[] viewport = new int[4];
+        int[] viewport = VIEWPORT;
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
         int height = Math.max(1, viewport[3] > 0 ? viewport[3] : Minecraft.getInstance().getMainRenderTarget().height);
         float pixel = 2.0F / (Math.abs(projection.m11()) * height);
@@ -59,11 +64,13 @@ final class InfinityCubeRenderer {
         List<Runnable> drawnShapes = shapes;
         try {
             for (InfinitySet.Box b : boxes) {
-                if (b.faces().isEmpty()
-                        || new Vec3(b.minX() + 0.5, b.minY() + 0.5, b.minZ() + 0.5).distanceTo(eye) > RANGE + (b.maxX() - b.minX()) + (b.maxY() - b.minY())
+                double cx = b.minX() + 0.5 - eye.x, cy = b.minY() + 0.5 - eye.y, cz = b.minZ() + 0.5 - eye.z;
+                double far = RANGE + (b.maxX() - b.minX()) + (b.maxY() - b.minY());
+                if (b.faces().isEmpty() || cx * cx + cy * cy + cz * cz > far * far
                         || !seen.testAab((float) (b.minX() - origin.x), (float) (b.minY() - origin.y), (float) (b.minZ() - origin.z),
-                        (float) (b.maxX() + 1 - origin.x), (float) (b.maxY() + 1 - origin.y), (float) (b.maxZ() + 1 - origin.z))) {
-                    continue;
+                        (float) (b.maxX() + 1 - origin.x), (float) (b.maxY() + 1 - origin.y), (float) (b.maxZ() + 1 - origin.z))
+                        || !EntitySightCulling.inView(new net.minecraft.world.phys.AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1))) {
+                    continue; // (too far, off screen, or behind walls)
                 }
                 List<InfinitySet.Face> facing = new ArrayList<>();
                 for (InfinitySet.Face f : b.faces()) {
@@ -90,6 +97,8 @@ final class InfinityCubeRenderer {
                 shader.safeGetUniform("ColorDeep").set(c[3], c[4], c[5]);
                 shader.safeGetUniform("Rainbow").set(InfinityMirrorRenderer.isRainbow(b.color()) ? 1.0F : 0.0F);
                 shader.safeGetUniform("Time").set(seconds);
+                shader.safeGetUniform("Pattern").set((float) b.pattern());
+                shader.safeGetUniform("Speed").set(b.speed() == 0 ? 0.45F : b.speed() == 2 ? 2.2F : 1.0F);
                 shader.safeGetUniform("PixelSize").set(pixel);
                 shader.safeGetUniform("Lite").set(lite ? 1.0F : 0.0F);
                 shader.safeGetUniform("Pull").set(InfinityMirrorRenderer.pull);

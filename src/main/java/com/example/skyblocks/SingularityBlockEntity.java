@@ -63,6 +63,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
     private final Set<Item> destroy = new HashSet<>();
     private final List<TagKey<Item>> destroyTags = new ArrayList<>();
     private boolean vacuum;
+    private int vacuumReach = 8; // (how far it pulls from: 4, 8 - as it always did - or 16)
     /** Its look (SKINS): the black hole, or a skin (client/StorageSkins). */
     private int skin;
     public static final String[] SKINS = {"black_hole", "dyson", "tesseract", "galaxy"};
@@ -466,9 +467,21 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         changed(true);
     }
 
+    /** Its vacuum: off, then pulling from 4, 8, 16 blocks, then off again. */
     public void toggleVacuum() {
-        vacuum = !vacuum;
+        if (!vacuum) {
+            vacuum = true;
+            vacuumReach = 4;
+        } else if (vacuumReach < 16) {
+            vacuumReach *= 2;
+        } else {
+            vacuum = false;
+        }
         changed(true);
+    }
+
+    public int vacuumReach() {
+        return vacuumReach;
     }
 
     public void setColour(int colour) {
@@ -505,7 +518,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         if (!be.vacuum || !(level instanceof ServerLevel server) || (level.getGameTime() + pos.hashCode()) % 2 != 0) {
             return;
         }
-        double reach = VACUUM_PULL + be.chamber;
+        double reach = be.vacuumReach + be.chamber;
         double swallow = 0.55 + (be.chamber > 0 ? be.reach() * 0.25 : 0.0);
         Vec3 c = Vec3.atCenterOf(pos);
         List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, new AABB(c, c).inflate(reach),
@@ -616,6 +629,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
         }
         tag.put("destroyTags", tags);
         tag.putBoolean("vacuum", vacuum);
+        if (vacuumReach != 8) tag.putInt("vacuum_reach", vacuumReach);
         tag.putInt("colour", colour);
         tag.putInt("skin", skin);
         tag.putInt("chamber", chamber);
@@ -670,6 +684,7 @@ public class SingularityBlockEntity extends net.minecraft.world.level.block.enti
             }
         }
         vacuum = tag.getBoolean("vacuum");
+        vacuumReach = tag.contains("vacuum_reach") ? Math.max(4, Math.min(16, tag.getInt("vacuum_reach"))) : 8;
         plainFrames = tag.getBoolean("plainFrames");
         skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
         chamber = tag.getInt("chamber");

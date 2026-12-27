@@ -47,6 +47,28 @@ public class PlanetGlobeBlock extends Block implements EntityBlock {
         return COLLISION;
     }
 
+    /** A clock: how fast it turns (slowly, as ever, quickly); a snowball: a little moon going round it, or not. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                  Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        boolean clock = stack.is(net.minecraft.world.item.Items.CLOCK), snowball = stack.is(net.minecraft.world.item.Items.SNOWBALL);
+        if ((!clock && !snowball) || !(level.getBlockEntity(pos) instanceof Entity globe)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            if (clock) {
+                globe.spin = (globe.spin + 1) % 3;
+                player.displayClientMessage(Component.translatable("message.skyblocks.planet_globe.spin." + globe.spin), true);
+            } else {
+                globe.moon = !globe.moon;
+                player.displayClientMessage(Component.translatable(globe.moon ? "message.skyblocks.planet_globe.moon" : "message.skyblocks.planet_globe.no_moon"), true);
+            }
+            globe.changed();
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, clock ? 1.2F + 0.2F * globe.spin : 1.6F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof Entity globe)) {
@@ -77,6 +99,8 @@ public class PlanetGlobeBlock extends Block implements EntityBlock {
     public static class Entity extends BlockEntity {
         public int look;
         public boolean rings;
+        public boolean moon;
+        public int spin = 1; // (how fast it turns: 0 slowly, 1 as ever, 2 quickly)
 
         public Entity(BlockPos pos, BlockState state) {
             super(ModBlockEntities.PLANET_GLOBE.get(), pos, state);
@@ -94,6 +118,8 @@ public class PlanetGlobeBlock extends Block implements EntityBlock {
             super.saveAdditional(tag, registries);
             tag.putInt("look", look);
             tag.putBoolean("rings", rings);
+            tag.putBoolean("moon", moon);
+            tag.putInt("spin", spin);
         }
 
         @Override
@@ -101,6 +127,8 @@ public class PlanetGlobeBlock extends Block implements EntityBlock {
             super.loadAdditional(tag, registries);
             look = Math.floorMod(tag.getInt("look"), LOOKS.length);
             rings = tag.getBoolean("rings");
+            moon = tag.getBoolean("moon");
+            spin = tag.contains("spin") ? Math.floorMod(tag.getInt("spin"), 3) : 1;
         }
 
         @Override

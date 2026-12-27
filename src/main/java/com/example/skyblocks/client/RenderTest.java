@@ -853,7 +853,11 @@ public final class RenderTest {
             // the weather and sky upgrades (GroupTwoTest)
             "g2rain 1515.5 -58 10.5 180 32", "g2snow 1521.5 -58 9.5 180 30", "g2glass 2143.5 -59.5 -3.2 0 5", "g2clock 478.5 -58.6 1.5 180 0",
             "g2aurora night 1204.5 -59.5 7.5 180 -5", "g2auroraday 1204.5 -59.5 7.5 180 -5",
-            "g2puddle 2151.5 -58.4 -2.8 0 38"
+            "g2puddle 2151.5 -58.4 -2.8 0 38",
+            // the space upgrades (GroupThreeTest)
+            "g3feed -2.5 -59.3 10.4 0 30", "g3pull 4.5 -58 8.5 0 25", "g3vacuum 2200.5 -59 -1 0 15", "g3orrery 2214.5 -58.4 1 0 30",
+            "g3holo 2239.5 -57 -9 0 10", "g3holoclose 2236.5 -58.6 3.4 0 12", "g3globe 2261 -59.3 2.6 0 10", "g3cube night 2273 -59 0.5 0 12",
+            "g3moon night 513.5 -59.5 1.4 180 30", "g3sun 2285.5 -58.6 -3 0 20", "g3flare 1312.5 -57.5 9.5 180 5"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1028,6 +1032,11 @@ public final class RenderTest {
                             for (String c : NEW ? NEW_SCENE : SCENE) {
                                 run(server, c);
                             }
+                            if (!NEW) {
+                                for (String c : GroupThreeTest.SCENE) { // (the space upgrades' corner)
+                                    run(server, c);
+                                }
+                            }
                             stage = 2 + FROM;
                             ticks = 0;
                         }
@@ -1194,6 +1203,7 @@ public final class RenderTest {
                             where = GalaxyTest.setup(mc, where);
                             where = GroupOneTest.setup(mc, where);
                             where = GroupTwoTest.setup(mc, where);
+                            where = GroupThreeTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1676,6 +1686,7 @@ public final class RenderTest {
                         GalaxyTest.tick(mc, ticks, spot);
                         GroupOneTest.tick(mc, ticks, spot);
                         GroupTwoTest.tick(mc, ticks, spot);
+                        GroupThreeTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

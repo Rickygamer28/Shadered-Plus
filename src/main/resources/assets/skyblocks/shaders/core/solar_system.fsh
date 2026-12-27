@@ -17,6 +17,7 @@ flat in vec3 boxLo;
 flat in vec3 boxHi;
 flat in float persp;
 flat in vec3 settings;
+flat in float finish;
 flat in vec3 toView;
 
 uniform float SimYears;  // years gone by in the model
@@ -79,6 +80,20 @@ float fbm3(vec3 p) {
     return v;
 }
 
+// the planetarium's light (its colour: blue as ever, green, gold, white) and the orrery's metal (brass as ever, silver,
+// copper, gold): base and shine
+vec3 holoTint() {
+    return finish < 0.5 ? vec3(0.3, 0.75, 1.0) : finish < 1.5 ? vec3(0.35, 1.0, 0.6) : finish < 2.5 ? vec3(1.0, 0.78, 0.32) : vec3(0.88, 0.92, 1.0);
+}
+
+vec3 metal(out vec3 shine) {
+    if (finish < 0.5) { shine = vec3(1.0, 0.85, 0.5); return vec3(0.78, 0.56, 0.24); }
+    if (finish < 1.5) { shine = vec3(1.0, 1.0, 1.0); return vec3(0.72, 0.74, 0.78); }
+    if (finish < 2.5) { shine = vec3(1.0, 0.7, 0.55); return vec3(0.8, 0.45, 0.3); }
+    shine = vec3(1.0, 0.92, 0.6);
+    return vec3(0.92, 0.72, 0.25);
+}
+
 // ---- the bodies: 0 the Sun, 1-8 the planets, 9 the Moon, 10-13 Jupiter's moons, 14 Titan, 15 the comet ----
 
 // orbit radius (of R), radius shown, radius real (of R), period (years), where it starts (turns), axial tilt (radians),
@@ -134,12 +149,19 @@ vec3 cometAt(float years) {
     return p;
 }
 
+// each planet's orbit a little above or below the others' (of R): Venus and the Earth (and its Moon), Jupiter (and its
+// moons) and Saturn (its rings and Titan), and Uranus kept clear of each other - checked over thousands of years of
+// orbits, none ever touches another (tools: client/SolarSystemRenderer's planet() the same)
+float heightOf(int i) {
+    return i == 2 ? 0.035 : i == 3 ? -0.035 : i == 5 ? 0.08 : i == 6 ? -0.08 : i == 7 ? 0.05 : 0.0;
+}
+
 // where the Sun (0) or a planet (1-8) is (block units)
 vec3 planetAt(int i) {
     if (i == 0) return gC;
     float a = TAU * (SimYears / periodOf(i) + phaseOf(i));
     float r = orbitOf(i) * gR;
-    return gC + vec3(cos(a) * r, sin(a) * r * 0.012 * float(i), sin(a) * r);
+    return gC + vec3(cos(a) * r, sin(a) * r * 0.012 * float(i) + heightOf(i) * gR, sin(a) * r);
 }
 
 // where body i is (block units)
@@ -149,7 +171,7 @@ vec3 bodyAt(int i) {
         vec3 e = planetAt(3);
         float a = TAU * SimYears / 0.0748;
         float node = TAU * SimYears / 18.6;
-        float r = (SizeMode > 0.5 ? 0.05 : 0.062) * gR; // (close round the Earth: clear of Mars's orbit)
+        float r = (SizeMode > 0.5 ? 0.05 : 0.066) * gR; // (close round the Earth, clear of it: clear of Mars's orbit)
         vec3 p = vec3(cos(a), 0.0, sin(a)) * r;
         p.y = sin(a - node) * sin(0.09) * r;
         return e + p;
@@ -157,7 +179,9 @@ vec3 bodyAt(int i) {
     if (i >= 10 && i <= 13) {
         vec3 j = planetAt(5);
         float per = i == 10 ? 0.0048 : i == 11 ? 0.0097 : i == 12 ? 0.0196 : 0.0457;
-        float r = (i == 10 ? 0.1 : i == 11 ? 0.11 : i == 12 ? 0.122 : 0.135) * gR;
+        // (far enough apart that they never touch each other as they pass: Jupiter's size, and theirs, apart)
+        float r = (SizeMode > 0.5 ? (i == 10 ? 0.068 : i == 11 ? 0.079 : i == 12 ? 0.09 : 0.101)
+                                  : (i == 10 ? 0.097 : i == 11 ? 0.117 : i == 12 ? 0.138 : 0.159)) * gR;
         float a = TAU * (SimYears / per + float(i) * 0.37);
         // (their orbits tilted up on the Sun's side and the far side: never out as far as Mars's or Saturn's orbits)
         vec3 u = normalize(vec3(j.x - gC.x, 0.0, j.z - gC.z));
@@ -167,7 +191,7 @@ vec3 bodyAt(int i) {
     if (i == 14) {
         vec3 s = planetAt(6);
         float a = TAU * (SimYears / 0.0437 + 0.2);
-        float r = 0.175 * gR;
+        float r = (SizeMode > 0.5 ? 0.115 : 0.164) * gR; // (just outside the rings, in their plane)
         float t = tiltOf(6);
         return s + vec3(cos(a) * r, sin(a) * r * sin(t), sin(a) * r * cos(t));
     }
@@ -493,7 +517,7 @@ void main() {
         // the brass arms: from the shaft, each at its own height, out under its planet, a pin up to it
         for (int i = 1; i <= 8; i++) {
             vec3 p = bodyAt(i);
-            float y = gC.y - 0.035 - float(i) * 0.012;
+            float y = gC.y - 0.065 - float(i) * 0.012; // (below everything that goes round: Saturn's lowered)
             vec3 a0 = vec3(gC.x, y, gC.z), a1 = vec3(p.x, y, p.z);
             float ta = capsule(ro, rd, a0, a1, 0.0035);
             if (ta > 0.0 && ta < hitT) { hitT = ta; hit = 20; }
@@ -531,7 +555,9 @@ void main() {
             vec3 L = normalize(sunP - p);
             float diff = 0.35 + 0.65 * max(dot(n, L), 0.0);
             vec3 h = normalize(L - rd);
-            col = vec3(0.78, 0.56, 0.24) * diff + vec3(1.0, 0.85, 0.5) * pow(max(dot(n, h), 0.0), 30.0) * 0.6;
+            vec3 shine;
+            vec3 base = metal(shine);
+            col = base * diff + shine * pow(max(dot(n, h), 0.0), 30.0) * 0.6;
         } else if (hit == 15) {
             col = vec3(0.85, 0.9, 1.0) * 1.2; // (the comet's icy nucleus, bright)
         } else {
@@ -634,14 +660,20 @@ void main() {
                     addA += dot0 * 0.8;
                 }
             }
-            if (holo) {
-                for (int i = 1; i <= 8; i++) {
-                    float w = abs(rr - orbitOf(i)) * gR;
-                    float line = exp(-pow(w / (0.004 * S), 2.0));
-                    add += vec3(0.3, 0.75, 1.0) * line * 0.35;
-                    addA += line * 0.2;
-                }
-            }
+
+        }
+    }
+
+    // (the hologram) the planets' orbits drawn in light, each at its own height
+    if (holo && abs(rd.y) > 1e-5) {
+        for (int i = 1; i <= 8; i++) {
+            float tp = (gC.y + heightOf(i) * gR - ro.y) / rd.y;
+            if (tp <= tIn || tp >= hitT) continue;
+            vec3 p = ro + rd * tp;
+            float w = abs(length(p.xz - gC.xz) / gR - orbitOf(i)) * gR;
+            float line = exp(-pow(w / (0.004 * S), 2.0));
+            add += holoTint() * line * 0.35;
+            addA += line * 0.2;
         }
     }
 
@@ -649,7 +681,7 @@ void main() {
         // the space inside the dome: dark, full of stars
         bool dome = Dome > 0.5 || ItemMode > 0.5;
         if (hit < 0 && dome) {
-            vec3 bg = vec3(0.01, 0.015, 0.04) + stars(rd) * 0.9;
+            vec3 bg = mix(vec3(0.01, 0.015, 0.04), holoTint() * 0.04, finish > 0.5 ? 0.8 : 0.0) + stars(rd) * 0.9;
             float a = 0.72; // (dark space inside the dome)
             col += bg * a * (1.0 - alpha);
             alpha += a * (1.0 - alpha);
@@ -668,7 +700,7 @@ void main() {
             float fres = 0.04 + 0.5 * pow(max(1.0 - abs(dot(n, rd)), 0.0), 4.0);
             vec3 rf = reflect(rd, n);
             float spec = pow(max(dot(rf, normalize(vec3(0.4, 1.0, 0.3))), 0.0), 80.0);
-            col = col * (1.0 - fres) + vec3(0.55, 0.7, 0.85) * fres + vec3(spec) * 0.6;
+            col = col * (1.0 - fres) + mix(vec3(0.55, 0.7, 0.85), holoTint() * 0.85, finish > 0.5 ? 0.7 : 0.0) * fres + vec3(spec) * 0.6;
             alpha = clamp(alpha + fres + spec * 0.5, 0.0, 1.0);
         }
         // (never a broken value: some graphics cards turn one into a black screen through blending)

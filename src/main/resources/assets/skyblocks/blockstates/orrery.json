@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "metal=0": {
       "model": "skyblocks:block/orrery"
+    },
+    "metal=1": {
+      "model": "skyblocks:block/orrery_silver"
+    },
+    "metal=2": {
+      "model": "skyblocks:block/orrery_copper"
+    },
+    "metal=3": {
+      "model": "skyblocks:block/orrery_gold"
     }
   }
 }

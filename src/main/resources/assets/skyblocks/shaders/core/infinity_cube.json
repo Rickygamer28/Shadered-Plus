@@ -3,7 +3,14 @@
     "fragment": "skyblocks:infinity_cube",
     "samplers": [],
     "uniforms": [
-        { "name": "Lite", "type": "float", "count": 1, "values": [ 0.0 ] },
+        {
+            "name": "Lite",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.0
+            ]
+        },
         {
             "name": "ModelViewMat",
             "type": "matrix4x4",
@@ -130,6 +137,22 @@
             "count": 1,
             "values": [
                 0.0
+            ]
+        },
+        {
+            "name": "Pattern",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.0
+            ]
+        },
+        {
+            "name": "Speed",
+            "type": "float",
+            "count": 1,
+            "values": [
+                1.0
             ]
         }
     ]

@@ -102,6 +102,51 @@ public class MoonJarBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** A comparator by it reads the moon's phase: 1 full, 2 waning gibbous ... 5 new ... 8 waxing gibbous (nothing when it's empty). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return state.getValue(MOON) ? level.getMoonPhase() + 1 : 0;
+    }
+
+    /** (With the moon in it: comparators told when its phase may have changed - every 5 seconds is plenty.) */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                         net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (level.isClientSide || !state.getValue(MOON)) {
+            return null;
+        }
+        return (l, p, s, be) -> {
+            if ((l.getGameTime() + p.asLong()) % 100 == 0) {
+                l.updateNeighbourForOutputSignal(p, this);
+            }
+        };
+    }
+
+    /** With the moon in it, at night: now and then a wolf near by howls at it. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (!state.getValue(MOON) || random.nextInt(40) != 0) {
+            return;
+        }
+        long t = level.getDayTime() % 24000L;
+        if (t < 13000L || t > 23000L) {
+            return;
+        }
+        List<net.minecraft.world.entity.animal.Wolf> wolves = level.getEntitiesOfClass(net.minecraft.world.entity.animal.Wolf.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(16.0), w -> w.isAlive() && !w.isBaby());
+        if (!wolves.isEmpty()) {
+            net.minecraft.world.entity.animal.Wolf w = wolves.get(random.nextInt(wolves.size()));
+            level.playLocalSound(w.getX(), w.getEyeY(), w.getZ(), SoundEvents.WOLF_HOWL, SoundSource.NEUTRAL, 0.9F,
+                    0.9F + random.nextFloat() * 0.2F, false);
+        }
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

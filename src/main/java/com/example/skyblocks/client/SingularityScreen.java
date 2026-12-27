@@ -188,10 +188,11 @@ public class SingularityScreen extends AbstractContainerScreen<SingularityMenu> 
     @Override
     protected void containerTick() {
         super.containerTick();
-        vacuumButton.setMessage(Component.translatable("gui.skyblocks.singularity.vacuum"));
+        vacuumButton.setMessage(menu.vacuum ? Component.translatable("gui.skyblocks.singularity.vacuum_reach", menu.vacuumReach)
+                : Component.translatable("gui.skyblocks.singularity.vacuum"));
         ((MachineUi.Flat) vacuumButton).lit = menu.vacuum;
-        vacuumButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(menu.vacuum ? "gui.skyblocks.singularity.vacuum_on"
-                : "gui.skyblocks.singularity.vacuum_off")));
+        vacuumButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(menu.vacuum ? Component.translatable("gui.skyblocks.singularity.vacuum_on", menu.vacuumReach)
+                : Component.translatable("gui.skyblocks.singularity.vacuum_off")));
         if (minecraft != null && minecraft.level != null && minecraft.level.getBlockEntity(menu.pos) instanceof com.example.skyblocks.SingularityBlockEntity be) {
             String skin = com.example.skyblocks.SingularityBlockEntity.SKINS[Math.floorMod(be.skin(), com.example.skyblocks.SingularityBlockEntity.SKINS.length)];
             skinButton.setMessage(Component.translatable("gui.skyblocks.singularity.skin." + skin));

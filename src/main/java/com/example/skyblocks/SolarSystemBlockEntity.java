@@ -22,6 +22,7 @@ public class SolarSystemBlockEntity extends BlockEntity {
     private int size; // (the planetarium: 0 normal, 1 bigger, 2 a lot bigger)
     private boolean dome = true; // (the planetarium's glass dome, with its dark starry space inside)
     private boolean powered;
+    private int finish; // (the orrery's metal: brass, silver, copper, gold; the planetarium's light: blue, green, gold, white)
     private double baseYears = 26.3, baseSpin;
     private long since;
     private int lastSignal = -1;
@@ -74,6 +75,15 @@ public class SolarSystemBlockEntity extends BlockEntity {
 
     public void toggleDome() {
         dome = !dome;
+        changed();
+    }
+
+    public int finish() {
+        return finish;
+    }
+
+    public void setFinish(int finish) {
+        this.finish = Math.floorMod(finish, 4);
         changed();
     }
 
@@ -139,6 +149,7 @@ public class SolarSystemBlockEntity extends BlockEntity {
         tag.putBoolean("dome", dome);
         tag.putInt("size", size);
         tag.putBoolean("powered", powered);
+        if (finish != 0) tag.putInt("finish", finish);
         tag.putDouble("years", baseYears);
         tag.putDouble("spin", baseSpin);
         tag.putLong("since", since);
@@ -152,6 +163,7 @@ public class SolarSystemBlockEntity extends BlockEntity {
         dome = !tag.contains("dome") || tag.getBoolean("dome");
         size = Math.floorMod(tag.getInt("size"), 3);
         powered = tag.getBoolean("powered");
+        finish = Math.floorMod(tag.getInt("finish"), 4);
         if (tag.contains("years")) baseYears = tag.getDouble("years");
         baseSpin = tag.getDouble("spin");
         since = tag.getLong("since");

@@ -26,7 +26,7 @@ public final class InfinitySet {
     record Frame(Direction facing, int plane, int minU, int minV, int maxU, int maxV, int color, List<BlockPos> blocks) {}
 
     /** A cube (one block, or a whole box of them): corners (inclusive), colour, outer faces that show. */
-    record Box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int color, List<Face> faces) {}
+    record Box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int color, List<Face> faces, int pattern, int speed) {}
 
     record Face(BlockPos pos, Direction side) {}
 
@@ -150,7 +150,11 @@ public final class InfinitySet {
                 }
             }
         }
-        return new Box(minX, minY, minZ, maxX, maxY, maxZ, color, faces);
+        // (its lights' pattern and speed: its first block's - the whole joined cube's, as they're set)
+        BlockState first = blocks.isEmpty() ? null : level.getBlockState(blocks.get(0));
+        int pattern = first != null && first.hasProperty(InfinityCubeBlock.PATTERN) ? first.getValue(InfinityCubeBlock.PATTERN) : 0;
+        int speed = first != null && first.hasProperty(InfinityCubeBlock.SPEED) ? first.getValue(InfinityCubeBlock.SPEED) : 1;
+        return new Box(minX, minY, minZ, maxX, maxY, maxZ, color, faces, pattern, speed);
     }
 
     // ---- a wall's own coordinates: u across, v up (or along z on floors and ceilings) ----

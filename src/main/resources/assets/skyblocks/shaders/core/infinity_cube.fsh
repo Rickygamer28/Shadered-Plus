@@ -15,6 +15,8 @@ uniform vec3 ColorFront; // the LEDs' colour up front...
 uniform vec3 ColorDeep;  // ...and after many reflections
 uniform float Rainbow;   // 1: every colour
 uniform float Time;      // seconds
+uniform float Pattern;   // its lights: 0 steady, 1 breathing, 2 chasing round, 3 sparkling
+uniform float Speed;     // how fast its pattern goes (1 as ever)
 uniform float PixelSize; // how wide one pixel is at one block away
 uniform float Lite;      // 1: seen in a mirror - fewer reflections followed (fading out sooner)
 
@@ -84,6 +86,19 @@ vec3 strip(int axis, float s1, float s2, vec3 local, vec3 sight, float t0, float
     float fwAlong = fw / max(sqrt(dd), 0.05);                 // (a strip seen end-on: its LEDs bunch up)
     float reflections = t * perBlock;
     float light = pow(KEEP, reflections) * (0.86 + 0.14 * sin(Time * 2.5 - reflections * 0.5));
+    if (Pattern > 0.5) {
+        float tt = Time * Speed;
+        if (Pattern < 1.5) { // breathing: brightening and dimming, a wave of it going in deeper and deeper
+            light *= 0.25 + 0.75 * (0.5 + 0.5 * sin(tt * 2.2 - reflections * 0.35));
+        } else if (Pattern < 2.5) { // chasing: bright runs racing along every strip
+            float run = fract((origin[axis] + along) * 0.35 - tt * 0.9 + reflections * 0.02);
+            light *= 0.18 + 1.3 * pow(1.0 - run, 6.0);
+        } else { // sparkling: each LED twinkling on its own
+            float id = floor((origin[axis] + along) / gap + 0.5) + s1 * 37.0 + s2 * 113.0 + floor(reflections) * 7.0;
+            float tw = fract(sin(id * 12.9898 + floor(tt * 6.0 + fract(id * 0.618) * 6.0) * 78.233) * 43758.5453);
+            light *= 0.35 + 1.4 * smoothstep(0.82, 0.98, tw);
+        }
+    }
     float led = line(dist, LED_SIZE, fw) * bump(x, LED_SIZE, gap, fwAlong);
     float glow = line(dist, LED_SIZE * 3.0, fw) * bump(x, LED_SIZE * 3.0, gap, fwAlong);
     // (an LED's hot white middle only while it's bigger than a pixel: blurred together they'd turn the grid grey)

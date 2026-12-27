@@ -56,6 +56,9 @@ public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
 
     @Override
     public void render(SimpleRenderedBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (behind walls: none of it to be seen)
+        }
         Level level = be.getLevel();
         BlockState state = be.getBlockState();
         if (level == null || shader == null || !state.hasProperty(MoonJarBlock.MOON) || !state.getValue(MoonJarBlock.MOON)) {

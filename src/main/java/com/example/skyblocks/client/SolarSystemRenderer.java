@@ -112,8 +112,8 @@ public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlock
 
     @Override
     public void render(SolarSystemBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        if (shader == null || !(be.getLevel() instanceof ClientLevel level)) {
-            return;
+        if (shader == null || !(be.getLevel() instanceof ClientLevel level) || !EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (behind walls: none of it to be seen)
         }
         boolean holo = hologram(be);
         long time = level.getGameTime();
@@ -132,9 +132,9 @@ public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlock
             toldBuffers = true;
             SkyBlocksMod.LOGGER.info("Shadered+ render test: a solar system given {} - drawn into {}", buffers.getClass().getName(), source.getClass().getName());
         }
-        box(source.getBuffer(Types.MODEL), poseStack.last().pose(), holo, holo ? be.size() : 0, be.dome(), be.realSizes());
+        box(source.getBuffer(Types.MODEL), poseStack.last().pose(), holo, holo ? be.size() : 0, be.dome(), be.realSizes(), be.finish());
         source.endBatch(Types.MODEL);
-        box(source.getBuffer(Types.DEPTH), poseStack.last().pose(), holo, holo ? be.size() : 0, be.dome(), be.realSizes());
+        box(source.getBuffer(Types.DEPTH), poseStack.last().pose(), holo, holo ? be.size() : 0, be.dome(), be.realSizes(), be.finish());
         source.endBatch(Types.DEPTH);
         if (!MirrorRenderer.isRenderingReflection()) {
             label(be, holo, poseStack, buffers, partialTick);
@@ -161,22 +161,23 @@ public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlock
         glow = 1.0F;
         itemMode = 1.0F;
         MultiBufferSource.BufferSource source = DrawNow.now(buffers);
-        box(source.getBuffer(Types.MODEL), m, holo, 0, true, false);
+        box(source.getBuffer(Types.MODEL), m, holo, 0, true, false, 0);
         source.endBatch(Types.MODEL);
         itemMode = 0.0F;
         poseStack.popPose();
     }
 
+    private static final int[][] FACES = {{4, 5, 7, 6}, {1, 0, 2, 3}, {5, 1, 3, 7}, {0, 4, 6, 2}, {6, 7, 3, 2}, {0, 1, 5, 4}};
+
     /** The box round the model, its faces facing out (the same numbers as the shader's). */
-    static void box(VertexConsumer vc, Matrix4f m, boolean holo, int size, boolean dome, boolean real) {
+    static void box(VertexConsumer vc, Matrix4f m, boolean holo, int size, boolean dome, boolean real, int finish) {
         float s = size == 2 ? 4.0F : size == 1 ? 2.0F : 1.0F;
-        int extra = (dome ? 1 : 0) + (real ? 2 : 0) + 4 * size;
-        float[] lo = holo ? new float[] {0.5F - 1.55F * s, 0.12F, 0.5F - 1.55F * s} : new float[] {-0.3F, 0.3F, -0.3F};
-        float[] hi = holo ? new float[] {0.5F + 1.55F * s, 0.3F + 2.65F * s, 0.5F + 1.55F * s} : new float[] {1.3F, 1.1F, 1.3F};
-        int[][] faces = {{4, 5, 7, 6}, {1, 0, 2, 3}, {5, 1, 3, 7}, {0, 4, 6, 2}, {6, 7, 3, 2}, {0, 1, 5, 4}};
-        for (int[] f : faces) {
+        int extra = (dome ? 1 : 0) + (real ? 2 : 0) + 4 * size + 16 * finish;
+        float lx = holo ? 0.5F - 1.55F * s : -0.3F, ly = holo ? 0.12F : 0.3F, lz = lx;
+        float hx = holo ? 0.5F + 1.55F * s : 1.3F, hy = holo ? 0.3F + 2.65F * s : 1.1F, hz = hx;
+        for (int[] f : FACES) {
             for (int k : f) {
-                vc.addVertex(m, (k & 1) != 0 ? hi[0] : lo[0], (k & 2) != 0 ? hi[1] : lo[1], (k & 4) != 0 ? hi[2] : lo[2])
+                vc.addVertex(m, (k & 1) != 0 ? hx : lx, (k & 2) != 0 ? hy : ly, (k & 4) != 0 ? hz : lz)
                         .setUv(k + (holo ? 8 : 0), extra).setColor(255, 255, 255, 255);
             }
         }
@@ -192,7 +193,8 @@ public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlock
     private static final double[] SHOWN = {0.1, 0.026, 0.042, 0.045, 0.032, 0.085, 0.065, 0.05, 0.048, 0.015, 0.008, 0.008, 0.010, 0.008, 0.011, 0.006};
     private static final double[] REAL = {0.12, 0.006, 0.014, 0.015, 0.008, 0.055, 0.046, 0.020, 0.019, 0.004, 0.003, 0.003, 0.003, 0.003, 0.004, 0.006};
     private static final double[] JUPITER_MOON_PERIOD = {0.0048, 0.0097, 0.0196, 0.0457};
-    private static final double[] JUPITER_MOON_ORBIT = {0.1, 0.11, 0.122, 0.135};
+    private static final double[] JUPITER_MOON_ORBIT = {0.097, 0.117, 0.138, 0.159}, JUPITER_MOON_ORBIT_REAL = {0.068, 0.079, 0.09, 0.101};
+    private static final double[] HEIGHT = {0, 0, 0.035, -0.035, 0, 0.08, -0.08, 0.05, 0};
 
     /** Where body i is (as the shader's bodyAt): the Sun, the planets, the Moon, Jupiter's four moons, Titan, the comet. */
     private static Vec3 planet(int i, double y, Vec3 c, double r, boolean real) {
@@ -200,20 +202,20 @@ public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlock
         if (i == 9) {
             Vec3 e = planet(3, y, c, r, real);
             double a = Math.PI * 2.0 * y / 0.0748, node = Math.PI * 2.0 * y / 18.6;
-            double mr = r * (real ? 0.05 : 0.062);
+            double mr = r * (real ? 0.05 : 0.066);
             return e.add(Math.cos(a) * mr, Math.sin(a - node) * Math.sin(0.09) * mr, Math.sin(a) * mr);
         }
         if (i >= 10 && i <= 13) {
             Vec3 j = planet(5, y, c, r, real);
             double a = Math.PI * 2.0 * (y / JUPITER_MOON_PERIOD[i - 10] + i * 0.37);
-            double mr = JUPITER_MOON_ORBIT[i - 10] * r;
+            double mr = (real ? JUPITER_MOON_ORBIT_REAL : JUPITER_MOON_ORBIT)[i - 10] * r;
             Vec3 u = new Vec3(j.x - c.x, 0.0, j.z - c.z).normalize();
             Vec3 ax = u.scale(Math.cos(0.6)).add(0.0, Math.sin(0.6), 0.0);
             return j.add(ax.scale(Math.cos(a) * mr)).add(new Vec3(-u.z, 0.0, u.x).scale(Math.sin(a) * mr));
         }
         if (i == 14) {
             Vec3 s = planet(6, y, c, r, real);
-            double a = Math.PI * 2.0 * (y / 0.0437 + 0.2), mr = 0.175 * r, t = 0.47;
+            double a = Math.PI * 2.0 * (y / 0.0437 + 0.2), mr = (real ? 0.115 : 0.164) * r, t = 0.47;
             return s.add(Math.cos(a) * mr, Math.sin(a) * mr * Math.sin(t), Math.sin(a) * mr * Math.cos(t));
         }
         if (i == 15) { // (the comet: Kepler's equation, a few steps - as the shader's)
@@ -229,7 +231,7 @@ public class SolarSystemRenderer implements BlockEntityRenderer<SolarSystemBlock
         }
         double a = Math.PI * 2.0 * (y / PERIOD[i] + PHASE[i]);
         double or = ORBIT[i] * r;
-        return c.add(Math.cos(a) * or, Math.sin(a) * or * 0.012 * i, Math.sin(a) * or);
+        return c.add(Math.cos(a) * or, Math.sin(a) * or * 0.012 * i + HEIGHT[i] * r, Math.sin(a) * or);
     }
 
     /** Looking at a planet (near enough): its name over it. */

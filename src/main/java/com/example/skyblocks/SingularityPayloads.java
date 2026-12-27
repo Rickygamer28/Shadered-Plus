@@ -41,7 +41,7 @@ public final class SingularityPayloads {
         }
     }
 
-    public record Contents(int containerId, int start, int total, List<ItemStack> items, List<Long> counts, List<String> destroyed, List<String> tags, boolean vacuum)
+    public record Contents(int containerId, int start, int total, List<ItemStack> items, List<Long> counts, List<String> destroyed, List<String> tags, int vacuum)
             implements CustomPacketPayload {
         public static final Type<Contents> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "singularity_contents"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Contents> STREAM_CODEC = StreamCodec.of((buf, c) -> {
@@ -61,7 +61,7 @@ public final class SingularityPayloads {
             for (String s : c.tags) {
                 buf.writeUtf(s);
             }
-            buf.writeBoolean(c.vacuum);
+            buf.writeVarInt(c.vacuum); // (0 off, else how far it pulls from: 4, 8, 16)
         }, buf -> {
             int id = buf.readVarInt();
             int start = buf.readVarInt(), total = Math.min(buf.readVarInt(), SingularityBlockEntity.MAX_KINDS);
@@ -82,7 +82,7 @@ public final class SingularityPayloads {
             for (int i = 0; i < k; i++) {
                 tags.add(buf.readUtf());
             }
-            return new Contents(id, start, total, items, counts, destroyed, tags, buf.readBoolean());
+            return new Contents(id, start, total, items, counts, destroyed, tags, buf.readVarInt());
         });
 
         @Override

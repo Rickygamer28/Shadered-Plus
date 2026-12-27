@@ -41,10 +41,20 @@ public class SolarSystemBlock extends BaseEntityBlock {
     private final boolean hologram;
     private final MapCodec<SolarSystemBlock> codec;
 
+    /** The orrery's metal, for its base's model: 0 brass, 1 silver, 2 copper, 3 gold (its arms: SolarSystemBlockEntity's finish). */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty METAL =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("metal", 0, 3);
+
     public SolarSystemBlock(Properties properties, boolean hologram) {
         super(properties);
         this.hologram = hologram;
         this.codec = simpleCodec(p -> new SolarSystemBlock(p, hologram));
+        registerDefaultState(stateDefinition.any().setValue(METAL, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(METAL);
     }
 
     public boolean hologram() {
@@ -76,18 +86,47 @@ public class SolarSystemBlock extends BaseEntityBlock {
             useTool(stack, level, pos, player);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        int metal = stack.is(net.minecraft.world.item.Items.IRON_INGOT) ? 1 : stack.is(net.minecraft.world.item.Items.COPPER_INGOT) ? 2
+                : stack.is(net.minecraft.world.item.Items.GOLD_INGOT) ? 3 : 0;
+        if (!hologram && metal != 0) { // the orrery's metal: that ingot's (the same again: brass)
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof SolarSystemBlockEntity be) {
+                be.setFinish(be.finish() == metal ? 0 : metal);
+                level.setBlock(pos, state.setValue(METAL, be.finish()), Block.UPDATE_ALL);
+                player.displayClientMessage(Component.translatable("message.skyblocks.solar.finish." + be.finish()).withStyle(ChatFormatting.GOLD), true);
+                level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.25F, 1.8F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     /** Glass (any glass block or pane, any mod's) or an amethyst shard: something to use on a planetarium. */
     public static boolean isTool(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(net.minecraft.world.item.Items.AMETHYST_SHARD)
+        return !stack.isEmpty() && (stack.is(net.minecraft.world.item.Items.AMETHYST_SHARD) || holoColour(stack) >= 0
                 || BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("glass"));
+    }
+
+    /** A dye's planetarium light: blue 0, green 1, gold 2 (yellow, orange), white 3; -1 none. */
+    public static int holoColour(ItemStack stack) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.DyeItem dye)) return -1;
+        return switch (dye.getDyeColor()) {
+            case BLUE, LIGHT_BLUE, CYAN -> 0;
+            case GREEN, LIME -> 1;
+            case YELLOW, ORANGE -> 2;
+            case WHITE, LIGHT_GRAY -> 3;
+            default -> -1;
+        };
     }
 
     /** Glass on a planetarium: its dome off or back on; an amethyst shard: the next size. */
     public static void useTool(ItemStack stack, Level level, BlockPos pos, Player player) {
         if (level.isClientSide || !(level.getBlockEntity(pos) instanceof SolarSystemBlockEntity be)) {
+            return;
+        }
+        if (holoColour(stack) >= 0) { // a dye: its light's colour
+            be.setFinish(holoColour(stack));
+            player.displayClientMessage(Component.translatable("message.skyblocks.solar.light." + be.finish()).withStyle(ChatFormatting.GOLD), true);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, 1.4F);
             return;
         }
         if (stack.is(net.minecraft.world.item.Items.AMETHYST_SHARD)) {

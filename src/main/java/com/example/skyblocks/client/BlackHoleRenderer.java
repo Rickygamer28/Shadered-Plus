@@ -200,7 +200,34 @@ public class BlackHoleRenderer implements BlockEntityRenderer<GlowColourBlockEnt
 
     @Override
     public void render(GlowColourBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        hole(be.getBlockPos(), poseStack, buffers, big(be) ? 1 : 0, 0.0F, GlowColourBlockEntity.shown(be, LavaLampRenderer.seconds()));
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (behind walls: not drawn - and no copy of the screen made for it to bend)
+        }
+        int colour = GlowColourBlockEntity.shown(be, LavaLampRenderer.seconds());
+        hole(be.getBlockPos(), poseStack, buffers, big(be) ? 1 : 0, 0.0F, flared(be.getBlockPos(), colour));
+    }
+
+    /** When each was last fed (BlackHoleBlock: feeding) - by block. */
+    private static final java.util.Map<Long, Long> FED = new java.util.HashMap<>();
+
+    /** Fed just now (from BlackHoleBlock's event): it flares. */
+    public static void fed(net.minecraft.core.BlockPos pos) {
+        if (FED.size() > 256) FED.clear();
+        FED.put(pos.asLong(), System.currentTimeMillis());
+    }
+
+    /** Its glow's colour, flaring white-hot after a meal and fading back over a few seconds. */
+    private static int flared(net.minecraft.core.BlockPos pos, int colour) {
+        Long at = FED.get(pos.asLong());
+        if (at == null) return colour;
+        float age = (System.currentTimeMillis() - at) / 1000.0F;
+        if (age > 3.0F || age < 0.0F) {
+            FED.remove(pos.asLong());
+            return colour;
+        }
+        float k = (age < 0.15F ? age / 0.15F : 1.0F - (age - 0.15F) / 2.85F) * 0.75F;
+        int r = colour >> 16 & 255, g = colour >> 8 & 255, b = colour & 255;
+        return Math.round(r + (255 - r) * k) << 16 | Math.round(g + (255 - g) * k) << 8 | Math.round(b + (255 - b) * k);
     }
 
     /** (How close to its box counts as inside it: the shader's the same.) */

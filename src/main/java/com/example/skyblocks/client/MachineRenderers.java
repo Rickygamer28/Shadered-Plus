@@ -683,6 +683,48 @@ public final class MachineRenderers {
             PowerCoreRenderer.drawBox(pose, buffers, half, 4 + colour, Math.round(full * 255), 255);
             dressing(be, pose, buffers, (chamber - 1) / 2, full); // (after the box: getting another buffer ends its one)
             hot(be, pose, buffers, (chamber - 1) / 2);
+            flare(be, pose, buffers, half, colour, full);
+        }
+
+        /**
+         * A solar flare (StarForgeBlockEntity.flare): a flash swelling out of its star and fading over three seconds, and
+         * loops of fire arcing up off its surface and falling back, in its colour, white-hot at first.
+         */
+        private static void flare(StarForgeBlockEntity be, PoseStack pose, MultiBufferSource buffers, float half, int colour, float full) {
+            if (be.flareAt == 0L) {
+                return;
+            }
+            float age = (System.currentTimeMillis() - be.flareAt) / 1000.0F, life = 3.0F;
+            if (age > life || age < 0.0F) {
+                be.flareAt = 0L;
+                return;
+            }
+            float f = age / life, fade = (1.0F - f) * (1.0F - f);
+            float[] c = TINT[Mth.clamp(colour, 0, 3)];
+            float w = Math.max(0.0F, 1.0F - age * 2.0F); // (white-hot to start)
+            float cr = Mth.lerp(w, c[0], 1.0F), cg = Mth.lerp(w, c[1], 1.0F), cb = Mth.lerp(w, c[2], 1.0F);
+            ShaderLightRenderer.add(pose, 0.5F, 0.5F, 0.5F, (half + 1.0F) * 2.0F * (0.6F + 0.4F * fade) + 4.0F,
+                    (Math.round(cr * 255) << 16) | (Math.round(cg * 255) << 8) | Math.round(cb * 255));
+            Vector3f[] cam = camera();
+            VertexConsumer v = glows(buffers);
+            Matrix4f m = pose.last().pose();
+            // the flash
+            glow(v, m, cam[0], cam[1], 0.5F, 0.5F, 0.5F, half * (0.9F + 1.1F * Mth.sqrt(f)), cr, cg, cb, 0.7F * fade);
+            // the loops: each a half ring of sparks standing off the star's surface, rising then sinking back
+            float rs = half * (0.3F + 0.34F * Mth.sqrt(full)), rise = Mth.sin(Mth.PI * Math.min(1.0F, f * 1.3F));
+            long seed = be.flareAt;
+            for (int q = 0; q < 3; q++) {
+                float yaw = (float) (((seed >> (q * 7)) & 127) / 127.0 * Mth.TWO_PI), tilt = 0.4F + q * 0.35F;
+                float dx = Mth.cos(yaw), dz = Mth.sin(yaw); // (out from the star, round which the loop stands)
+                float loop = rs * (0.25F + 0.15F * q) * (0.3F + 0.7F * rise);
+                for (int j = 0; j <= 14; j++) {
+                    float a = j / 14.0F * Mth.PI;
+                    float out = rs + Mth.sin(a) * loop, side = Mth.cos(a) * loop;
+                    float x = 0.5F + dx * out - dz * side, z = 0.5F + dz * out + dx * side;
+                    float y = 0.5F + Mth.sin(tilt) * Mth.sin(a) * loop * 1.2F;
+                    sprite(v, m, cam[0], cam[1], x, y, z, 0.22F, cr, cg, cb, 0.75F * fade);
+                }
+            }
         }
 
         /**

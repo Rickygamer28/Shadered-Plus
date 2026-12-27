@@ -24,6 +24,10 @@ import org.joml.Vector3f;
 public class SingularityRenderer implements BlockEntityRenderer<SingularityBlockEntity> {
     public SingularityRenderer(BlockEntityRendererProvider.Context context) {}
 
+    // (kept: an even share for each colour, by how many; the galaxy's "no sprites" - the same every frame)
+    private static final java.util.Map<Integer, float[]> SHARES = new java.util.HashMap<>();
+    private static final float[][] NO_SPRITES = {{-1, -1, -1, -1, -1, -1, -1, -1}};
+
     /** How far it reaches now (easing towards how far it should: as it fills, or its chamber's formed). */
     private static float shownReach(SingularityBlockEntity be) {
         float want = be.reach();
@@ -47,6 +51,9 @@ public class SingularityRenderer implements BlockEntityRenderer<SingularityBlock
     public void render(SingularityBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         float reach = shownReach(be);
         ItemStreams.render(be.getBlockPos(), poseStack, buffers); // (what its ports are moving: flying in or out)
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (behind walls: not drawn - and no copy of the screen made for it to bend)
+        }
         if (be.skin() != 0 && StorageSkins.ready()) {
             // (one of its other skins: the Dyson sphere, the tesseract, the item galaxy - StorageSkins)
             float full = be.fullness();
@@ -56,15 +63,18 @@ public class SingularityRenderer implements BlockEntityRenderer<SingularityBlock
             float[][] sprites = null;
             if (skin == StorageSkins.GALAXY) {
                 rgb = StorageSkins.itemColours(be.shown());
-                sprites = new float[][] {{-1, -1, -1, -1, -1, -1, -1, -1}}; // (V0 -1, read by the shader: it draws only its dust and heart - the shader draws only its dust and heart: the items, as themselves, below)
+                sprites = NO_SPRITES; // (V0 -1, read by the shader: it draws only its dust and heart - the shader draws only its dust and heart: the items, as themselves, below)
                 if (rgb.length == 0) {
                     rgb = new int[] {be.colour()};
                 }
             } else {
                 rgb = new int[] {be.colour()};
             }
-            float[] shares = new float[rgb.length];
-            java.util.Arrays.fill(shares, 1.0F / rgb.length);
+            float[] shares = SHARES.computeIfAbsent(rgb.length, n -> {
+                float[] a = new float[n];
+                java.util.Arrays.fill(a, 1.0F / n);
+                return a;
+            });
             StorageSkins.draw(poseStack, buffers, skin, full, be.chamber() > 0, half, rgb, shares, 0, sprites);
             if (skin == StorageSkins.GALAXY) {
                 galaxyItems(be, poseStack, buffers, half, full, partialTick);

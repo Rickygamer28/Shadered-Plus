@@ -106,7 +106,7 @@ public class SingularityBlock extends BaseEntityBlock {
         if (!level.isClientSide) {
             if (player.isShiftKeyDown() && !crafting) {
                 be.toggleVacuum();
-                player.displayClientMessage(Component.translatable(be.vacuum() ? "message.skyblocks.singularity.vacuum_on" : "message.skyblocks.singularity.vacuum_off")
+                player.displayClientMessage((be.vacuum() ? Component.translatable("message.skyblocks.singularity.vacuum_on", be.vacuumReach()) : Component.translatable("message.skyblocks.singularity.vacuum_off"))
                         .withStyle(ChatFormatting.LIGHT_PURPLE), true);
                 level.playSound(null, pos, be.vacuum() ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.7F, 1.4F);
             } else if (player instanceof ServerPlayer sp) {

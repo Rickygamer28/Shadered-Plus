@@ -121,12 +121,17 @@ vec3 ground(int look, vec3 p, vec3 pc, float lat, float t, float seed, out float
 void main() {
     float t = GameTime * 1200.0;
     int look = int(data.r * 255.0 + 0.5);
-    bool rings = data.g > 0.5;
+    int gbits = int(data.g * 255.0 + 0.5);
+    bool rings = gbits >= 128;          // (green: rings 128, a moon 64, how fast it turns 16 each - client/PlanetGlobeRenderer)
+    bool hasMoon = (gbits & 64) != 0;
+    int spinK = (gbits >> 4) & 3;
+    float spinRate = spinK == 0 ? 0.35 : spinK == 2 ? 2.6 : 1.0;
     float seed = data.b * 255.0;
     mat3 toWorld = transpose(mat3(ModelViewMat));
     vec2 q = uv;
     // (nothing out past the halo, or the rings: let go at once)
-    float reach = rings ? R * 2.05 : R * 1.25;
+    float moonOrbit = rings ? R * 2.4 : R * 1.75, moonR = R * 0.17;
+    float reach = max(rings ? R * 2.05 : R * 1.25, hasMoon ? moonOrbit + moonR + 0.01 : 0.0);
     if (dot(q, q) > reach * reach) discard;
     vec3 o = toWorld * vec3(q, 3.0);
     vec3 d = toWorld * vec3(0.0, 0.0, -1.0);
@@ -143,8 +148,8 @@ void main() {
         vec3 n = normalize(toWorld * vec3(q, z));
         // (the ground: turned with the planet)
         vec3 local = transpose(axis) * n;
-        vec3 p = rotY(t * 0.08) * local;
-        vec3 pc = rotY(t * 0.11) * local;
+        vec3 p = rotY(t * 0.08 * spinRate) * local;
+        vec3 pc = rotY(t * 0.11 * spinRate) * local;
         float lat = local.y;
         float clouds, lights;
         vec3 c = ground(look, p, pc, lat, t, seed, clouds, lights);
@@ -194,6 +199,29 @@ void main() {
         col = planet;
     } else {
         col = ring;
+    }
+    // its moon: a little grey cratered ball going round in its equator's plane (outside its rings), lit by the same
+    // light, dark in the planet's shadow; hidden behind the planet, seen through or behind the rings
+    if (hasMoon) {
+        float ma = t * 0.22 * spinRate + seed * 0.1;
+        vec3 mc = axis * vec3(cos(ma) * moonOrbit, 0.0, sin(ma) * moonOrbit);
+        vec3 oc = o - mc;
+        float b = dot(oc, d), cq = dot(oc, oc) - moonR * moonR, h = b * b - cq;
+        if (h > 0.0) {
+            float tm = -b - sqrt(h);
+            if (!(planet.a > 0.0 && tPlanet < tm)) {
+                vec3 mp = o + d * tm;
+                vec3 mn = normalize(mp - mc);
+                vec3 ml = transpose(axis) * mn;
+                float cr = fbm(rotY(t * 0.03 * spinRate) * ml * 5.0 + seed);
+                vec3 mcol = vec3(0.62, 0.6, 0.58) * (0.75 + 0.35 * cr);
+                float along = dot(mp, L);
+                float inShadow = along < 0.0 && length(mp - along * L) < R ? 0.12 : 1.0;
+                vec3 shadeM = mcol * (0.05 + 0.95 * max(dot(mn, L), 0.0) * inShadow);
+                if (ring.a > 0.0 && tRing < tm) shadeM = mix(shadeM, ring.rgb, ring.a);
+                col = vec4(shadeM, 1.0);
+            }
+        }
     }
     // (a faint halo round it)
     if (col.a < 0.99 && look != 6) {

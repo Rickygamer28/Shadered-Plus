@@ -29,9 +29,14 @@ public class InfinityCubeBlock extends Block {
     public static final IntegerProperty COLOR = InfinityMirrorBlock.COLOR;
     private static final int MAX_JOINED = 512;
 
+    /** Its lights: steady (as ever), breathing, chasing round, sparkling. */
+    public static final IntegerProperty PATTERN = IntegerProperty.create("pattern", 0, 3);
+    /** How fast its pattern goes: slowly, as ever, quickly. */
+    public static final IntegerProperty SPEED = IntegerProperty.create("speed", 0, 2);
+
     public InfinityCubeBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(COLOR, 0));
+        registerDefaultState(stateDefinition.any().setValue(COLOR, 0).setValue(PATTERN, 0).setValue(SPEED, 1));
     }
 
     @Override
@@ -41,7 +46,7 @@ public class InfinityCubeBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(COLOR);
+        builder.add(COLOR, PATTERN, SPEED);
     }
 
     @Override
@@ -50,10 +55,30 @@ public class InfinityCubeBlock extends Block {
         for (Direction d : Direction.values()) {
             BlockState next = context.getLevel().getBlockState(context.getClickedPos().relative(d));
             if (next.getBlock() instanceof InfinityCubeBlock) {
-                return defaultBlockState().setValue(COLOR, next.getValue(COLOR));
+                return defaultBlockState().setValue(COLOR, next.getValue(COLOR)).setValue(PATTERN, next.getValue(PATTERN)).setValue(SPEED, next.getValue(SPEED));
             }
         }
         return defaultBlockState();
+    }
+
+    /** Redstone dust: the next pattern for its lights; a clock: how fast it goes (the whole joined cube's). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                  Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        boolean pattern = stack.is(net.minecraft.world.item.Items.REDSTONE), clock = stack.is(net.minecraft.world.item.Items.CLOCK);
+        if (!pattern && !clock) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            int p = pattern ? (state.getValue(PATTERN) + 1) % 4 : state.getValue(PATTERN), s = clock ? (state.getValue(SPEED) + 1) % 3 : state.getValue(SPEED);
+            for (BlockPos q : joined(level, pos)) {
+                level.setBlock(q, level.getBlockState(q).setValue(PATTERN, p).setValue(SPEED, s), Block.UPDATE_ALL);
+            }
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(pattern ? "message.skyblocks.infinity_cube.pattern." + p
+                    : "message.skyblocks.infinity_cube.speed." + s), true);
+            level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.4F, pattern ? 1.2F + p * 0.1F : 1.0F + s * 0.2F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

@@ -56,6 +56,9 @@ public class SunJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEn
 
     @Override
     public void render(SimpleRenderedBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (behind walls: none of it to be seen)
+        }
         Level level = be.getLevel();
         BlockState state = be.getBlockState();
         if (level == null || shader == null || !state.hasProperty(SunJarBlock.SUN) || !state.getValue(SunJarBlock.SUN)) {

@@ -40,6 +40,7 @@ public class SingularityMenu extends AbstractContainerMenu {
     public final Set<Item> destroyed = new HashSet<>();
     public final List<String> tags = new ArrayList<>();
     public boolean vacuum;
+    public int vacuumReach; // (how far its vacuum pulls from: 4, 8, 16)
     public int contentsVersion;
 
     /** Opened from a crafting frame: a crafting grid beside it (slots 36: the result, 37-45: the grid), fed from what it holds. */
@@ -305,7 +306,7 @@ public class SingularityMenu extends AbstractContainerMenu {
                 int end = Math.min(total, start + PAGE);
                 PacketDistributor.sendToPlayer(sp, new SingularityPayloads.Contents(containerId, start, total,
                         new ArrayList<>(list.subList(start, end)), new ArrayList<>(amounts.subList(start, end)),
-                        start == 0 ? gone : List.of(), start == 0 ? tagNames : List.of(), be.vacuum()));
+                        start == 0 ? gone : List.of(), start == 0 ? tagNames : List.of(), be.vacuum() ? be.vacuumReach() : 0));
             }
         }
     }
@@ -418,7 +419,8 @@ public class SingularityMenu extends AbstractContainerMenu {
         }
         tags.clear();
         tags.addAll(c.tags());
-        vacuum = c.vacuum();
+        vacuum = c.vacuum() > 0;
+        vacuumReach = c.vacuum();
         contentsVersion++;
     }
 
