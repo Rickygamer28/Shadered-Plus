@@ -158,6 +158,14 @@ public class LavaPillarBlock extends BaseEntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.CLOCK)) { // a clock: how lively its wax is (the whole pillar)
+            if (!level.isClientSide && level.getBlockEntity(bottom(level, pos)) instanceof LavaPillarBlockEntity base) {
+                base.setSpeed(base.speed() + 1);
+                player.displayClientMessage(Component.translatable("message.skyblocks.lava_lamp.speed." + base.speed()), true);
+                level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5F, 0.8F + 0.25F * base.speed());
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem dye)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -200,6 +208,31 @@ public class LavaPillarBlock extends BaseEntityBlock {
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A redstone signal reaching any block of the pillar (a new one): the whole pillar switched on or off. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        if (level.isClientSide || !(level.getBlockEntity(bottom(level, pos)) instanceof LavaPillarBlockEntity base)) {
+            return;
+        }
+        BlockPos b = bottom(level, pos);
+        int h = height(level, b);
+        boolean powered = false;
+        for (int i = 0; i < h && !powered; i++) {
+            powered = level.hasNeighborSignal(b.above(i));
+        }
+        if (powered != base.powered) {
+            base.powered = powered;
+            if (powered) {
+                boolean lit = !base.lit();
+                for (int i = 0; i < h; i++) {
+                    if (level.getBlockEntity(b.above(i)) instanceof LavaPillarBlockEntity be) be.setLit(lit);
+                }
+                level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5F, lit ? 1.0F : 0.7F);
+            }
+        }
     }
 
     /** A new block on a pillar takes its colours. */

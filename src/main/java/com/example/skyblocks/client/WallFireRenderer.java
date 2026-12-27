@@ -169,11 +169,86 @@ public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEnti
         return new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(1.0);
     }
 
+    /**
+     * The fire tornado's embers: glowing sparks flung out of the top of the whirl and spiralling up over it, more and faster with
+     * music - a few each tick, each starting round the column a little further on, so they rise in spirals.
+     */
+    private static void embers(GlowColourBlockEntity be, float lit, int colour) {
+        var level = be.getLevel();
+        if (level == null || lit < 0.3F || net.minecraft.client.Minecraft.getInstance().isPaused()) {
+            return;
+        }
+        long now = level.getGameTime();
+        if (EMBERS_AT.getOrDefault(be.getBlockPos(), -1L) == now) {
+            return; // (once a tick)
+        }
+        EMBERS_AT.put(be.getBlockPos().immutable(), now);
+        if (EMBERS_AT.size() > 256) EMBERS_AT.clear();
+        MusicReactor.tick();
+        float music = MusicReactor.music();
+        int n = (level.random.nextFloat() < 0.6F ? 1 : 0) + (music > 0.2F && level.random.nextFloat() < music ? 1 : 0);
+        var p = be.getBlockPos();
+        for (int i = 0; i < n; i++) {
+            double a = now * 0.9 + i * Math.PI + level.random.nextDouble() * 0.6;
+            // (out of the top of its glass case, where the whirl comes out)
+            double rad = 0.12 + level.random.nextDouble() * 0.16, y = 2.02 + level.random.nextDouble() * 0.12;
+            double cx = Math.cos(a), cz = Math.sin(a);
+            double spin = 0.06 + 0.06 * music;
+            // (out from the column a little, round it, and up)
+            level.addParticle(level.random.nextInt(4) == 0 ? net.minecraft.core.particles.ParticleTypes.LAVA : net.minecraft.core.particles.ParticleTypes.SMALL_FLAME,
+                    p.getX() + 0.5 + cx * rad, p.getY() + y, p.getZ() + 0.5 + cz * rad,
+                    -cz * spin + cx * 0.02, 0.05 + 0.04 * music + level.random.nextDouble() * 0.03, cx * spin + cz * 0.02);
+        }
+    }
+
+    private static final java.util.Map<net.minecraft.core.BlockPos, Long> EMBERS_AT = new java.util.HashMap<>();
+
+    /**
+     * What's roasting over the hearth's fire (BrickHearthBlockEntity): on an iron spit across its opening, turning
+     * slowly, lit by the flames.
+     */
+    private static void roasting(com.example.skyblocks.BrickHearthBlockEntity hearth, BlockState state, PoseStack poseStack, MultiBufferSource buffers,
+                                 int light, int overlay) {
+        boolean any = false;
+        for (int i = 0; i < com.example.skyblocks.BrickHearthBlockEntity.SLOTS; i++) any |= !hearth.roasting(i).isEmpty();
+        if (!any || !(hearth.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel level)) {
+            return;
+        }
+        Direction facing = state.getValue(com.example.skyblocks.BrickHearthBlock.FACING);
+        boolean lit = state.getValue(com.example.skyblocks.BrickHearthBlock.LIT);
+        int glow = lit ? net.minecraft.client.renderer.LightTexture.pack(14, net.minecraft.client.renderer.LightTexture.sky(light)) : light;
+        poseStack.pushPose();
+        poseStack.translate(0.5, 0.0, 0.5);
+        poseStack.mulPose(Axis.YP.rotationDegrees(switch (facing) {
+            case EAST -> -90.0F;
+            case SOUTH -> 180.0F;
+            case WEST -> 90.0F;
+            default -> 0.0F;
+        }));
+        poseStack.translate(-0.5, 0.0, -0.5);
+        // the spit: across the opening, over the logs, resting in the hearth's sides
+        com.example.skyblocks.client.BlockSkin.box(net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), level, hearth.getBlockPos(), poseStack,
+                buffers, light, overlay, 5.0F, 11.6F, 6.4F, 27.0F, 12.4F, 7.2F);
+        float turn = (float) ((level.getGameTime() % 72000L) * 1.5);
+        for (int i = 0; i < com.example.skyblocks.BrickHearthBlockEntity.SLOTS; i++) {
+            net.minecraft.world.item.ItemStack food = hearth.roasting(i);
+            if (food.isEmpty()) continue;
+            poseStack.pushPose();
+            poseStack.translate(1.0 + (i - 1.5) * 0.27, 12.0 / 16.0, 6.8 / 16.0);
+            poseStack.mulPose(Axis.XP.rotationDegrees(turn + i * 47.0F)); // (turning on the spit)
+            poseStack.scale(0.32F, 0.32F, 0.32F);
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(food, net.minecraft.world.item.ItemDisplayContext.FIXED, glow,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, poseStack, buffers, level, i);
+            poseStack.popPose();
+        }
+        poseStack.popPose();
+    }
+
     @Override
     public void render(GlowColourBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         BlockState state = be.getBlockState();
-        if (shader == null) {
-            return;
+        if (shader == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (or hidden behind walls: its fire, all of it)
         }
         int c = GlowColourBlockEntity.shown(be, LavaLampRenderer.seconds(), false);
         int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
@@ -181,7 +256,9 @@ public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEnti
         if (state.getBlock() instanceof com.example.skyblocks.FireTornadoBlock) {
             // the whirl's box inside the case (and its glass, drawn even when off)
             m = poseStack.last().pose();
-            tornadoBox(buffers.getBuffer(Types.FREE), m, r, g, b, litShown(be, state.getValue(com.example.skyblocks.LavaLampBlock.LIT)));
+            float litNow = litShown(be, state.getValue(com.example.skyblocks.LavaLampBlock.LIT));
+            tornadoBox(buffers.getBuffer(Types.FREE), m, r, g, b, litNow);
+            embers(be, litNow, c);
             return;
         }
         if (!state.hasProperty(com.example.skyblocks.BrickHearthBlock.FACING)
@@ -190,6 +267,9 @@ public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEnti
             return; // (the hearth: only its main block draws the fire)
         }
         float lit = litShown(be, state.getValue(com.example.skyblocks.BrickHearthBlock.LIT));
+        if (be instanceof com.example.skyblocks.BrickHearthBlockEntity hearth) {
+            roasting(hearth, state, poseStack, buffers, light, overlay);
+        }
         if (lit <= 0.0F) {
             return;
         }

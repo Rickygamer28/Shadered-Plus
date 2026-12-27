@@ -268,6 +268,7 @@ public final class MirrorRenderer {
         blockChanges++; // (a picture from before isn't the same picture any more)
         InfinityMirrorRenderer.blockChanged(level, pos, oldState, newState);
         DanceFloorRenderer.blockChanged(oldState, newState);
+        LavaPillarRenderer.blockChanged(oldState, newState);
         AquariumRenderer.blockChanged(oldState, newState);
         KaleidoscopeRenderer.blockChanged(oldState, newState);
         KoiPondRenderer.blockChanged(oldState, newState);

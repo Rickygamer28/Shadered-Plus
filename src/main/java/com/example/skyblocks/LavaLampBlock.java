@@ -75,7 +75,7 @@ public class LavaLampBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
-        if (stack.is(net.minecraft.world.item.Items.CLOCK) && level.getBlockEntity(pos) instanceof GlowColourBlockEntity lamp) {
+        if (stack.is(net.minecraft.world.item.Items.CLOCK) && !(this instanceof FireTornadoBlock) && level.getBlockEntity(pos) instanceof GlowColourBlockEntity lamp) {
             // a clock: its pace (lazy, as ever, lively)
             if (!level.isClientSide) {
                 lamp.setSpeed(lamp.speed() + 1);

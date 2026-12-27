@@ -51,6 +51,24 @@ public class LavaPillarBlockEntity extends BlockEntity {
         return lit;
     }
 
+    /** Its wax's pace (the pillar's bottom block's counts): 0 lazy, 1 as ever, 2 lively. */
+    private int speed = 1;
+    /** (Server: whether a redstone signal reached the pillar last time - a new one switches it on or off.) */
+    boolean powered;
+    /** (Client, the bottom block: the wax's own clock - running at its pace, slowing to a stop as it cools - how warm it is, and when last moved on.) */
+    public double phase = Double.NaN;
+    public float warmth = -1.0F;
+    public long warmthTime;
+
+    public int speed() {
+        return speed;
+    }
+
+    public void setSpeed(int s) {
+        speed = Math.floorMod(s, 3);
+        changed();
+    }
+
     public boolean rgb() {
         return rgb;
     }
@@ -80,6 +98,7 @@ public class LavaPillarBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (speed != 1) tag.putInt("speed", speed);
         tag.putInt("wax", wax);
         tag.putInt("liquid", liquid);
         tag.putBoolean("off", !lit);
@@ -92,6 +111,7 @@ public class LavaPillarBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
         wax = tag.contains("wax") ? tag.getInt("wax") : DEFAULT_WAX;
         liquid = tag.contains("liquid") ? tag.getInt("liquid") : DEFAULT_LIQUID;
         lit = !tag.getBoolean("off");

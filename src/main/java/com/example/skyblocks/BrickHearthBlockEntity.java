@@ -24,6 +24,88 @@ public class BrickHearthBlockEntity extends GlowColourBlockEntity {
         super(ModBlockEntities.BRICK_HEARTH.get(), pos, state, 0xFF8A1E);
     }
 
+    // ---- cooking (the main part): up to four things roasting over its fire, done in a campfire's time ----
+
+    public static final int SLOTS = 4;
+    private final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> roasting =
+            net.minecraft.core.NonNullList.withSize(SLOTS, net.minecraft.world.item.ItemStack.EMPTY);
+    private final int[] cooked = new int[SLOTS], cookTime = new int[SLOTS];
+    /** (Client: where its smoke comes out - the top of its chimney, or nowhere under a roof - looked for now and then.) */
+    @Nullable public BlockPos smokeAt;
+    public long smokeLooked = -1000;
+
+    public net.minecraft.world.item.ItemStack roasting(int i) {
+        return roasting.get(i);
+    }
+
+    public net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> roastingAll() {
+        return roasting;
+    }
+
+    /** Hung over the fire, if there's room and it can be cooked on a campfire (one of it). */
+    public boolean roast(net.minecraft.world.item.ItemStack food) {
+        if (level == null) return false;
+        var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CAMPFIRE_COOKING,
+                new net.minecraft.world.item.crafting.SingleRecipeInput(food), level);
+        if (recipe.isEmpty()) return false;
+        for (int i = 0; i < SLOTS; i++) {
+            if (roasting.get(i).isEmpty()) {
+                roasting.set(i, food.copyWithCount(1));
+                cooked[i] = 0;
+                cookTime[i] = recipe.get().value().getCookingTime();
+                changed();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** (The render test: this one nearly done.) */
+    public void cookAlmost(int i) {
+        cooked[i] = Math.max(0, cookTime[i] - 40);
+    }
+
+    /** (Server, the main part, every tick: lit, its food cooking - done, it pops out in front; and its warmth for those near.) */
+    public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, BrickHearthBlockEntity be) {
+        if (!state.getValue(BrickHearthBlock.LIT)) return;
+        net.minecraft.core.Direction f = state.getValue(BrickHearthBlock.FACING), across = f.getClockWise();
+        double cx = pos.getX() + 0.5 + across.getStepX() * 0.5, cz = pos.getZ() + 0.5 + across.getStepZ() * 0.5;
+        for (int i = 0; i < SLOTS; i++) {
+            net.minecraft.world.item.ItemStack food = be.roasting.get(i);
+            if (food.isEmpty() || ++be.cooked[i] < be.cookTime[i]) continue;
+            var input = new net.minecraft.world.item.crafting.SingleRecipeInput(food);
+            net.minecraft.world.item.ItemStack done = level.getRecipeManager()
+                    .getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CAMPFIRE_COOKING, input, level)
+                    .map(r -> r.value().assemble(input, level.registryAccess())).orElse(food);
+            be.roasting.set(i, net.minecraft.world.item.ItemStack.EMPTY);
+            be.cooked[i] = 0;
+            double along = (i - 1.5) * 0.28;
+            net.minecraft.world.entity.item.ItemEntity out = new net.minecraft.world.entity.item.ItemEntity(level,
+                    cx + across.getStepX() * along + f.getStepX() * 0.75, pos.getY() + 0.45, cz + across.getStepZ() * along + f.getStepZ() * 0.75, done);
+            out.setDeltaMovement(f.getStepX() * 0.12, 0.18, f.getStepZ() * 0.12);
+            level.addFreshEntity(out);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.LAVA_POP, net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 1.6F);
+            be.changed();
+        }
+        // its warmth: those near it (in the room, by the fire) slowly healed, and thawed if they're freezing
+        if ((level.getGameTime() + pos.hashCode()) % 40 == 0) {
+            net.minecraft.world.phys.Vec3 fire = new net.minecraft.world.phys.Vec3(cx + f.getStepX() * 0.5, pos.getY() + 0.5, cz + f.getStepZ() * 0.5);
+            for (net.minecraft.world.entity.player.Player p : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
+                    new net.minecraft.world.phys.AABB(fire, fire).inflate(4.5), p -> p.isAlive() && !p.isSpectator())) {
+                if (p.position().distanceTo(fire) > 4.5) continue;
+                if (p.getHealth() < p.getMaxHealth()) p.heal(1.0F);
+                if (p.getTicksFrozen() > 0) p.setTicksFrozen(0);
+            }
+        }
+    }
+
+    private void changed() {
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
     @Nullable public BlockState stone() { return stone; }
     @Nullable public BlockState wood() { return wood; }
 
@@ -41,6 +123,13 @@ public class BrickHearthBlockEntity extends GlowColourBlockEntity {
         super.saveAdditional(tag, registries);
         if (stone != null) tag.put("stone", NbtUtils.writeBlockState(stone));
         if (wood != null) tag.put("wood", NbtUtils.writeBlockState(wood));
+        boolean any = false;
+        for (net.minecraft.world.item.ItemStack s : roasting) any |= !s.isEmpty();
+        if (any) {
+            net.minecraft.world.ContainerHelper.saveAllItems(tag, roasting, registries);
+            tag.putIntArray("cooked", cooked);
+            tag.putIntArray("cook_time", cookTime);
+        }
     }
 
     @Override
@@ -50,6 +139,13 @@ public class BrickHearthBlockEntity extends GlowColourBlockEntity {
         var blocks = registries.lookupOrThrow(Registries.BLOCK);
         stone = tag.contains("stone") ? NbtUtils.readBlockState(blocks, tag.getCompound("stone")) : null;
         wood = tag.contains("wood") ? NbtUtils.readBlockState(blocks, tag.getCompound("wood")) : null;
+        for (int i = 0; i < SLOTS; i++) roasting.set(i, net.minecraft.world.item.ItemStack.EMPTY);
+        net.minecraft.world.ContainerHelper.loadAllItems(tag, roasting, registries);
+        int[] c = tag.getIntArray("cooked"), t = tag.getIntArray("cook_time");
+        for (int i = 0; i < SLOTS; i++) {
+            cooked[i] = i < c.length ? c[i] : 0;
+            cookTime[i] = i < t.length ? t[i] : 600;
+        }
         if (level != null && level.isClientSide && (s0 != stone || w0 != wood)) {
             requestModelDataUpdate();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE); // (redraw the chunk)

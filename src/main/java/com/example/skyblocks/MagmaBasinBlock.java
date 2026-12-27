@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * glowing cracks between them, bubbles swelling and popping (client/MagmaBasinRenderer, shaders/core/magma_basin).
  * Basins side by side join into one pool. Hot to stand in; with a dye: the lava's colour.
  */
-public class MagmaBasinBlock extends BaseEntityBlock {
+public class MagmaBasinBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<MagmaBasinBlock> CODEC = simpleCodec(MagmaBasinBlock::new);
     public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
     public static final BooleanProperty EAST = BlockStateProperties.EAST;
@@ -50,11 +51,143 @@ public class MagmaBasinBlock extends BaseEntityBlock {
     public static final BooleanProperty WEST = BlockStateProperties.WEST;
     /** The lava's surface, block units. */
     public static final float SURFACE = 12.0F / 16.0F;
+    /** Things thrown in that can't be smelted: burnt away (or left floating). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty BURN =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("burn");
+    /** Water next to it crusts its edge over into obsidian, as real lava. Off at first. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty CRUST =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("crust");
+
+    @Override
+    public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return List.of(BURN, CRUST);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "magma_basin";
+    }
+
+    /** A setting: for the whole joined pool. */
+    @Override
+    public void applySetting(Level level, BlockPos pos, BlockState state, BlockState changed) {
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
+        seen.add(pos);
+        todo.add(pos);
+        while (!todo.isEmpty() && seen.size() < 1024) {
+            BlockPos p = todo.poll();
+            BlockState s = level.getBlockState(p);
+            level.setBlock(p, s.setValue(BURN, changed.getValue(BURN)).setValue(CRUST, changed.getValue(CRUST)), Block.UPDATE_ALL);
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos n = p.relative(d);
+                if (!seen.contains(n) && level.getBlockState(n).is(this)) {
+                    seen.add(n);
+                    todo.add(n);
+                }
+            }
+        }
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Crusting on: water touching it - its lava (this block of the pool) turns to obsidian, hissing. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        if (level.isClientSide || !state.getValue(CRUST)) {
+            return;
+        }
+        for (Direction d : new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.UP}) {
+            if (level.getFluidState(pos.relative(d)).is(net.minecraft.tags.FluidTags.WATER)) {
+                level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState());
+                level.levelEvent(1501, pos, 0); // (the lava fizzing)
+                return;
+            }
+        }
+    }
+
+    /** (Server: what's thrown in, melting - looked at twice a second.) */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                         net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide ? null : (l, p, s, be) -> {
+            if ((l.getGameTime() + p.hashCode()) % 10 == 0 && l instanceof net.minecraft.server.level.ServerLevel server) melt(server, p, s);
+        };
+    }
+
+    /** Seconds something thrown in takes to melt. */
+    private static final int MELT = 60;
+
+    /**
+     * Things thrown in: after three seconds in the lava, ores and raw metals come back out smelted and food cooked,
+     * popping out over the rim (with the experience a furnace would give); anything else burnt away - or, with burning
+     * off, left floating. Fire-proof things are left alone; what it's given back isn't taken again.
+     */
+    private static void melt(net.minecraft.server.level.ServerLevel level, BlockPos pos, BlockState state) {
+        net.minecraft.world.phys.AABB in = new net.minecraft.world.phys.AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + SURFACE + 0.4, pos.getZ() + 1);
+        for (net.minecraft.world.entity.item.ItemEntity item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, in, e -> e.isAlive())) {
+            net.minecraft.nbt.CompoundTag data = item.getPersistentData();
+            if (data.getBoolean("skyblocks_smelted") || item.getItem().has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT)
+                    || item.fireImmune()) {
+                continue;
+            }
+            int t = data.getInt("skyblocks_melt") + 10;
+            data.putInt("skyblocks_melt", t);
+            if (t < MELT) {
+                if (level.random.nextInt(3) == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, item.getX(), item.getY() + 0.1, item.getZ(), 2, 0.05, 0.02, 0.05, 0.01);
+                continue;
+            }
+            ItemStack stack = item.getItem();
+            var input = new net.minecraft.world.item.crafting.SingleRecipeInput(stack);
+            var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, input, level);
+            if (recipe.isPresent()) {
+                ItemStack one = recipe.get().value().assemble(input, level.registryAccess());
+                int total = one.getCount() * stack.getCount();
+                Direction out = Direction.Plane.HORIZONTAL.getRandomDirection(level.random);
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    if (!level.getBlockState(pos.relative(d)).is(state.getBlock())) { out = d; break; } // (over the nearest rim)
+                }
+                while (total > 0) {
+                    int n = Math.min(total, one.getMaxStackSize());
+                    total -= n;
+                    net.minecraft.world.entity.item.ItemEntity done = new net.minecraft.world.entity.item.ItemEntity(level, item.getX(), pos.getY() + SURFACE + 0.2, item.getZ(),
+                            one.copyWithCount(n));
+                    done.getPersistentData().putBoolean("skyblocks_smelted", true);
+                    done.setDeltaMovement(out.getStepX() * 0.22 + (level.random.nextDouble() - 0.5) * 0.06, 0.42, out.getStepZ() * 0.22 + (level.random.nextDouble() - 0.5) * 0.06);
+                    level.addFreshEntity(done);
+                }
+                float xp = recipe.get().value().getExperience() * stack.getCount();
+                int orbs = (int) xp + (level.random.nextFloat() < xp - (int) xp ? 1 : 0);
+                if (orbs > 0) net.minecraft.world.entity.ExperienceOrb.award(level, item.position(), orbs);
+                item.discard();
+                level.playSound(null, pos, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 0.8F, 1.3F);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, item.getX(), item.getY() + 0.1, item.getZ(), 4, 0.1, 0.05, 0.1, 0.0);
+            } else if (state.getValue(BURN)) {
+                item.discard();
+                level.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, item.getX(), item.getY() + 0.1, item.getZ(), 3, 0.08, 0.05, 0.08, 0.01);
+            } else {
+                data.putBoolean("skyblocks_smelted", true); // (left floating: not looked at again)
+            }
+        }
+    }
     private static final VoxelShape FLOOR = Block.box(0, 0, 0, 16, 11, 16);
 
     public MagmaBasinBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false));
+        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false)
+                .setValue(BURN, true).setValue(CRUST, false));
     }
 
     @Override
@@ -64,7 +197,7 @@ public class MagmaBasinBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, EAST, SOUTH, WEST);
+        builder.add(NORTH, EAST, SOUTH, WEST, BURN, CRUST);
     }
 
     @Override

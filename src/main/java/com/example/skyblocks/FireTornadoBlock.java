@@ -32,8 +32,44 @@ public class FireTornadoBlock extends BigLavaLampBlock {
     private static final VoxelShape LOWER = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
     private static final VoxelShape UPPER = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
 
+    /** (Whether a redstone signal reaches it: a new one switches it on or off.) */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty POWERED =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED;
+
     public FireTornadoBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(POWERED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(POWERED);
+    }
+
+    /** A redstone signal to either half (a new one): on or off, as a right-click. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        if (level.isClientSide) {
+            return;
+        }
+        BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+        BlockPos upper = lower.above();
+        BlockState lo = level.getBlockState(lower), up = level.getBlockState(upper);
+        if (!lo.is(this) || !up.is(this)) {
+            return;
+        }
+        boolean powered = level.hasNeighborSignal(lower) || level.hasNeighborSignal(upper);
+        if (powered == lo.getValue(POWERED)) {
+            return;
+        }
+        boolean lit = powered ? !lo.getValue(LIT) : lo.getValue(LIT);
+        level.setBlock(lower, lo.setValue(POWERED, powered).setValue(LIT, lit), Block.UPDATE_ALL);
+        level.setBlock(upper, up.setValue(POWERED, powered).setValue(LIT, lit), Block.UPDATE_ALL);
+        if (powered) {
+            level.playSound(null, lower, lit ? SoundEvents.FIRECHARGE_USE : SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, lit ? 0.8F : 1.2F);
+        }
     }
 
     @Override

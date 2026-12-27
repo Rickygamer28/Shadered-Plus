@@ -861,7 +861,9 @@ public final class RenderTest {
             // the lights and party upgrades (GroupFourTest)
             "g4lava 2314.5 -59.3 1.6 0 12", "g4tesla 2323.5 -58.8 0.5 0 20", "g4beat 2330.5 -59 1.5 0 20", "g4neon night 2339.5 -56 3 0 0",
             "g4spot night 2352.5 -58 -1 0 5", "g4stage 2364 -58.6 -0.5 0 25", "g4fog 2373.5 -58.6 -2.5 0 18", "g4laser night 2382 -57.5 -3 0 5",
-            "g4shader 2392.5 -58.6 0.5 0 25", "g4lantern 2399.5 -59 1.4 0 5", "g4fly 2396.5 -59 1.5 0 -35"
+            "g4shader 2392.5 -58.6 0.5 0 25", "g4lantern 2399.5 -59 1.4 0 5", "g4fly 2396.5 -59 1.5 0 -35",
+            // the fire and lava upgrades (GroupFiveTest)
+            "g5tornado 2413.5 -58.5 -0.5 0 15", "g5hearth 2422.5 -59 8.2 180 15", "g5basin 2433 -57.6 2.2 0 55", "g5pillar 2445.5 -58.5 0.2 0 8"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1043,6 +1045,9 @@ public final class RenderTest {
                                 for (String c : GroupFourTest.SCENE) { // (the lights and party upgrades' corner)
                                     run(server, c);
                                 }
+                                for (String c : GroupFiveTest.SCENE) { // (the fire and lava upgrades' corner)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1212,6 +1217,7 @@ public final class RenderTest {
                             where = GroupTwoTest.setup(mc, where);
                             where = GroupThreeTest.setup(mc, where);
                             where = GroupFourTest.setup(mc, where);
+                            where = GroupFiveTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1697,6 +1703,7 @@ public final class RenderTest {
                         GroupTwoTest.tick(mc, ticks, spot);
                         GroupThreeTest.tick(mc, ticks, spot);
                         GroupFourTest.tick(mc, ticks, spot);
+                        GroupFiveTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

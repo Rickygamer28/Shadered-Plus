@@ -72,6 +72,16 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
 
     public LavaPillarRenderer(BlockEntityRendererProvider.Context context) {}
 
+    private static final java.util.Map<BlockPos, long[]> STACKS = new java.util.HashMap<>();
+    private static Level cacheLevel;
+
+    /** A block changed on the client: a pillar block came, went or changed - its stacks worked out again. */
+    static void blockChanged(net.minecraft.world.level.block.state.BlockState oldState, net.minecraft.world.level.block.state.BlockState newState) {
+        if (oldState.getBlock() instanceof LavaPillarBlock || newState.getBlock() instanceof LavaPillarBlock) {
+            STACKS.clear();
+        }
+    }
+
     @Override
     public void render(LavaPillarBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         Level level = be.getLevel();
@@ -79,8 +89,22 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
             return;
         }
         BlockPos pos = be.getBlockPos();
-        BlockPos bottom = LavaPillarBlock.bottom(level, pos);
-        int h = LavaPillarBlock.height(level, bottom);
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(pos))) return; // (this block of it hidden behind walls)
+        // (where its pillar starts and how tall it is: remembered, worked out again only once a pillar block changes -
+        // not every block of a tall pillar walking the whole stack every frame)
+        if (level != cacheLevel) {
+            STACKS.clear();
+            cacheLevel = level;
+        }
+        long[] stack = STACKS.get(pos);
+        if (stack == null) {
+            BlockPos b0 = LavaPillarBlock.bottom(level, pos);
+            stack = new long[] {b0.asLong(), LavaPillarBlock.height(level, b0)};
+            if (STACKS.size() > 4096) STACKS.clear();
+            STACKS.put(pos.immutable(), stack);
+        }
+        BlockPos bottom = BlockPos.of(stack[0]);
+        int h = (int) stack[1];
         LavaPillarBlockEntity base = level.getBlockEntity(bottom) instanceof LavaPillarBlockEntity b ? b : be;
         float seconds = ((level.getGameTime() % 240000L) + partialTick) / 20.0F;
         segY = pos.getY() - bottom.getY();
@@ -89,10 +113,26 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
         // (RGB: the wax cycling through the rainbow, as a lava lamp's; off: the wax still, the lamp dark)
         wax = base.rgb() ? Mth.hsvToRgb((float) ((seconds * 0.07 + seed * 0.1) % 1.0), 0.85F, 1.0F) : base.wax();
         liquid = base.liquid();
-        time = base.lit() ? seconds : seed * 7.0F;
-        if (!base.lit()) {
-            wax = dim(wax, 0.35F);
-            liquid = dim(liquid, 0.3F);
+        // its wax: warming up for half a minute once it's switched on (moving slowly at first), cooling once it's off
+        // (slowing to a stop) - its own clock running at its pace, the bottom block's for the whole pillar
+        long nowNanos = System.nanoTime();
+        if (base.warmth < 0.0F || Double.isNaN(base.phase)) {
+            base.warmth = base.lit() ? 1.0F : 0.0F;
+            base.phase = base.lit() ? seconds : seed * 7.0F;
+            base.warmthTime = nowNanos;
+        } else if (nowNanos != base.warmthTime) {
+            float dt = Math.min((nowNanos - base.warmthTime) / 1.0E9F, 60.0F);
+            base.warmth = base.lit() ? Math.min(1.0F, base.warmth + dt / LavaLampRenderer.WARM_UP) : Math.max(0.0F, base.warmth - dt / LavaLampRenderer.COOL_DOWN);
+            float pace = base.speed() == 0 ? 0.5F : base.speed() == 2 ? 1.9F : 1.0F;
+            float w = base.warmth * base.warmth * (3.0F - 2.0F * base.warmth);
+            base.phase += dt * pace * w;
+            base.warmthTime = nowNanos;
+        }
+        time = (float) (base.phase % 240000.0);
+        float glowK = 0.35F + 0.65F * base.warmth, liquidK = 0.3F + 0.7F * base.warmth;
+        if (glowK < 0.999F) {
+            wax = dim(wax, glowK);
+            liquid = dim(liquid, liquidK);
         }
         POSE.set(poseStack.last().pose());
         POSE_INV.set(POSE).invert();

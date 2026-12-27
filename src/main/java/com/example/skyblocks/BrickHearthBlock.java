@@ -174,6 +174,20 @@ public class BrickHearthBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        // raw food: hung over the fire to roast (up to four at once)
+        if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem) && level.getBlockEntity(main(state, pos)) instanceof BrickHearthBlockEntity hearth
+                && level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CAMPFIRE_COOKING,
+                new net.minecraft.world.item.crafting.SingleRecipeInput(stack), level).isPresent()) {
+            if (!level.isClientSide) {
+                if (hearth.roast(stack)) {
+                    if (!player.getAbilities().instabuild) stack.shrink(1);
+                    level.playSound(null, pos, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 1.0F, 1.2F);
+                } else {
+                    player.displayClientMessage(Component.translatable("message.skyblocks.brick_hearth.full"), true);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (stack.getItem() instanceof net.minecraft.world.item.BlockItem item && !item.getBlock().defaultBlockState().is(this)) {
             // a block: the hearth's wood (planks, logs) or stone (any full solid block) takes its look
             BlockState look = item.getBlock().defaultBlockState();
@@ -269,6 +283,53 @@ public class BrickHearthBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new BrickHearthBlockEntity(pos, state); // (every part: the materials; the main one also the flame)
+    }
+
+    /** The main part: cooking and warmth on the server; its chimney's smoke on the client. */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                         net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (state.getValue(LEFT) || state.getValue(HALF) != DoubleBlockHalf.LOWER) return null;
+        return level.isClientSide ? (l, p, s, be) -> { if (be instanceof BrickHearthBlockEntity h) chimney(l, p, s, h); }
+                : (l, p, s, be) -> { if (be instanceof BrickHearthBlockEntity h) BrickHearthBlockEntity.serverTick(l, p, s, h); };
+    }
+
+    /**
+     * Its smoke, lit: out of the top of its chimney - straight up out of the hearth if it's open to the sky, or out of the
+     * top of a column of blocks built up on it through the roof; under a roof with no chimney, none.
+     */
+    private static void chimney(Level level, BlockPos pos, BlockState state, BrickHearthBlockEntity be) {
+        if (!state.getValue(LIT)) return;
+        long now = level.getGameTime();
+        if (now - be.smokeLooked > 40 || now < be.smokeLooked) {
+            be.smokeLooked = now;
+            be.smokeAt = null;
+            Direction f = state.getValue(FACING);
+            BlockPos left = pos.relative(f.getClockWise());
+            for (BlockPos col : new BlockPos[] {pos.above(2), left.above(2)}) {
+                BlockPos p = col;
+                for (int i = 0; i < 24 && !level.getBlockState(p).isAir(); i++) p = p.above(); // (up its chimney)
+                if (level.getBlockState(p).isAir() && level.canSeeSky(p)) {
+                    be.smokeAt = p;
+                    break;
+                }
+            }
+        }
+        if (be.smokeAt != null && level.random.nextInt(3) == 0) {
+            BlockPos p = be.smokeAt;
+            level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.getX() + 0.3 + level.random.nextDouble() * 0.4, p.getY() + 0.05,
+                    p.getZ() + 0.3 + level.random.nextDouble() * 0.4, 0.0, 0.06, 0.0);
+        }
+    }
+
+    /** Broken: what was roasting over it dropped. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof BrickHearthBlockEntity hearth) {
+            net.minecraft.world.Containers.dropContents(level, pos, hearth.roastingAll());
+        }
+        super.onRemove(state, level, pos, newState, moving);
     }
 
     @Override
