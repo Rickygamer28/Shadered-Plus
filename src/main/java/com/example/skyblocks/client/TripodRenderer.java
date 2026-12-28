@@ -30,6 +30,7 @@ public class TripodRenderer implements BlockEntityRenderer<TripodBlockEntity> {
         if (be.camera().isEmpty() || CameraClient.shooting(be.getBlockPos())) {
             return;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         pose.pushPose();
         pose.translate(0.5F, TripodBlockEntity.HEAD_Y, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(-be.yaw())); // (its lens, south as drawn, turned to face its yaw)

@@ -58,6 +58,7 @@ public class SkyStudioRenderer implements BlockEntityRenderer<SkyStudioBlockEnti
         if (be.getLevel() == null) {
             return;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         int slot = be.slot();
         float t = (be.getLevel().getGameTime() % 240000L) + partialTick;
         float facing = be.getBlockState().hasProperty(SkyStudioBlock.FACING) ? be.getBlockState().getValue(SkyStudioBlock.FACING).toYRot() : 180.0F;
@@ -117,14 +118,19 @@ public class SkyStudioRenderer implements BlockEntityRenderer<SkyStudioBlockEnti
     private static final int[][] SIDES = {{0, 1, 5, 4}, {2, 6, 7, 3}, {0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 3, 7, 5}};
     private static final float[][] NORMALS = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
 
+    /** (Scratch: a box's corners and a face's normal; the sky orb's vertices - each filled in and used at once.) */
+    private static final Vector3f[] CORNERS = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
+    private static final Vector3f NORMAL = new Vector3f();
+    private static final float[] SKY_BOX = new float[6 * 8 * 5];
+
     /** A solid box (in 16ths of a block), one colour, lit. */
     private static void solidBox(VertexConsumer c, PoseStack ps, float x0, float y0, float z0, float x1, float y1, float z1, int rgb, int light) {
         Matrix4f m = ps.last().pose();
-        Vector3f[] v = new Vector3f[8];
+        Vector3f[] v = CORNERS;
         for (int i = 0; i < 8; i++) {
-            v[i] = m.transformPosition(((i & 1) == 0 ? x0 : x1) / 16.0F, ((i & 2) == 0 ? y0 : y1) / 16.0F, ((i & 4) == 0 ? z0 : z1) / 16.0F, new Vector3f());
+            m.transformPosition(((i & 1) == 0 ? x0 : x1) / 16.0F, ((i & 2) == 0 ? y0 : y1) / 16.0F, ((i & 4) == 0 ? z0 : z1) / 16.0F, v[i]);
         }
-        Vector3f n = new Vector3f();
+        Vector3f n = NORMAL;
         for (int f = 0; f < 6; f++) {
             ps.last().normal().transform(NORMALS[f][0], NORMALS[f][1], NORMALS[f][2], n);
             for (int k = 0; k < 4; k++) {
@@ -138,11 +144,11 @@ public class SkyStudioRenderer implements BlockEntityRenderer<SkyStudioBlockEnti
     /** A cube of half-size r (in blocks), posed: x y z u v per vertex, both sides of each face. */
     private static float[] skyBox(PoseStack ps, float r) {
         Matrix4f m = ps.last().pose();
-        Vector3f[] v = new Vector3f[8];
+        Vector3f[] v = CORNERS;
         for (int i = 0; i < 8; i++) {
-            v[i] = m.transformPosition((i & 1) == 0 ? -r : r, (i & 2) == 0 ? -r : r, (i & 4) == 0 ? -r : r, new Vector3f());
+            m.transformPosition((i & 1) == 0 ? -r : r, (i & 2) == 0 ? -r : r, (i & 4) == 0 ? -r : r, v[i]);
         }
-        float[] out = new float[6 * 8 * 5];
+        float[] out = SKY_BOX; // (drawn - or copied, to be drawn later - at once: never kept)
         int n = 0;
         for (int[] s : SIDES) {
             for (int pass = 0; pass < 2; pass++) {

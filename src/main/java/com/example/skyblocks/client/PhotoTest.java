@@ -61,7 +61,7 @@ final class PhotoTest {
     }
 
     /** An album of six test photos (four pictures, captions on some). */
-    private static ItemStack album(MinecraftServer server) {
+    static ItemStack album(MinecraftServer server) {
         if (IDS.isEmpty()) {
             for (int v = 0; v < 6; v++) {
                 IDS.add(PhotoStore.get(server).add(PhotoCodec.encodeFull(picture(v), PhotoStore.W, PhotoStore.H)));

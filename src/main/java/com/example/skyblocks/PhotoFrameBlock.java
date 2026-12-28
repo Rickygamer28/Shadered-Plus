@@ -149,12 +149,39 @@ public class PhotoFrameBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hit) {
-        ModComponents.Photo photo = stack.get(ModComponents.PHOTO.get());
-        if (!(stack.getItem() instanceof PhotoItem) || photo == null || !(level.getBlockEntity(pos) instanceof PhotoFrameBlockEntity be)) {
+        if (!(level.getBlockEntity(pos) instanceof PhotoFrameBlockEntity frame)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        // glowstone dust: it glows (full brightness, even in the dark); an ink sac: no longer
+        if ((stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST) && !frame.glow()) || (stack.is(net.minecraft.world.item.Items.INK_SAC) && frame.glow())) {
+            if (!level.isClientSide) {
+                boolean on = stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST);
+                frame.setGlow(on);
+                stack.consume(1, player);
+                level.playSound(null, pos, on ? SoundEvents.GLOW_INK_SAC_USE : SoundEvents.INK_SAC_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // a photo album with photos in it: into the frame, its photos shown in turn
+        if (stack.getItem() instanceof AlbumItem && !AlbumItem.album(stack).photos().isEmpty()) {
+            if (!level.isClientSide) {
+                ItemStack old = frame.holding() ? frame.contents() : ItemStack.EMPTY;
+                frame.setAlbum(stack);
+                stack.consume(1, player);
+                if (!old.isEmpty() && !player.getInventory().add(old)) {
+                    player.drop(old, false);
+                }
+                level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 0.9F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        ModComponents.Photo photo = stack.get(ModComponents.PHOTO.get());
+        if (!(stack.getItem() instanceof PhotoItem) || photo == null) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        PhotoFrameBlockEntity be = frame;
         if (!level.isClientSide) {
-            ItemStack old = be.photo() != null ? be.photoStack() : ItemStack.EMPTY;
+            ItemStack old = be.holding() ? be.contents() : ItemStack.EMPTY;
             be.setPhoto(photo, PhotoItem.caption(stack));
             stack.consume(1, player);
             if (!old.isEmpty() && !player.getInventory().add(old)) {
@@ -168,11 +195,11 @@ public class PhotoFrameBlock extends BaseEntityBlock {
     /** An empty hand: the photo out (a frame that came with its photo goes with it). */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof PhotoFrameBlockEntity be) || be.photo() == null) {
+        if (!(level.getBlockEntity(pos) instanceof PhotoFrameBlockEntity be) || !be.holding()) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
-            ItemStack photo = be.photoStack();
+            ItemStack photo = be.contents();
             if (be.framed()) {
                 be.setPhoto(null);
             } else {
@@ -191,8 +218,8 @@ public class PhotoFrameBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof PhotoFrameBlockEntity be) {
-            if (be.photo() != null) {
-                Block.popResource(level, pos, be.photoStack());
+            if (be.holding()) {
+                Block.popResource(level, pos, be.contents());
             }
             if (be.framed()) {
                 Block.popResource(level, pos, new ItemStack(frameItem(state.getValue(SIZE))));

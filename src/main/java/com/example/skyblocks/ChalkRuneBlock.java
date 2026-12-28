@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class ChalkRuneBlock extends BaseEntityBlock {
     public static final MapCodec<ChalkRuneBlock> CODEC = simpleCodec(ChalkRuneBlock::new);
-    public static final IntegerProperty RUNE = IntegerProperty.create("rune", 1, 6);
+    public static final IntegerProperty RUNE = IntegerProperty.create("rune", 1, 8);
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
     public ChalkRuneBlock(Properties properties) {

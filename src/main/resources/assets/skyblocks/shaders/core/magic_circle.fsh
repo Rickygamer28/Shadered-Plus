@@ -2,7 +2,7 @@
 
 // A lit magic circle. On the ground: an outer double ring with a band of runes between, turning slowly; inside, a ring,
 // a six-pointed star turning the other way, and its rune's sign in the middle (feather, heart, shield, arrows, sprout,
-// moon); all pulsing softly in its colour. Its wall: faint light rising off the ring, motes drifting up it. Light,
+// pickaxe, bubbles, moon); all pulsing softly in its colour. Its wall: faint light rising off the ring, motes drifting up it. Light,
 // added (alpha next to nothing, as shaders/core/spin_aura's).
 
 uniform float GameTime;
@@ -78,6 +78,16 @@ float sign_(vec2 p, int r) {
         float v = line(seg(p, vec2(0.0, -0.6), vec2(0.0, 0.3)), w);
         v = max(v, line(length(p - vec2(-0.25, 0.3)) - 0.25, w));
         return max(v, line(length(p - vec2(0.25, 0.4)) - 0.22, w));
+    } else if (r == 7) { // haste: a pickaxe
+        float v = line(seg(p, vec2(0.36, 0.26), vec2(-0.5, -0.6)), w); // (its handle)
+        vec2 q = p - vec2(-0.35, -0.45); // (its head: an arc round there, across the handle's top)
+        float ang = atan(q.y, q.x);
+        float onArc = step(0.22, ang) * step(ang, 1.35);
+        return max(v, line(length(q) - 1.0, w) * onArc);
+    } else if (r == 8) { // breath: bubbles rising
+        float v = line(length(p - vec2(-0.25, -0.3)) - 0.28, w);
+        v = max(v, line(length(p - vec2(0.3, 0.05)) - 0.18, w));
+        return max(v, line(length(p - vec2(-0.05, 0.45)) - 0.12, w));
     }
     // moon: a crescent
     return max(line(length(p) - 0.55, w), 0.0) * step(0.0, length(p - vec2(0.25, 0.15)) - 0.45)

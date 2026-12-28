@@ -31,6 +31,25 @@ public class IslandScannerBlockEntity extends BlockEntity {
         super(ModBlockEntities.ISLAND_SCANNER.get(), pos, state);
     }
 
+    /** (client) Its last scan's sweep: when it began, and the area it went through (size, height above, depth below). */
+    public long sweepAt = Long.MIN_VALUE / 2;
+    public int sweepSize, sweepAbove, sweepDepth;
+
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id == 1) {
+            if (level != null && level.isClientSide) {
+                sweepAt = level.getGameTime();
+                sweepSize = size();
+                sweepAbove = above();
+                sweepDepth = depth();
+                level.playLocalSound(worldPosition, net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.7F, false);
+            }
+            return true;
+        }
+        return super.triggerEvent(id, param);
+    }
+
     public int size() {
         return size;
     }

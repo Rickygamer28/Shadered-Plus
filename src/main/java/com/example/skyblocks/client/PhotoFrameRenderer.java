@@ -36,8 +36,34 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
         if (!(state.getBlock() instanceof PhotoFrameBlock)) {
             return;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         ModComponents.Photo photo = be.photo();
+        String caption = be.caption();
+        // an album in it: its photos in turn, a few seconds each, the next fading in over the last moment
+        next = null;
+        fade = 0.0F;
+        if (!be.album().isEmpty() && be.getLevel() != null) {
+            java.util.List<net.minecraft.world.item.ItemStack> photos = com.example.skyblocks.AlbumItem.album(be.album()).photos();
+            if (!photos.isEmpty()) {
+                float t = (be.getLevel().getGameTime() + partialTick) / SLIDE;
+                int n = photos.size(), i = (int) Math.floorMod((long) Math.floor(t), (long) n);
+                float f = t - (float) Math.floor(t);
+                photo = photos.get(i).get(com.example.skyblocks.ModComponents.PHOTO.get());
+                caption = com.example.skyblocks.PhotoItem.caption(photos.get(i));
+                if (n > 1 && f > 1.0F - FADE) {
+                    ModComponents.Photo after = photos.get((i + 1) % n).get(com.example.skyblocks.ModComponents.PHOTO.get());
+                    next = after == null ? null : PhotoCache.get(after.id());
+                    fade = (f - (1.0F - FADE)) / FADE;
+                    if (fade > 0.5F && f > 1.0F - FADE / 2) { // (its caption changing halfway through)
+                        caption = com.example.skyblocks.PhotoItem.caption(photos.get((i + 1) % n));
+                    }
+                }
+            }
+        }
         ResourceLocation tex = photo == null ? null : PhotoCache.get(photo.id());
+        if (be.glow()) { // (glowing: full brightness)
+            light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        }
         PhotoFrameBlock.Size size = state.getValue(PhotoFrameBlock.SIZE);
         boolean standing = state.getValue(PhotoFrameBlock.STANDING);
         poseStack.pushPose();
@@ -51,6 +77,11 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
             float z = (standing ? 7.48F : 14.98F) / 16.0F;
             if (tex != null) {
                 picture(buffers.getBuffer(RenderType.entitySolid(tex)), poseStack.last(), x0, y0, x1, y1, z, light, overlay);
+                fadeIn(buffers, poseStack.last(), x0, y0, x1, y1, z - 0.001F, light, overlay);
+            }
+            if (!standing && !caption.isEmpty()) { // (its plate under it, on the wall)
+                TextureAtlasSprite wood = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(BIRCH);
+                plate(buffers, poseStack, wood, 0xFF6B5238, 0xFFF0E6D2, 0.5F, 1.8F / 16, 1.4F / 16, 7.0F / 16, 1.0F - 0.5F / 16, caption, light, overlay);
             }
             poseStack.popPose();
             return;
@@ -75,6 +106,10 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
             box(solid, poseStack.last(), leg, -half - 0.05F, base - border - 1.6F / 16, -2.4F / 16, half + 0.05F, base - border, 0.4F / 16, 0xFFFFFFFF, light,
                     overlay); // (the ledge)
             frame(solid, buffers, poseStack.last(), wood, tex, -w / 2, base, w / 2, base + h, 0, border, depth, light, overlay);
+            if (!caption.isEmpty()) { // (its plate on the front of the ledge)
+                plate(buffers, poseStack, wood, large ? 0xFFFFFFFF : 0xFFB8A27A, 0xFF3A2A1A, 0.0F, base - border - 0.1F / 16, 1.4F / 16, w * 0.7F,
+                        -2.4F / 16, caption, light, overlay);
+            }
             poseStack.popPose();
             poseStack.pushPose();
             poseStack.translate(0.5F, 0, 0.5F + 0.62F);
@@ -87,6 +122,11 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
             h = w * 0.75F;
             frame(solid, buffers, poseStack.last(), wood, tex, 0.5F - w / 2 + border, 0.5F - h / 2 + border, 0.5F + w / 2 - border, 0.5F + h / 2 - border,
                     1.0F - depth, border, depth, light, overlay);
+            if (!caption.isEmpty()) { // (its plate under it, on the wall)
+                float ph = large ? 3.0F / 16 : 2.2F / 16;
+                plate(buffers, poseStack, wood, large ? 0xFFFFFFFF : 0xFFB8A27A, 0xFF3A2A1A, 0.5F, 0.5F - h / 2 - 0.5F / 16, ph, w * 0.6F, 1.0F - 0.7F / 16, caption,
+                        light, overlay);
+            }
         }
         poseStack.popPose();
     }
@@ -107,7 +147,51 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
         picture(white, pose, x0, y0, x1, y1, back, light, overlay);
         if (tex != null) {
             picture(buffers.getBuffer(RenderType.entitySolid(tex)), pose, x0, y0, x1, y1, back - 0.002F, light, overlay);
+            fadeIn(buffers, pose, x0, y0, x1, y1, back - 0.003F, light, overlay);
         }
+    }
+
+    /** How long each of an album's photos is shown (ticks); the part of that the next one fades in over. */
+    private static final float SLIDE = 100.0F, FADE = 0.2F;
+    /** (This frame's next photo, fading in - and how far - if it's showing an album.) */
+    private static ResourceLocation next;
+    private static float fade;
+
+    /** The next of an album's photos, fading in over this one. */
+    private static void fadeIn(MultiBufferSource buffers, PoseStack.Pose pose, float x0, float y0, float x1, float y1, float z, int light, int overlay) {
+        if (next == null || fade <= 0.0F) {
+            return;
+        }
+        int a = Math.round(Math.min(1.0F, fade) * 255.0F);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(next));
+        vc.addVertex(pose, x1, y1, z).setColor(255, 255, 255, a).setUv(0, 0).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
+        vc.addVertex(pose, x1, y0, z).setColor(255, 255, 255, a).setUv(0, 1).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
+        vc.addVertex(pose, x0, y0, z).setColor(255, 255, 255, a).setUv(1, 1).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
+        vc.addVertex(pose, x0, y1, z).setColor(255, 255, 255, a).setUv(1, 0).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
+    }
+
+    /**
+     * A small name plate with the caption engraved on it: centred at x, its top at y, this high, at most this wide (as
+     * wide as its words need), its front at z (half a pixel thick, behind towards +z).
+     */
+    private static void plate(MultiBufferSource buffers, PoseStack pose, TextureAtlasSprite wood, int tint, int ink, float x, float top, float high, float most,
+                              float z, String caption, int light, int overlay) {
+        net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
+        float scale = high * 0.6F / 9.0F, pad = high * 0.5F;
+        String text = caption;
+        int fits = (int) ((most - pad * 2) / scale);
+        if (font.width(text) > fits) {
+            text = font.plainSubstrByWidth(text, fits - font.width("...")) + "...";
+        }
+        float wide = Math.max(high * 2.5F, font.width(text) * scale + pad * 2);
+        VertexConsumer solid = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+        box(solid, pose.last(), wood, x - wide / 2, top - high, z, x + wide / 2, top, z + 0.5F / 16, tint, light, overlay);
+        pose.pushPose();
+        pose.translate(x, top - high / 2, z - 0.002F);
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F)); // (facing out, -z; read left to right from in front)
+        pose.scale(scale, -scale, scale);
+        font.drawInBatch(text, -font.width(text) / 2.0F, -4.0F, ink, false, pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+        pose.popPose();
     }
 
     /** The picture (or the backing) facing -z, at z. */

@@ -54,6 +54,12 @@ public class IslandScannerBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        super.triggerEvent(state, level, pos, id, param);
+        return level.getBlockEntity(pos) instanceof IslandScannerBlockEntity scanner && scanner.triggerEvent(id, param);
+    }
+
+    @Override
     public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
             ClientAccess.openIslandScanner(pos); // client-only class, never loaded on a server

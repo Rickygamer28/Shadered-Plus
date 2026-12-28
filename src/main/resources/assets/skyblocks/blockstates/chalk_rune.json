@@ -35,6 +35,18 @@
     },
     "active=true,rune=6": {
       "model": "skyblocks:block/chalk_rune_6"
+    },
+    "active=false,rune=7": {
+      "model": "skyblocks:block/chalk_rune_7"
+    },
+    "active=true,rune=7": {
+      "model": "skyblocks:block/chalk_rune_7"
+    },
+    "active=false,rune=8": {
+      "model": "skyblocks:block/chalk_rune_8"
+    },
+    "active=true,rune=8": {
+      "model": "skyblocks:block/chalk_rune_8"
     }
   }
 }

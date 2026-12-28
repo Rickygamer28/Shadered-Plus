@@ -36,7 +36,7 @@ public class MagicChalkItem extends Item {
         if (state.getBlock() instanceof ChalkRuneBlock) {
             // a rune: the next one
             if (!level.isClientSide) {
-                int next = state.getValue(ChalkRuneBlock.RUNE) % 6 + 1;
+                int next = state.getValue(ChalkRuneBlock.RUNE) % 8 + 1;
                 level.setBlock(clicked, state.setValue(ChalkRuneBlock.RUNE, next), 3);
                 level.playSound(null, clicked, SoundEvents.CALCITE_HIT, SoundSource.BLOCKS, 0.8F, 1.5F);
                 if (player != null) {

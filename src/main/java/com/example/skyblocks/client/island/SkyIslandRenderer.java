@@ -57,9 +57,11 @@ public class SkyIslandRenderer implements BlockEntityRenderer<SkyIslandBlockEnti
                 be.clientView = null;
                 return;
             }
-            width = IslandPaintingBlock.width(around, be.getBlockPos(), state);
-            height = IslandPaintingBlock.height(around, be.getBlockPos(), state);
+            int[] size = size(be, around, state);
+            width = size[0];
+            height = size[1];
         }
+        if (!com.example.skyblocks.client.EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         if (data == null || level == null) {
             if (be.clientView instanceof IslandView old) {
                 old.close(); // island taken out of a painting
@@ -195,14 +197,39 @@ public class SkyIslandRenderer implements BlockEntityRenderer<SkyIslandBlockEnti
         }
     }
 
+    /** A painting's size as joined (wide, high), and when it was worked out - again only as blocks change (or now and then). */
+    private static final class Size {
+        final int[] wh = new int[2];
+        long changes = -1, at;
+    }
+
+    private static final java.util.Map<SkyIslandBlockEntity, Size> SIZES = new java.util.WeakHashMap<>();
+
+    /** How wide and high a painting is, joined with those round it (found by walking along them: kept, in the world). */
+    private static int[] size(SkyIslandBlockEntity be, net.minecraft.world.level.BlockGetter around, BlockState state) {
+        BlockPos pos = be.getBlockPos();
+        if (around != be.getLevel() || be.getLevel() == null) { // (a painting copied into an island: as it is there)
+            return new int[] {IslandPaintingBlock.width(around, pos, state), IslandPaintingBlock.height(around, pos, state)};
+        }
+        Size s = SIZES.computeIfAbsent(be, k -> new Size());
+        long changes = com.example.skyblocks.client.MirrorRenderer.worldChanges(), now = be.getLevel().getGameTime();
+        if (s.changes != changes || now - s.at > 40 || now < s.at) {
+            s.wh[0] = IslandPaintingBlock.width(around, pos, state);
+            s.wh[1] = IslandPaintingBlock.height(around, pos, state);
+            s.changes = changes;
+            s.at = now;
+        }
+        return s.wh;
+    }
+
     @Override
     public AABB getRenderBoundingBox(SkyIslandBlockEntity be) {
         BlockPos pos = be.getBlockPos();
         BlockState state = be.getBlockState();
         if (state.getBlock() instanceof IslandPaintingBlock && be.getLevel() != null) {
             // a joined painting spans width x height blocks; the room goes into the wall behind it
-            int w = IslandPaintingBlock.width(be.getLevel(), pos, state);
-            int h = IslandPaintingBlock.height(be.getLevel(), pos, state);
+            int[] size = size(be, be.getLevel(), state);
+            int w = size[0], h = size[1];
             BlockPos far = pos.relative(state.getValue(IslandPaintingBlock.FACING).getClockWise(), w - 1).above(h - 1);
             return new AABB(pos).minmax(new AABB(far)).inflate(Math.max(w, h) + 1.0);
         }

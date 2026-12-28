@@ -10,7 +10,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** Which photo a frame holds. */
+/**
+ * Which photo a frame holds - or a photo album, its photos shown one after another (a slideshow); and whether it glows
+ * (glowstone dust: shown at full brightness, even in the dark).
+ */
 public class PhotoFrameBlockEntity extends BlockEntity {
     @Nullable
     private ModComponents.Photo photo;
@@ -39,6 +42,7 @@ public class PhotoFrameBlockEntity extends BlockEntity {
     public void forget() {
         photo = null;
         caption = "";
+        album = ItemStack.EMPTY;
         framed = false;
     }
 
@@ -48,6 +52,52 @@ public class PhotoFrameBlockEntity extends BlockEntity {
 
     /** The photo's caption ("": none), kept with it in the frame. */
     private String caption = "";
+    /** A photo album in it (empty: none): its photos shown in turn, in place of a photo. */
+    private ItemStack album = ItemStack.EMPTY;
+    /** Whether it glows (shown at full brightness). */
+    private boolean glow;
+
+    public String caption() {
+        return caption;
+    }
+
+    public ItemStack album() {
+        return album;
+    }
+
+    /** What's in it, to be given back: its album, or its photo. */
+    public ItemStack contents() {
+        return !album.isEmpty() ? album.copy() : stack();
+    }
+
+    /** Whether it holds anything (a photo or an album). */
+    public boolean holding() {
+        return photo != null || !album.isEmpty();
+    }
+
+    /** An album into it, in place of what was there (EMPTY: just emptied). */
+    public void setAlbum(ItemStack album) {
+        this.album = album.copyWithCount(1);
+        this.photo = null;
+        this.caption = "";
+        sync();
+    }
+
+    public boolean glow() {
+        return glow;
+    }
+
+    public void setGlow(boolean glow) {
+        this.glow = glow;
+        sync();
+    }
+
+    private void sync() {
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
 
     public void setPhoto(@Nullable ModComponents.Photo photo) {
         setPhoto(photo, "");
@@ -56,6 +106,7 @@ public class PhotoFrameBlockEntity extends BlockEntity {
     public void setPhoto(@Nullable ModComponents.Photo photo, String caption) {
         this.photo = photo;
         this.caption = photo == null ? "" : caption;
+        this.album = ItemStack.EMPTY;
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -90,6 +141,12 @@ public class PhotoFrameBlockEntity extends BlockEntity {
             }
         }
         tag.putBoolean("framed", framed);
+        if (!album.isEmpty()) {
+            tag.put("album", album.save(registries));
+        }
+        if (glow) {
+            tag.putBoolean("glow", true);
+        }
     }
 
     @Override
@@ -99,6 +156,8 @@ public class PhotoFrameBlockEntity extends BlockEntity {
                 BlockPos.of(tag.getLong("where")), tag.getString("dim"), tag.getInt("filter")) : null;
         caption = photo == null ? "" : tag.getString("caption");
         framed = tag.getBoolean("framed");
+        album = tag.contains("album") ? ItemStack.parseOptional(registries, tag.getCompound("album")) : ItemStack.EMPTY;
+        glow = tag.getBoolean("glow");
     }
 
     @Override

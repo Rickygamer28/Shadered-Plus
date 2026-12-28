@@ -29,8 +29,17 @@ import org.joml.Matrix4f;
 public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEntity> {
     static ShaderInstance shader;
     /** Each rune's colour. */
-    private static final int[] COLOUR = {0xFFFFFF, 0xC0F2FF, 0xFF7799, 0xFFCC4D, 0x77FF88, 0x99FF4D, 0x8C99FF};
+    private static final int[] COLOUR = {0xFFFFFF, 0xC0F2FF, 0xFF7799, 0xFFCC4D, 0x77FF88, 0x99FF4D, 0x8C99FF, 0xFF9A3C, 0x4DD8FF};
     private static final int AROUND = 48;
+    /** Round the ring: each point's cos and sin (worked out once, not each frame). */
+    private static final float[] COS = new float[AROUND + 1], SIN = new float[AROUND + 1];
+
+    static {
+        for (int i = 0; i <= AROUND; i++) {
+            COS[i] = Mth.cos(i * Mth.TWO_PI / AROUND);
+            SIN[i] = Mth.sin(i * Mth.TWO_PI / AROUND);
+        }
+    }
 
     @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
@@ -72,8 +81,9 @@ public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEn
         if (shader == null || ring <= 0) {
             return;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls - its light too)
         int rune = be.getBlockState().getValue(ChalkRuneBlock.RUNE);
-        int colour = COLOUR[Mth.clamp(rune, 0, 6)];
+        int colour = COLOUR[Mth.clamp(rune, 0, 8)];
         ShaderLightRenderer.add(pose, 0.5F, 0.3F, 0.5F, ring + 2.5F, colour);
         Matrix4f m = new Matrix4f(pose.last().pose());
         float reach = ring + 0.5F;
@@ -90,12 +100,12 @@ public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEn
             // the wall of light round it, motes rising (mode 1)
             float h = 2.2F;
             for (int i = 0; i < AROUND; i++) {
-                float a0 = i * Mth.TWO_PI / AROUND, a1 = (i + 1) * Mth.TWO_PI / AROUND;
+                float c0 = COS[i], s0 = SIN[i], c1 = COS[i + 1], s1 = SIN[i + 1];
                 float u0 = i / (float) AROUND, u1 = (i + 1) / (float) AROUND;
-                vc.addVertex(m, 0.5F + Mth.cos(a0) * reach, y, 0.5F + Mth.sin(a0) * reach).setColor(r, g, b, a + 1).setUv(u0 * reach * 6.0F, 0);
-                vc.addVertex(m, 0.5F + Mth.cos(a1) * reach, y, 0.5F + Mth.sin(a1) * reach).setColor(r, g, b, a + 1).setUv(u1 * reach * 6.0F, 0);
-                vc.addVertex(m, 0.5F + Mth.cos(a1) * reach, y + h, 0.5F + Mth.sin(a1) * reach).setColor(r, g, b, a + 1).setUv(u1 * reach * 6.0F, 1);
-                vc.addVertex(m, 0.5F + Mth.cos(a0) * reach, y + h, 0.5F + Mth.sin(a0) * reach).setColor(r, g, b, a + 1).setUv(u0 * reach * 6.0F, 1);
+                vc.addVertex(m, 0.5F + c0 * reach, y, 0.5F + s0 * reach).setColor(r, g, b, a + 1).setUv(u0 * reach * 6.0F, 0);
+                vc.addVertex(m, 0.5F + c1 * reach, y, 0.5F + s1 * reach).setColor(r, g, b, a + 1).setUv(u1 * reach * 6.0F, 0);
+                vc.addVertex(m, 0.5F + c1 * reach, y + h, 0.5F + s1 * reach).setColor(r, g, b, a + 1).setUv(u1 * reach * 6.0F, 1);
+                vc.addVertex(m, 0.5F + c0 * reach, y + h, 0.5F + s0 * reach).setColor(r, g, b, a + 1).setUv(u0 * reach * 6.0F, 1);
             }
         });
         if (!LatePass.later(src -> draw.run())) {

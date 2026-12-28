@@ -73,6 +73,8 @@ public record ScanIslandPayload(BlockPos pos, int size, int above, int depth, bo
                 player.drop(stack, false);
             }
             level.playSound(null, payload.pos(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            // (those near see a sheet of light sweep up through what it copied - its area as its settings, sent to them, say)
+            level.blockEvent(payload.pos(), level.getBlockState(payload.pos()).getBlock(), 1, 0);
             player.displayClientMessage(Component.translatable("message.skyblocks.island_scanned",
                     island.size(), island.size(), island.mobs()), true);
         });
