@@ -212,12 +212,24 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
         speed = 0;
     }
 
+    /** Whether a run is under way: a redstone signal stops it starting another, but lets this one finish. */
+    private boolean midRun;
+    /** The comparator's last reading (how fast its beams go, 0 - 15). */
+    private int signal;
+
+    /** What a comparator reads: how fast its beams go. */
+    public int signal() {
+        return Math.round(speed * 15.0F);
+    }
+
     @Override
     protected void work(ServerLevel level) {
         ItemStack in = items.getStackInSlot(INPUT);
-        if (!in.isEmpty() && room()) {
+        boolean held = level.hasNeighborSignal(worldPosition) && !midRun; // (held by redstone: no new run)
+        if (!in.isEmpty() && room() && !held) {
             int cost = drive();
             if (energy.take(cost)) {
+                midRun = true;
                 speed = Math.min(1.0F, speed + ACCEL[size]);
                 if (speed >= 1.0F) {
                     collide(level, in);
@@ -229,6 +241,13 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
             }
         } else {
             speed = Math.max(0.0F, speed - 0.008F);
+        }
+        if (speed <= 0.0F) {
+            midRun = false;
+        }
+        if (signal() != signal) {
+            signal = signal();
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
         if (Math.abs(speed - sentSpeed) > 0.02F || (speed == 0) != (sentSpeed == 0)) {
             sentSpeed = speed;
@@ -253,6 +272,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
         in.shrink(1);
         items.setStackInSlot(INPUT, in);
         speed = 0.55F;
+        midRun = false; // (the next run: if redstone allows)
         collisions++;
         RandomSource r = level.random;
         int rolls = recipe != null ? 1 : size == 3 ? 2 : size == 2 && r.nextFloat() < 0.4F ? 2 : 1;
@@ -297,6 +317,7 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
     }
 
     private void misfire(ServerLevel level, ItemStack in) {
+        midRun = false;
         in.shrink(1);
         items.setStackInSlot(INPUT, in);
         speed = 0.0F;

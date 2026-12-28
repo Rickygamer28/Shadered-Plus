@@ -109,6 +109,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         Level level = q.getLevel();
         if (level == null || shader == null) return;
         if (com.example.skyblocks.client.iris.IrisDefer.defer(q, partialTick, pose, buffers)) return;
+        if (!EntitySightCulling.inView(getRenderBoundingBox(q))) return; // (hidden behind walls)
         BlockPos o = q.getBlockPos();
         BlockPos a = q.cornerA(), b = q.cornerB();
         // (its gantry and pylons lit by the light over it - the light the game gives a block entity is inside its own
@@ -121,10 +122,10 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(o.getX(), o.getY(), o.getZ());
         VertexConsumer glow = buffers.getBuffer(Types.GLOW);
         Matrix4f m = pose.last().pose();
-        if (q.showArea() || !q.running()) {
+        if (q.showArea() || !q.working()) {
             float[] c = {0.4F, 1.0F, 0.75F};
             rect(glow, m, eye, x0, z0, x1, z1, top + 0.02F, OUTLINE, c, 0.9F, 0.12F);
-            if (q.running()) rect(glow, m, eye, x0, z0, x1, z1, layer + 0.02F, OUTLINE, c, 0.5F, 0.08F);
+            if (q.working()) rect(glow, m, eye, x0, z0, x1, z1, layer + 0.02F, OUTLINE, c, 0.5F, 0.08F);
         }
         BlockPos cur = q.current();
         float cx = cur.getX() - o.getX() + 0.5F, cz = cur.getZ() - o.getZ() + 0.5F;
@@ -184,7 +185,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         float hx = head[0], hz = head[1];
         girder(pose, solid(buffers), girder, hx - 0.32F, h - 0.1F, z0 + 0.36F, hx - 0.2F, h + 0.12F, z1 - 0.36F, 2, light);
         girder(pose, solid(buffers), girder, hx + 0.2F, h - 0.1F, z0 + 0.36F, hx + 0.32F, h + 0.12F, z1 - 0.36F, 2, light);
-        boolean on = q.running() && ((int) (t / 10)) % 2 == 0;
+        boolean on = q.working() && ((int) (t / 10)) % 2 == 0;
         for (float zz : new float[] {z0, z1}) {
             // (its end trucks on the rails, hazard-striped, each with a warning lamp blinking while it works)
             part(LASER_TRUCK, pose, buffers, hx - 0.5F, h + r, zz - 0.5F, light);
@@ -199,7 +200,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         Matrix4f m = pose.last().pose();
         float[] hot = {1.0F, 0.42F, 0.18F}, white = {1.0F, 0.9F, 0.75F}, spark = {1.0F, 0.75F, 0.3F};
         float ey = hh - 0.99F, hy = layer + 0.5F;
-        if (q.running()) {
+        if (q.working()) {
             float pulse = 0.85F + 0.15F * Mth.sin(t * 0.9F);
             // the beam: a pulsing white-hot core in its glow, a spiral of light winding down it, wider where it bites
             beam(glow, m, eye, hx, ey, hz, cx, hy, cz, 0.34F * pulse, BEAM2, hot, 1.0F);
@@ -310,13 +311,17 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         pose.popPose();
     }
 
+    private static final int[][] EDGES = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+    /** (Scratch vectors for the beams, glows and shards: worked out and used at once, never kept.) */
+    private static final Vector3f S_DIR = new Vector3f(), S_MID = new Vector3f(), S_SIDE = new Vector3f(), S_TO = new Vector3f(),
+            S_RIGHT = new Vector3f(), S_UP = new Vector3f(), S_N = new Vector3f(), S_T = new Vector3f();
+
     /** A block's edges, glowing: x, y, z its lowest corner. */
     private static void wireCube(VertexConsumer vc, Matrix4f m, Vec3 eye, float x, float y, float z, float[] c, float a) {
-        float[][] p = new float[8][];
-        for (int i = 0; i < 8; i++) p[i] = new float[] {x + (i & 1), y + (i >> 1 & 1), z + (i >> 2 & 1)};
-        int[][] edges = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
-        for (int[] ed : edges) {
-            beam(vc, m, eye, p[ed[0]][0], p[ed[0]][1], p[ed[0]][2], p[ed[1]][0], p[ed[1]][1], p[ed[1]][2], 0.05F, OUTLINE, c, a);
+        // (its corners numbered x + 2y + 4z)
+        for (int[] ed : EDGES) {
+            int i = ed[0], j = ed[1];
+            beam(vc, m, eye, x + (i & 1), y + (i >> 1 & 1), z + (i >> 2 & 1), x + (j & 1), y + (j >> 1 & 1), z + (j >> 2 & 1), 0.05F, OUTLINE, c, a);
         }
     }
 
@@ -409,7 +414,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         float[] teal = {0.25F, 1.0F, 0.85F}, white = {0.85F, 1.0F, 1.0F}, gold = {1.0F, 0.85F, 0.4F};
         // the swarm: a churning cloud round where it's eating
         float sy = layer + 0.7F;
-        int n = q.running() ? 150 : 60;
+        int n = q.working() ? 150 : 60;
         for (int i = 0; i < n; i++) {
             float a = rnd(i, 1) * Mth.TWO_PI + t * (0.05F + rnd(i, 2) * 0.12F) * (i % 2 == 0 ? 1 : -1);
             float b = rnd(i, 3) * Mth.PI + Mth.sin(t * 0.04F + i) * 0.4F;
@@ -423,7 +428,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         float qx = 0.5F, qy = 1.25F, qz = 0.5F;
         float dist = (float) Math.sqrt((cx - qx) * (cx - qx) + (cz - qz) * (cz - qz) + (sy - qy) * (sy - qy));
         float arch = 1.5F + dist * 0.18F;
-        if (q.running()) {
+        if (q.working()) {
             int bits = Math.min(140, 40 + (int) (dist * 6));
             for (int i = 0; i < bits; i++) {
                 float s = (t * 0.25F / Math.max(1.0F, dist) + rnd(i, 7)) % 1.0F;
@@ -546,12 +551,12 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         float yaw = me[4];
         // its swing: raised slowly, brought down as the block breaks
         float interval = Math.max(3.0F, q.clientDigInterval);
-        boolean posing = RenderTest.ON && !q.running(); // (the render test: a stopped one swings on, to be looked at)
-        float ph = q.running() ? ((t - q.clientLastDig) / interval) % 1.0F : posing ? (t / 20.0F) % 1.0F : 0.0F;
+        boolean posing = RenderTest.ON && !q.working(); // (the render test: a stopped one swings on, to be looked at)
+        float ph = q.working() ? ((t - q.clientLastDig) / interval) % 1.0F : posing ? (t / 20.0F) % 1.0F : 0.0F;
         if (ph < 0) ph += 1.0F;
-        float arm = !q.running() && !posing ? -0.2F : ph < 0.75F ? Mth.lerp(ph / 0.75F, -0.45F, -2.25F) : Mth.lerp((ph - 0.75F) / 0.25F, -2.25F, -0.45F);
+        float arm = !q.working() && !posing ? -0.2F : ph < 0.75F ? Mth.lerp(ph / 0.75F, -0.45F, -2.25F) : Mth.lerp((ph - 0.75F) / 0.25F, -2.25F, -0.45F);
         // the block it's digging: cracking as it goes
-        if (q.running() && level != null && next != null) {
+        if (q.working() && level != null && next != null) {
             BlockPos at = next;
             BlockState st = level.getBlockState(at);
             if (!st.isAir()) {
@@ -661,7 +666,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         float hum = 0.75F + 0.25F * Mth.sin(t * 0.25F) + flash;
         blob(glow, m, eye, hx, hy + 0.1F, hz, 4.5F * hum, violet, 0.55F);
         blob(glow, m, eye, hx, hy + 0.1F, hz, 1.6F * hum, pale, 0.8F);
-        if (q.running()) {
+        if (q.working()) {
             // its hum: rings of sound pulsing down from it onto where it's working, widening as they fall
             for (int i = 0; i < 4; i++) {
                 float ph = (t * 0.03F + i / 4.0F) % 1.0F;
@@ -707,18 +712,16 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
             float ax = Mth.cos(a0) * w, az = Mth.sin(a0) * w, bx = Mth.cos(a1) * w, bz = Mth.sin(a1) * w;
             for (int half = 0; half < 2; half++) {
                 float tip = half == 0 ? up : -down;
-                Vector3f n = new Vector3f(bx - ax, 0, bz - az).cross(new Vector3f(-ax, tip, -az)).normalize();
+                Vector3f n = S_N.set(bx - ax, 0, bz - az).cross(S_T.set(-ax, tip, -az)).normalize();
                 if (half == 1) n.negate();
                 int shade = 200 + (int) (55 * Math.max(0.0F, n.y * (half == 0 ? 1 : 0.5F) + 0.3F));
                 int rr = r * shade / 255, gg = g * shade / 255, bb = b * shade / 255;
                 // (a triangle: its tip given twice)
-                float[][] pts = half == 0 ? new float[][] {{ax, 0, az}, {bx, 0, bz}, {0, tip, 0}, {0, tip, 0}}
-                        : new float[][] {{bx, 0, bz}, {ax, 0, az}, {0, tip, 0}, {0, tip, 0}};
-                float[][] uv = {{u0, v1}, {u1, v1}, {um, v0}, {um, v0}};
-                for (int k = 0; k < 4; k++) {
-                    vc.addVertex(p, pts[k][0], pts[k][1], pts[k][2]).setColor(rr, gg, bb, a).setUv(uv[k][0], uv[k][1]).setOverlay(OverlayTexture.NO_OVERLAY)
-                            .setLight(LightTexture.FULL_BRIGHT).setNormal(p, n.x, n.y, n.z);
-                }
+                float px0 = half == 0 ? ax : bx, pz0 = half == 0 ? az : bz, px1 = half == 0 ? bx : ax, pz1 = half == 0 ? bz : az;
+                shardVertex(vc, p, px0, 0, pz0, u0, v1, rr, gg, bb, a, n);
+                shardVertex(vc, p, px1, 0, pz1, u1, v1, rr, gg, bb, a, n);
+                shardVertex(vc, p, 0, tip, 0, um, v0, rr, gg, bb, a, n);
+                shardVertex(vc, p, 0, tip, 0, um, v0, rr, gg, bb, a, n);
             }
         }
         pose.popPose();
@@ -766,7 +769,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
                 pixel(glow, m, eye, Mth.lerp(kk, sx, px), Mth.lerp(kk * kk, sy, py), Mth.lerp(kk, sz, pz), 0.14F, c, 1.0F - kk * 0.5F);
             }
         }
-        if (!q.running()) return;
+        if (!q.working()) return;
         // the scan plane, sweeping down through the layer being dug
         float sweep = 1.0F - ((t * 0.04F) % 1.0F);
         float y = layer + sweep;
@@ -791,6 +794,10 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
 
     // ---- drawing ----
 
+    private static void shardVertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, int r, int g, int b, int a, Vector3f n) {
+        vc.addVertex(p, x, y, z).setColor(r, g, b, a).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(p, n.x, n.y, n.z);
+    }
+
     private static TextureAtlasSprite sprite(String name) {
         return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.parse(name));
     }
@@ -812,11 +819,11 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
 
     /** A beam (a ribbon turned to the eye) from a to b, this wide. */
     private static void beam(VertexConsumer vc, Matrix4f m, Vec3 eye, float ax, float ay, float az, float bx, float by, float bz, float w, int mode, float[] c, float a) {
-        Vector3f dir = new Vector3f(bx - ax, by - ay, bz - az);
+        Vector3f dir = S_DIR.set(bx - ax, by - ay, bz - az);
         float len = dir.length();
         if (len < 1e-4) return;
-        Vector3f mid = new Vector3f((ax + bx) / 2 - (float) eye.x, (ay + by) / 2 - (float) eye.y, (az + bz) / 2 - (float) eye.z);
-        Vector3f side = dir.cross(mid, new Vector3f());
+        Vector3f mid = S_MID.set((ax + bx) / 2 - (float) eye.x, (ay + by) / 2 - (float) eye.y, (az + bz) / 2 - (float) eye.z);
+        Vector3f side = dir.cross(mid, S_SIDE);
         if (side.lengthSquared() < 1e-8) side.set(1, 0, 0);
         side.normalize(w);
         v(vc, m, ax - side.x, ay - side.y, az - side.z, -1, 0, c, a, mode);
@@ -835,11 +842,11 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
 
     /** A soft round glow turned to the eye (this wide). */
     private static void blob(VertexConsumer vc, Matrix4f m, Vec3 eye, float x, float y, float z, float s, float[] c, float a) {
-        Vector3f to = new Vector3f((float) eye.x - x, (float) eye.y - y, (float) eye.z - z).normalize();
-        Vector3f right = new Vector3f(0, 1, 0).cross(to, new Vector3f());
+        Vector3f to = S_TO.set((float) eye.x - x, (float) eye.y - y, (float) eye.z - z).normalize();
+        Vector3f right = S_RIGHT.set(0, 1, 0).cross(to);
         if (right.lengthSquared() < 1e-6) right.set(1, 0, 0);
         right.normalize(s / 2);
-        Vector3f up = to.cross(right, new Vector3f()).normalize(s / 2);
+        Vector3f up = to.cross(right, S_UP).normalize(s / 2);
         v(vc, m, x - right.x - up.x, y - right.y - up.y, z - right.z - up.z, 0, 0, c, a, BLOB);
         v(vc, m, x + right.x - up.x, y + right.y - up.y, z + right.z - up.z, 1, 0, c, a, BLOB);
         v(vc, m, x + right.x + up.x, y + right.y + up.y, z + right.z + up.z, 1, 1, c, a, BLOB);
@@ -848,11 +855,11 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
 
     /** A glowing square turned to the eye. */
     private static void pixel(VertexConsumer vc, Matrix4f m, Vec3 eye, float x, float y, float z, float s, float[] c, float a) {
-        Vector3f to = new Vector3f((float) eye.x - x, (float) eye.y - y, (float) eye.z - z).normalize();
-        Vector3f right = new Vector3f(0, 1, 0).cross(to, new Vector3f());
+        Vector3f to = S_TO.set((float) eye.x - x, (float) eye.y - y, (float) eye.z - z).normalize();
+        Vector3f right = S_RIGHT.set(0, 1, 0).cross(to);
         if (right.lengthSquared() < 1e-6) right.set(1, 0, 0);
         right.normalize(s / 2);
-        Vector3f up = to.cross(right, new Vector3f()).normalize(s / 2);
+        Vector3f up = to.cross(right, S_UP).normalize(s / 2);
         v(vc, m, x - right.x - up.x, y - right.y - up.y, z - right.z - up.z, 0, 0, c, a, PIXEL);
         v(vc, m, x + right.x - up.x, y + right.y - up.y, z + right.z - up.z, 1, 0, c, a, PIXEL);
         v(vc, m, x + right.x + up.x, y + right.y + up.y, z + right.z + up.z, 1, 1, c, a, PIXEL);

@@ -85,6 +85,7 @@ public record ShaderPaintPayload(BlockPos pos, ModComponents.ShaderPaint paint, 
                 item.set(ModComponents.ARMOR_PAINT.get(), armor);
             }
             altar.setItem(item);
+            level.blockEvent(payload.pos(), level.getBlockState(payload.pos()).getBlock(), 1, 0); // (its glow flares)
             level.playSound(null, payload.pos(), undoing ? SoundEvents.AMETHYST_BLOCK_BREAK : SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, payload.pos().getX() + 0.5, payload.pos().getY() + 1.3,
                     payload.pos().getZ() + 0.5, 20, 0.25, 0.25, 0.25, 0.02);

@@ -61,6 +61,7 @@ public class HourglassRenderer implements BlockEntityRenderer<HourglassBlockEnti
         if (shader == null || be.getLevel() == null) {
             return;
         }
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(0, 1, 0))) return; // (hidden behind walls)
         Matrix4f m = new Matrix4f(pose.last().pose());
         float since = be.getLevel().getGameTime() - be.flipped() + partialTick;
         float flip = since < HourglassBehaviour.FLIP ? Mth.clamp(since / HourglassBehaviour.FLIP, 0.0F, 1.0F) : 1.0F;

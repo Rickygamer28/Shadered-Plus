@@ -34,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class TimeCrystalBlockEntity extends BlockEntity {
     public static final int[] SPEEDS = {4, 16, 64, 256};
+    private static final int[] SIGNALS = {4, 8, 12, 15};
     public static final int[] RADII = {4, 8, 12};
     /** Below and above it, how far it reaches. */
     public static final int DOWN = 2, UP = 6;
@@ -210,7 +211,28 @@ public class TimeCrystalBlockEntity extends BlockEntity {
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock()); // (a comparator reads its speed)
         }
+    }
+
+    /** Whether a redstone signal was on it last it looked. */
+    private boolean powered;
+
+    /** A redstone signal by it changed: as it comes on, it switches on; as it goes, off (its screen can still switch it between). */
+    public void powerChanged(boolean now) {
+        if (now == powered) {
+            return;
+        }
+        powered = now;
+        if (on != now) {
+            on = now;
+        }
+        changed();
+    }
+
+    /** What a comparator reads: nothing while it's off; 4, 8, 12 or 15 by its speed (x4, x16, x64, x256). */
+    public int signal() {
+        return on ? SIGNALS[speed] : 0;
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TimeCrystalBlockEntity be) {
@@ -534,6 +556,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
         on = !tag.getBoolean("off");
         dome = !tag.getBoolean("no_dome");
         running = tag.getBoolean("running");
+        powered = tag.getBoolean("powered");
         sparkles = !tag.getBoolean("no_sparkles");
         focus = tag.getInt("focus") == 1 ? 1 : 0;
         if (tag.contains("shards")) { // (the server: its shards, counted again)
@@ -553,6 +576,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         save(tag);
         tag.putBoolean("running", running);
+        tag.putBoolean("powered", powered);
         return tag;
     }
 

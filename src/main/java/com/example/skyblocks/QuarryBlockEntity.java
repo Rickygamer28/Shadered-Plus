@@ -49,10 +49,13 @@ public class QuarryBlockEntity extends BlockEntity {
     public static final int MAX_SIZE = 4096, SKINS = 6;
     public static final int LASER = 0, SINGULARITY = 1, NANOBOTS = 2, SCANNER = 3, CRYSTAL = 4, MINI = 5;
     /** What it's doing (shown). */
-    public static final int IDLE = 0, RUNNING = 1, DONE = 2, FULL = 3, WAITING = 4;
+    public static final int IDLE = 0, RUNNING = 1, DONE = 2, FULL = 3, WAITING = 4, HELD = 5;
 
     private int width = 16, length = 16, depth = 0, skin = LASER;
     private boolean running, showArea = true;
+    /** What a redstone signal does: 0 nothing, 1 holds it (while powered), 2 lets it dig (only while powered). */
+    private int redstone;
+    public static final int REDSTONE_MODES = 3;
     private int status = IDLE;
     /** Where it's got to: the layer (y), and the place in it (i along its length, j across). */
     private int cy = Integer.MIN_VALUE, ci, cj;
@@ -348,6 +351,21 @@ public class QuarryBlockEntity extends BlockEntity {
         sync();
     }
 
+    public int redstone() {
+        return redstone;
+    }
+
+    public void cycleRedstone() {
+        redstone = (redstone + 1) % REDSTONE_MODES;
+        if (redstone == 0 && status == HELD) status = running ? RUNNING : IDLE;
+        sync();
+    }
+
+    /** Whether it's at work now: running, and not held by redstone (what its look shows). */
+    public boolean working() {
+        return running && status != HELD;
+    }
+
     public void setShowArea(boolean show) {
         showArea = show;
         sync();
@@ -430,6 +448,20 @@ public class QuarryBlockEntity extends BlockEntity {
             }
         }
         if (!q.running) return;
+        if (q.redstone != 0) { // (held by redstone - or let go)
+            boolean powered = level.hasNeighborSignal(pos);
+            if (q.redstone == 1 ? powered : !powered) {
+                if (q.status != HELD) {
+                    q.status = HELD;
+                    q.sync();
+                }
+                return;
+            }
+            if (q.status == HELD) {
+                q.status = RUNNING;
+                q.sync();
+            }
+        }
         if (q.cy == Integer.MIN_VALUE) q.cy = pos.getY();
         q.progress += 1.0;
         int n = 0;
@@ -714,6 +746,7 @@ public class QuarryBlockEntity extends BlockEntity {
         tag.putInt("skin", skin);
         tag.putBoolean("running", running);
         tag.putBoolean("show", showArea);
+        tag.putInt("redstone", redstone);
         tag.putInt("status", status);
         tag.putIntArray("at", new int[] {cy, ci, cj});
         tag.putLong("mined", mined);
@@ -754,6 +787,7 @@ public class QuarryBlockEntity extends BlockEntity {
         skin = tag.getInt("skin");
         running = tag.getBoolean("running");
         showArea = !tag.contains("show") || tag.getBoolean("show");
+        redstone = Math.floorMod(tag.getInt("redstone"), REDSTONE_MODES);
         status = tag.getInt("status");
         int[] at = tag.getIntArray("at");
         if (at.length == 3) {

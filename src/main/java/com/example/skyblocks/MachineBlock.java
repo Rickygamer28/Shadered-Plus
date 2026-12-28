@@ -202,6 +202,17 @@ public class MachineBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, now, moving);
     }
 
+    /** The particle accelerator: a comparator reads how fast its beams go. */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return kind == MachineFrameBlock.Kind.ACCELERATOR;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof ParticleAcceleratorBlockEntity a ? a.signal() : 0;
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

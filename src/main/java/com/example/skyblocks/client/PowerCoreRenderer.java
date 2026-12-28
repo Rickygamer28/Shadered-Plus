@@ -98,17 +98,19 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
 
     @Override
     public void render(PowerCoreBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) { // (hidden behind walls - its light too: still easing how full it shows)
+            if (shader != null) {
+                ease(be);
+            }
+            return;
+        }
         links(be, pose, buffers);
         arcs(be, pose, buffers);
         readout(be, pose, buffers, light);
         if (shader == null) {
             return;
         }
-        float target = be.fullness();
-        if (be.shownFull < 0) {
-            be.shownFull = target;
-        }
-        be.shownFull += (target - be.shownFull) * 0.08F;
+        ease(be);
         float full = Mth.clamp(be.shownFull, 0.0F, 1.0F);
         int chamber = be.chamber();
         // the box it's traced through: just inside its frame alone; in a chamber, the room inside it
@@ -122,6 +124,15 @@ public class PowerCoreRenderer implements BlockEntityRenderer<PowerCoreBlockEnti
             veins(be, pose, buffers, chamber); // (after the box: getting another buffer would end its one)
             bands(be, pose, buffers, chamber);
         }
+    }
+
+    /** How full it shows, easing toward how full it is (a frame's step). */
+    private static void ease(PowerCoreBlockEntity be) {
+        float target = be.fullness();
+        if (be.shownFull < 0) {
+            be.shownFull = target;
+        }
+        be.shownFull += (target - be.shownFull) * 0.08F;
     }
 
     /**

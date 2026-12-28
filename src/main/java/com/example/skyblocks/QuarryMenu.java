@@ -92,6 +92,7 @@ public class QuarryMenu extends AbstractContainerMenu {
             case 0 -> q.setRunning(!q.running());
             case 1 -> q.setSkin(q.skin() + 1);
             case 2 -> q.setShowArea(!q.showArea());
+            case 3 -> q.cycleRedstone();
             default -> {
                 return false;
             }

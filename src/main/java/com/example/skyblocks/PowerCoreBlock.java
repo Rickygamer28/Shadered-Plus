@@ -140,7 +140,7 @@ public class PowerCoreBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.POWER_CORE.get(), PowerCoreBlockEntity::serverTick);
+        return createTickerHelper(type, ModBlockEntities.POWER_CORE.get(), level.isClientSide ? PowerCoreBlockEntity::clientTick : PowerCoreBlockEntity::serverTick);
     }
 
     @Override

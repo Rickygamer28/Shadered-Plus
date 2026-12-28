@@ -33,6 +33,7 @@ public class CoreMonitorRenderer implements BlockEntityRenderer<CoreMonitorBlock
 
     @Override
     public void render(CoreMonitorBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()))) return; // (hidden behind walls)
         Direction facing = be.getBlockState().getValue(CoreMonitorBlock.FACING);
         pose.pushPose();
         pose.translate(0.5F - facing.getStepX() * 0.314F, 0.0F, 0.5F - facing.getStepZ() * 0.314F);

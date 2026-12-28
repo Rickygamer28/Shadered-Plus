@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** The power core's screen: its look chosen (value: which); a block near it set to off / take / give (value: where, and which). */
 public record PowerCorePayload(BlockPos pos, int action, int value) implements CustomPacketPayload {
-    public static final int SKIN = 0, LINK = 1, FRAMES = 2, CHARGE = 3, NET_DIMS = 4, NET_LOSS = 5, UNLINK = 6;
+    public static final int SKIN = 0, LINK = 1, FRAMES = 2, CHARGE = 3, NET_DIMS = 4, NET_LOSS = 5, UNLINK = 6, HUM = 7;
     public static final Type<PowerCorePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "power_core_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PowerCorePayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
@@ -34,6 +34,7 @@ public record PowerCorePayload(BlockPos pos, int action, int value) implements C
             switch (payload.action) {
                 case SKIN -> be.setSkin(payload.value);
                 case FRAMES -> be.togglePlainFrames();
+                case HUM -> be.toggleHum();
                 case CHARGE, NET_DIMS, NET_LOSS, UNLINK -> {
                     if (!(player.level() instanceof net.minecraft.server.level.ServerLevel sl)) {
                         return;

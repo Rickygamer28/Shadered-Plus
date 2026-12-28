@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * in the world while that page is open.
  */
 public class PowerCoreScreen extends Screen {
-    private static final int W = 240, H = 206, ROW = 20, ROWS = 5, LIST_Y = 36;
+    private static final int W = 240, H = 224, ROW = 20, ROWS = 5, LIST_Y = 36;
     /** Each look's colour (the bar, the frame round the screen). */
     private static final int[] ACCENT = {0xFFFF9A3C, 0xFF9A9CFF, 0xFFC070FF, 0xFF60C8FF};
     /** Off, take, give: their colours. */
@@ -35,7 +35,7 @@ public class PowerCoreScreen extends Screen {
     /** Its other pages: the energy graph (and which span), its network. */
     private boolean graphView, netView;
     private int span;
-    private MachineUi.Flat graphButton, chargeButton, netButton, dimsButton, lossButton, unlinkButton;
+    private MachineUi.Flat graphButton, chargeButton, netButton, humButton, dimsButton, lossButton, unlinkButton;
     private final Button[] spanButtons = new Button[3];
     private int scroll;
     /** (For the core's renderer: the links page open at this core; the link the mouse is on.) */
@@ -97,6 +97,9 @@ public class PowerCoreScreen extends Screen {
                 page(3);
             }
         }, this::accent));
+        humButton = (MachineUi.Flat) addRenderableWidget(MachineUi.button(left + 8, top + 178, W - 16, 14, Component.empty(),
+                b -> PacketDistributor.sendToServer(new PowerCorePayload(pos, PowerCorePayload.HUM, 0)), this::accent));
+        humButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.power_core.hum.tip")));
         for (int i = 0; i < spanButtons.length; i++) {
             int k = i;
             int sw = (W - 16 - 8) / 3;
@@ -129,6 +132,7 @@ public class PowerCoreScreen extends Screen {
         graphButton.visible = main;
         chargeButton.visible = main;
         netButton.visible = main;
+        humButton.visible = main;
         for (Button b : spanButtons) {
             b.visible = graphView;
         }
@@ -184,6 +188,7 @@ public class PowerCoreScreen extends Screen {
         boolean charging = be.charges(minecraft.player.getUUID());
         chargeButton.lit = charging;
         chargeButton.setMessage(Component.translatable("screen.skyblocks.power_core.charge", Component.translatable(charging ? "options.on" : "options.off")));
+        humButton.setMessage(Component.translatable("screen.skyblocks.power_core.hum", Component.translatable(be.hum() ? "options.on" : "options.off")));
         int range = be.chargeRange();
         chargeButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(range < 0 ? Component.translatable("screen.skyblocks.power_core.charge.tip_anywhere")
                 : Component.translatable("screen.skyblocks.power_core.charge.tip", range)));

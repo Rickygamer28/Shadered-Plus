@@ -1,5 +1,6 @@
 package com.example.skyblocks.client;
 
+import com.example.skyblocks.FerrofluidBlock;
 import com.example.skyblocks.SimpleRenderedBlockEntity;
 import com.example.skyblocks.SkyBlocksMod;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -60,6 +61,9 @@ public class FerrofluidRenderer implements BlockEntityRenderer<SimpleRenderedBlo
     /** The spikes' honeycomb spacing (pixels), and how tall the tallest get. */
     private static final float SPACING = 1.55F, TALL = 3.4F;
 
+    /** (Scratch: its heights, its music's four bands - filled in and used within one drawing.) */
+    private static final float[] H = new float[(N + 1) * (N + 1)], BANDS = new float[4];
+
     public FerrofluidRenderer(BlockEntityRendererProvider.Context context) {}
 
     @Override
@@ -74,7 +78,8 @@ public class FerrofluidRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         float redstone = level.getBestNeighborSignal(pos) / 15.0F;
         MusicReactor.tick();
         float music = Mth.clamp(MusicReactor.music() * 1.6F, 0.0F, 1.0F);
-        float[] bands = new float[4];
+        float[] bands = BANDS; // (filled in afresh each time: used right away, never kept)
+        int pattern = be.getBlockState().hasProperty(FerrofluidBlock.PATTERN) ? be.getBlockState().getValue(FerrofluidBlock.PATTERN) : 0;
         for (int b = 0; b < 4; b++) {
             bands[b] = Mth.clamp((MusicReactor.band(b * 4) + MusicReactor.band(b * 4 + 1) + MusicReactor.band(b * 4 + 2) + MusicReactor.band(b * 4 + 3)) * 0.4F,
                     0.0F, 1.0F);
@@ -85,8 +90,9 @@ public class FerrofluidRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         be.clientTick = (long) t;
         be.clientA += (want - be.clientA) * Mth.clamp(dt * (want > be.clientA ? 0.25F : 0.08F), 0.0F, 1.0F);
         float pull = be.clientA;
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(pos).expandTowards(0, 1, 0))) return; // (hidden behind walls)
 
-        float[] h = new float[(N + 1) * (N + 1)];
+        float[] h = H;
         float step = (X1 - X0) / N, rowStep = SPACING * 0.8660254F;
         for (int iz = 0; iz <= N; iz++) {
             for (int ix = 0; ix <= N; ix++) {
@@ -96,32 +102,82 @@ public class FerrofluidRenderer implements BlockEntityRenderer<SimpleRenderedBlo
                 // the pool: a meniscus up the dish's walls, a slow heave
                 float y = LEVEL + 0.45F * (float) Math.exp(-edge * 1.6F) + 0.12F * Mth.sin(t * 0.05F + cx * 0.7F) * Mth.cos(t * 0.04F + cz * 0.6F);
                 if (pull > 0.01F && edge > 0.6F) {
-                    // the nearest spike of the honeycomb
-                    int row = Math.round(cz / rowStep);
-                    float best = Float.MAX_VALUE, sx = 0, sz = 0;
-                    for (int r = row - 1; r <= row + 1; r++) {
-                        float off = (r & 1) == 0 ? 0.0F : SPACING * 0.5F;
-                        int col = Math.round((cx - off) / SPACING);
-                        for (int c = col - 1; c <= col + 1; c++) {
-                            float px = c * SPACING + off, pz = r * rowStep;
-                            float d = (cx - px) * (cx - px) + (cz - pz) * (cz - pz);
-                            if (d < best) {
-                                best = d;
-                                sx = px;
-                                sz = pz;
+                    if (pattern == 0) {
+                        // the nearest spike of the honeycomb
+                        int row = Math.round(cz / rowStep);
+                        float best = Float.MAX_VALUE, sx = 0, sz = 0;
+                        for (int r = row - 1; r <= row + 1; r++) {
+                            float off = (r & 1) == 0 ? 0.0F : SPACING * 0.5F;
+                            int col = Math.round((cx - off) / SPACING);
+                            for (int c = col - 1; c <= col + 1; c++) {
+                                float px = c * SPACING + off, pz = r * rowStep;
+                                float d = (cx - px) * (cx - px) + (cz - pz) * (cz - pz);
+                                if (d < best) {
+                                    best = d;
+                                    sx = px;
+                                    sz = pz;
+                                }
                             }
                         }
+                        float ring = (float) Math.sqrt(sx * sx + sz * sz) / 5.5F; // (0 middle .. 1 edge)
+                        float amp = music > redstone ? bands[Mth.clamp((int) (ring * 4), 0, 3)] * 0.7F + music * 0.3F : redstone;
+                        amp *= pull / Math.max(want, 0.01F) * 1.0F;
+                        amp *= Mth.clamp(1.25F - ring * 0.55F, 0.0F, 1.0F) * Mth.clamp((edge - 0.6F) * 0.9F, 0.0F, 1.0F);
+                        amp *= 0.92F + 0.08F * Mth.sin(t * 0.3F + sx * 3.1F + sz * 1.7F);
+                        float r01 = (float) Math.sqrt(best) / (SPACING * 0.55F);
+                        if (r01 < 1.0F) {
+                            y += TALL * amp * (float) Math.pow(1.0F - r01, 1.7F);
+                        }
+                        y -= 0.25F * amp; // (the pool drawn down into its spikes)
+                    } else {
+                        float dist = (float) Math.sqrt(cx * cx + cz * cz), sx, sz, best, width, tall;
+                        if (pattern == 1) {
+                            // a crown: ten spikes round the edge, five taller ones round the middle, turned between
+                            float ang = (float) Math.atan2(cz, cx);
+                            float outA = Math.round(ang / (Mth.TWO_PI / 10)) * (Mth.TWO_PI / 10);
+                            float inA = (Math.round((ang - 0.31F) / (Mth.TWO_PI / 5)) * (Mth.TWO_PI / 5)) + 0.31F;
+                            float ox = Mth.cos(outA) * 3.9F, oz = Mth.sin(outA) * 3.9F, ix2 = Mth.cos(inA) * 1.8F, iz2 = Mth.sin(inA) * 1.8F;
+                            float dOut = (cx - ox) * (cx - ox) + (cz - oz) * (cz - oz), dIn = (cx - ix2) * (cx - ix2) + (cz - iz2) * (cz - iz2);
+                            boolean inner = dIn < dOut;
+                            sx = inner ? ix2 : ox;
+                            sz = inner ? iz2 : oz;
+                            best = inner ? dIn : dOut;
+                            width = inner ? 1.05F : 0.85F;
+                            tall = inner ? 1.15F : 0.85F;
+                        } else if (pattern == 2) {
+                            // one tall spike in the middle
+                            sx = 0.0F;
+                            sz = 0.0F;
+                            best = dist * dist;
+                            width = 3.1F;
+                            tall = 1.25F;
+                        } else {
+                            // waves: rings rising and running out from the middle
+                            sx = cx;
+                            sz = cz;
+                            best = 0.0F;
+                            width = 1.0F;
+                            tall = 0.0F;
+                        }
+                        float ring = (pattern == 3 ? dist : (float) Math.sqrt(sx * sx + sz * sz)) / 5.5F; // (0 middle .. 1 edge)
+                        float amp = music > redstone ? bands[Mth.clamp((int) (ring * 4), 0, 3)] * 0.7F + music * 0.3F : redstone;
+                        amp *= pull / Math.max(want, 0.01F) * 1.0F;
+                        amp *= Mth.clamp(1.25F - ring * 0.55F, 0.0F, 1.0F) * Mth.clamp((edge - 0.6F) * 0.9F, 0.0F, 1.0F);
+                        amp *= 0.92F + 0.08F * Mth.sin(t * 0.3F + sx * 3.1F + sz * 1.7F);
+                        if (pattern == 3) {
+                            float wave = 0.5F + 0.5F * Mth.sin(dist * 1.6F - t * 0.22F);
+                            y += TALL * 0.5F * amp * wave * wave * wave;
+                        } else {
+                            float r01 = (float) Math.sqrt(best) / width;
+                            if (r01 < 1.0F) {
+                                y += TALL * tall * amp * (float) Math.pow(1.0F - r01, pattern == 2 ? 1.4F : 1.7F);
+                            }
+                            if (pattern == 2) { // (rings rippling out round its foot)
+                                y += 0.22F * amp * Mth.sin(dist * 2.3F - t * 0.3F) * Mth.clamp((dist - 2.6F) * 0.8F, 0.0F, 1.0F);
+                            }
+                        }
+                        y -= 0.25F * amp; // (the pool drawn down into its shape)
                     }
-                    float ring = (float) Math.sqrt(sx * sx + sz * sz) / 5.5F; // (0 middle .. 1 edge)
-                    float amp = music > redstone ? bands[Mth.clamp((int) (ring * 4), 0, 3)] * 0.7F + music * 0.3F : redstone;
-                    amp *= pull / Math.max(want, 0.01F) * 1.0F;
-                    amp *= Mth.clamp(1.25F - ring * 0.55F, 0.0F, 1.0F) * Mth.clamp((edge - 0.6F) * 0.9F, 0.0F, 1.0F);
-                    amp *= 0.92F + 0.08F * Mth.sin(t * 0.3F + sx * 3.1F + sz * 1.7F);
-                    float r01 = (float) Math.sqrt(best) / (SPACING * 0.55F);
-                    if (r01 < 1.0F) {
-                        y += TALL * amp * (float) Math.pow(1.0F - r01, 1.7F);
-                    }
-                    y -= 0.25F * amp; // (the pool drawn down into its spikes)
                 }
                 h[iz * (N + 1) + ix] = y;
             }

@@ -98,6 +98,7 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
         if (crystalShader == null || domeShader == null || faceShader == null) {
             return;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         float on = Mth.clamp(be.shownOn, 0.0F, 1.0F);
         if (on > 0.05F) {
             ShaderLightRenderer.add(pose, 0.5F, CY, 0.5F, 4.0F + 3.0F * on, 0xB070FF);

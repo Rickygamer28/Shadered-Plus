@@ -20,9 +20,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
     private static final int ACCENT = 0xFF6FE8B0;
     public static final String[] SKINS = {"Laser bore", "Singularity", "Nanobots", "Scanner", "Crystal", "Mini you"};
-    private static final String[] STATUS = {"Stopped", "Digging", "Done", "Full - empty it, or put a chest beside it", "Waiting for its area to load"};
+    private static final String[] STATUS = {"Stopped", "Digging", "Done", "Full - empty it, or put a chest beside it", "Waiting for its area to load", "Held by redstone"};
     private EditBox wBox, lBox, dBox;
-    private Button run, skin, show, ores, pickButton;
+    private Button run, skin, show, ores, pickButton, redstone;
+    private static final String[] REDSTONE = {"Redstone: ignored", "Redstone: holds it", "Redstone: runs it"};
 
     public QuarryScreen(QuarryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -56,6 +57,8 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
             QuarryBlockEntity qq = menu.quarry();
             if (qq != null && minecraft != null) minecraft.setScreen(new QuarryPickScreen(this, qq));
         }, () -> 0xFFE8B060));
+        // (what a redstone signal does: nothing, holds it while on, or lets it dig only while on)
+        redstone = addRenderableWidget(MachineUi.button(x + QuarryMenu.UPGRADES_X, y + 102, 150, 16, Component.literal(""), b -> press(3), () -> 0xFFE04848));
         labels();
     }
 
@@ -93,6 +96,7 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
         show.setMessage(Component.literal(q.showArea() ? "Area" : "Area off"));
         ores.visible = q.has(QuarryUpgradeItem.Kind.ORE_RADAR);
         pickButton.visible = q.skin() == QuarryBlockEntity.MINI;
+        redstone.setMessage(Component.literal(REDSTONE[Math.floorMod(q.redstone(), REDSTONE.length)]));
     }
 
     @Override

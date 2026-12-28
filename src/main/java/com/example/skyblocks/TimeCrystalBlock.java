@@ -75,6 +75,25 @@ public class TimeCrystalBlock extends BaseEntityBlock {
     }
 
     /** Its shards dropped with it. */
+    /** A redstone signal switches it on, and its going off (TimeCrystalBlockEntity.powerChanged). */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof TimeCrystalBlockEntity be) {
+            be.powerChanged(level.hasNeighborSignal(pos));
+        }
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof TimeCrystalBlockEntity be ? be.signal() : 0;
+    }
+
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
         if (!state.is(now.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof TimeCrystalBlockEntity be) {

@@ -341,6 +341,24 @@ public class PowerCoreBlockEntity extends BlockEntity {
         setSkin(skin + 1);
     }
 
+    /** Whether it hums - lower and quieter nearly empty, higher and louder nearly full (off at first). */
+    private boolean hum;
+
+    public boolean hum() {
+        return hum;
+    }
+
+    public void toggleHum() {
+        hum = !hum;
+        changed(true);
+    }
+
+    public static void clientTick(Level level, BlockPos pos, BlockState state, PowerCoreBlockEntity be) {
+        if (be.hum) {
+            com.example.skyblocks.client.PowerCoreHum.keep(be); // (client-only class: only ever reached on the client)
+        }
+    }
+
     public void togglePlainFrames() {
         plainFrames = !plainFrames;
         if (chamber > 0 && level != null && !level.isClientSide) setFrames(chamber, true);
@@ -776,6 +794,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
         tag.putLong("energy", energy);
         tag.putInt("skin", skin);
         tag.putBoolean("plainFrames", plainFrames);
+        tag.putBoolean("hum", hum);
         net.minecraft.nbt.ListTag set = new net.minecraft.nbt.ListTag();
         for (var e : modes.entrySet()) {
             CompoundTag t = new CompoundTag();
@@ -793,6 +812,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
         energy = Math.max(0, tag.getLong("energy"));
         skin = Math.floorMod(tag.getInt("skin"), SKINS.length);
         plainFrames = tag.getBoolean("plainFrames");
+        hum = tag.getBoolean("hum");
         legacyPush = tag.getBoolean("push");
         modes.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("links", net.minecraft.nbt.Tag.TAG_COMPOUND)) {

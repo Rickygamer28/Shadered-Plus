@@ -24,6 +24,20 @@ public class InfusionAltarBlockEntity extends BlockEntity {
         return item;
     }
 
+    /** (client) When it was last infused: its glow flares up. */
+    public long flareAt = Long.MIN_VALUE / 2;
+
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id == 1) { // (infused, or its look taken back)
+            if (level != null && level.isClientSide) {
+                flareAt = level.getGameTime();
+            }
+            return true;
+        }
+        return super.triggerEvent(id, param);
+    }
+
     public void setItem(ItemStack stack) {
         item = stack;
         setChanged();

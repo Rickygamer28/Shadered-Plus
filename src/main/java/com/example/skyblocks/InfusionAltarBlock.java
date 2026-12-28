@@ -97,6 +97,12 @@ public class InfusionAltarBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        super.triggerEvent(state, level, pos, id, param);
+        return level.getBlockEntity(pos) instanceof InfusionAltarBlockEntity altar && altar.triggerEvent(id, param);
+    }
+
+    @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof InfusionAltarBlockEntity altar && !altar.item().isEmpty()) {
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, altar.item());

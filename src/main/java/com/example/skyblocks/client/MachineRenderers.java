@@ -74,6 +74,12 @@ public final class MachineRenderers {
     public static class Accelerator implements BlockEntityRenderer<ParticleAcceleratorBlockEntity> {
         public Accelerator(BlockEntityRendererProvider.Context context) {}
 
+        private static final float[] BAR = new float[12];
+
+        private static void set(float[] p, float a, float b, float c, float d, float e, float f, float g, float h, float i, float j, float k, float l) {
+            p[0] = a; p[1] = b; p[2] = c; p[3] = d; p[4] = e; p[5] = f; p[6] = g; p[7] = h; p[8] = i; p[9] = j; p[10] = k; p[11] = l;
+        }
+
         /** Where a point {@code p} blocks round the ring is (round its circle, through its blocks, at the beam's height). */
         private static Vector3f at(float p, int r) {
             float a = p / r;
@@ -94,6 +100,7 @@ public final class MachineRenderers {
             float s = Mth.clamp(be.clientSpeed, 0.0F, 1.0F);
             float per = Mth.TWO_PI * r;
             be.clientTrack = (be.clientTrack + dt * (1.0F + 8.0F * s + 50.0F * s * s)) % per;
+            if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
             if (!be.plainFrames()) tube(be, pose, buffers, r, s); // (its frames plain: no tube over them)
             // cables along the floor from the detector out to its four junction boxes
             VertexConsumer metal = buffers.getBuffer(RenderType.entityCutoutNoCull(METAL));
@@ -124,8 +131,12 @@ public final class MachineRenderers {
                             continue;
                         }
                         float k = part == 0 ? 0.12F : 0.9F, yy0 = part == 0 ? y0 - 0.01F : y0, yy1 = part == 0 ? y1 + 0.01F : y1;
-                        float[] p = f < 2 ? new float[] {dx + pl, yy0, dz + b0, dx + pl, yy1, dz + b0, dx + pl, yy1, dz + b1, dx + pl, yy0, dz + b1}
-                                : new float[] {dx + b0, yy0, dz + pl, dx + b0, yy1, dz + pl, dx + b1, yy1, dz + pl, dx + b1, yy0, dz + pl};
+                        float[] p = BAR; // (filled in again for each: drawn at once, not kept)
+                        if (f < 2) {
+                            set(p, dx + pl, yy0, dz + b0, dx + pl, yy1, dz + b0, dx + pl, yy1, dz + b1, dx + pl, yy0, dz + b1);
+                        } else {
+                            set(p, dx + b0, yy0, dz + pl, dx + b0, yy1, dz + pl, dx + b1, yy1, dz + pl, dx + b1, yy0, dz + pl);
+                        }
                         flat(v, m, p, (part == 0 ? 0.2F : 0.3F) * k, (part == 0 ? 0.6F : 0.9F) * k, k);
                     }
                 }
@@ -140,13 +151,15 @@ public final class MachineRenderers {
             }
             // the collider's glow over it: brighter as the beams speed up
             glow(v, m, cam[0], cam[1], 0.5F, 1.15F, 0.5F, 0.5F + 0.9F * s, 0.4F, 0.95F, 1.0F, 0.35F + 0.65F * s * (0.85F + 0.15F * Mth.sin(t * 20)));
-            if (s > 0.01F) {
-                // two beams, round the ring opposite ways: a bright head, a trail behind it - longer the faster
-                beam(v, m, cam, be.clientTrack, r, s, 1, 0.35F, 0.95F, 1.0F);
-                beam(v, m, cam, per - be.clientTrack + r, r, s, -1, 1.0F, 0.4F, 0.9F);
-            }
             // at speed, what it's smashing rides the beams' heads, spinning
             ItemStack in = be.items.getStackInSlot(ParticleAcceleratorBlockEntity.INPUT);
+            if (s > 0.01F) {
+                // two beams, round the ring opposite ways: a bright head, a trail behind it - longer the faster - in the
+                // colours of what it's smashing (cyan and pink with nothing, or nothing colourful, in it)
+                float[] c = BeamColours.of(in);
+                beam(v, m, cam, be.clientTrack, r, s, 1, c[0], c[1], c[2]);
+                beam(v, m, cam, per - be.clientTrack + r, r, s, -1, c[3], c[4], c[5]);
+            }
             if (s > 0.6F && !in.isEmpty()) {
                 riding(be, pose, buffers, in, at(be.clientTrack, r), t, s);
                 riding(be, pose, buffers, in, at(per - be.clientTrack + r, r), t + 1.3F, s);
@@ -302,15 +315,58 @@ public final class MachineRenderers {
             if (level == null) {
                 return;
             }
+            // (its shape worked out once for its size - then each frame only played back, lit as it is round the ring now)
+            Shape shape = SHAPES.computeIfAbsent(r, Accelerator::shapeOf);
+            int[] light = lights(be, r, shape.segs);
             VertexConsumer v = buffers.getBuffer(RenderType.entityCutoutNoCull(METAL));
             PoseStack.Pose p = pose.last();
+            shape.tube.replay(v, p, light);
+            // the glowing strip along its floor
+            VertexConsumer g = glows(buffers);
+            float bright = 0.25F + 0.75F * s;
+            shape.strip.replayGlow(g, p.pose(), 0.25F * bright, 0.85F * bright, 0.95F * bright);
+        }
+
+        /** A ring's tube and floor strip, as drawn (its lights as numbers round it, to be looked up as it's played back). */
+        private record Shape(int segs, Recorded tube, Recorded strip) {}
+
+        private static final java.util.Map<Integer, Shape> SHAPES = new java.util.HashMap<>();
+
+        /** Its ring's light, round it: read again only as the world round it changes (or now and then). */
+        private static final class Lights {
+            int[] light;
+            long changes = -1, at;
+        }
+
+        private static final java.util.Map<ParticleAcceleratorBlockEntity, Lights> LIGHTS = new java.util.WeakHashMap<>();
+
+        private static int[] lights(ParticleAcceleratorBlockEntity be, int r, int segs) {
+            Lights l = LIGHTS.computeIfAbsent(be, k -> new Lights());
+            var level = be.getLevel();
+            long changes = MirrorRenderer.worldChanges(), now = level.getGameTime();
+            if (l.light == null || l.light.length != segs + 1 || l.changes != changes || now - l.at > 40 || now < l.at) {
+                int[] light = l.light != null && l.light.length == segs + 1 ? l.light : new int[segs + 1];
+                net.minecraft.core.BlockPos base = be.getBlockPos();
+                for (int i = 0; i <= segs; i++) {
+                    float a = i * Mth.TWO_PI / segs;
+                    light[i] = LevelRenderer.getLightColor(level, base.offset(Math.round(Mth.cos(a) * r), 0, Math.round(Mth.sin(a) * r)));
+                }
+                l.light = light;
+                l.changes = changes;
+                l.at = now;
+            }
+            return l.light;
+        }
+
+        /** Draws a ring's tube and strip once, into recordings (each light given as which point round the ring it is). */
+        private static Shape shapeOf(int r) {
+            Recorded rec = new Recorded();
+            PoseStack.Pose p = new PoseStack().last();
             int segs = Math.max(48, 16 * r);
             int bandEvery = Math.max(2, segs / (4 * r));
-            net.minecraft.core.BlockPos base = be.getBlockPos();
             int[] light = new int[segs + 1];
             for (int i = 0; i <= segs; i++) {
-                float a = i * Mth.TWO_PI / segs;
-                light[i] = LevelRenderer.getLightColor(level, base.offset(Math.round(Mth.cos(a) * r), 0, Math.round(Mth.sin(a) * r)));
+                light[i] = i;
             }
             // the channel: round from its inner top edge, down under, up to its outer top edge (open along the top)
             int steps = 10;
@@ -320,33 +376,145 @@ public final class MachineRenderers {
                 float a0 = i * Mth.TWO_PI / segs, a1 = (i + 1) * Mth.TWO_PI / segs;
                 for (int j = 0; j < steps; j++) {
                     float f0 = Mth.lerp(j / (float) steps, phiFrom, phiTo), f1 = Mth.lerp((j + 1) / (float) steps, phiFrom, phiTo);
-                    ring(v, p, r, TUBE, a0, a1, f0, f1, light[i], light[i + 1], 0xFFC8D4DC, j / (float) steps, (j + 1) / (float) steps, len);
+                    ring(rec, p, r, TUBE, a0, a1, f0, f1, light[i], light[i + 1], 0xFFC8D4DC, j / (float) steps, (j + 1) / (float) steps, len);
                 }
                 // a band round it, now and then: the whole way round, a little proud
                 if (i % bandEvery == 0) {
                     float w = 0.06F / r;
                     for (int j = 0; j < 12; j++) {
                         float f0 = j * Mth.TWO_PI / 12, f1 = (j + 1) * Mth.TWO_PI / 12;
-                        ring(v, p, r, TUBE + 0.04F, a0 - w, a0 + w, f0, f1, light[i], light[i], 0xFF8A98A8, 0, 1, 0.1F);
+                        ring(rec, p, r, TUBE + 0.04F, a0 - w, a0 + w, f0, f1, light[i], light[i], 0xFF8A98A8, 0, 1, 0.1F);
                     }
                     // and every other one, a post down to the ground
                     if ((i / bandEvery) % 2 == 0) {
                         float cx = 0.5F + Mth.cos(a0) * r, cz = 0.5F + Mth.sin(a0) * r, k = 0.07F;
-                        Weather.box(v, p, cx - k, 0.0F, cz - k, cx + k, BEAM_Y - TUBE + 0.02F, cz + k, light[i]);
+                        Weather.box(rec, p, cx - k, 0.0F, cz - k, cx + k, BEAM_Y - TUBE + 0.02F, cz + k, light[i]);
                     }
                 }
             }
-            // the glowing strip along its floor
-            VertexConsumer g = glows(buffers);
-            Matrix4f m = p.pose();
-            float bright = 0.25F + 0.75F * s, y = BEAM_Y - TUBE + 0.05F, w = 0.1F;
+            Recorded strip = new Recorded();
+            float y = BEAM_Y - TUBE + 0.05F, w = 0.1F;
             for (int i = 0; i < segs; i++) {
                 float a0 = i * Mth.TWO_PI / segs, a1 = (i + 1) * Mth.TWO_PI / segs;
                 float[][] q = {{0.5F + Mth.cos(a0) * (r - w), y, 0.5F + Mth.sin(a0) * (r - w)}, {0.5F + Mth.cos(a1) * (r - w), y, 0.5F + Mth.sin(a1) * (r - w)},
                         {0.5F + Mth.cos(a1) * (r + w), y, 0.5F + Mth.sin(a1) * (r + w)}, {0.5F + Mth.cos(a0) * (r + w), y, 0.5F + Mth.sin(a0) * (r + w)}};
                 float[][] uv = {{0.5F, 0.0F}, {0.5F, 0.0F}, {0.5F, 1.0F}, {0.5F, 1.0F}};
                 for (int k = 0; k < 4; k++) {
-                    g.addVertex(m, q[k][0], q[k][1], q[k][2]).setColor(0.25F * bright, 0.85F * bright, 0.95F * bright, 1.0F).setUv(uv[k][0], uv[k][1])
+                    strip.addVertex(q[k][0], q[k][1], q[k][2]).setUv(uv[k][0], uv[k][1]);
+                }
+            }
+            return new Shape(segs, rec.trim(), strip.trim());
+        }
+
+        /**
+         * Vertices as they were given (before the pose: it's put on as they're played back, the same way), each with its
+         * colour, picture, overlay, light (here: which light to look up) and normal.
+         */
+        private static final class Recorded implements VertexConsumer {
+            float[] f = new float[8 * 1024];
+            int[] i = new int[3 * 1024];
+            int n = -1;
+
+            private void grow() {
+                if ((n + 1) * 8 > f.length) {
+                    f = java.util.Arrays.copyOf(f, f.length * 2);
+                    i = java.util.Arrays.copyOf(i, i.length * 2);
+                }
+            }
+
+            Recorded trim() {
+                f = java.util.Arrays.copyOf(f, (n + 1) * 8);
+                i = java.util.Arrays.copyOf(i, (n + 1) * 3);
+                return this;
+            }
+
+            @Override
+            public VertexConsumer addVertex(float x, float y, float z) {
+                n++;
+                grow();
+                f[n * 8] = x;
+                f[n * 8 + 1] = y;
+                f[n * 8 + 2] = z;
+                return this;
+            }
+
+            @Override
+            public VertexConsumer addVertex(PoseStack.Pose pose, float x, float y, float z) {
+                return addVertex(x, y, z); // (the pose put on as it's played back)
+            }
+
+            @Override
+            public VertexConsumer addVertex(Matrix4f pose, float x, float y, float z) {
+                return addVertex(x, y, z);
+            }
+
+            @Override
+            public VertexConsumer setColor(int argb) {
+                i[n * 3] = argb;
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setColor(int r, int g, int b, int a) {
+                return setColor(a << 24 | r << 16 | g << 8 | b);
+            }
+
+            @Override
+            public VertexConsumer setUv(float u, float v) {
+                f[n * 8 + 3] = u;
+                f[n * 8 + 4] = v;
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setOverlay(int overlay) {
+                i[n * 3 + 1] = overlay;
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setUv1(int u, int v) {
+                return setOverlay(u & 0xFFFF | v << 16);
+            }
+
+            @Override
+            public VertexConsumer setLight(int light) {
+                i[n * 3 + 2] = light;
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setUv2(int u, int v) {
+                return setLight(u & 0xFFFF | v << 16);
+            }
+
+            @Override
+            public VertexConsumer setNormal(PoseStack.Pose pose, float x, float y, float z) {
+                return setNormal(x, y, z);
+            }
+
+            @Override
+            public VertexConsumer setNormal(float x, float y, float z) {
+                f[n * 8 + 5] = x;
+                f[n * 8 + 6] = y;
+                f[n * 8 + 7] = z;
+                return this;
+            }
+
+            /** Played back as the tube was drawn: through the pose, its lights looked up. */
+            void replay(VertexConsumer v, PoseStack.Pose p, int[] light) {
+                for (int k = 0; k <= n; k++) {
+                    int o = k * 8;
+                    v.addVertex(p, f[o], f[o + 1], f[o + 2]).setColor(i[k * 3]).setUv(f[o + 3], f[o + 4]).setOverlay(i[k * 3 + 1]).setLight(light[i[k * 3 + 2]])
+                            .setNormal(p, f[o + 5], f[o + 6], f[o + 7]);
+                }
+            }
+
+            /** Played back as the glowing strip was drawn, in this colour. */
+            void replayGlow(VertexConsumer g, Matrix4f m, float r, float gr, float b) {
+                for (int k = 0; k <= n; k++) {
+                    int o = k * 8;
+                    g.addVertex(m, f[o], f[o + 1], f[o + 2]).setColor(r, gr, b, 1.0F).setUv(f[o + 3], f[o + 4])
                             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
                 }
             }
