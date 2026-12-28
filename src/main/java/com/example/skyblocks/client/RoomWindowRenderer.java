@@ -66,6 +66,7 @@ public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         }
         Direction out = state.getValue(RoomWindowBlock.FACING);
         BlockPos pos = be.getBlockPos();
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(pos))) return; // (hidden behind walls)
         BlockPos front = pos.relative(out);
         if (level.getBlockState(front).isSolidRender(level, front)) {
             return; // (bricked up)
@@ -100,6 +101,7 @@ public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         float cx = 0.5F + nx * 0.5F, cz = 0.5F + nz * 0.5F;
         float x0 = cx - ax * 0.5F, z0 = cz - az * 0.5F;
         Matrix4f m = pose.last().pose();
+        shader.safeGetUniform("TestWalk").set(GroupNineTest.walk()); // (-1 but in the render test)
         VertexConsumer vc = buffers.getBuffer(Types.GLASS);
         corner(vc, m, x0, z0, ax, az, nx, nz, 0, 0, seed, room, b, a);
         corner(vc, m, x0, z0, ax, az, nx, nz, 1, 0, seed, room, b, a);

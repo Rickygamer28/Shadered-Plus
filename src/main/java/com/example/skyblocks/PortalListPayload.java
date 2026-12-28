@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** The portal mirrors in your world (PortalMirrors.Registry): which links to which, however far. */
 public record PortalListPayload(List<Entry> portals) implements CustomPacketPayload {
-    public record Entry(BlockPos min, Direction facing, DyeColor colour, Vec3 origin) {}
+    public record Entry(BlockPos min, Direction facing, DyeColor colour, Vec3 origin, String name) {}
 
     public static final Type<PortalListPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "portal_list"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PortalListPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
@@ -26,13 +26,14 @@ public record PortalListPayload(List<Entry> portals) implements CustomPacketPayl
             buf.writeDouble(e.origin().x);
             buf.writeDouble(e.origin().y);
             buf.writeDouble(e.origin().z);
+            buf.writeUtf(e.name(), 64);
         }
     }, buf -> {
         int n = Math.min(buf.readVarInt(), 100000);
         List<Entry> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             list.add(new Entry(buf.readBlockPos(), Direction.from3DDataValue(buf.readVarInt()), DyeColor.byId(buf.readVarInt()),
-                    new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble())));
+                    new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()), buf.readUtf(64)));
         }
         return new PortalListPayload(list);
     });

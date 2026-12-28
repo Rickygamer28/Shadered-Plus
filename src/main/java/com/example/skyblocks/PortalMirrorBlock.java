@@ -99,6 +99,17 @@ public class PortalMirrorBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.NAME_TAG)) { // (its name: it links only to others of that name - a plain tag clears it)
+            if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                String name = stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME) ? stack.getHoverName().getString().trim() : "";
+                if (name.length() > 64) name = name.substring(0, 64);
+                PortalMirrors.Registry.of(server).rename(server, pos, name);
+                player.displayClientMessage(name.isEmpty() ? Component.translatable("message.skyblocks.portal_mirror.unnamed")
+                        : Component.translatable("message.skyblocks.portal_mirror.named", name), true);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.6F, 1.7F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem dye)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

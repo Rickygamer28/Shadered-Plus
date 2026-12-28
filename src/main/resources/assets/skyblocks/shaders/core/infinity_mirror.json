@@ -1,252 +1,268 @@
 {
-    "vertex": "skyblocks:infinity_mirror",
-    "fragment": "skyblocks:infinity_mirror",
-    "samplers": [],
-    "uniforms": [
-        {
-            "name": "ModelViewMat",
-            "type": "matrix4x4",
-            "count": 16,
-            "values": [
-                1,
-                0,
-                0,
-                0,
-                0,
-                1,
-                0,
-                0,
-                0,
-                0,
-                1,
-                0,
-                0,
-                0,
-                0,
-                1
-            ]
-        },
-        {
-            "name": "ProjMat",
-            "type": "matrix4x4",
-            "count": 16,
-            "values": [
-                1,
-                0,
-                0,
-                0,
-                0,
-                1,
-                0,
-                0,
-                0,
-                0,
-                1,
-                0,
-                0,
-                0,
-                0,
-                1
-            ]
-        },
-        {
-            "name": "Eye",
-            "type": "float",
-            "count": 3,
-            "values": [
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Origin",
-            "type": "float",
-            "count": 3,
-            "values": [
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "AxisU",
-            "type": "float",
-            "count": 3,
-            "values": [
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "AxisV",
-            "type": "float",
-            "count": 3,
-            "values": [
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Inward",
-            "type": "float",
-            "count": 3,
-            "values": [
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Size",
-            "type": "float",
-            "count": 2,
-            "values": [
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "ColorFront",
-            "type": "float",
-            "count": 3,
-            "values": [
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "ColorDeep",
-            "type": "float",
-            "count": 3,
-            "values": [
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Rainbow",
-            "type": "float",
-            "count": 1,
-            "values": [
-                0.0
-            ]
-        },
-        {
-            "name": "Time",
-            "type": "float",
-            "count": 1,
-            "values": [
-                0.0
-            ]
-        },
-        {
-            "name": "Pull",
-            "type": "float",
-            "count": 1,
-            "values": [
-                0.0
-            ]
-        },
-        {
-            "name": "Full",
-            "type": "float",
-            "count": 1,
-            "values": [
-                1.0
-            ]
-        },
-        {
-            "name": "Occ0",
-            "type": "float",
-            "count": 4,
-            "values": [
-                0.0,
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Occ1",
-            "type": "float",
-            "count": 4,
-            "values": [
-                0.0,
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Occ2",
-            "type": "float",
-            "count": 4,
-            "values": [
-                0.0,
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Occ3",
-            "type": "float",
-            "count": 4,
-            "values": [
-                0.0,
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Occ4",
-            "type": "float",
-            "count": 4,
-            "values": [
-                0.0,
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Occ5",
-            "type": "float",
-            "count": 4,
-            "values": [
-                0.0,
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Occ6",
-            "type": "float",
-            "count": 4,
-            "values": [
-                0.0,
-                0.0,
-                0.0,
-                0.0
-            ]
-        },
-        {
-            "name": "Occ7",
-            "type": "float",
-            "count": 4,
-            "values": [
-                0.0,
-                0.0,
-                0.0,
-                0.0
-            ]
-        }
-    ]
+  "vertex": "skyblocks:infinity_mirror",
+  "fragment": "skyblocks:infinity_mirror",
+  "samplers": [],
+  "uniforms": [
+    {
+      "name": "ModelViewMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "ProjMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "Eye",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Origin",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "AxisU",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "AxisV",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Inward",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Size",
+      "type": "float",
+      "count": 2,
+      "values": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "ColorFront",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "ColorDeep",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Rainbow",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "Time",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "Pull",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "Full",
+      "type": "float",
+      "count": 1,
+      "values": [
+        1.0
+      ]
+    },
+    {
+      "name": "Occ0",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Occ1",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Occ2",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Occ3",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Occ4",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Occ5",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Occ6",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Occ7",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Pattern",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "Beat",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    }
+  ]
 }

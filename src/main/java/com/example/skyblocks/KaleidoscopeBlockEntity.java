@@ -21,6 +21,22 @@ public class KaleidoscopeBlockEntity extends BlockEntity {
     private boolean powered;
     private double baseTurn;
     private long since;
+    /** How fast it turns: 0 slowly, 1 as ever, 2 quickly (a clock). */
+    private int speed = 1;
+    private static final double[] PACE = {0.45, 1.0, 2.2};
+
+    public int speed() {
+        return speed;
+    }
+
+    /** A new pace, carrying on from where it's turned to. */
+    public void setSpeed(int s) {
+        long now = level == null ? since : level.getGameTime();
+        baseTurn = turn(now, 0.0F) % 100000.0;
+        since = now;
+        speed = Math.floorMod(s, PACE.length);
+        changed();
+    }
 
     public KaleidoscopeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.KALEIDOSCOPE.get(), pos, state);
@@ -28,7 +44,7 @@ public class KaleidoscopeBlockEntity extends BlockEntity {
 
     /** Seconds of turning. */
     public double turn(long gameTime, float partialTick) {
-        return baseTurn + (powered ? 0.0 : (gameTime + partialTick - since) / 20.0);
+        return baseTurn + (powered ? 0.0 : (gameTime + partialTick - since) / 20.0 * PACE[speed]);
     }
 
     public int symmetry() {
@@ -66,6 +82,7 @@ public class KaleidoscopeBlockEntity extends BlockEntity {
         powered = other.powered;
         baseTurn = other.baseTurn;
         since = other.since;
+        speed = other.speed;
         changed();
     }
 
@@ -84,6 +101,7 @@ public class KaleidoscopeBlockEntity extends BlockEntity {
         tag.putBoolean("powered", powered);
         tag.putDouble("turn", baseTurn);
         tag.putLong("since", since);
+        if (speed != 1) tag.putInt("speed", speed);
     }
 
     @Override
@@ -94,6 +112,7 @@ public class KaleidoscopeBlockEntity extends BlockEntity {
         powered = tag.getBoolean("powered");
         baseTurn = tag.getDouble("turn");
         since = tag.getLong("since");
+        speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), PACE.length) : 1;
     }
 
     @Override

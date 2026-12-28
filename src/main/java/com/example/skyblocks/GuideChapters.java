@@ -81,7 +81,7 @@ public final class GuideChapters {
         out.add(of("infusion", ModItems.INFUSION_ALTAR));
         out.add(of("illusions", ModItems.SKY_WAND, ModItems.RIFT_KNIFE, ModItems.BOTTOMLESS_PIT, ModItems.ROOM_WINDOW, ModItems.MOON_JAR, ModItems.SUN_JAR, ModItems.SPIN_PAD, ModItems.TIME_CRYSTAL, ModItems.TIME_SHARD_RANGE, ModItems.TIME_SHARD_FOCUS, ModItems.TIME_SHARD_HARVEST, ModItems.TIME_SHARD_QUIET, ModItems.ELEVATOR_BASE, ModItems.ELEVATOR_PANEL, ModItems.ELEVATOR_SENSOR, ModItems.HOURGLASS, ModItems.MAGIC_CHALK, ModItems.SONAR, ModItems.ECHO_FIELD, ModItems.PHASE_BLOCK));
         out.add(of("filters", ModItems.INVERTED_FILTER, ModItems.POSTERIZE_FILTER, ModItems.GRAYSCALE_FILTER, ModItems.CHROMATIC_ABERRATION_FILTER, ModItems.BLUEPRINT_FILTER,
-                ModItems.GAME_BOY_FILTER, ModItems.PIXEL_FILTER, ModItems.CROSS_STITCH_FILTER, ModItems.RED_FILTER, ModItems.SCREEN_FILTER, ModItems.TINT_FILTER, ModItems.FROSTED_GLASS, ModItems.MAGNIFYING_GLASS,
+                ModItems.GAME_BOY_FILTER, ModItems.PIXEL_FILTER, ModItems.CROSS_STITCH_FILTER, ModItems.RED_FILTER, ModItems.SCREEN_FILTER, ModItems.TINT_FILTER, ModItems.SEPIA_FILTER, ModItems.THERMAL_FILTER, ModItems.NIGHT_VISION_FILTER, ModItems.HALFTONE_FILTER, ModItems.FROSTED_GLASS, ModItems.MAGNIFYING_GLASS,
                 ModItems.RIPPLED_GLASS, ModItems.SHADER_LIGHT));
         out.add(of("cat", ModItems.OIIA_CAT_SPAWN_EGG, ModItems.OIIA_CAT, ModItems.CAT_BED, ModItems.CAT_BOWL, ModItems.SCRATCHING_POST, ModItems.CAT_TREE,
                 ModItems.CARDBOARD_BOX, ModItems.CAT_FLAP, ModItems.CAT_WINDOW_PERCH, ModItems.YARN_BALL, ModItems.FEATHER_WAND, ModItems.LASER_POINTER));

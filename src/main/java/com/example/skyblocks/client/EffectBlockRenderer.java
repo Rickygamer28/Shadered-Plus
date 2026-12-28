@@ -165,6 +165,7 @@ public class EffectBlockRenderer implements BlockEntityRenderer<EffectBlockEntit
             return;
         }
         BlockPos pos = be.getBlockPos();
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(pos))) return; // (hidden behind walls)
         BlockState state = be.getBlockState();
         boolean glass = state.getBlock() instanceof com.example.skyblocks.EffectGlassBlock;
         int faces = 0;

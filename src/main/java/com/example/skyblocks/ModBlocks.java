@@ -675,14 +675,23 @@ public final class ModBlocks {
     public static final DeferredBlock<FilterBlock> TINT_FILTER = BLOCKS.registerBlock("tint_filter", p -> new FilterBlock(20, true, p),
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
     // ---- lens glass: glass that bends what's behind it (the filters' way: shaders/core/filter_glass, 30 .. 32) ----
-    public static final DeferredBlock<FilterBlock> FROSTED_GLASS = BLOCKS.registerBlock("frosted_glass", p -> new FilterBlock(30, false, p),
+    public static final DeferredBlock<FilterBlock> FROSTED_GLASS = BLOCKS.registerBlock("frosted_glass", p -> new FilterBlock(30, true, p),
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<FilterBlock> MAGNIFYING_GLASS = BLOCKS.registerBlock("magnifying_glass", p -> new FilterBlock(31, false, p),
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
-    public static final DeferredBlock<FilterBlock> RIPPLED_GLASS = BLOCKS.registerBlock("rippled_glass", p -> new FilterBlock(32, false, p),
+    public static final DeferredBlock<FilterBlock> RIPPLED_GLASS = BLOCKS.registerBlock("rippled_glass", p -> new FilterBlock(32, true, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+    // ---- Shadered+'s own filters (40 ..): sepia, thermal, night vision, halftone ----
+    public static final DeferredBlock<FilterBlock> SEPIA_FILTER = BLOCKS.registerBlock("sepia_filter", p -> new FilterBlock(40, false, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+    public static final DeferredBlock<FilterBlock> THERMAL_FILTER = BLOCKS.registerBlock("thermal_filter", p -> new FilterBlock(41, false, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+    public static final DeferredBlock<FilterBlock> NIGHT_VISION_FILTER = BLOCKS.registerBlock("night_vision_filter", p -> new FilterBlock(42, false, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
+    public static final DeferredBlock<FilterBlock> HALFTONE_FILTER = BLOCKS.registerBlock("halftone_filter", p -> new FilterBlock(43, false, p),
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS));
     public static final DeferredBlock<?>[] FILTERS = {INVERTED_FILTER, POSTERIZE_FILTER, GRAYSCALE_FILTER, CHROMATIC_ABERRATION_FILTER, BLUEPRINT_FILTER, GAME_BOY_FILTER, PIXEL_FILTER, CROSS_STITCH_FILTER, RED_FILTER, SCREEN_FILTER, TINT_FILTER,
-            FROSTED_GLASS, MAGNIFYING_GLASS, RIPPLED_GLASS};
+            FROSTED_GLASS, MAGNIFYING_GLASS, RIPPLED_GLASS, SEPIA_FILTER, THERMAL_FILTER, NIGHT_VISION_FILTER, HALFTONE_FILTER};
 
     public static final DeferredBlock<ShaderLightBlock> SHADER_LIGHT = BLOCKS.registerBlock("shader_light", ShaderLightBlock::new,
             BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.GLASS).lightLevel(s -> s.getValue(ShaderLightBlock.LEVEL))

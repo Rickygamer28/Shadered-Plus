@@ -23,7 +23,7 @@ import org.joml.Vector3f;
  */
 public final class InfinitySet {
     /** A frame: its blocks (front faces showing), the rectangle around them on the wall, its colour. */
-    record Frame(Direction facing, int plane, int minU, int minV, int maxU, int maxV, int color, List<BlockPos> blocks) {}
+    record Frame(Direction facing, int plane, int minU, int minV, int maxU, int maxV, int color, List<BlockPos> blocks, int pattern) {}
 
     /** A cube (one block, or a whole box of them): corners (inclusive), colour, outer faces that show. */
     record Box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int color, List<Face> faces, int pattern, int speed) {}
@@ -43,7 +43,7 @@ public final class InfinitySet {
         return state.getBlock() instanceof InfinityMirrorBlock || state.getBlock() instanceof InfinityCubeBlock;
     }
 
-    private record Wall(Direction facing, int plane, int color) {}
+    private record Wall(Direction facing, int plane, int color, int pattern) {}
 
     /** From the infinity blocks found (position -> state) in {@code level} (which tells what covers them). */
     static InfinitySet build(BlockGetter level, Map<BlockPos, BlockState> found) {
@@ -67,7 +67,7 @@ public final class InfinitySet {
                 continue; // its front is covered
             }
             int plane = pos.get(facing.getAxis()) + (facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0);
-            walls.computeIfAbsent(new Wall(facing, plane, state.getValue(InfinityMirrorBlock.COLOR)), w -> new HashSet<>()).add(pos);
+            walls.computeIfAbsent(new Wall(facing, plane, state.getValue(InfinityMirrorBlock.COLOR), state.getValue(InfinityMirrorBlock.PATTERN)), w -> new HashSet<>()).add(pos);
         }
         // joined mirrors (side by side on the wall) make one frame
         for (Map.Entry<Wall, Set<BlockPos>> e : walls.entrySet()) {
@@ -94,7 +94,7 @@ public final class InfinitySet {
                         }
                     }
                 }
-                set.frames.add(new Frame(wall.facing, wall.plane, minU, minV, maxU, maxV, wall.color, blocks));
+                set.frames.add(new Frame(wall.facing, wall.plane, minU, minV, maxU, maxV, wall.color, blocks, wall.pattern));
             }
         }
         // cubes of one colour filling a whole box: one big cube; otherwise each on its own

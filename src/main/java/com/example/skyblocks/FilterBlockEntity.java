@@ -13,6 +13,11 @@ import org.jetbrains.annotations.Nullable;
 
 /** A filter block's dye (FilterBlock): its colour (RGB), or -1 (none: the filter's own). */
 public class FilterBlockEntity extends BlockEntity {
+    /** Client only: which of its faces show (-1: none there) and which of their edges get a frame, as worked out with the world as it was then. */
+    public final byte[] shape = new byte[6];
+    public long shapeAt = Long.MIN_VALUE, shapeTick;
+    public Object shapeLevel;
+
     private int colour = -1;
 
     public FilterBlockEntity(BlockPos pos, BlockState state) {

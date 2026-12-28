@@ -152,6 +152,7 @@ public class KaleidoscopeRenderer implements BlockEntityRenderer<KaleidoscopeBlo
             return;
         }
         BlockPos pos = be.getBlockPos();
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(pos))) return; // (hidden behind walls)
         MultiBufferSource.BufferSource source = DrawNow.now(buffers);
         itemMode = 0.0F;
         for (Direction face : Direction.values()) {

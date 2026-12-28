@@ -1,0 +1,1 @@
+{"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:survives_explosion"}], "entries": [{"type": "minecraft:item", "name": "skyblocks:sepia_filter"}]}], "random_sequence": "skyblocks:blocks/sepia_filter"}

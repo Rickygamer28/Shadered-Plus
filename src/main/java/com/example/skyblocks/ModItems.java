@@ -267,6 +267,10 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> PIXEL_FILTER = ITEMS.registerSimpleBlockItem("pixel_filter", ModBlocks.PIXEL_FILTER);
     public static final DeferredItem<BlockItem> CROSS_STITCH_FILTER = ITEMS.registerSimpleBlockItem("cross_stitch_filter", ModBlocks.CROSS_STITCH_FILTER);
     public static final DeferredItem<BlockItem> RED_FILTER = ITEMS.registerSimpleBlockItem("red_filter", ModBlocks.RED_FILTER);
+    public static final DeferredItem<BlockItem> SEPIA_FILTER = ITEMS.registerSimpleBlockItem("sepia_filter", ModBlocks.SEPIA_FILTER);
+    public static final DeferredItem<BlockItem> THERMAL_FILTER = ITEMS.registerSimpleBlockItem("thermal_filter", ModBlocks.THERMAL_FILTER);
+    public static final DeferredItem<BlockItem> NIGHT_VISION_FILTER = ITEMS.registerSimpleBlockItem("night_vision_filter", ModBlocks.NIGHT_VISION_FILTER);
+    public static final DeferredItem<BlockItem> HALFTONE_FILTER = ITEMS.registerSimpleBlockItem("halftone_filter", ModBlocks.HALFTONE_FILTER);
     public static final DeferredItem<BlockItem> SCREEN_FILTER = ITEMS.registerSimpleBlockItem("screen_filter", ModBlocks.SCREEN_FILTER);
     public static final DeferredItem<BlockItem> TINT_FILTER = ITEMS.registerSimpleBlockItem("tint_filter", ModBlocks.TINT_FILTER);
     public static final DeferredItem<BlockItem> FROSTED_GLASS = ITEMS.registerSimpleBlockItem("frosted_glass", ModBlocks.FROSTED_GLASS);

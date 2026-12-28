@@ -6,6 +6,7 @@
 // curtains or blinds just inside the glass; the glass reflecting the sky a little, more at a slant; the frame round it.
 
 uniform float GameTime;
+uniform float TestWalk; // (the render test: how far across its walk someone is, in every window; -1: as it happens)
 
 in vec3 viewDir;
 in vec2 uv;
@@ -116,6 +117,37 @@ void screen(vec3 o, vec3 d, vec2 lo, vec2 hi, float z, vec3 col) {
         bestN = vec3(0.0, 0.0, -1.0);
         bestCol = edge ? vec3(0.05) : col;
         bestGlow = edge ? 0.0 : 1.0;
+    }
+}
+
+float segment(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+// someone walking across the room (a card at depth z, its feet at x on the floor), mid-stride at phase w: a dark
+// shape against the lamp-lit room behind them
+void person(vec3 o, vec3 d, float x, float z, float w, float s, float facing) {
+    vec2 at;
+    float t;
+    if (!card(o, d, z, at, t)) {
+        return;
+    }
+    vec2 q = (at - vec2(x, RMIN.y)) / s;
+    q.x *= facing; // (walking the other way: mirrored)
+    float stride = sin(w), bob = abs(cos(w)) * 0.012;
+    q.y -= bob;
+    vec2 hip = vec2(0.0, 0.46), neck = vec2(0.02, 0.82);
+    float legs = min(segment(q, hip, vec2(stride * 0.14, 0.02)), segment(q, hip, vec2(-stride * 0.14, 0.02))) - 0.045;
+    float body = segment(q, hip + vec2(0.0, 0.04), neck) - 0.085;
+    vec2 shoulder = neck - vec2(0.0, 0.05);
+    float arms = min(segment(q, shoulder, shoulder + vec2(-stride * 0.12, -0.32)), segment(q, shoulder, shoulder + vec2(stride * 0.12, -0.32))) - 0.035;
+    float head = length(q - vec2(0.04, 0.93)) - 0.075;
+    if (min(min(legs, body), min(arms, head)) < 0.0) {
+        bestT = t;
+        bestN = vec3(0.0, 0.0, -1.0);
+        bestCol = vec3(0.07, 0.06, 0.06);
+        bestGlow = 0.0;
     }
 }
 
@@ -264,6 +296,16 @@ void main() {
     } else if (kind == 8) {
         box(o, d, vec3(0.42, 0.95, 1.05), vec3(0.58, 1.11, 1.21), vec3(0.85, 0.88, 0.95), 1.0);
         lampCol = vec3(0.6, 0.3, 1.0);
+    }
+    // someone crossing the room now and then once its lights are on at night (each window its own times, either way)
+    if (lights > 0.5 && day < 0.5) {
+        float period = 1500.0 + 900.0 * h1(k * 21.7);
+        float u = TestWalk >= 0.0 ? TestWalk : mod(ticks + period * h1(k * 23.1), period) / 340.0;
+        if (u < 1.0) {
+            float dir = h1(k * 24.9) < 0.5 ? 1.0 : -1.0;
+            float x = dir > 0.0 ? mix(RMIN.x - 0.3, RMAX.x + 0.3, u) : mix(RMAX.x + 0.3, RMIN.x - 0.3, u);
+            person(o, d, x, 0.62, u * 40.0, 1.0 + 0.12 * h1(k * 26.3), dir);
+        }
     }
     p = o + d * bestT;
 

@@ -43,7 +43,16 @@ public final class PortalMirrors {
     private PortalMirrors() {}
 
     /** One portal: its blocks, its lowest one (its name), the way it faces, its colour, the middle of its front. */
-    public record Portal(Set<BlockPos> blocks, BlockPos min, Direction facing, DyeColor colour, Vec3 origin) {}
+    /** A portal: its blocks, its lowest corner, its facing and colour, its middle on its face - and its name (a name tag's; "" none). */
+    public record Portal(Set<BlockPos> blocks, BlockPos min, Direction facing, DyeColor colour, Vec3 origin, String name) {
+        public Portal(Set<BlockPos> blocks, BlockPos min, Direction facing, DyeColor colour, Vec3 origin) {
+            this(blocks, min, facing, colour, origin, "");
+        }
+
+        public Portal named(String n) {
+            return new Portal(blocks, min, facing, colour, origin, n == null ? "" : n);
+        }
+    }
 
     public static boolean isPortal(BlockState state) {
         return state.getBlock() instanceof PortalMirrorBlock;
@@ -130,13 +139,13 @@ public final class PortalMirrors {
         return rotate(p.subtract(a.origin()), turns(a, b)).add(b.origin());
     }
 
-    /** Of the portals given, the nearest other one of a's colour (null: none). */
+    /** Of the portals given, the nearest other one of a's colour and name - named ones keep to their own name (null: none). */
     @org.jetbrains.annotations.Nullable
     public static Portal nearest(Portal a, Iterable<Portal> others) {
         Portal best = null;
         double bestD = 0.0;
         for (Portal o : others) {
-            if (o.colour() != a.colour() || o.min().equals(a.min())) {
+            if (o.colour() != a.colour() || o.min().equals(a.min()) || !o.name().equals(a.name())) {
                 continue;
             }
             double d = o.origin().distanceToSqr(a.origin());
@@ -177,6 +186,7 @@ public final class PortalMirrors {
         public void refresh(ServerLevel level, BlockPos pos) {
             Set<BlockPos> seeds = new HashSet<>();
             seeds.add(pos.immutable());
+            List<Portal> was = new ArrayList<>(portals); // (their names carried over to what they become)
             portals.removeIf(p -> {
                 for (Direction d : Direction.values()) {
                     if (p.blocks().contains(pos.relative(d))) {
@@ -198,13 +208,33 @@ public final class PortalMirrors {
                 if (done.contains(s) || !level.isLoaded(s) || !isPortal(level.getBlockState(s))) {
                     continue;
                 }
-                Portal p = component(level, s);
-                if (p != null) {
+                Portal found = component(level, s);
+                if (found != null) {
+                    Portal p = found;
+                    for (Portal old : was) {
+                        if (!old.name().isEmpty() && !java.util.Collections.disjoint(old.blocks(), found.blocks())) {
+                            p = found.named(old.name());
+                            break;
+                        }
+                    }
                     done.addAll(p.blocks());
-                    portals.removeIf(o -> !java.util.Collections.disjoint(o.blocks(), p.blocks()));
+                    portals.removeIf(o -> !java.util.Collections.disjoint(o.blocks(), found.blocks()));
                     portals.add(p);
                 }
             }
+            setDirty();
+            sendTo(level);
+        }
+
+        /** A name for the portal this block is part of (a name tag's; "" none): it links only to others of that name. */
+        public void rename(ServerLevel level, BlockPos pos, String name) {
+            Portal p = at(pos);
+            if (p == null) {
+                refresh(level, pos);
+                p = at(pos);
+            }
+            if (p == null) return;
+            portals.set(portals.indexOf(p), p.named(name));
             setDirty();
             sendTo(level);
         }
@@ -217,7 +247,7 @@ public final class PortalMirrors {
         public PortalListPayload payload() {
             List<PortalListPayload.Entry> list = new ArrayList<>();
             for (Portal p : portals) {
-                list.add(new PortalListPayload.Entry(p.min(), p.facing(), p.colour(), p.origin()));
+                list.add(new PortalListPayload.Entry(p.min(), p.facing(), p.colour(), p.origin(), p.name()));
             }
             return new PortalListPayload(list);
         }
@@ -229,6 +259,7 @@ public final class PortalMirrors {
                 CompoundTag t = new CompoundTag();
                 t.putInt("facing", p.facing().get3DDataValue());
                 t.putInt("colour", p.colour().getId());
+                if (!p.name().isEmpty()) t.putString("name", p.name());
                 long[] blocks = new long[p.blocks().size()];
                 int i = 0;
                 for (BlockPos b : p.blocks()) {
@@ -251,7 +282,7 @@ public final class PortalMirrors {
                 }
                 Direction facing = Direction.from3DDataValue(c.getInt("facing"));
                 if (!blocks.isEmpty() && facing.getAxis().isHorizontal()) {
-                    r.portals.add(PortalMirrors.of(blocks, facing, DyeColor.byId(c.getInt("colour"))));
+                    r.portals.add(PortalMirrors.of(blocks, facing, DyeColor.byId(c.getInt("colour"))).named(c.getString("name")));
                 }
             }
             return r;

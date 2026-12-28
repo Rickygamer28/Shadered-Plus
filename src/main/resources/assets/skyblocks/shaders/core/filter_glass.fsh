@@ -4,7 +4,8 @@
 // themselves as they are). Here they're drawn on the filter block's faces over a copy of the picture drawn so far, instead
 // of in a pass over the whole screen: this pixel's filter is the face's own (mode), the world behind it the copy's.
 // 1 inverted, 2 posterize, 3 grayscale, 4 chromatic aberration, 5 blueprint (21: dyed), 6 Game Boy, 7 pixelation,
-// 8 cross stitch, 9 red, 14 screen, 20 tint (dyed).
+// 8 cross stitch, 9 red, 14 screen, 20 tint (dyed); Shadered+'s own: 30 .. 32 lens glass (33, 34: frosted and
+// rippled, dyed), 40 sepia, 41 thermal, 42 night vision, 43 halftone.
 
 uniform sampler2D Sampler0; // the picture so far
 uniform sampler2D Sampler1; // the Screen's light pattern (Shadered's pixel.png, by noodlegamer76)
@@ -210,6 +211,74 @@ vec3 rippled(vec2 g) {
     return c;
 }
 
+// ---- Shadered+'s own filters: 40 sepia, 41 thermal, 42 night vision, 43 halftone ----
+
+// how far this pixel is from the middle of the screen (0 middle, about 1 at the corners): for dark corners
+float fromMiddle() {
+    vec2 d = (texCoord - 0.5) * vec2(InSize.x / InSize.y, 1.0);
+    return length(d) * 1.25;
+}
+
+vec3 sepia(vec3 c) {
+    // an old photograph: brown tones, a little faded, grainy, darker towards its corners
+    float l = luma(c);
+    vec3 tone = mix(vec3(0.16, 0.10, 0.06), vec3(1.0, 0.92, 0.76), smoothstep(0.0, 1.0, l));
+    tone = mix(tone, vec3(0.86, 0.78, 0.64), 0.12);
+    float grain = lensHash(floor(gl_FragCoord.xy / max(1.0, PixelSize * 0.35))) - 0.5;
+    tone += grain * 0.07;
+    return tone * (1.0 - 0.45 * smoothstep(0.55, 1.25, fromMiddle()));
+}
+
+vec3 heat(float t) {
+    // a heat camera's colours, cold to hot: black, deep blue, purple, red, orange, yellow, white
+    t = clamp(t, 0.0, 1.0);
+    vec3 c = mix(vec3(0.0, 0.0, 0.05), vec3(0.10, 0.05, 0.55), smoothstep(0.0, 0.2, t));
+    c = mix(c, vec3(0.55, 0.05, 0.60), smoothstep(0.2, 0.38, t));
+    c = mix(c, vec3(0.90, 0.10, 0.12), smoothstep(0.38, 0.56, t));
+    c = mix(c, vec3(1.00, 0.55, 0.05), smoothstep(0.56, 0.74, t));
+    c = mix(c, vec3(1.00, 0.95, 0.25), smoothstep(0.74, 0.9, t));
+    return mix(c, vec3(1.0), smoothstep(0.9, 1.0, t));
+}
+
+vec3 thermal() {
+    // a heat camera: warm things (bright, red and orange - fire, lava, lamps, the sun) hot; the rest cooler, softened
+    vec3 sum = vec3(0.0);
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            sum += texture(DiffuseSampler, texCoord + vec2(float(x), float(y)) * oneTexel * 2.0).rgb;
+        }
+    }
+    vec3 c = sum / 9.0;
+    float warm = clamp((c.r - c.b) * 0.9 + 0.5, 0.0, 1.0);
+    return heat(luma(c) * 0.62 + warm * 0.38);
+}
+
+vec3 nightVision(vec3 c) {
+    // night-vision goggles: everything brightened, in greens, grainy, faint lines across, dark round the edges
+    float l = pow(clamp(luma(c) * 1.7, 0.0, 1.0), 0.55);
+    float grain = lensHash(floor(gl_FragCoord.xy / max(1.0, PixelSize * 0.4)) + vec2(17.0, 3.0)) - 0.5;
+    l = clamp(l + grain * 0.16, 0.0, 1.0);
+    vec3 g = mix(vec3(0.02, 0.10, 0.03), vec3(0.62, 1.0, 0.55), l);
+    g *= 0.9 + 0.1 * step(0.5, fract(gl_FragCoord.y / max(2.0, PixelSize * 0.5)));
+    return g * (1.0 - smoothstep(0.75, 1.3, fromMiddle()));
+}
+
+vec3 halftone() {
+    // a comic-book print: the picture in flat, bright colours, its shadows as dots of ink on a slanted grid
+    float size = PixelSize * 1.6;
+    mat2 turn = mat2(0.7071, -0.7071, 0.7071, 0.7071);
+    vec2 q = turn * gl_FragCoord.xy / size;
+    vec2 cell = floor(q) + 0.5;
+    vec2 centre = transpose(turn) * cell * size;
+    vec3 c = texture(DiffuseSampler, clamp(centre, vec2(0.5), InSize - 0.5) / InSize).rgb;
+    vec3 flat_ = floor(c * 4.0 + 0.5) / 4.0;
+    float r = sqrt(clamp(1.0 - luma(c), 0.0, 1.0)) * 0.62;
+    float d = length(q - cell);
+    vec3 paper = mix(flat_, vec3(1.0, 0.98, 0.92), 0.3);
+    vec3 ink = flat_ * 0.28;
+    return mix(ink, paper, smoothstep(r - 0.06, r + 0.06, d));
+}
+
 void main() {
     InSize = max(ScreenSize, vec2(1.0));
     texCoord = gl_FragCoord.xy / InSize;
@@ -248,9 +317,19 @@ void main() {
         result = mix(color, led * texture(DiffuseSampler, coord).rgb, strength);
     } else if (mode == 20) {
         result = tintLens(color, dye);
-    } else if (mode == 30 || mode == 32) {
+    } else if (mode == 30 || mode == 32 || mode == 33 || mode == 34) {
         vec2 g = faceCoords(CamPos + point, cross(dFdx(point), dFdy(point)));
-        result = mode == 30 ? frosted(g) : rippled(g);
+        result = mode == 30 || mode == 33 ? frosted(g) : rippled(g);
+        if (mode == 33) result = result * mix(vec3(1.0), dye, 0.7) + dye * 0.08; // (stained: frosted glass in the dye's colour)
+        if (mode == 34) result = result / vec3(0.9, 0.98, 0.93) * mix(vec3(1.0), dye, 0.6); // (stained: tinted, not green)
+    } else if (mode == 40) {
+        result = sepia(color);
+    } else if (mode == 41) {
+        result = thermal();
+    } else if (mode == 42) {
+        result = nightVision(color);
+    } else if (mode == 43) {
+        result = halftone();
     } else if (mode == 31) {
         result = magnifying(fract(onFace / 4.0) * 4.0);
     }

@@ -122,6 +122,8 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             return;
         }
         BlockPos pos = be.getBlockPos();
+        // (it and all the rainbows it could throw hidden behind walls: nothing to see)
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(pos).inflate(REACH))) return;
         State s = STATES.computeIfAbsent(be, k -> new State());
         long now = level.getGameTime();
         float time = now + partialTick;

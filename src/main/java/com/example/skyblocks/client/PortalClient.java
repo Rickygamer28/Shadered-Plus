@@ -29,7 +29,7 @@ public final class PortalClient {
     public static void known(PortalListPayload payload) {
         List<PortalMirrors.Portal> list = new ArrayList<>();
         for (PortalListPayload.Entry e : payload.portals()) {
-            list.add(new PortalMirrors.Portal(Set.of(), e.min(), e.facing(), e.colour(), e.origin()));
+            list.add(new PortalMirrors.Portal(Set.of(), e.min(), e.facing(), e.colour(), e.origin(), e.name()));
         }
         known = List.copyOf(list);
         MirrorRenderer.portalsChanged();
@@ -37,6 +37,14 @@ public final class PortalClient {
 
     /** The portal a is linked to (null: none). */
     public static PortalMirrors.Portal partnerOf(PortalMirrors.Portal a) {
+        if (a.name().isEmpty()) { // (found from its blocks here: its name, as the server has it)
+            for (PortalMirrors.Portal k : known) {
+                if (k.min().equals(a.min()) && k.facing() == a.facing()) {
+                    a = a.named(k.name());
+                    break;
+                }
+            }
+        }
         return PortalMirrors.nearest(a, known);
     }
 

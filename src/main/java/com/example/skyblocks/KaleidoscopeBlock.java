@@ -100,6 +100,34 @@ public class KaleidoscopeBlock extends BaseEntityBlock {
         }
     }
 
+    /** A clock: how fast it (and all joined to it) turns - slowly, as ever, quickly. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(net.minecraft.world.item.Items.CLOCK) || !(level.getBlockEntity(pos) instanceof KaleidoscopeBlockEntity be)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            int speed = (be.speed() + 1) % 3;
+            java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>(java.util.List.of(pos));
+            java.util.Set<BlockPos> seen = new java.util.HashSet<>(todo);
+            while (!todo.isEmpty() && seen.size() < 512) {
+                BlockPos p = todo.poll();
+                if (level.getBlockEntity(p) instanceof KaleidoscopeBlockEntity k) k.setSpeed(speed);
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                    BlockPos n = p.relative(d);
+                    if (!seen.contains(n) && level.getBlockState(n).getBlock() instanceof KaleidoscopeBlock) {
+                        seen.add(n);
+                        todo.add(n);
+                    }
+                }
+            }
+            player.displayClientMessage(Component.translatable("message.skyblocks.kaleidoscope.speed." + speed).withStyle(ChatFormatting.GOLD), true);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON, net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 1.4F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
         super.neighborChanged(state, level, pos, block, from, moving);

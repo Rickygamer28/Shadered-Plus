@@ -15,6 +15,8 @@ uniform vec3 ColorFront; // the LEDs' colour up front...
 uniform vec3 ColorDeep;  // ...and far down the tunnel
 uniform float Rainbow;   // 1: every colour, running round the rings
 uniform float Time;      // seconds
+uniform float Pattern;   // how its LEDs light: 0 steady, 1 chasing down the tunnel, 2 pulsing, 3 twinkling
+uniform float Beat;      // music near: how loud its beat is now (0 .. 1)
 // which blocks of the frame's rectangle are mirrors (1 bit each, 24 to a number, row by row: u + width * v); Full: all
 // of them (a plain rectangle, or too big to say block by block). The tunnel follows the frame's own shape: round a
 // hole, along an L...
@@ -151,6 +153,20 @@ void main() {
     // (smooth with depth, not a step per ring: steps would show as lines once the rings blur together)
     float ring = depth / SPACING - 0.5;
     float light = pow(KEEP, ring) * (0.86 + 0.14 * sin(Time * 2.5 - ring * 0.55)); // dimmer each time, a slow wave inwards
+    if (Pattern > 0.5 && Pattern < 1.5) {
+        // chase: a bright band of rings racing away down the tunnel, the rest dim
+        light *= 0.3 + 1.5 * pow(0.5 + 0.5 * sin(ring * 0.8 - Time * 7.0), 6.0);
+    } else if (Pattern > 1.5 && Pattern < 2.5) {
+        // pulse: the whole tunnel breathing brighter and dimmer
+        light *= 0.25 + 0.95 * (0.5 + 0.5 * sin(Time * 3.2));
+    } else if (Pattern > 2.5) {
+        // twinkle: each LED flickering on its own (evening out far down, where the LEDs blur into one)
+        float id = floor(depth / SPACING) * 37.0 + floor(s / gap);
+        float k = fract(sin(id * 12.9898 + floor(Time * 7.0 + fract(id * 0.618) * 7.0) * 78.233) * 43758.5453);
+        float tw = 0.2 + 1.35 * smoothstep(0.45, 0.9, k);
+        light *= mix(tw, 0.62, smoothstep(0.3 * SPACING, SPACING, fz));
+    }
+    light *= 1.0 + Beat * 1.3; // (music near: brighter on its beats)
     vec3 color;
     if (Rainbow > 0.5) {
         // colours running round the rings and on down the tunnel, like an addressable LED strip running a rainbow

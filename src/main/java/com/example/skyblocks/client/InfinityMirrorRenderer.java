@@ -425,6 +425,10 @@ public final class InfinityMirrorRenderer {
         shader.safeGetUniform("ColorFront").set(c[0], c[1], c[2]);
         shader.safeGetUniform("ColorDeep").set(c[3], c[4], c[5]);
         shader.safeGetUniform("Rainbow").set(isRainbow(f.color()) ? 1.0F : 0.0F);
+        shader.safeGetUniform("Pattern").set((float) f.pattern());
+        // (music near: its beat)
+        MusicReactor.tick();
+        shader.safeGetUniform("Beat").set(GroupNineTest.beat() >= 0 ? GroupNineTest.beat() : MusicReactor.music() > 0.05F ? Math.min(1.0F, MusicReactor.bass() * 1.4F) : 0.0F);
         shader.safeGetUniform("Time").set(seconds);
         shader.safeGetUniform("Pull").set(pull);
         // its shape: which blocks of its rectangle are mirrors (the tunnel follows it, round holes and corners)

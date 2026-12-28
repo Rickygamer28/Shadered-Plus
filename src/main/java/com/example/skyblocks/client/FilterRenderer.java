@@ -81,9 +81,32 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
      * A face waiting to be drawn: its corners (from the camera, the world's way round), their places on the face (u, v,
      * plus 4 x which of its edges get a frame: shaders/core/filter_glass) and its colour (dye, filter).
      */
-    private record Face(float[] corners, float[] uvs, int colour) {}
+    private static final class Face {
+        final float[] corners = new float[12], uvs = new float[8];
+        int colour;
+
+        float[] corners() {
+            return corners;
+        }
+
+        float[] uvs() {
+            return uvs;
+        }
+
+        int colour() {
+            return colour;
+        }
+    }
 
     private static final List<Face> FACES = new ArrayList<>();
+    /** The faces' own arrays, kept from frame to frame (POOL[0..used) handed out since the faces were last let go). */
+    private static final List<Face> POOL = new ArrayList<>();
+    private static int used;
+
+    private static Face face() {
+        if (used == POOL.size()) POOL.add(new Face());
+        return POOL.get(used++);
+    }
     private static boolean queued;
 
     /** A new frame: anything a frame left behind (it was never drawn) let go. */
@@ -95,6 +118,7 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
         public static void onStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
             if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY && !MirrorRenderer.isRenderingReflection()) {
                 FACES.clear();
+                used = 0;
                 queued = false;
             }
         }
@@ -115,7 +139,9 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
         int mode = filter.mode();
         int dye = be.colour();
         if (filter.dyeable()) {
-            if (mode == 5 && dye >= 0) {
+            if ((mode == 30 || mode == 32) && dye >= 0) {
+                mode = mode == 30 ? 33 : 34; // (stained frosted or rippled glass)
+            } else if (mode == 5 && dye >= 0) {
                 mode = 21; // (a dyed blueprint)
             } else if (mode == 20 && dye < 0) {
                 dye = 0xFFFFFF; // (an undyed tint: white)
@@ -123,8 +149,30 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
         }
         int colour = (Math.max(dye, 0) & 0xFFFFFF) | (mode & 255) << 24;
         BlockPos pos = be.getBlockPos();
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(pos))) return; // (hidden behind walls)
         Matrix4f m = pose.last().pose();
-        Vector3f v = new Vector3f();
+        Vector3f v = V;
+        // (which of its faces show, and which of their edges get a frame: worked out again only once the world's changed)
+        long changes = MirrorRenderer.worldChanges();
+        long tick = level.getGameTime();
+        if (be.shapeAt != changes || be.shapeLevel != level || tick - be.shapeTick > 40 || tick < be.shapeTick) { // (and every two seconds, to be sure)
+            be.shapeAt = changes;
+            be.shapeLevel = level;
+            be.shapeTick = tick;
+            for (Direction d : Direction.values()) {
+                if (!net.minecraft.world.level.block.Block.shouldRenderFace(state, level, pos, d, pos.relative(d))) {
+                    be.shape[d.ordinal()] = -1;
+                    continue;
+                }
+                Direction.Axis[] along = ALONG[d.getAxis().ordinal()];
+                int frame = 0;
+                if (!level.getBlockState(pos.relative(Direction.fromAxisAndDirection(along[0], Direction.AxisDirection.NEGATIVE))).is(state.getBlock())) frame |= 1;
+                if (!level.getBlockState(pos.relative(Direction.fromAxisAndDirection(along[0], Direction.AxisDirection.POSITIVE))).is(state.getBlock())) frame |= 2;
+                if (!level.getBlockState(pos.relative(Direction.fromAxisAndDirection(along[1], Direction.AxisDirection.NEGATIVE))).is(state.getBlock())) frame |= 4;
+                if (!level.getBlockState(pos.relative(Direction.fromAxisAndDirection(along[1], Direction.AxisDirection.POSITIVE))).is(state.getBlock())) frame |= 8;
+                be.shape[d.ordinal()] = (byte) frame;
+            }
+        }
         // Only the faces turned towards the camera: anything seen through the pane is seen through one of those (its far
         // faces drawn too, their frames would show through it). Standing inside a pane of this filter, the faces round you
         // are all turned away: then those, frameless (shaders/core/filter_glass: gl_FrontFacing).
@@ -132,7 +180,7 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
         boolean inside = level.getBlockState(BlockPos.containing(cam)).is(state.getBlock());
         for (Direction d : Direction.values()) {
             // (not against another of the same filter - one pane - nor against a solid block: nothing to see there)
-            if (!net.minecraft.world.level.block.Block.shouldRenderFace(state, level, pos, d, pos.relative(d))) {
+            if (be.shape[d.ordinal()] < 0) {
                 continue;
             }
             double toCamera = (cam.x - (pos.getX() + 0.5 + d.getStepX() * 0.5)) * d.getStepX()
@@ -142,15 +190,14 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
                 continue;
             }
             // the face's two directions along it: u, v (block coordinates); a frame on each edge with no more of the pane past it
-            Direction.Axis[] along = alongFace(d.getAxis());
-            int frame = 0;
-            if (!level.getBlockState(pos.relative(Direction.fromAxisAndDirection(along[0], Direction.AxisDirection.NEGATIVE))).is(state.getBlock())) frame |= 1;
-            if (!level.getBlockState(pos.relative(Direction.fromAxisAndDirection(along[0], Direction.AxisDirection.POSITIVE))).is(state.getBlock())) frame |= 2;
-            if (!level.getBlockState(pos.relative(Direction.fromAxisAndDirection(along[1], Direction.AxisDirection.NEGATIVE))).is(state.getBlock())) frame |= 4;
-            if (!level.getBlockState(pos.relative(Direction.fromAxisAndDirection(along[1], Direction.AxisDirection.POSITIVE))).is(state.getBlock())) frame |= 8;
-            float[] c = new float[12];
-            float[] uv = new float[8];
-            float[][] corners = corners(d);
+            Direction.Axis[] along = ALONG[d.getAxis().ordinal()];
+            int frame = be.shape[d.ordinal()];
+            if (FACES.size() >= 65536) {
+                continue;
+            }
+            Face f = face();
+            float[] c = f.corners, uv = f.uvs;
+            float[][] corners = CORNERS[d.ordinal()];
             for (int k = 0; k < 4; k++) {
                 float[] p = corners[k];
                 // (a hair inside the block: a neighbour's face in the same place, glass say, drawn over it rather than flickering)
@@ -162,9 +209,8 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
                 uv[k * 2] = p[along[0].ordinal()] + 4.0F * (frame & 3);
                 uv[k * 2 + 1] = p[along[1].ordinal()] + 4.0F * (frame >> 2);
             }
-            if (FACES.size() < 65536) {
-                FACES.add(new Face(c, uv, colour));
-            }
+            f.colour = colour;
+            FACES.add(f);
         }
         if (!queued) {
             queued = LatePass.last(FilterRenderer::drawAll);
@@ -210,9 +256,19 @@ public class FilterRenderer implements BlockEntityRenderer<FilterBlockEntity> {
             }
             source.endBatch(Types.FILTER); // (its copy made as it's drawn: the texturing state)
         }
+        used = 0; // (all drawn: their arrays free again)
     }
 
     private static final float INSET = 0.002F;
+
+    private static final Vector3f V = new Vector3f();
+    /** alongFace's and corners' answers, by axis and by direction (fixed). */
+    private static final Direction.Axis[][] ALONG = {alongFace(Direction.Axis.X), alongFace(Direction.Axis.Y), alongFace(Direction.Axis.Z)};
+    private static final float[][][] CORNERS = new float[6][][];
+
+    static {
+        for (Direction d : Direction.values()) CORNERS[d.ordinal()] = corners(d);
+    }
 
     /** The two axes along a face across this one (u, v). */
     private static Direction.Axis[] alongFace(Direction.Axis normal) {

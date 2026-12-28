@@ -35,12 +35,32 @@ public class InfinityMirrorBlock extends Block {
     /** 0 blue, 1 red, 2 green, 3 cyan, 4 pink, 5 white, 6 gold, 7 rainbow. */
     public static final int COLORS = 8;
     public static final IntegerProperty COLOR = IntegerProperty.create("color", 0, COLORS - 1);
+    /** How its LEDs light: steady, chasing, pulsing, twinkling (glowstone dust: the next). */
+    public static final IntegerProperty PATTERN = IntegerProperty.create("pattern", 0, 3);
+
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            int pattern = (state.getValue(PATTERN) + 1) % 4;
+            for (BlockPos p : frame(level, pos, state.getValue(FACING))) {
+                BlockState s = level.getBlockState(p);
+                level.setBlock(p, s.setValue(PATTERN, pattern), Block.UPDATE_ALL);
+            }
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.infinity_mirror.pattern." + pattern), true);
+            level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.4F, 1.2F + pattern * 0.1F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
     /** Most blocks recoloured at once (one frame). */
     private static final int MAX_FRAME = 256;
 
     public InfinityMirrorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COLOR, 0));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COLOR, 0).setValue(PATTERN, 0));
     }
 
     @Override
@@ -50,7 +70,7 @@ public class InfinityMirrorBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, COLOR);
+        builder.add(FACING, COLOR, PATTERN);
     }
 
     @Override
@@ -64,7 +84,7 @@ public class InfinityMirrorBlock extends Block {
             }
             BlockState next = level.getBlockState(context.getClickedPos().relative(d));
             if (next.getBlock() instanceof InfinityMirrorBlock && next.getValue(FACING) == facing) {
-                return defaultBlockState().setValue(FACING, facing).setValue(COLOR, next.getValue(COLOR));
+                return defaultBlockState().setValue(FACING, facing).setValue(COLOR, next.getValue(COLOR)).setValue(PATTERN, next.getValue(PATTERN));
             }
         }
         return defaultBlockState().setValue(FACING, facing);
