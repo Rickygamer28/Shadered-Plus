@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A plushie (cat, slimes, frog): sits facing you; right-click to squeeze it - a squeak and a heart. */
-public class PlushieBlock extends HorizontalDirectionalBlock {
+public class PlushieBlock extends HorizontalDirectionalBlock implements net.minecraft.world.item.Equipable {
     public static final MapCodec<PlushieBlock> CODEC = simpleCodec(PlushieBlock::new);
     private static final VoxelShape SHAPE = Block.box(3.5, 0, 3.5, 12.5, 11, 13);
 
@@ -64,6 +64,12 @@ public class PlushieBlock extends HorizontalDirectionalBlock {
             level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.5F, 1.6F + level.random.nextFloat() * 0.4F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Worn on your head (the helmet slot), as a hat. */
+    @Override
+    public net.minecraft.world.entity.EquipmentSlot getEquipmentSlot() {
+        return net.minecraft.world.entity.EquipmentSlot.HEAD;
     }
 
     @Override

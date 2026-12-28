@@ -96,6 +96,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.LASER_PROJECTOR.get(), LaserProjectorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ARCADE.get(), ArcadeRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BIG_SCREEN.get(), BigScreenRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CAT_FLAP.get(), CatFlapRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PROJECTOR_SCREEN.get(), ProjectorScreenRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TELEVISION.get(), TelevisionRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PROJECTOR.get(), ProjectorRenderer::new);
@@ -657,6 +658,16 @@ public final class ClientSetup {
     public static void catColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> catTint(state.getValue(com.example.skyblocks.CatBedBlock.COLOR), tint),
                 com.example.skyblocks.ModBlocks.CAT_BED.get(), com.example.skyblocks.ModBlocks.CAT_BOWL.get());
+        // (the terrarium pond's water and its plants)
+        event.register((state, level, pos, tint) -> tint == 0 ? (level != null && pos != null ? net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos) | 0xFF000000 : 0xFF3F76E4)
+                : tint == 1 ? (level != null && pos != null ? net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(level, pos) | 0xFF000000 : 0xFF48B518) : -1,
+                com.example.skyblocks.ModBlocks.TERRARIUM.get());
+        // (a watered bonsai's soil: darker)
+        event.register((state, level, pos, tint) -> tint == 0 ? 0xFF767676 : -1, com.example.skyblocks.ModBlocks.BONSAI.get());
+        // (a dyed cat tree's carpet)
+        event.register((state, level, pos, tint) -> state.getValue(com.example.skyblocks.CatTreeBlock.CARPET) == 0 ? -1
+                : catTint(net.minecraft.world.item.DyeColor.byId(state.getValue(com.example.skyblocks.CatTreeBlock.CARPET) - 1), 0),
+                com.example.skyblocks.ModBlocks.CAT_TREE.get());
     }
 
     @SubscribeEvent

@@ -133,6 +133,9 @@ public class SkyBlocksMod {
 
     /** Hoppers and pipes (any mod's) put things into the singularity and take them out. */
     private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+        // (a cat bowl: hoppers and pipes top it up with fish, one at a time)
+        event.registerBlock(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
+                (level, pos, state, be, side) -> CatBowlBlock.filler(level, pos), ModBlocks.CAT_BOWL.get());
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SINGULARITY.get(),
                 (be, side) -> be.handler);
         // (the quarry's battery - with its energy upgrade in - charged by cables)

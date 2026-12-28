@@ -58,14 +58,50 @@ public class ZenSandBlock extends Block {
 
     public static final EnumProperty<Pattern> PATTERN = EnumProperty.create("pattern", Pattern.class);
 
+    /** Its sand: white (as it comes), grey (gravel) or sunset red (red sand). */
+    public enum Colour implements StringRepresentable {
+        WHITE("white"), GREY("grey"), RED("red");
+
+        private final String name;
+
+        Colour(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    public static final EnumProperty<Colour> COLOUR = EnumProperty.create("colour", Colour.class);
+
+    /** Sand, gravel or red sand: the sand that colour (its pattern kept). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, net.minecraft.world.level.Level level,
+                                                                  net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player,
+                                                                  net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        Colour c = stack.is(net.minecraft.world.item.Items.GRAVEL) ? Colour.GREY : stack.is(net.minecraft.world.item.Items.RED_SAND) ? Colour.RED
+                : stack.is(net.minecraft.world.item.Items.SAND) ? Colour.WHITE : null;
+        if (c == null || state.getValue(COLOUR) == c) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            level.setBlock(pos, state.setValue(COLOUR, c), Block.UPDATE_ALL);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.SAND_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.0F);
+            stack.consume(1, player);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     public ZenSandBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(PATTERN, Pattern.SMOOTH));
+        registerDefaultState(stateDefinition.any().setValue(PATTERN, Pattern.SMOOTH).setValue(COLOUR, Colour.WHITE));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(PATTERN);
+        builder.add(PATTERN, COLOUR);
     }
 
     /** Lines (or, raking the same block again, waves; again, smooth) along an axis. */

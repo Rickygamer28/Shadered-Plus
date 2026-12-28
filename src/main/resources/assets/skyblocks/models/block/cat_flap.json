@@ -398,7 +398,7 @@
       "from": [
         4,
         1.25,
-        -0.1
+        -0.05
       ],
       "to": [
         12,
@@ -407,7 +407,7 @@
       ],
       "faces": {
         "north": {
-          "texture": "#door"
+          "texture": "#hole"
         }
       }
     },
@@ -420,11 +420,11 @@
       "to": [
         12,
         8.25,
-        16.1
+        16.05
       ],
       "faces": {
         "south": {
-          "texture": "#door"
+          "texture": "#hole"
         }
       }
     }

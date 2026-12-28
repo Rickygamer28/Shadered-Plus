@@ -427,44 +427,6 @@
           "texture": "#hole"
         }
       }
-    },
-    {
-      "from": [
-        4,
-        1.75,
-        -0.45
-      ],
-      "to": [
-        12,
-        8.25,
-        -0.05
-      ],
-      "faces": {
-        "north": {
-          "texture": "#door"
-        },
-        "south": {
-          "texture": "#door"
-        },
-        "down": {
-          "texture": "#door"
-        },
-        "east": {
-          "texture": "#door"
-        },
-        "west": {
-          "texture": "#door"
-        }
-      },
-      "rotation": {
-        "origin": [
-          8,
-          8.25,
-          -0.25
-        ],
-        "axis": "x",
-        "angle": 45
-      }
     }
   ]
 }

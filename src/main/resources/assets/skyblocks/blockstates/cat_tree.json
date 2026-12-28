@@ -1,34 +1,514 @@
 {
-  "variants": {
-    "facing=north,half=lower": {
-      "model": "skyblocks:block/cat_tree_lower"
-    },
-    "facing=north,half=upper": {
-      "model": "skyblocks:block/cat_tree_upper"
-    },
-    "facing=east,half=lower": {
-      "model": "skyblocks:block/cat_tree_lower",
-      "y": 90
-    },
-    "facing=east,half=upper": {
-      "model": "skyblocks:block/cat_tree_upper",
-      "y": 90
-    },
-    "facing=south,half=lower": {
-      "model": "skyblocks:block/cat_tree_lower",
-      "y": 180
-    },
-    "facing=south,half=upper": {
-      "model": "skyblocks:block/cat_tree_upper",
-      "y": 180
-    },
-    "facing=west,half=lower": {
-      "model": "skyblocks:block/cat_tree_lower",
-      "y": 270
-    },
-    "facing=west,half=upper": {
-      "model": "skyblocks:block/cat_tree_upper",
-      "y": 270
-    }
+ "variants": {
+  "facing=north,half=lower,carpet=0": {
+   "model": "skyblocks:block/cat_tree_lower"
+  },
+  "facing=north,half=lower,carpet=1": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=2": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=3": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=4": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=5": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=6": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=7": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=8": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=9": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=10": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=11": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=12": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=13": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=14": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=15": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=lower,carpet=16": {
+   "model": "skyblocks:block/cat_tree_lower_dyed"
+  },
+  "facing=north,half=upper,carpet=0": {
+   "model": "skyblocks:block/cat_tree_upper"
+  },
+  "facing=north,half=upper,carpet=1": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=2": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=3": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=4": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=5": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=6": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=7": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=8": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=9": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=10": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=11": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=12": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=13": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=14": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=15": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=north,half=upper,carpet=16": {
+   "model": "skyblocks:block/cat_tree_upper_dyed"
+  },
+  "facing=east,half=lower,carpet=0": {
+   "model": "skyblocks:block/cat_tree_lower",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=1": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=2": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=3": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=4": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=5": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=6": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=7": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=8": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=9": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=10": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=11": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=12": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=13": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=14": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=15": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=lower,carpet=16": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=0": {
+   "model": "skyblocks:block/cat_tree_upper",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=1": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=2": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=3": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=4": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=5": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=6": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=7": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=8": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=9": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=10": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=11": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=12": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=13": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=14": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=15": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=east,half=upper,carpet=16": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 90
+  },
+  "facing=south,half=lower,carpet=0": {
+   "model": "skyblocks:block/cat_tree_lower",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=1": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=2": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=3": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=4": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=5": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=6": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=7": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=8": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=9": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=10": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=11": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=12": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=13": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=14": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=15": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=lower,carpet=16": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=0": {
+   "model": "skyblocks:block/cat_tree_upper",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=1": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=2": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=3": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=4": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=5": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=6": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=7": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=8": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=9": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=10": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=11": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=12": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=13": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=14": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=15": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=south,half=upper,carpet=16": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 180
+  },
+  "facing=west,half=lower,carpet=0": {
+   "model": "skyblocks:block/cat_tree_lower",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=1": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=2": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=3": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=4": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=5": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=6": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=7": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=8": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=9": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=10": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=11": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=12": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=13": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=14": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=15": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=lower,carpet=16": {
+   "model": "skyblocks:block/cat_tree_lower_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=0": {
+   "model": "skyblocks:block/cat_tree_upper",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=1": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=2": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=3": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=4": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=5": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=6": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=7": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=8": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=9": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=10": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=11": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=12": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=13": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=14": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=15": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
+  },
+  "facing=west,half=upper,carpet=16": {
+   "model": "skyblocks:block/cat_tree_upper_dyed",
+   "y": 270
   }
+ }
 }

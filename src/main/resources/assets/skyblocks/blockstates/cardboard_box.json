@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
+    "hole=none": {
       "model": "skyblocks:block/cardboard_box"
+    },
+    "hole=north": {
+      "model": "skyblocks:block/cardboard_box_hole"
+    },
+    "hole=east": {
+      "model": "skyblocks:block/cardboard_box_hole",
+      "y": 90
+    },
+    "hole=south": {
+      "model": "skyblocks:block/cardboard_box_hole",
+      "y": 180
+    },
+    "hole=west": {
+      "model": "skyblocks:block/cardboard_box_hole",
+      "y": 270
     }
   }
 }

@@ -33,8 +33,60 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         return new float[] {x0, x1, z0, z1};
     }
 
-    private static void tick(TerrariumBlockEntity be, RandomSource r) {
+    /** Night out there (its heat lamp low and red, its geckos curled up asleep) - unless a cricket's about. */
+    static boolean night(ClientLevel level) {
+        if (GroupEightTest.terrariumNight() != null) return GroupEightTest.terrariumNight();
+        long t = level.getDayTime() % 24000;
+        return t > 13000 && t < 23000;
+    }
+
+    /** The cricket: sitting a while, then a hop somewhere new (kept inside); the gecko nearest it stalking it, and snapping it up. */
+    private static void cricket(TerrariumBlockEntity be, RandomSource r, float[] b) {
+        be.cpx = be.cx;
+        be.cpz = be.cz;
+        be.cpy = be.cy;
+        if (be.cy > FLOOR || be.cvy > 0) { // (in the air)
+            be.cvy -= 0.35F;
+            be.cx = Mth.clamp(be.cx + be.cvx, b[0] + 0.5F, b[1] - 0.5F);
+            be.cz = Mth.clamp(be.cz + be.cvz, b[2] + 0.5F, b[3] - 0.5F);
+            be.cy = Math.max(FLOOR, be.cy + be.cvy);
+            if (be.cy <= FLOOR) be.cvy = be.cvx = be.cvz = 0;
+        } else if (--be.hopIn <= 0) {
+            float a = r.nextFloat() * Mth.TWO_PI, s = 0.45F + r.nextFloat() * 0.35F;
+            be.cvx = Mth.sin(a) * s;
+            be.cvz = Mth.cos(a) * s;
+            be.cvy = 1.6F;
+            be.hopIn = 14 + r.nextInt(30);
+        }
+        TerrariumBlockEntity.Gecko hunter = null;
+        float best = Float.MAX_VALUE;
+        for (TerrariumBlockEntity.Gecko g : be.geckos) {
+            float d = (g.x - be.cx) * (g.x - be.cx) + (g.z - be.cz) * (g.z - be.cz);
+            if (d < best) {
+                best = d;
+                hunter = g;
+            }
+        }
+        if (hunter != null) {
+            hunter.tx = be.cx;
+            hunter.tz = be.cz;
+            hunter.pause = 0;
+            hunter.hunting = true;
+            float want = (float) Mth.atan2(be.cx - hunter.x, be.cz - hunter.z);
+            float turn = Mth.wrapDegrees((want - hunter.yaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
+            if (best < 3.4F * 3.4F && Math.abs(turn) < 0.35F && be.cy <= FLOOR + 0.5F) { // (in reach, facing it, it on the ground: snap)
+                hunter.tongue = 6;
+                hunter.pause = 50;
+                hunter.hunting = false;
+                be.cricket = false;
+            }
+        }
+    }
+
+    private static void tick(TerrariumBlockEntity be, RandomSource r, boolean night) {
         float[] b = bounds(be);
+        if (be.cricket) cricket(be, r, b);
+        boolean asleep = night && !be.cricket;
         if (!be.placed) {
             be.placed = true;
             for (TerrariumBlockEntity.Gecko g : be.geckos) {
@@ -49,13 +101,20 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
             g.pz = g.z;
             g.pyaw = g.yaw;
             if (g.tongue > 0) g.tongue--;
+            g.asleep = asleep;
+            if (asleep) continue; // (curled up where it is, till morning)
+            if (!be.cricket) g.hunting = false;
             if (g.pause > 0) {
                 g.pause--;
                 if (r.nextInt(60) == 0) g.tongue = 6;
                 if (r.nextInt(40) == 0) g.yaw += (r.nextFloat() - 0.5F) * 0.8F; // (looking round)
                 if (g.pause == 0) {
-                    g.tx = Mth.lerp(r.nextFloat(), b[0], b[1]);
-                    g.tz = Mth.lerp(r.nextFloat(), b[2], b[3]);
+                    boolean pond = be.getBlockState().getValue(TerrariumBlock.SCENE) == 2;
+                    for (int tries = 0; tries < 6; tries++) { // (the pond's: somewhere not in its pool)
+                        g.tx = Mth.lerp(r.nextFloat(), b[0], b[1]);
+                        g.tz = Mth.lerp(r.nextFloat(), b[2], b[3]);
+                        if (!pond || g.tx < 2.5F || g.tx > 9.5F || g.tz < 2.5F || g.tz > 9.5F) break;
+                    }
                 }
                 continue;
             }
@@ -69,7 +128,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
             float turn = Mth.wrapDegrees((want - g.yaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
             g.yaw += Mth.clamp(turn, -0.25F, 0.25F);
             if (Math.abs(turn) < 0.8F) {
-                float step = 0.12F;
+                float step = g.hunting && dist < 6.0F ? 0.07F : 0.12F; // (creeping up on it, close)
                 g.x += Mth.sin(g.yaw) * step;
                 g.z += Mth.cos(g.yaw) * step;
                 g.walked += step;
@@ -91,21 +150,24 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         if (now != be.tickedAt) {
             int steps = be.tickedAt < 0 ? 1 : (int) Math.min(5, now - be.tickedAt);
             be.tickedAt = now;
-            for (int i = 0; i < steps; i++) tick(be, level.random);
+            boolean night = night(level);
+            for (int i = 0; i < steps; i++) tick(be, level.random, night);
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls: their lives go on, unseen)
         int scene = be.getBlockState().getValue(TerrariumBlock.SCENE);
         TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                 .apply(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, scene == 0 ? "block/gecko_desert" : "block/gecko_jungle"));
+        if (night(level)) lamp(poseStack, buffers); // (its heat lamp low and red)
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
         float t = now + partialTick;
         for (int i = 0; i < be.geckos.length; i++) {
             TerrariumBlockEntity.Gecko g = be.geckos[i];
             float x = Mth.lerp(partialTick, g.px, g.x), z = Mth.lerp(partialTick, g.pz, g.z);
             float yaw = g.pyaw + Mth.wrapDegrees((g.yaw - g.pyaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * partialTick;
-            boolean walking = g.pause == 0;
+            boolean walking = g.pause == 0 && !g.asleep;
             float stride = walking ? Mth.sin(g.walked * 2.2F) * 0.45F : 0.0F;
-            float sway = Mth.sin(t * 0.15F + i * 2.0F) * (walking ? 0.5F : 0.2F) + (walking ? Mth.sin(g.walked * 2.2F) * 0.25F : 0.0F);
-            float breathe = 1.0F + Mth.sin(t * 0.2F + i) * 0.02F;
+            float sway = g.asleep ? 1.35F : Mth.sin(t * 0.15F + i * 2.0F) * (walking ? 0.5F : 0.2F) + (walking ? Mth.sin(g.walked * 2.2F) * 0.25F : 0.0F);
+            float breathe = 1.0F + Mth.sin(t * (g.asleep ? 0.08F : 0.2F) + i) * (g.asleep ? 0.035F : 0.02F); // (asleep: tail curled round, slow deep breaths)
             poseStack.pushPose();
             poseStack.translate(x / 16.0F, FLOOR / 16.0F, z / 16.0F);
             poseStack.mulPose(Axis.YP.rotation(yaw));
@@ -115,8 +177,9 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
             box(vc, pose, sprite, -1.3F, 0.7F, -2.0F, 1.3F, 2.0F, 2.0F, BACK, SIDE, light, overlay);
             box(vc, pose, sprite, -1.15F, 0.8F, 2.0F, 1.15F, 2.1F, 4.0F, HEAD, SIDE, light, overlay);
             box(vc, pose, sprite, -0.85F, 0.8F, 4.0F, 0.85F, 1.7F, 4.7F, HEAD, SIDE, light, overlay);
-            box(vc, pose, sprite, -1.35F, 1.35F, 3.0F, -1.1F, 1.85F, 3.5F, EYE, EYE, light, overlay);
-            box(vc, pose, sprite, 1.1F, 1.35F, 3.0F, 1.35F, 1.85F, 3.5F, EYE, EYE, light, overlay);
+            float eyeLo = g.asleep ? 1.52F : 1.35F, eyeHi = g.asleep ? 1.66F : 1.85F; // (asleep: eyes shut to slits)
+            box(vc, pose, sprite, -1.35F, eyeLo, 3.0F, -1.1F, eyeHi, 3.5F, EYE, EYE, light, overlay);
+            box(vc, pose, sprite, 1.1F, eyeLo, 3.0F, 1.35F, eyeHi, 3.5F, EYE, EYE, light, overlay);
             if (scene == 1) { // (a crested gecko's crests over its eyes and down its back)
                 box(vc, pose, sprite, -1.2F, 2.1F, 2.4F, -0.8F, 2.4F, 3.8F, SIDE, SIDE, light, overlay);
                 box(vc, pose, sprite, 0.8F, 2.1F, 2.4F, 1.2F, 2.4F, 3.8F, SIDE, SIDE, light, overlay);
@@ -146,6 +209,61 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
                 h *= 0.78F;
             }
             poseStack.popPose();
+        }
+        if (be.cricket) { // (the cricket: a little dark body, its long back legs folded up beside it)
+            float x = Mth.lerp(partialTick, be.cpx, be.cx), y = Mth.lerp(partialTick, be.cpy, be.cy), z = Mth.lerp(partialTick, be.cpz, be.cz);
+            TextureAtlasSprite brown = net.minecraft.client.Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                    .apply(ResourceLocation.withDefaultNamespace("block/brown_terracotta"));
+            poseStack.pushPose();
+            poseStack.translate(x / 16.0F, y / 16.0F, z / 16.0F);
+            poseStack.mulPose(Axis.YP.rotation((float) Mth.atan2(be.cvx, be.cvz)));
+            PoseStack.Pose pose = poseStack.last();
+            box(vc, pose, brown, -0.3F, 0.15F, -0.7F, 0.3F, 0.6F, 0.6F, BACK, SIDE, light, overlay);
+            box(vc, pose, brown, -0.25F, 0.2F, 0.6F, 0.25F, 0.55F, 0.9F, BACK, SIDE, light, overlay);
+            box(vc, pose, brown, -0.55F, 0.0F, -0.6F, -0.35F, 0.7F, 0.1F, BACK, SIDE, light, overlay);
+            box(vc, pose, brown, 0.35F, 0.0F, -0.6F, 0.55F, 0.7F, 0.1F, BACK, SIDE, light, overlay);
+            poseStack.popPose();
+        }
+    }
+
+    /** Its heat lamp at night: glowing a low red, a faint red light falling from it. */
+    private static void lamp(PoseStack poseStack, MultiBufferSource buffers) {
+        TextureAtlasSprite white = net.minecraft.client.Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(ResourceLocation.withDefaultNamespace("block/white_concrete"));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+        PoseStack.Pose p = poseStack.last();
+        float x0 = 10.5F / 16, x1 = 13F / 16, z0 = 10.5F / 16, z1 = 13F / 16, y = 13.27F / 16, u = white.getU(0.5F), v = white.getV(0.5F);
+        int full = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        vc.addVertex(p, x0, y, z0).setColor(255, 70, 40, 255).setUv(u, v).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(full).setNormal(p, 0, -1, 0);
+        vc.addVertex(p, x1, y, z0).setColor(255, 70, 40, 255).setUv(u, v).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(full).setNormal(p, 0, -1, 0);
+        vc.addVertex(p, x1, y, z1).setColor(255, 70, 40, 255).setUv(u, v).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(full).setNormal(p, 0, -1, 0);
+        vc.addVertex(p, x0, y, z1).setColor(255, 70, 40, 255).setUv(u, v).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(full).setNormal(p, 0, -1, 0);
+        // (its light, falling and spreading onto the floor below - fading as it goes)
+        VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
+        float fy = 3.05F / 16, fx0 = 7.5F / 16, fx1 = 15F / 16, fz0 = 7.5F / 16, fz1 = 15F / 16;
+        float[][] top = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}}, bottom = {{fx0, fz0}, {fx1, fz0}, {fx1, fz1}, {fx0, fz1}};
+        for (int k = 0; k < 4; k++) {
+            int n = (k + 1) % 4;
+            for (int side = 0; side < 2; side++) { // (both faces)
+                int a = side == 0 ? k : n, b = side == 0 ? n : k;
+                glow.addVertex(p.pose(), top[a][0], y, top[a][1]).setColor(0.32F, 0.07F, 0.03F, 1.0F);
+                glow.addVertex(p.pose(), top[b][0], y, top[b][1]).setColor(0.32F, 0.07F, 0.03F, 1.0F);
+                glow.addVertex(p.pose(), bottom[b][0], fy, bottom[b][1]).setColor(0.0F, 0.0F, 0.0F, 1.0F);
+                glow.addVertex(p.pose(), bottom[a][0], fy, bottom[a][1]).setColor(0.0F, 0.0F, 0.0F, 1.0F);
+            }
+        }
+        // (a red pool of light on the floor under it)
+        float cx = 11.75F / 16, cz = 11.75F / 16;
+        for (int k = 0; k < 4; k++) {
+            int n = (k + 1) % 4;
+            glow.addVertex(p.pose(), cx, fy, cz).setColor(0.22F, 0.05F, 0.02F, 1.0F);
+            glow.addVertex(p.pose(), cx, fy, cz).setColor(0.22F, 0.05F, 0.02F, 1.0F);
+            glow.addVertex(p.pose(), bottom[n][0], fy, bottom[n][1]).setColor(0.0F, 0.0F, 0.0F, 1.0F);
+            glow.addVertex(p.pose(), bottom[k][0], fy, bottom[k][1]).setColor(0.0F, 0.0F, 0.0F, 1.0F);
+            glow.addVertex(p.pose(), bottom[k][0], fy, bottom[k][1]).setColor(0.0F, 0.0F, 0.0F, 1.0F); // (and seen from below)
+            glow.addVertex(p.pose(), bottom[n][0], fy, bottom[n][1]).setColor(0.0F, 0.0F, 0.0F, 1.0F);
+            glow.addVertex(p.pose(), cx, fy, cz).setColor(0.22F, 0.05F, 0.02F, 1.0F);
+            glow.addVertex(p.pose(), cx, fy, cz).setColor(0.22F, 0.05F, 0.02F, 1.0F);
         }
     }
 

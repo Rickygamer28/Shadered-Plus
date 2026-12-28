@@ -217,6 +217,13 @@ public class BigOiiaCatBlock extends Block implements EntityBlock {
                 [state.getValue(EDGE_Y) == Edge.HIGH ? 1 : 0][state.getValue(EDGE_Z).ordinal()];
     }
 
+    /** A clock or glowstone dust on any part: its spin's pace, or dancing to music (kept at its master). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        return OiiaCatBlockEntity.spinItem(stack, level, findMaster(level, pos, state), player);
+    }
+
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(ModItems.OIIA_CAT.get());

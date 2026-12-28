@@ -33,7 +33,32 @@ import org.jetbrains.annotations.Nullable;
  */
 public class TerrariumBlock extends BaseEntityBlock {
     public static final MapCodec<TerrariumBlock> CODEC = simpleCodec(TerrariumBlock::new);
-    public static final IntegerProperty SCENE = IntegerProperty.create("scene", 0, 1);
+    /** Its scene: 0 desert, 1 jungle, 2 a mossy rainforest corner with a little pool. */
+    public static final IntegerProperty SCENE = IntegerProperty.create("scene", 0, 2);
+
+    /** A spider eye: a cricket let in for its geckos to hunt (event 1, on the client). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(net.minecraft.world.item.Items.SPIDER_EYE)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            level.blockEvent(pos, this, 1, 0);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.SILVERFISH_STEP, net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.8F);
+            stack.consume(1, player);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == 1) {
+            if (level.isClientSide && level.getBlockEntity(pos) instanceof TerrariumBlockEntity be) be.letInCricket();
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
+    }
     /** Joined to the tank on that side: one bigger tank (no glass between, the geckos free to wander across). */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty NORTH = net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH,
             SOUTH = net.minecraft.world.level.block.state.properties.BlockStateProperties.SOUTH,
@@ -104,7 +129,7 @@ public class TerrariumBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
-            int scene = 1 - state.getValue(SCENE);
+            int scene = (state.getValue(SCENE) + 1) % 3; // (desert, jungle, pond, and round again)
             java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
             java.util.Set<BlockPos> seen = new java.util.HashSet<>();
             todo.add(pos);

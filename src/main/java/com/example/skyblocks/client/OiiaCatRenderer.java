@@ -43,7 +43,17 @@ public class OiiaCatRenderer implements BlockEntityRenderer<OiiaCatBlockEntity> 
         if (size <= 0) {
             return; // big cat whose size hasn't reached this client yet
         }
+        // (in the world - not a Sky Island's copy - and hidden behind walls: nothing to see)
+        if (!IslandRendering.inIsland && !IslandRendering.inWindow && !IslandRendering.collectCats && !IslandRendering.directCats
+                && !EntitySightCulling.inView(size > 1 ? com.example.skyblocks.BigOiiaCatBlock.catBox(be.getBlockPos(), size).inflate(0.5)
+                : new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.5).expandTowards(0, 0.5, 0))) {
+            return;
+        }
         boolean powered = be.powered();
+        // (set to dance: spinning while music plays near, faster on its louder beats)
+        if (be.dance()) MusicReactor.tick();
+        boolean dancing = !powered && be.dance() && be.getLevel() != null && (MusicReactor.music() > 0.05F || GroupEightTest.music());
+        powered |= dancing;
         double center = be.centerOffset();
         // on a spin pad: down on its plate (the pad's a quarter of a block high), spinning as fast as the pad turns
         com.example.skyblocks.SpinPadBlockEntity pad = be.getLevel() == null || IslandRendering.inIsland || be.size() != 1 ? null
@@ -85,14 +95,26 @@ public class OiiaCatRenderer implements BlockEntityRenderer<OiiaCatBlockEntity> 
         float seconds = 0;
         if (padSpin) {
             seconds = 0; // (sat still on the plate, the plate turning it: slowly at first, faster and faster)
+        } else if (dancing) {
+            long nowNs = System.nanoTime();
+            float dt = be.danceAt == 0 ? 0 : Math.min(0.1F, (nowNs - be.danceAt) / 1.0e9F);
+            be.danceAt = nowNs;
+            float beat = GroupEightTest.music() ? 0.6F : MusicReactor.bass();
+            be.danceSeconds += dt * be.pace() * (0.45F + 1.4F * beat);
+            seconds = be.danceSeconds;
+            be.animationStart = -1;
         } else if (powered && be.getLevel() != null) {
             long now = be.getLevel().getGameTime();
             if (be.animationStart < 0) {
                 be.animationStart = now;
             }
-            seconds = (now - be.animationStart + partialTick) / 20.0F;
+            seconds = (now - be.animationStart + partialTick) / 20.0F * be.pace(); // (its pace: a clock's)
         } else {
             be.animationStart = -1;
+        }
+        if (!dancing) {
+            be.danceSeconds = 0;
+            be.danceAt = 0;
         }
         float offsetY = OiiaCatModel.animate(pose, seconds); // 0 = the first frame = standing still
 
@@ -111,9 +133,10 @@ public class OiiaCatRenderer implements BlockEntityRenderer<OiiaCatBlockEntity> 
             renderShadow(be, poseStack, buffer, powered ? Math.max(0, (OiiaCatModel.SPIN_BOTTOM + offsetY) * scale) : 0, size, (float) center);
             return;
         }
-        // Shadered's model renderer works in world coordinates (like MaxwellRenderer)
+        // Shadered's model renderer works in world coordinates (like MaxwellRenderer) - its matrix kept (a Sky Island's fresh model: its own)
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        model.modelMatrix = new Matrix4f().translation((float) camera.x, (float) camera.y, (float) camera.z).mul(relative);
+        Matrix4f into = !IslandRendering.inIsland && !IslandRendering.inWindow && !IslandRendering.collectCats && model.modelMatrix != null ? model.modelMatrix : new Matrix4f();
+        model.modelMatrix = into.translation((float) camera.x, (float) camera.y, (float) camera.z).mul(relative);
         if (IslandRendering.inWindow || IslandRendering.collectCats) {
             // inside an Island Painting: drawn while the window is open, all of the painting's cats in one batch
             // (a Sky Island with a shader pack: drawn through client/iris/IrisIslandTarget when the island is done)

@@ -21,6 +21,11 @@ public class CatFlapBlockEntity extends BlockEntity {
     @Nullable
     private BlockState material;
 
+    /** Client only: whether it was last seen open, when that changed (ns), how far it had swung then (degrees). */
+    public boolean lastOpen;
+    public long changedAt;
+    public float swingFrom;
+
     public CatFlapBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CAT_FLAP.get(), pos, state);
     }

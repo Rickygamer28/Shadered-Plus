@@ -112,12 +112,15 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
     public static final IntegerProperty AGE = IntegerProperty.create("age", 0, 4);
     /** About one stage an in-game day: random ticks come about every 68 seconds. */
     private static final int GROW_CHANCE = 17;
+    /** Watered (a water bottle or bucket): its soil dark and damp, growing twice as fast till it dries (a few minutes). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty WET =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("wet");
     private static final VoxelShape SHAPE = Block.box(3, 0, 4, 13, 4, 12);
 
     public BonsaiBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(KIND, Kind.NONE).setValue(STYLE, Style.UPRIGHT)
-                .setValue(AGE, 0));
+                .setValue(AGE, 0).setValue(WET, false));
     }
 
     @Override
@@ -127,7 +130,7 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, KIND, STYLE, AGE);
+        builder.add(FACING, KIND, STYLE, AGE, WET);
     }
 
     @Override
@@ -148,14 +151,20 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return state.getValue(KIND) != Kind.NONE;
+        return state.getValue(KIND) != Kind.NONE || state.getValue(WET); // (an empty pot watered: drying out)
     }
 
     /** Growing; grown, a fruit tree drops a fruit on the soil now and then (not while a couple are lying there already). */
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        boolean wet = state.getValue(WET);
+        if (wet && random.nextInt(4) == 0) { // (drying out)
+            state = state.setValue(WET, false);
+            level.setBlock(pos, state, Block.UPDATE_ALL);
+        }
+        if (state.getValue(KIND) == Kind.NONE) return; // (nothing planted: only drying)
         if (state.getValue(AGE) < 4) {
-            if (random.nextInt(GROW_CHANCE) == 0) {
+            if (random.nextInt(wet ? GROW_CHANCE / 2 : GROW_CHANCE) == 0) { // (watered: twice as often)
                 level.setBlock(pos, state.setValue(AGE, state.getValue(AGE) + 1), Block.UPDATE_ALL);
             }
             return;
@@ -175,6 +184,22 @@ public class BonsaiBlock extends BaseEntityBlock implements BonemealableBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hit) {
+        boolean bottle = stack.is(Items.POTION) && stack.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+                net.minecraft.world.item.alchemy.PotionContents.EMPTY).is(net.minecraft.world.item.alchemy.Potions.WATER);
+        if ((bottle || stack.is(Items.WATER_BUCKET)) && !state.getValue(WET)) { // (watered: its soil damp)
+            if (!level.isClientSide) {
+                level.setBlock(pos, state.setValue(WET, true), Block.UPDATE_ALL);
+                level.playSound(null, pos, bottle ? SoundEvents.BOTTLE_EMPTY : SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.7F, 1.2F);
+                if (level instanceof ServerLevel server) {
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 12, 0.2, 0.05, 0.2, 0.0);
+                }
+                if (!player.getAbilities().instabuild) {
+                    player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(stack, player,
+                            new ItemStack(bottle ? Items.GLASS_BOTTLE : Items.BUCKET)));
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (state.getValue(KIND) == Kind.NONE && BonsaiTrees.plantable(stack)) {
             if (!level.isClientSide) {
                 Kind kind = Kind.of(stack);

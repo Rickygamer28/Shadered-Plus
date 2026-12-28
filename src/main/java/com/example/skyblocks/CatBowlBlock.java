@@ -77,6 +77,47 @@ public class CatBowlBlock extends Block {
     }
 
     /** Fish a cat eats. */
+    /** What a hopper or a pipe fills the bowl through: fish go in, one each, while there's room; nothing comes out. */
+    public static net.neoforged.neoforge.items.IItemHandler filler(Level level, BlockPos pos) {
+        return new net.neoforged.neoforge.items.IItemHandler() {
+            @Override
+            public int getSlots() {
+                return 1;
+            }
+
+            @Override
+            public ItemStack getStackInSlot(int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                BlockState st = level.getBlockState(pos);
+                if (stack.isEmpty() || !food(stack) || !(st.getBlock() instanceof CatBowlBlock) || st.getValue(FOOD) >= 4) return stack;
+                if (!simulate) {
+                    level.setBlock(pos, st.setValue(FOOD, st.getValue(FOOD) + 1), Block.UPDATE_ALL);
+                    level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FISH_SWIM, net.minecraft.sounds.SoundSource.BLOCKS, 0.3F, 1.4F);
+                }
+                return stack.copyWithCount(stack.getCount() - 1);
+            }
+
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
+            }
+
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return food(stack);
+            }
+        };
+    }
+
     public static boolean food(ItemStack stack) {
         return stack.is(ItemTags.CAT_FOOD) || stack.is(Items.COOKED_COD) || stack.is(Items.COOKED_SALMON) || stack.is(Items.TROPICAL_FISH);
     }

@@ -41,6 +41,7 @@ public class CatWindowPerchRenderer implements BlockEntityRenderer<SimpleRendere
             return;
         }
         BlockPos pos = be.getBlockPos();
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (it and the window's view hidden behind walls)
         if (level.getEntitiesOfClass(OiiaCatEntity.class, new AABB(pos).inflate(0.6), c -> c.mood() == OiiaCatEntity.WINDOW).isEmpty()) {
             return; // (no one's looking)
         }

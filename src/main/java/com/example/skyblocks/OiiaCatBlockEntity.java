@@ -15,6 +15,76 @@ public class OiiaCatBlockEntity extends BlockEntity {
     /** Client only: game time when the current redstone signal started (-1 = not powered), to start the animation from frame 0. */
     public long animationStart = -1;
 
+    /** How fast it spins (0 slow, 1 as ever, 2 fast: a clock) and whether it dances to music near (glowstone dust). */
+    private int speed = 1;
+    private boolean dance;
+    /** Client only: how far into its spin it's got dancing (seconds of its animation), and when last moved (ns). */
+    public float danceSeconds;
+    public long danceAt;
+
+    public int speed() {
+        return speed;
+    }
+
+    public boolean dance() {
+        return dance;
+    }
+
+    /** Its spin's pace, times as ever. */
+    public float pace() {
+        return speed == 0 ? 0.55F : speed == 2 ? 1.8F : 1.0F;
+    }
+
+    public void setSpin(int speed, boolean dance) {
+        this.speed = Math.floorMod(speed, 3);
+        this.dance = dance;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
+        dance = tag.getBoolean("dance");
+    }
+
+    @Override
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (speed != 1) tag.putInt("speed", speed);
+        if (dance) tag.putBoolean("dance", true);
+    }
+
+    @Override
+    public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        saveAdditional(tag, registries);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** A clock (its pace) or glowstone dust (dancing to music on / off) on a cat block: its own, or a big cat's (at its master). */
+    public static net.minecraft.world.ItemInteractionResult spinItem(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level, BlockPos at,
+                                                                     net.minecraft.world.entity.player.Player player) {
+        boolean clock = stack.is(net.minecraft.world.item.Items.CLOCK), glow = stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST);
+        if (!(clock || glow) || at == null || !(level.getBlockEntity(at) instanceof OiiaCatBlockEntity cat)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            if (clock) cat.setSpin(cat.speed() + 1, cat.dance());
+            else cat.setSpin(cat.speed(), !cat.dance());
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(clock ? "message.skyblocks.oiia_cat.speed." + cat.speed()
+                    : cat.dance() ? "message.skyblocks.oiia_cat.dance_on" : "message.skyblocks.oiia_cat.dance_off"), true);
+            level.playSound(null, at, net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON, net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 1.5F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     public OiiaCatBlockEntity(BlockPos pos, BlockState state) {
         this(ModBlockEntities.OIIA_CAT.get(), pos, state);
     }

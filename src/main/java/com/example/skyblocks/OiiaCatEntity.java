@@ -118,6 +118,11 @@ public class OiiaCatEntity extends TamableAnimal {
         return entityData.get(MOOD);
     }
 
+    /** The render test's: set what it's doing. */
+    public void testMood(byte mood) {
+        setMood(mood);
+    }
+
     private void setMood(byte mood) {
         entityData.set(MOOD, mood);
     }
@@ -1530,7 +1535,13 @@ public class OiiaCatEntity extends TamableAnimal {
             }
             getNavigation().stop();
             sat++;
-            if (getOwner() instanceof LivingEntity owner) {
+            Direction peep = CardboardBoxBlock.hole(level().getBlockState(box));
+            if (peep != null) { // (a peephole: crouched low, peeking out through it)
+                float yaw = peep.toYRot();
+                setYRot(yaw);
+                setYBodyRot(yaw);
+                setYHeadRot(yaw);
+            } else if (getOwner() instanceof LivingEntity owner) {
                 getLookControl().setLookAt(owner, 20.0F, 20.0F);
             }
         }

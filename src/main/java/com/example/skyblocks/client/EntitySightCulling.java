@@ -35,6 +35,11 @@ public final class EntitySightCulling {
     /** Whether this box (world coordinates) is in a section in view (true whenever it can't be told). */
     public static boolean inView(AABB box) {
         Minecraft mc = Minecraft.getInstance();
+        // (a Sky Island's or a painting's copy is drawn at its own place, not the world's: never hidden by the world's walls)
+        if (com.example.skyblocks.client.island.IslandRendering.inIsland || com.example.skyblocks.client.island.IslandRendering.inWindow
+                || com.example.skyblocks.client.island.IslandRendering.collectCats || com.example.skyblocks.client.island.IslandRendering.directCats) {
+            return true;
+        }
         if (broken || mc.level == null || MirrorRenderer.isRenderingReflection() || com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse()) {
             return true;
         }

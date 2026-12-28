@@ -69,6 +69,8 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
         pose.last().normal().set(poseStack.last().normal());
         // (the model faces +z: turned to face the way the cat does)
         pose.mulPose(Axis.YP.rotationDegrees(-body));
+        boolean peeking = mood == OiiaCatEntity.BOXED && com.example.skyblocks.CardboardBoxBlock.hole(cat.level().getBlockState(cat.blockPosition())) != null;
+        if (peeking) pose.translate(0, -PEEK_DOWN, PEEK_OUT); // (in a box with a peephole: crouched down inside it, its face at the hole)
         float scale = OiiaCatModel.SCALE * SIZE;
         if (spin && OiiaCatMesh.get() == null) {
             pose.scale(scale, scale, scale);
@@ -81,7 +83,7 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
             pose.scale(scale * (2.0F - breathe) * 0.5F + scale * 0.5F, scale * breathe * (napping ? 0.92F : 1.0F), scale);
             // (the loaf rests on the ground: the spin model floats SPIN_BOTTOM above its feet)
             pose.translate(0, OiiaCatModel.FEET - OiiaCatModel.SPIN_BOTTOM, 0);
-            if (!napping) {
+            if (!napping && !peeking) {
                 // (in a box: turning its head about, now and then)
                 pose.mulPose(Axis.YP.rotationDegrees(Mth.sin(age * 0.021F) * 14.0F + Mth.sin(age * 0.057F) * 6.0F));
             }
@@ -403,6 +405,13 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
      * with a squash; a stretch on waking; breathing, ears swivelling, weight shifting. False while the model hasn't
      * loaded (then it's the whole model, still).
      */
+    /** How far down, and forwards, a cat peeking out of a box's peephole is drawn (blocks). */
+    static final float PEEK_DOWN = 0.2F, PEEK_OUT = 0.05F;
+
+    /** Its bones' matrices, worked out into these each time (each copied into the cat's own as it's set): none made a frame. */
+    private static final Matrix4f S_BODY = new Matrix4f(), S_HIPS = new Matrix4f(), S_LEG = new Matrix4f(), S_PAW = new Matrix4f(), S_TAIL = new Matrix4f(),
+            S_MID = new Matrix4f(), S_TIP = new Matrix4f(), S_HEAD = new Matrix4f(), S_EAR = new Matrix4f(), S_TURN = new Matrix4f();
+
     private static boolean parts(OiiaCatEntity cat, PoseStack pose, float scale, float age, float partialTick, MultiBufferSource buffers, int light) {
         OiiaCatMesh mesh = OiiaCatMesh.get();
         if (mesh == null) {
@@ -544,11 +553,11 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
         pose.translate(0, 0, -BACK_PAWS);
         // the chest is where everything's measured from; the hips bend from it: the rump down to sit, the back flexing as
         // it gallops, swaying with its walk, a wiggle as it gets ready to pounce, breathing
-        Matrix4f body = new Matrix4f();
+        Matrix4f body = S_BODY.identity();
         bones.set(OiiaCatRig.BODY, body);
         float wiggle = mood == OiiaCatEntity.PLAYING && a[LIFT] < -2.0F && !air ? Mth.sin(age * 1.15F) * 8.0F * blipHold(age * 0.02F + seed) : 0.0F;
         float hipsPitch = a[HIPS] + flex + breath * 0.8F + land * 4.0F;
-        Matrix4f hips = OiiaCatRig.Posed.turn(OiiaCatRig.HIPS_AT, wiggle + hipSway, hipsPitch);
+        Matrix4f hips = OiiaCatRig.Posed.turn(OiiaCatRig.HIPS_AT, wiggle + hipSway, hipsPitch, S_HIPS);
         bones.set(OiiaCatRig.HIPS, hips);
         // the legs: each through its stride - walking one at a time (back left, front left, back right, front right),
         // galloping back pair then front pair - planted and sweeping back, then lifted, folded and swung through; bent
@@ -569,9 +578,9 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
                 pawAngle += Math.max(0.0F, -Mth.sin(s)) * 35.0F;
             }
             Matrix4f parent = front ? body : hips;
-            Matrix4f leg = new Matrix4f(parent).mul(OiiaCatRig.Posed.turn(OiiaCatRig.LEGS_AT[i], 0.0F, legAngle));
+            Matrix4f leg = S_LEG.set(parent).mul(OiiaCatRig.Posed.turn(OiiaCatRig.LEGS_AT[i], 0.0F, legAngle, S_TURN));
             bones.set(OiiaCatRig.LEGS[i], leg);
-            bones.set(OiiaCatRig.PAWS[i], new Matrix4f(leg).mul(OiiaCatRig.Posed.turn(OiiaCatRig.PAWS_AT[i], 0.0F, pawAngle)));
+            bones.set(OiiaCatRig.PAWS[i], S_PAW.set(leg).mul(OiiaCatRig.Posed.turn(OiiaCatRig.PAWS_AT[i], 0.0F, pawAngle, S_TURN)));
         }
         // the tail: its pose, a slow wave running down it, swaying with its walk, following through as it turns, up as it
         // falls; a flick of the tip now and then; a quick twitch stalking
@@ -580,14 +589,14 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
         float curlSide = Math.signum(a[TAIL_YAW] + 0.001F);
         float flick = blip(age * 0.011F + seed * 2.0F, 0.06F) * 22.0F * (seed > 0.3F ? 1 : -1);
         float twitch = mood == OiiaCatEntity.PLAYING && a[LIFT] < -2.0F ? Mth.sin(age * 2.3F) * 12.0F : 0.0F;
-        Matrix4f tail = new Matrix4f(hips).mul(OiiaCatRig.Posed.turn(OiiaCatRig.TAIL_AT, wave + p.swing[0], lift));
+        Matrix4f tail = S_TAIL.set(hips).mul(OiiaCatRig.Posed.turn(OiiaCatRig.TAIL_AT, wave + p.swing[0], lift, S_TURN));
         bones.set(OiiaCatRig.TAIL, tail);
-        Matrix4f mid = new Matrix4f(tail).mul(OiiaCatRig.Posed.turn(OiiaCatRig.TAIL_MID_AT,
-                a[TAIL_CURL] * curlSide + Mth.sin(age * 0.05F + seed * 5.0F - 0.9F) * 10.0F + p.swing[1] * 0.8F, lift * 0.25F - 4.0F));
+        Matrix4f mid = S_MID.set(tail).mul(OiiaCatRig.Posed.turn(OiiaCatRig.TAIL_MID_AT,
+                a[TAIL_CURL] * curlSide + Mth.sin(age * 0.05F + seed * 5.0F - 0.9F) * 10.0F + p.swing[1] * 0.8F, lift * 0.25F - 4.0F, S_TURN));
         bones.set(OiiaCatRig.TAIL_MID, mid);
-        bones.set(OiiaCatRig.TAIL_TIP, new Matrix4f(mid).mul(OiiaCatRig.Posed.turn(OiiaCatRig.TAIL_TIP_AT,
+        bones.set(OiiaCatRig.TAIL_TIP, S_TIP.set(mid).mul(OiiaCatRig.Posed.turn(OiiaCatRig.TAIL_TIP_AT,
                 a[TAIL_CURL] * curlSide + Mth.sin(age * 0.05F + seed * 5.0F - 1.8F) * 13.0F + p.swing[2] * 0.7F + flick + twitch,
-                lift * 0.2F + a[TAIL_CURL] * 0.35F)));
+                lift * 0.2F + a[TAIL_CURL] * 0.35F, S_TURN)));
         // the head: turned to what it looks at; held steady against the body's bobbing and rocking (as a cat's is);
         // nodding a little with its steps; chewing at the bowl
         float steady = -(rock + land * 3.0F) * 0.8F - (walkW * -0.22F * Mth.cos(cycle * tau * 2.0F)) * 2.0F;
@@ -595,17 +604,17 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
         if (mood == OiiaCatEntity.EATING) {
             nod += Mth.sin(age * 0.9F) * 6.0F;
         }
-        Matrix4f head = new Matrix4f(body).mul(OiiaCatRig.Posed.turn(OiiaCatRig.HEAD_AT, a[HEAD_YAW] - hipSway * 0.3F, a[HEAD_PITCH] + nod + steady,
-                a[HEAD_ROLL] - roll * 0.6F));
+        Matrix4f head = S_HEAD.set(body).mul(OiiaCatRig.Posed.turn(OiiaCatRig.HEAD_AT, a[HEAD_YAW] - hipSway * 0.3F, a[HEAD_PITCH] + nod + steady,
+                a[HEAD_ROLL] - roll * 0.6F, S_TURN));
         bones.set(OiiaCatRig.HEAD, head);
         // the ears: up (or as the pose has them); each swivelling round now and then to a sound, on its own; a quick flick
         float flickL = blip(age * 0.0045F + seed, 0.025F), flickR = blip(age * 0.0039F + seed + 0.37F, 0.025F);
         float turnL = swivel(age * 0.004F + seed * 3.0F), turnR = swivel(age * 0.0033F + seed * 5.0F + 0.5F);
         float ears = a[EARS] * 0.35F, splay = a[EAR_SPLAY];
-        bones.set(OiiaCatRig.EAR_L, new Matrix4f(head).mul(OiiaCatRig.Posed.turn(OiiaCatRig.EAR_L_AT, -flickL * 7.0F + turnL * 16.0F + splay,
-                ears + flickL * 3.0F, -splay * 0.6F)));
-        bones.set(OiiaCatRig.EAR_R, new Matrix4f(head).mul(OiiaCatRig.Posed.turn(OiiaCatRig.EAR_R_AT, flickR * 7.0F - turnR * 16.0F - splay,
-                ears + flickR * 3.0F, splay * 0.6F)));
+        bones.set(OiiaCatRig.EAR_L, S_EAR.set(head).mul(OiiaCatRig.Posed.turn(OiiaCatRig.EAR_L_AT, -flickL * 7.0F + turnL * 16.0F + splay,
+                ears + flickL * 3.0F, -splay * 0.6F, S_TURN)));
+        bones.set(OiiaCatRig.EAR_R, S_EAR.set(head).mul(OiiaCatRig.Posed.turn(OiiaCatRig.EAR_R_AT, flickR * 7.0F - turnR * 16.0F - splay,
+                ears + flickR * 3.0F, splay * 0.6F, S_TURN)));
         int overlay = net.minecraft.client.renderer.texture.OverlayTexture.pack(0, net.minecraft.client.renderer.texture.OverlayTexture.v(cat.hurtTime > 0 || cat.deathTime > 0));
         mesh.render(pose.last(), buffers, bones.matrices(), light, overlay);
         return true;

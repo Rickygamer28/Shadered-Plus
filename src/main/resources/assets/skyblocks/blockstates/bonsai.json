@@ -16,6 +16,25 @@
         "model": "skyblocks:block/bonsai_pot",
         "y": 90
       }
+    },
+    {
+      "when": {
+        "wet": "true",
+        "facing": "north|south"
+      },
+      "apply": {
+        "model": "skyblocks:block/bonsai_soil_wet"
+      }
+    },
+    {
+      "when": {
+        "wet": "true",
+        "facing": "east|west"
+      },
+      "apply": {
+        "model": "skyblocks:block/bonsai_soil_wet",
+        "y": 90
+      }
     }
   ]
 }

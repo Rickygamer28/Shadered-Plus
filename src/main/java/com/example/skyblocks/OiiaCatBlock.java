@@ -58,6 +58,9 @@ public class OiiaCatBlock extends HorizontalDirectionalBlock implements EntityBl
     protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                                  net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
                                                                  net.minecraft.world.phys.BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.CLOCK) || stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST)) {
+            return OiiaCatBlockEntity.spinItem(stack, level, pos, player); // (its spin's pace; dancing to music)
+        }
         if (this != ModBlocks.OIIA_CAT.get() || !stack.is(net.minecraft.tags.ItemTags.CAT_FOOD)) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

@@ -870,7 +870,10 @@ public final class RenderTest {
             // the screens and games upgrades (GroupSevenTest)
             "g7tv night 2513.5 -58.4 0.5 0 5", "g7proj 2525.5 -57 6 0 -10", "g7big 2543 -58.5 0.5 0 5", "g7arcade 2553.5 -58.2 3.3 0 6",
             "g7arcade 2559 -59.2 4.3 0 22",
-            "g7holo 2567 -59 9.8 180 8", "g7chair 2576 -58.6 3.2 0 30"
+            "g7holo 2567 -59 9.8 180 8", "g7chair 2576 -58.6 3.2 0 30",
+            // the cats and cosy corner upgrades (GroupEightTest)
+            "g8cat 2594.5 -59 2.8 0 15", "g8terr 2606.5 -58.6 3.6 0 35", "g8night night 2606.5 -58.6 3.6 0 35", "g8cosy 2617.5 -58.3 1.5 0 25",
+            "g8cosy 2625 -58.5 1.6 0 40", "g8box 2620.5 -59.3 3.4 0 25"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1061,6 +1064,9 @@ public final class RenderTest {
                                 for (String c : GroupSevenTest.SCENE) { // (the screens and games upgrades' corner)
                                     run(server, c);
                                 }
+                                for (String c : GroupEightTest.SCENE) { // (the cats and cosy corner's)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1233,6 +1239,7 @@ public final class RenderTest {
                             where = GroupFiveTest.setup(mc, where);
                             where = GroupSixTest.setup(mc, where);
                             where = GroupSevenTest.setup(mc, where);
+                            where = GroupEightTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1721,6 +1728,7 @@ public final class RenderTest {
                         GroupFiveTest.tick(mc, ticks, spot);
                         GroupSixTest.tick(mc, ticks, spot);
                         GroupSevenTest.tick(mc, ticks, spot);
+                        GroupEightTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

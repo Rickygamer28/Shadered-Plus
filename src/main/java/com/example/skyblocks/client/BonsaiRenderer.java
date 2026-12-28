@@ -32,6 +32,7 @@ public class BonsaiRenderer implements BlockEntityRenderer<BonsaiBlockEntity> {
         if (!(state.getBlock() instanceof BonsaiBlock) || state.getValue(BonsaiBlock.KIND) == BonsaiBlock.Kind.NONE) {
             return;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         BonsaiBlock.Kind kind = state.getValue(BonsaiBlock.KIND);
         int age = state.getValue(BonsaiBlock.AGE);
         float g = GROW[age];

@@ -37,6 +37,28 @@ import org.jetbrains.annotations.Nullable;
 public class CatTreeBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<CatTreeBlock> CODEC = simpleCodec(CatTreeBlock::new);
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+    /** Its carpet: 0 as it comes (natural), else dyed (the dye colour's id + 1). */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty CARPET =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("carpet", 0, 16);
+
+    /** A dye: its carpet (both halves) that colour. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.DyeItem dye) || state.getValue(CARPET) == dye.getDyeColor().getId() + 1) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+            for (BlockPos p : new BlockPos[] {lower, lower.above()}) {
+                BlockState s = level.getBlockState(p);
+                if (s.is(this)) level.setBlock(p, s.setValue(CARPET, dye.getDyeColor().getId() + 1), Block.UPDATE_ALL);
+            }
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.DYE_USE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+            stack.consume(1, player);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
     private static final VoxelShape UPPER = Shapes.or(Block.box(6, 0, 6, 10, 12, 10), Block.box(1, 12, 1, 15, 14, 15));
     /** The lower half, its ledge to the west (facing north), turned with the facing. */
     private static final VoxelShape[] LOWER = new VoxelShape[4];
@@ -55,7 +77,7 @@ public class CatTreeBlock extends HorizontalDirectionalBlock {
 
     public CatTreeBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER).setValue(CARPET, 0));
     }
 
     @Override
@@ -65,7 +87,7 @@ public class CatTreeBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, HALF);
+        builder.add(FACING, HALF, CARPET);
     }
 
     @Override

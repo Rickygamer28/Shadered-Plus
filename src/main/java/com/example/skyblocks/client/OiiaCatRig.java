@@ -51,6 +51,17 @@ final class OiiaCatRig {
                     .rotateZ(roll * net.minecraft.util.Mth.DEG_TO_RAD).translate(-at[0], -at[1], -at[2]);
         }
 
+        /** As turn, into a matrix already there (worked out the same way). */
+        static Matrix4f turn(float[] at, float yaw, float pitch, float roll, Matrix4f into) {
+            return into.translation(at[0], at[1], at[2]).rotateY(yaw * net.minecraft.util.Mth.DEG_TO_RAD).rotateX(pitch * net.minecraft.util.Mth.DEG_TO_RAD)
+                    .rotateZ(roll * net.minecraft.util.Mth.DEG_TO_RAD).translate(-at[0], -at[1], -at[2]);
+        }
+
+        static Matrix4f turn(float[] at, float yaw, float pitch, Matrix4f into) {
+            return into.translation(at[0], at[1], at[2]).rotateY(yaw * net.minecraft.util.Mth.DEG_TO_RAD).rotateX(pitch * net.minecraft.util.Mth.DEG_TO_RAD)
+                    .translate(-at[0], -at[1], -at[2]);
+        }
+
         /** A turn about a joint: yaw (about y), then pitch (about x), degrees. */
         static Matrix4f turn(float[] at, float yaw, float pitch) {
             return new Matrix4f().translation(at[0], at[1], at[2]).rotateY(yaw * net.minecraft.util.Mth.DEG_TO_RAD).rotateX(pitch * net.minecraft.util.Mth.DEG_TO_RAD)
