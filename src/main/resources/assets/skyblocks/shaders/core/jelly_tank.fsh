@@ -9,6 +9,7 @@ in vec3 lpos;
 in float lit;
 in vec4 vColor;
 flat in float slot;
+flat in float kind;
 
 uniform float JellyTime;
 uniform float JellyBeat;    // the music near (0 none .. 1): the bells pulse harder, glow brighter
@@ -37,6 +38,8 @@ vec2 boxHit(vec3 ro, vec3 rd, vec3 lo, vec3 hi) {
 }
 
 vec4 gTap = vec4(0.0, 0.0, 0.0, -1.0); // a tap on the glass: where (pixels), seconds ago (-1: none)
+int gKind = 0; // which jellyfish: 0 moon jellies, 1 lion's manes, 2 comb jellies
+int gZero = 0;  // 0, but not known to be when compiled: loops starting there stay loops (not copied out many times over)
 
 // how hard a tap made jellyfish at p flinch, now (0 .. 1.5): a sudden squeeze, easing off
 float flinch(vec3 p) {
@@ -64,10 +67,85 @@ vec4 jelly(int k, float t) {
     return vec4(x, y, z, size);
 }
 
+// lion's manes: two big flat bells, slow beats, a thick mane of long hair-fine tentacles and curtains of frilly arms
+vec2 manes(vec3 p, float t, vec2 res) {
+    for (int k = gZero; k < 2; k++) {
+        vec4 j = jelly(k, t);
+        float s = j.w * 1.2;
+        vec3 q = (p - j.xyz) / s;
+        float pulse = sin(t * 1.4 + float(k) * 2.6) * (1.0 + 0.8 * JellyBeat) - 1.4 * flinch(j.xyz);
+        vec3 bq = vec3(q.x, q.y - clamp(q.y, -13.0, 2.0), q.z);
+        float bound = length(bq) - 4.3;
+        if (bound > 0.6) {
+            res.x = min(res.x, bound * s);
+            continue;
+        }
+        vec3 r = vec3(2.9 * (1.0 + 0.08 * pulse), 1.3 * (1.0 - 0.12 * pulse), 2.9 * (1.0 + 0.08 * pulse));
+        float bell = max(sdEllipsoid(q, r), -sdEllipsoid(q + vec3(0.0, 0.45, 0.0), r * vec3(0.86, 0.8, 0.86)));
+        bell = max(bell, -q.y - 0.2) * s;
+        if (bell < res.x) res = vec2(bell, 0.0);
+        float tent = 1e9;
+        for (int i = gZero; i < 12; i++) { // (two rows round the rim, hanging long and fine)
+            float fi = float(i);
+            float a = fi * 0.5236 + 0.26 * mod(fi, 2.0);
+            float ring = mod(fi, 2.0) < 0.5 ? 0.9 : 0.72;
+            vec3 A = vec3(cos(a) * r.x * ring, -0.15, sin(a) * r.z * ring);
+            float L = 11.0 + 2.0 * hash1(fi * 5.7 + float(k));
+            float u = clamp((A.y - q.y) / L, 0.0, 1.0);
+            vec3 C = A + vec3(sin(u * 3.0 - t * 1.1 + a) * 1.2 * u, -u * L, cos(u * 2.6 - t * 0.9 + a) * 1.2 * u);
+            C.xz *= 1.0 - 0.3 * u;
+            tent = min(tent, length(q - C) - 0.085 * (1.0 - 0.4 * u));
+        }
+        for (int i = gZero; i < 4; i++) { // (the arms: wide, ruffled curtains)
+            float a = float(i) * 1.571 + t * 0.15;
+            float L = 7.0;
+            float u = clamp((-0.3 - q.y) / L, 0.0, 1.0);
+            vec3 C = vec3(cos(a) * 0.6, -0.3 - u * L, sin(a) * 0.6) + vec3(sin(u * 4.0 - t * 1.0 + a), 0.0, cos(u * 3.4 - t * 0.8 + a)) * 0.6 * u;
+            tent = min(tent, length(q - C) - 0.4 * (1.0 - 0.55 * u) - 0.1 * sin(u * 34.0 + a * 3.0) * sin(atan(q.z - C.z, q.x - C.x) * 5.0));
+        }
+        tent *= s * 0.8;
+        if (tent < res.x) res = vec2(tent, 1.0);
+    }
+    return res;
+}
+
+// comb jellies: little clear eggs that glide without beating (their combs row them along), two fine trailing tentacles
+vec2 combs(vec3 p, float t, vec2 res) {
+    for (int k = gZero; k < 3; k++) {
+        vec4 j = jelly(k, t);
+        float s = j.w * 0.85;
+        vec3 q = (p - j.xyz) / s;
+        vec3 bq = vec3(q.x, q.y - clamp(q.y, -7.5, 2.2), q.z);
+        float bound = length(bq) - 2.4;
+        if (bound > 0.6) {
+            res.x = min(res.x, bound * s);
+            continue;
+        }
+        float squeeze = 1.0 - 0.25 * flinch(j.xyz);
+        vec3 e = vec3(q.x * (1.0 + 0.07 * q.y), q.y, q.z * (1.0 + 0.07 * q.y)); // (an egg: wider at the bottom)
+        float body = sdEllipsoid(e, vec3(1.45 * squeeze, 2.2, 1.45 * squeeze)) * s;
+        if (body < res.x) res = vec2(body, 0.0);
+        float tent = 1e9;
+        for (int i = gZero; i < 2; i++) {
+            float side = i == 0 ? -1.0 : 1.0;
+            vec3 A = vec3(side * 1.1, -0.6, 0.0);
+            float L = 6.5;
+            float u = clamp((A.y - q.y) / L, 0.0, 1.0);
+            vec3 C = A + vec3(side * (0.9 * u + 0.5 * sin(u * 4.0 - t * 1.3 + side)) * u, -u * L, 0.7 * sin(u * 3.0 - t + side * 2.0) * u);
+            tent = min(tent, length(q - C) - 0.07 * (1.0 - 0.5 * u));
+        }
+        tent *= s * 0.8;
+        if (tent < res.x) res = vec2(tent, 1.0);
+    }
+    return res;
+}
+
 // the scene: x = distance, y = what (0 bell, 1 arms / tentacles, 2 bubble)
 vec2 scene(vec3 p, float t) {
     vec2 res = vec2(1e9, 0.0);
-    for (int k = 0; k < 3; k++) {
+    if (gKind == 1) res = manes(p, t, res);
+    else if (gKind == 2) res = combs(p, t, res);
+    else for (int k = 0; k < 3; k++) {
         vec4 j = jelly(k, t);
         float s = j.w;
         vec3 q = (p - j.xyz) / s;
@@ -121,6 +199,8 @@ vec2 scene(vec3 p, float t) {
 
 void main() {
     float t = JellyTime;
+    gKind = int(kind + 0.5);
+    gZero = min(int(JellyTime), 0);
     if (slot > 0.5) {
         int o = (int(slot + 0.5) - 1) * 8;
         gTap = vec4(JellyEv[o], JellyEv[o + 1], JellyEv[o + 2], JellyEv[o + 3]);
@@ -165,12 +245,34 @@ void main() {
         col = vec3(0.55, 0.5, 0.38) * (0.25 + 0.6 * g) + vec3(0.25, 0.35, 0.35) * cs * g * 0.6;
     }
     if (hit.x > 0.0) {
-        vec2 e = vec2(0.04, 0.0);
-        vec3 n = normalize(vec3(scene(pe + e.xyy, t).x - scene(pe - e.xyy, t).x, scene(pe + e.yxy, t).x - scene(pe - e.yxy, t).x,
-                                scene(pe + e.yyx, t).x - scene(pe - e.yyx, t).x));
+        vec3 n = vec3(0.0);
+        for (int i = gZero; i < 3; i++) { // (the same six samples round it, in a loop: the scene written out twice, not six times)
+            vec3 e = vec3(i == 0 ? 0.04 : 0.0, i == 1 ? 0.04 : 0.0, i == 2 ? 0.04 : 0.0);
+            n[i] = scene(pe + e, t).x - scene(pe - e, t).x;
+        }
+        n = normalize(n);
         float fres = pow(1.0 - abs(dot(n, rd)), 2.0);
         if (hit.y > 1.5) { // a bubble: a bright silvery rim
             col = mix(water, vec3(0.8, 0.95, 1.0), 0.25 + 0.6 * fres);
+        } else if (gKind == 2 && hit.y < 0.5) { // a comb jelly: clear, its eight rows of combs shimmering rainbow as they beat
+            vec3 q = vec3(0.0);
+            float best = 1e9;
+            for (int k = 0; k < 3; k++) {
+                vec4 j = jelly(k, t);
+                vec3 d = (pe - j.xyz) / (j.w * 0.85);
+                float dd = dot(d, d);
+                if (dd < best) {
+                    best = dd;
+                    q = d;
+                }
+            }
+            float a = atan(q.z, q.x) + t * 0.3;
+            float rows = smoothstep(0.72, 0.97, cos(a * 8.0)) * smoothstep(-2.0, -1.1, q.y) * smoothstep(2.15, 1.3, q.y);
+            float hue = fract(q.y * 0.35 + t * 0.9 + a * 0.16);
+            vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (hue + vec3(0.0, 0.33, 0.67)));
+            float beatWave = 0.5 + 0.5 * sin(q.y * 6.0 - t * 9.0 * (1.0 + 0.5 * JellyBeat));
+            vec3 body = mix(water, jc * 0.3 + water * 0.7, 0.35) + vec3(0.3) * fres;
+            col = body + rainbow * rows * (0.45 + 0.85 * beatWave) * (0.55 + 0.45 * g) * (1.0 + 0.4 * JellyBeat);
         } else {
             float glow = (0.45 + 0.55 * g) * (1.0 + 0.45 * JellyBeat);
             vec3 jelly = jc * (hit.y > 0.5 ? 0.55 : 0.35) + jc * fres * 1.3 + vec3(0.25) * fres * fres;
@@ -178,7 +280,7 @@ void main() {
             col = mix(water, jelly + water * 0.4, hit.y > 0.5 ? 0.8 : 0.7);
         }
     }
-    col += jc * halo * (0.6 + 0.6 * g) * (1.0 + 0.9 * JellyBeat);
+    col += jc * halo * (0.6 + 0.6 * g) * (1.0 + 0.9 * JellyBeat) * (gKind == 2 ? 0.4 : 1.0);
     // a little murk with distance
     col = mix(col, water, 1.0 - exp(-tw * 0.025));
 

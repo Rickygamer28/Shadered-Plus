@@ -11,7 +11,8 @@
     "SkyblockTypeMixin",
     "WallSkyShapeMixin",
     "SmithingTrimSkyMixin",
-    "FarmlandWaterMixin"
+    "FarmlandWaterMixin",
+    "FishingHookAccessor"
   ],
   "client": [
     "AssimpRendererBonesMixin",

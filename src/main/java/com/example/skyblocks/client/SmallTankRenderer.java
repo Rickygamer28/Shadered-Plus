@@ -135,6 +135,10 @@ public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEnti
         if (g[0] != pos.getX() || g[1] != pos.getY() || g[2] != pos.getZ()) {
             return; // (drawn by its corner block, the whole tank at once)
         }
+        int gw = g[3], gh = g[4]; // (behind walls: not drawn - a box round however it's turned, its own size)
+        if (!EntitySightCulling.inView(new AABB(pos.getX() - gw + 1, pos.getY(), pos.getZ() - gw + 1, pos.getX() + gw, pos.getY() + gh, pos.getZ() + gw))) {
+            return;
+        }
         int shape = shape(state);
         int face = shape == SmallTankBlock.SLIM ? state.getValue(SmallTankBlock.FACING).get2DDataValue() : 0;
         // how lit: the brighter of the block light and the daylight here
@@ -159,17 +163,19 @@ public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEnti
         }
     }
 
+    private static final int[][] FACES = {{4, 5, 7, 6}, {1, 0, 2, 3}, {5, 1, 3, 7}, {0, 4, 6, 2}, {6, 7, 3, 2}, {0, 1, 5, 4}};
+
     /** The box round the tank, in its own space turned to its wall (the same numbers as the shader's), faces out. */
     static void box(VertexConsumer vc, Matrix4f m, int shape, int face, int w, int h, float lit, int variant, float seed, int slot) {
-        float[] lo = shape == SmallTankBlock.BOWL ? new float[] {0.1F, 0.0F, 0.1F} : shape == SmallTankBlock.TALL ? new float[] {0.07F, 0.125F, 0.07F} : new float[] {0, 0, 0};
-        float[] hi = shape == SmallTankBlock.BOWL ? new float[] {0.9F, 0.72F, 0.9F} : shape == SmallTankBlock.TALL ? new float[] {w - 0.07F, h - 0.125F, w - 0.07F} : new float[] {w, h, 0.3125F};
+        boolean bowl = shape == SmallTankBlock.BOWL, tall = shape == SmallTankBlock.TALL;
+        float lo0 = bowl ? 0.1F : tall ? 0.07F : 0.0F, lo1 = tall ? 0.125F : 0.0F, lo2 = lo0;
+        float hi0 = bowl ? 0.9F : tall ? w - 0.07F : w, hi1 = bowl ? 0.72F : tall ? h - 0.125F : h, hi2 = bowl ? 0.9F : tall ? w - 0.07F : 0.3125F;
         // (x along the wall, z out of it: the tank's axes and corner in the block's space)
         float[] x = EX[face], z = EZ[face], o = ORG[face];
         int r = Math.min(w, 255), gg = Math.min(h, 255), b = Math.round(Math.max(0.0F, Math.min(1.0F, lit)) * 255.0F), a = variant;
-        int[][] faces = {{4, 5, 7, 6}, {1, 0, 2, 3}, {5, 1, 3, 7}, {0, 4, 6, 2}, {6, 7, 3, 2}, {0, 1, 5, 4}};
-        for (int[] f : faces) {
+        for (int[] f : FACES) {
             for (int k : f) {
-                float lx = (k & 1) != 0 ? hi[0] : lo[0], ly = (k & 2) != 0 ? hi[1] : lo[1], lz = (k & 4) != 0 ? hi[2] : lo[2];
+                float lx = (k & 1) != 0 ? hi0 : lo0, ly = (k & 2) != 0 ? hi1 : lo1, lz = (k & 4) != 0 ? hi2 : lo2;
                 vc.addVertex(m, o[0] + x[0] * lx + z[0] * lz, o[1] + ly, o[2] + x[2] * lx + z[2] * lz)
                         .setUv(k + 8 * shape + 32 * face + 128 * slot, seed).setColor(r, gg, b, a);
             }

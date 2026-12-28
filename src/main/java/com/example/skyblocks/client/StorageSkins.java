@@ -99,6 +99,10 @@ public final class StorageSkins {
     }
 
     /** As above, with the items' pictures for the item galaxy (where each is on the block atlas: u0 v0 u1 v1). */
+    private static final int[][] BOX_FACES = {{0, 2, 6, 4}, {1, 5, 7, 3}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 6, 7, 5}};
+    private static final float[] TOWARDS = new float[6];
+    private static final org.joml.Vector3f CENTRE = new org.joml.Vector3f();
+
     public static void draw(PoseStack pose, MultiBufferSource buffers, int skin, float full, boolean chamber, float half, int[] rgb, float[] shares, int glow,
                             float[][] sprites) {
         if (shader == null || rgb.length == 0) {
@@ -121,14 +125,20 @@ public final class StorageSkins {
             COLS[i][3] = i < count && i < shares.length ? shares[i] : 0.0F;
         }
         Matrix4f m = pose.last().pose();
-        org.joml.Vector3f centre = m.transformPosition(0.5F, 0.5F, 0.5F, new org.joml.Vector3f());
+        org.joml.Vector3f centre = m.transformPosition(0.5F, 0.5F, 0.5F, CENTRE);
         float ex = -centre.x, ey = -centre.y, ez = -centre.z;
         MultiBufferSource.BufferSource now = DrawNow.now(buffers);
         VertexConsumer vc = now.getBuffer(Types.SKIN);
         int r = skin & 255, g = Math.round(Math.max(0.0F, Math.min(1.0F, full)) * 255), b = chamber ? 255 : 0;
         // (the box's faces turned away from the eye: the ray's traced from the eye through them - see PowerCoreRenderer)
-        int[][] faces = {{0, 2, 6, 4}, {1, 5, 7, 3}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 6, 7, 5}};
-        float[] towards = {-ex - half, ex - half, -ey - half, ey - half, -ez - half, ez - half};
+        int[][] faces = BOX_FACES;
+        float[] towards = TOWARDS;
+        towards[0] = -ex - half;
+        towards[1] = ex - half;
+        towards[2] = -ey - half;
+        towards[3] = ey - half;
+        towards[4] = -ez - half;
+        towards[5] = ez - half;
         for (int f = 0; f < 6; f++) {
             if (towards[f] > 0) {
                 continue;

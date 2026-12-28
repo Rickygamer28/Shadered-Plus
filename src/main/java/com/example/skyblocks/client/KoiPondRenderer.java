@@ -202,6 +202,10 @@ public class KoiPondRenderer implements BlockEntityRenderer<KoiPondBlockEntity> 
             }
             return;
         }
+        if (state.getBlock() instanceof KoiPondBlock && state.getValue(KoiPondBlock.LOTUS) && be.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel cl) {
+            // (lit as the air over the water: the pond block's own light can be dark, sunk in the ground)
+            PondLotus.draw(cl, be.getBlockPos(), poseStack, buffers, net.minecraft.client.renderer.LevelRenderer.getLightColor(cl, be.getBlockPos().above()));
+        }
         if (state.getBlock() == ModBlocks.VANILLA_KOI_POND.get()) {
             vanilla.render(be, poseStack, buffers, light);
             return;

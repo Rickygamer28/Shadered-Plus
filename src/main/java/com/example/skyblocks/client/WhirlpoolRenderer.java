@@ -103,17 +103,21 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
             // (one of its other skins: the water planet, the bubbles, the fluid helix - StorageSkins; alone, inside its
             // frame; in a tank, filling it)
             int n = Math.min(10, be.entries().size());
-            int[] rgb = new int[n];
-            float[] shares = new float[n];
+            int[] rgb = RGB_N[n];
+            float[] shares = SHARES_N[n];
             int glow = 0;
-            float[][] sprites = new float[n][];
+            float[][] sprites = SPRITES_N[n];
             // (lightest first: on the planet, the light ones on top and the heavy ones at the bottom)
-            Integer[] order = new Integer[be.entries().size()];
-            for (int i = 0; i < order.length; i++) {
-                order[i] = i;
-            }
+            int[] order = order(be.entries().size());
             if (!be.ownOrder()) { // (as listed: the top of the list first - on top, the first strand)
-                java.util.Arrays.sort(order, (a, b) -> Integer.compare(looks.get(a).density(), looks.get(b).density()));
+                for (int i = 1; i < be.entries().size(); i++) { // (kept in order where alike, as a sort of the list always did)
+                    int v = order[i], j = i - 1;
+                    while (j >= 0 && looks.get(order[j]).density() > looks.get(v).density()) {
+                        order[j + 1] = order[j];
+                        j--;
+                    }
+                    order[j + 1] = v;
+                }
             }
             for (int i = 0; i < n; i++) {
                 int k = order[i];
@@ -464,29 +468,62 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
      * hanging from the top, each its own picture, the lines between them moving gently, glowing ones glowing, fizz
      * rising in them. (False without the shader: the plain layers instead.)
      */
+    /** Arrays of each length up to ten (StorageSkins goes by their length), kept: filled anew for each drawing. */
+    private static final int[][] RGB_N = new int[11][];
+    private static final float[][] SHARES_N = new float[11][];
+    private static final float[][][] SPRITES_N = new float[11][][];
+    private static int[] ORDER = new int[16];
+
+    static {
+        for (int i = 0; i <= 10; i++) {
+            RGB_N[i] = new int[i];
+            SHARES_N[i] = new float[i];
+            SPRITES_N[i] = new float[i][];
+        }
+    }
+
+    /** 0, 1, 2 .. n-1, in a kept array. */
+    private static int[] order(int n) {
+        if (ORDER.length < n) {
+            ORDER = new int[Math.max(n, ORDER.length * 2)];
+        }
+        for (int i = 0; i < n; i++) {
+            ORDER[i] = i;
+        }
+        return ORDER;
+    }
+
+    /** Settled layers' order: liquids first, heaviest first; then the gases, lightest first (as listed: the list's end first). */
+    private static int layerOrder(List<Look> looks, boolean own, int a, int b) {
+        if (own) {
+            return Integer.compare(b, a); // (as listed: the top of the list on top - the bottom of it at the bottom)
+        }
+        Look la = looks.get(a), lb = looks.get(b);
+        if (la.gas != lb.gas) {
+            return la.gas ? 1 : -1;
+        }
+        return la.gas ? Integer.compare(la.density, lb.density) : Integer.compare(lb.density, la.density);
+    }
+
     private static boolean layersSkin(WhirlpoolBlockEntity be, List<Look> looks, PoseStack poseStack, MultiBufferSource buffers, float half) {
         if (!StorageSkins.ready() || looks.isEmpty()) {
             return false;
         }
         int n = Math.min(10, Math.min(looks.size(), be.entries().size()));
-        Integer[] order = new Integer[n];
-        for (int i = 0; i < n; i++) {
-            order[i] = i;
-        }
+        int[] order = order(n);
         // (liquids first, heaviest first - from the bottom up; then the gases, lightest first - from the top down)
-        java.util.Arrays.sort(order, (a, b) -> {
-            if (be.ownOrder()) {
-                return Integer.compare(b, a); // (as listed: the top of the list on top - the bottom of it at the bottom)
+        boolean own = be.ownOrder();
+        for (int i = 1; i < n; i++) { // (kept in order where alike, as a sort of the list always did)
+            int v = order[i], j = i - 1;
+            while (j >= 0 && layerOrder(looks, own, order[j], v) > 0) {
+                order[j + 1] = order[j];
+                j--;
             }
-            Look la = looks.get(a), lb = looks.get(b);
-            if (la.gas != lb.gas) {
-                return la.gas ? 1 : -1;
-            }
-            return la.gas ? Integer.compare(la.density, lb.density) : Integer.compare(lb.density, la.density);
-        });
-        int[] rgb = new int[n];
-        float[] shares = new float[n];
-        float[][] sprites = new float[n][];
+            order[j + 1] = v;
+        }
+        int[] rgb = RGB_N[n];
+        float[] shares = SHARES_N[n];
+        float[][] sprites = SPRITES_N[n];
         int glow = 0, gas = 0;
         for (int i = 0; i < n; i++) {
             int k = order[i];
@@ -698,11 +735,11 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
 
     /** A colour darkened (k < 1) or lightened towards white (k > 1), this see-through. */
     private static int tone(int rgb, float k, float alpha) {
-        int[] c = {rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255};
-        for (int i = 0; i < 3; i++) {
-            c[i] = k <= 1.0F ? Math.round(c[i] * k) : Math.min(255, Math.round(c[i] + (255 - c[i]) * (k - 1.0F)));
-        }
-        return Math.round(alpha * 255) << 24 | c[0] << 16 | c[1] << 8 | c[2];
+        return Math.round(alpha * 255) << 24 | toned(rgb >> 16 & 255, k) << 16 | toned(rgb >> 8 & 255, k) << 8 | toned(rgb & 255, k);
+    }
+
+    private static int toned(int c, float k) {
+        return k <= 1.0F ? Math.round(c * k) : Math.min(255, Math.round(c + (255 - c) * (k - 1.0F)));
     }
 
     /**
@@ -716,6 +753,8 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
         int[] quads = red;
         int points, corners;
         private final org.joml.Vector3f at = new org.joml.Vector3f();
+        /** The funnel's profile (kept: worked out anew for each fill). */
+        private float[] pr = new float[0], py = pr, ps = pr, pl = pr, px = pr;
 
         boolean fits(float full, float lo, float hi) {
             return full == this.full && lo == this.lo && hi == this.hi;
@@ -771,8 +810,16 @@ public class WhirlpoolRenderer implements BlockEntityRenderer<WhirlpoolBlockEnti
             // the funnel from its lip down to its throat, then on down as the spout to the floor, flaring where it lands:
             // one surface turned round its middle, its profile worked out here - how far out, how high, which band (s),
             // how light, and how far in along it (xi: each bit of the way over how far out it is there)
-            float[] pr = new float[count], py = new float[count], ps = new float[count], pl = new float[count], px = new float[count];
+            if (pr.length < count) {
+                pr = new float[count];
+                py = new float[count];
+                ps = new float[count];
+                pl = new float[count];
+                px = new float[count];
+            }
+            float[] pr = this.pr, py = this.py, ps = this.ps, pl = this.pl, px = this.px;
             float darken = 0.3F;
+            px[0] = 0.0F;
             for (int k = 0; k <= funnelRings; k++) {
                 float t = (float) k / funnelRings;
                 pr[k] = throat + (rim - throat) * (float) Math.pow(1.0 - t, 1.4);

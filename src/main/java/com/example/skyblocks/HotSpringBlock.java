@@ -45,10 +45,12 @@ public class HotSpringBlock extends BaseEntityBlock {
     public static final BooleanProperty WEST = BooleanProperty.create("west");
     /** The water's surface, in blocks. */
     public static final float SURFACE = 13.0F / 16.0F;
+    /** A toy duck bobbing on it (yellow dye: on and off) - client/HotSpringRenderer. */
+    public static final BooleanProperty DUCK = BooleanProperty.create("duck");
 
     public HotSpringBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(SOUTH, false).setValue(EAST, false).setValue(WEST, false));
+        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(SOUTH, false).setValue(EAST, false).setValue(WEST, false).setValue(DUCK, false));
     }
 
     @Override
@@ -58,7 +60,23 @@ public class HotSpringBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, SOUTH, EAST, WEST);
+        builder.add(NORTH, SOUTH, EAST, WEST, DUCK);
+    }
+
+    /** Yellow dye: a toy duck set bobbing on it, or taken off again (the dye isn't used up). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                  net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+                                                                  net.minecraft.world.phys.BlockHitResult hit) {
+        if (!stack.is(net.minecraft.world.item.Items.YELLOW_DYE)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            boolean duck = !state.getValue(DUCK);
+            level.setBlock(pos, state.setValue(DUCK, duck), Block.UPDATE_ALL);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.GENERIC_SPLASH, net.minecraft.sounds.SoundSource.BLOCKS, 0.25F, duck ? 1.8F : 1.4F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

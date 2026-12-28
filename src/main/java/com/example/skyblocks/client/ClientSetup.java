@@ -626,6 +626,7 @@ public final class ClientSetup {
         event.registerSpriteSet(com.example.skyblocks.ModParticles.FOG.get(), FogParticle.Provider::new);
         event.registerSpriteSet(com.example.skyblocks.ModParticles.STEAM.get(), SteamParticle.Provider::new);
         event.registerSpriteSet(com.example.skyblocks.ModParticles.TIME_SPARKLE.get(), TimeSparkleParticle.Provider::new);
+        event.registerSpriteSet(com.example.skyblocks.ModParticles.FIREFLY.get(), FireflyParticle.Provider::new);
     }
 
     /** An arcade cabinet's paint: its dye's colour (a little lighter), over its grey sides and trim. */

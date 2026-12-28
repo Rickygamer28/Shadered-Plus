@@ -93,6 +93,9 @@ public class WaterCausticsRenderer implements BlockEntityRenderer<WaterCausticsB
 
     @Override
     public void render(WaterCausticsBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) { // (behind walls: not drawn - the box takes in its ceiling light)
+            return;
+        }
         net.minecraft.world.level.block.state.BlockState state = be.getBlockState();
         if (state.hasProperty(com.example.skyblocks.WaterCausticsBlock.CEILING) && state.getValue(com.example.skyblocks.WaterCausticsBlock.CEILING)) {
             ceiling(be, state, poseStack, buffers);

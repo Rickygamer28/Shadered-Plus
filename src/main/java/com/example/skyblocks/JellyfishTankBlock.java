@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -30,6 +31,9 @@ import org.jetbrains.annotations.Nullable;
 public class JellyfishTankBlock extends BigLavaLampBlock {
     public static final MapCodec<JellyfishTankBlock> CODEC = simpleCodec(JellyfishTankBlock::new);
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
+    /** Which jellyfish (kept on the lower half): moon jellies, lion's manes, comb jellies - glowstone dust for the next. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty KIND =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("kind", 0, 2);
 
     public JellyfishTankBlock(Properties properties) {
         super(properties);
@@ -38,6 +42,32 @@ public class JellyfishTankBlock extends BigLavaLampBlock {
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(KIND);
+    }
+
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST)) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+        BlockState base = level.getBlockState(lower);
+        if (!base.is(this)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) { // (the next kind - the dust isn't used up)
+            int next = (base.getValue(KIND) + 1) % 3;
+            level.setBlock(lower, base.setValue(KIND, next), Block.UPDATE_ALL);
+            level.playSound(null, lower, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, 0.8F + 0.25F * next);
+            player.displayClientMessage(Component.translatable("message.skyblocks.jellyfish_kind." + next), true);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

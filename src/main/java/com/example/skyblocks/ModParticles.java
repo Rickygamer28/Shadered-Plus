@@ -18,5 +18,8 @@ public final class ModParticles {
     /** A time crystal's growth sparkle (client/TimeSparkleParticle). */
     public static final Supplier<SimpleParticleType> TIME_SPARKLE = TYPES.register("time_sparkle", () -> new SimpleParticleType(false));
 
+    /** A firefly circling a pond bridge's lantern at night (client/FireflyParticle). */
+    public static final Supplier<SimpleParticleType> FIREFLY = TYPES.register("firefly", () -> new SimpleParticleType(false));
+
     private ModParticles() {}
 }

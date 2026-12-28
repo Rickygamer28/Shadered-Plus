@@ -35,10 +35,12 @@ public class KoiPondBlock extends BaseEntityBlock {
     public static final BooleanProperty SOUTH = BooleanProperty.create("south");
     public static final BooleanProperty EAST = BooleanProperty.create("east");
     public static final BooleanProperty WEST = BooleanProperty.create("west");
+    /** Lotus flowers growing in it (bone meal; shears cut them back): client/PondLotus. */
+    public static final BooleanProperty LOTUS = BooleanProperty.create("lotus");
 
     public KoiPondBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(SOUTH, false).setValue(EAST, false).setValue(WEST, false));
+        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(SOUTH, false).setValue(EAST, false).setValue(WEST, false).setValue(LOTUS, false));
     }
 
     @Override
@@ -48,7 +50,7 @@ public class KoiPondBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, SOUTH, EAST, WEST);
+        builder.add(NORTH, SOUTH, EAST, WEST, LOTUS);
     }
 
     @Override
@@ -180,6 +182,24 @@ public class KoiPondBlock extends BaseEntityBlock {
     protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
                                                                   net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
                                                                   net.minecraft.world.phys.BlockHitResult hit) {
+        // lotus flowers: bone meal grows them, shears cut them back (a few pink petals)
+        if (stack.is(net.minecraft.world.item.Items.BONE_MEAL) && !state.getValue(LOTUS)) {
+            if (!level.isClientSide) {
+                level.setBlock(pos, state.setValue(LOTUS, true), Block.UPDATE_ALL);
+                level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, pos.above(), 15);
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (stack.is(net.minecraft.world.item.Items.SHEARS) && state.getValue(LOTUS)) {
+            if (!level.isClientSide) {
+                level.setBlock(pos, state.setValue(LOTUS, false), Block.UPDATE_ALL);
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.SHEEP_SHEAR, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.2F);
+                Block.popResource(level, pos.above(), new ItemStack(net.minecraft.world.item.Items.PINK_PETALS));
+                stack.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand));
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (this != ModBlocks.KOI_POND.get() || player.isShiftKeyDown() || !AquariumBlock.fishFood(stack)) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

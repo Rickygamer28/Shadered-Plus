@@ -28,6 +28,8 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
     private static final String SKY = "SPACE";
     /** Points round the tear, round the column; how tall each ring of the column is (blocks). */
     private static final int TEAR = 30, AROUND = 22;
+    /** The tear's edge, worked out anew each frame (kept). */
+    private final float[] tearX = new float[TEAR], tearZ = new float[TEAR];
     private static final float RING = 0.8F;
     private final SkyWindow.Quads quads = new SkyWindow.Quads();
 
@@ -59,7 +61,7 @@ public class DarkFountainRenderer implements BlockEntityRenderer<DarkFountainBlo
         quads.clear();
         // ---- the tear: a jagged hole in the ground ----
         float open = 1.0F - (1.0F - tear) * (1.0F - tear);
-        float[] rx = new float[TEAR], rz = new float[TEAR];
+        float[] rx = tearX, rz = tearZ;
         for (int i = 0; i < TEAR; i++) {
             double a = i * Math.PI * 2 / TEAR;
             // (jagged: long splits and short ones, the same for this tear each time)

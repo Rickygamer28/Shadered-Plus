@@ -81,6 +81,11 @@ public class FountainRenderer<T extends BlockEntity> implements BlockEntityRende
         long[] b = basin(be, level);
         int w = (int) (b[3] - b[1] + 1), d = (int) (b[4] - b[2] + 1);
         boolean master = pos.getX() == b[1] && pos.getZ() == b[2];
+        // (behind walls: not drawn - the north-west block the whole basin and up over its jets, any other its own bit of pool)
+        if (!EntitySightCulling.inView(master ? new net.minecraft.world.phys.AABB(b[1], pos.getY(), b[2], b[3] + 1, pos.getY() + 4.5, b[4] + 1)
+                : new net.minecraft.world.phys.AABB(pos))) {
+            return;
+        }
         float cx = b[1] - pos.getX() + w * 0.5F, cz = b[2] - pos.getZ() + d * 0.5F; // (the basin's middle, from this block)
         float sc = FountainBlock.statue(w, d), land = FountainBlock.landing(w, d);
         float t = (level.getGameTime() % 240000L) + partialTick;

@@ -98,6 +98,17 @@ public class PondBridgeBlock extends Block implements BlockSettings {
         return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** At night, fireflies round its lanterns (on its end pieces; not in the rain). */
+    @Override
+    public void animateTick(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (!state.getValue(LANTERNS) || state.getValue(RISE) != 0 || !level.isNight() || level.isRainingAt(pos.above())) {
+            return;
+        }
+        boolean x = state.getValue(AXIS) == Direction.Axis.X; // (its lanterns: on the posts either side of the walk)
+        double side = random.nextBoolean() ? 2.5 / 16.0 : 13.5 / 16.0;
+        level.addParticle(ModParticles.FIREFLY.get(), pos.getX() + (x ? 0.5 : side), pos.getY() + 0.74, pos.getZ() + (x ? side : 0.5), 0.0, 0.0, 0.0);
+    }
+
     /** Its lanterns' light (on its end pieces). */
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {

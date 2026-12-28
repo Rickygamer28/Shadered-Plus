@@ -115,17 +115,18 @@ public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEnt
 
     /** The water's box (block units, 2 tall), each face facing out, each vertex with its corner. */
     static void box(VertexConsumer vc, Matrix4f m, int r, int g, int b, float lit) {
-        box(vc, m, r, g, b, lit, 0);
+        box(vc, m, r, g, b, lit, 0, 0);
     }
 
-    /** (slot: a tap lately, TankEvents's - carried in the alpha, 255 nothing) */
-    static void box(VertexConsumer vc, Matrix4f m, int r, int g, int b, float lit, int slot) {
+    private static final int[][] FACES = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 3, 7, 5}, {2, 6, 7, 3}, {0, 1, 5, 4}};
+
+    /** (slot: a tap lately, TankEvents's - carried in the alpha, 255 nothing; kind: which jellyfish, carried with the corner) */
+    static void box(VertexConsumer vc, Matrix4f m, int r, int g, int b, float lit, int slot, int kind) {
         int a = 255 - slot;
         float x0 = 2.0F / 16.0F, y0 = 3.3F / 16.0F, z0 = 2.0F / 16.0F, x1 = 14.0F / 16.0F, y1 = 29.0F / 16.0F, z1 = 14.0F / 16.0F;
-        int[][] faces = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 3, 7, 5}, {2, 6, 7, 3}, {0, 1, 5, 4}};
-        for (int[] f : faces) {
+        for (int[] f : FACES) {
             for (int k : f) {
-                vc.addVertex(m, (k & 1) != 0 ? x1 : x0, (k & 2) != 0 ? y1 : y0, (k & 4) != 0 ? z1 : z0).setColor(r, g, b, a).setUv(k, lit);
+                vc.addVertex(m, (k & 1) != 0 ? x1 : x0, (k & 2) != 0 ? y1 : y0, (k & 4) != 0 ? z1 : z0).setColor(r, g, b, a).setUv(k + 8 * kind, lit);
             }
         }
     }
@@ -145,13 +146,15 @@ public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEnt
 
     @Override
     public void render(GlowColourBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        if (shader == null) {
+        if (shader == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) { // (behind walls: not drawn)
             return;
         }
         int c = GlowColourBlockEntity.shown(be, LavaLampRenderer.seconds());
-        boolean lit = be.getBlockState().hasProperty(LavaLampBlock.LIT) && be.getBlockState().getValue(LavaLampBlock.LIT);
+        var st = be.getBlockState();
+        boolean lit = st.hasProperty(LavaLampBlock.LIT) && st.getValue(LavaLampBlock.LIT);
+        int kind = st.hasProperty(com.example.skyblocks.JellyfishTankBlock.KIND) ? st.getValue(com.example.skyblocks.JellyfishTankBlock.KIND) : 0;
         box(buffers.getBuffer(Types.WATER), poseStack.last().pose(), (c >> 16) & 255, (c >> 8) & 255, c & 255, litShown(be, lit),
-                EVENTS.slot(be.getBlockPos().asLong()));
+                EVENTS.slot(be.getBlockPos().asLong()), kind);
     }
 
     /** As an item: drawn now with this item's matrix. */

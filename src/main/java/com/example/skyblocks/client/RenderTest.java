@@ -884,7 +884,11 @@ public final class RenderTest {
             "g11time 2865 -58 0 0 15", "g11quarry 2895 -58 0 0 15",
             // the islands and photos upgrades (GroupTwelveTest)
             "g12frames 2919.5 -59.6 4.5 0 2", "g12frames night 2919.5 -59.6 4.5 0 2", "g12circle 2940.5 -60 5.5 0 30", "g12circle 2952.5 -56 1 0 45",
-            "g12scan 2970.5 -53 -4 0 22"
+            "g12scan 2970.5 -53 -4 0 22",
+            // the second round's water upgrades (WaterTwoTest), and the bridge's fireflies at night
+            "w2jelly 2997.5 -60 -1.6 0 8", "w2jelly night 2997.5 -60 -1.6 0 8", "w2lotus 3010.5 -59 -2.5 0 30", "w2lotus night 3010.5 -59 -2.5 0 30",
+            "w2lotus 3007.5 -60 -0.6 0 35", "w2fish 3021.5 -60 -1.5 0 30", "w2duck 3031 -60 -0.6 0 50", "w2duckspin 3031 -60 -0.6 0 50",
+            "night 2128.5 -60 -1 -39 15"
     };
 
     private static boolean burst, moving, burstOn;
@@ -920,7 +924,7 @@ public final class RenderTest {
         burstFrame++;
     }
 
-    private static void run(MinecraftServer server, String command) {
+    static void run(MinecraftServer server, String command) {
         server.execute(() -> {
             try {
                 if (command.startsWith("#")) {
@@ -1088,6 +1092,9 @@ public final class RenderTest {
                                     run(server, c);
                                 }
                                 for (String c : GroupTwelveTest.SCENE) { // (the islands and photos upgrades')
+                                    run(server, c);
+                                }
+                                for (String c : WaterTwoTest.SCENE) { // (the second round's water upgrades')
                                     run(server, c);
                                 }
                             }
@@ -1267,6 +1274,7 @@ public final class RenderTest {
                             where = GroupTenTest.setup(mc, where);
                             where = GroupElevenTest.setup(mc, where);
                             where = GroupTwelveTest.setup(mc, where);
+                            where = WaterTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1760,6 +1768,7 @@ public final class RenderTest {
                         GroupTenTest.tick(mc, ticks, spot);
                         GroupElevenTest.tick(mc, ticks, spot);
                         GroupTwelveTest.tick(mc, ticks, spot);
+                        WaterTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

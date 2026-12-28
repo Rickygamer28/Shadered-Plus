@@ -56,6 +56,8 @@ public final class AquariumRenderer {
         final Set<BlockPos> blocks = new HashSet<>();
         /** Per face, worked out once (the tank's blocks don't change while it's this floor): faceData. */
         final Map<Face, int[]> faceData = new HashMap<>();
+        /** Its outside faces' corners, once worked out (faceCorners). */
+        float[] corners;
         BlockPos min;
         int sizeX, sizeY, sizeZ;
         /** Which spots of the box round the tank are water (1 bit each, 24 to a number, 4 numbers to a vec4); or the whole box. */
@@ -270,6 +272,7 @@ public final class AquariumRenderer {
 
     private static final Map<Long, TankLife> LIFE = new HashMap<>();
     static final int MAX_FLAKES = 12;
+    private static final float[] FLAKES = new float[MAX_FLAKES * 4];
 
     private static TankLife life(Floor floor) {
         return LIFE.computeIfAbsent(floor.min.asLong(), k -> new TankLife());
@@ -379,19 +382,15 @@ public final class AquariumRenderer {
             double bright = level.getRawBrightness(at, level.getSkyDarken()) / 15.0;
             double dark = 1.0 - bright;
             int light = lightOf(floor);
-            float[] c = floor.deep ? new float[] {0.15F, 0.4F, 0.9F} : floor.theme == 2 ? new float[] {0.85F, 0.7F, 0.35F}
-                    : switch (light) {
-                        case 1 -> new float[] {0.35F, 0.5F, 1.0F};
-                        case 2 -> new float[] {1.0F, 0.62F, 0.38F};
-                        case 3 -> new float[] {0.42F, 0.6F, 1.0F};
-                        case 4 -> new float[] {0.7F, 0.55F, 1.0F};
-                        default -> new float[] {0.55F, 0.85F, 1.0F};
-                    };
+            float[] c = floor.deep ? GLOW_DEEP : floor.theme == 2 ? GLOW_THEME2 : light >= 1 && light <= 4 ? GLOW_LIGHTS[light] : GLOW_LIGHTS[0];
             double strength = (0.25 + 2.4 * dark * dark) * (floor.deep ? 0.35 : light == 4 ? 1.0 : 1.0 - 0.35 * night) * Math.min(1.5, 0.6 + 0.1 * floor.sizeY * Math.max(floor.sizeX, floor.sizeZ));
             out.add(new AquariumGlow.Glow(floor.min.getX(), floor.min.getY(), floor.min.getZ(), floor.sizeX, floor.sizeY, floor.sizeZ, c[0], c[1], c[2], (float) strength));
         }
         return out;
     }
+
+    private static final float[] GLOW_DEEP = {0.15F, 0.4F, 0.9F}, GLOW_THEME2 = {0.85F, 0.7F, 0.35F};
+    private static final float[][] GLOW_LIGHTS = {{0.55F, 0.85F, 1.0F}, {0.35F, 0.5F, 1.0F}, {1.0F, 0.62F, 0.38F}, {0.42F, 0.6F, 1.0F}, {0.7F, 0.55F, 1.0F}};
 
     /** A tank's light: its lid's, else the aquarium menu's for its type (the deep sea: always its own dark). */
     static int lightOf(Floor floor) {
@@ -426,12 +425,14 @@ public final class AquariumRenderer {
 
     /** Drawing into a mirror's picture: coarser tracing, simpler light patterns. */
     private static boolean lite;
+    private static final FrustumIntersection SEEN_MAIN = new FrustumIntersection(), SEEN_LITE = new FrustumIntersection();
+    private static final Matrix4f SEEN_MAIN_M = new Matrix4f(), SEEN_LITE_M = new Matrix4f();
 
     private static void draw(List<Floor> floors, Vec3 cam, Matrix4f modelView, Matrix4f projection, boolean writeDepth, List<Runnable> shapes,
                              double range) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = cam.add(new Vec3(InfinityMirrorRenderer.eyeOf(projection, modelView)));
-        FrustumIntersection seen = new FrustumIntersection(new Matrix4f(projection).mul(modelView));
+        FrustumIntersection seen = (lite ? SEEN_LITE : SEEN_MAIN).set((lite ? SEEN_LITE_M : SEEN_MAIN_M).set(projection).mul(modelView));
         long gameTime = mc.level.getGameTime();
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         float seconds = (float) ((gameTime % 1_728_000L) + partial) / 20.0F;
@@ -566,8 +567,9 @@ public final class AquariumRenderer {
                     half = true;
                     drawnShapes = new ArrayList<>();
                 }
-                float[] masks = faceMasks(floor, shown, eye);
-                uploadMasks(masks, shown.size());
+                float[] scratch = faceMasks(floor, shown, eye);
+                uploadMasks(scratch, shown.size() * 4, shown.size());
+                float[] masks = java.util.Arrays.copyOf(scratch, shown.size() * 4); // (its own: its shape's drawn again later, the kept one by then another tank's)
                 MeshData mesh = mesh(floor, shown, cam);
                 RenderSystem.depthMask(writeDepth && !floor.vanilla); // (a vanilla tank: its own fish go into the picture next, then its depth)
                 if (mesh != null) {
@@ -581,7 +583,7 @@ public final class AquariumRenderer {
                     shader.safeGetUniform("BoxSize").set((float) floor.sizeX, (float) floor.sizeY, (float) floor.sizeZ);
                     shader.safeGetUniform("Seed").set(seed);
                     setShape(floor);
-                    uploadMasks(masks, shown.size());
+                    uploadMasks(masks, masks.length, shown.size());
                     MeshData shape = mesh(floor, shown, cam);
                     if (shape != null) {
                         BufferUploader.drawWithShader(shape);
@@ -1835,19 +1837,19 @@ public final class AquariumRenderer {
             com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
             com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
             com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
-            uploadMasks(new float[] {65535F, 65535F, 65535F, 0F}, 1);
+            uploadMasks(new float[] {65535F, 65535F, 65535F, 0F}, 4, 1);
         }
         return maskTexId;
     }
 
     /** The faces' fish lists into their texture (one texel a face: the bits of 16 fish in each of x, y, z). */
-    private static void uploadMasks(float[] masks, int faces) {
+    private static void uploadMasks(float[] masks, int used, int faces) {
         int rows = Math.max(1, faces);
         if (maskBuf.capacity() < rows * 4) {
             maskBuf = org.lwjgl.BufferUtils.createFloatBuffer(Math.max(rows * 4, maskBuf.capacity() * 2));
         }
         maskBuf.clear();
-        maskBuf.put(masks, 0, Math.min(masks.length, rows * 4));
+        maskBuf.put(masks, 0, Math.min(used, rows * 4));
         while (maskBuf.position() < rows * 4) maskBuf.put(65535F); // (anything missing: every fish)
         maskBuf.flip();
         com.mojang.blaze3d.platform.GlStateManager._bindTexture(maskTex());
@@ -1865,13 +1867,20 @@ public final class AquariumRenderer {
      * fins, tail, lure glow and all, with room to spare) is seen from the eye as a cone, and it's in the face's list if
      * that cone crosses the face's square. 16 fish to a number (x, y, z).
      */
+    private static float[] MASKS = new float[64];
+    private static final double[] MASK_CX = new double[MAX_FISH], MASK_CY = new double[MAX_FISH], MASK_CZ = new double[MAX_FISH], MASK_CR = new double[MAX_FISH];
+
     private static float[] faceMasks(Floor floor, List<Face> faces, Vec3 eye) {
-        float[] out = new float[faces.size() * 4];
+        if (MASKS.length < faces.size() * 4) {
+            MASKS = new float[Math.max(faces.size() * 4, MASKS.length * 2)];
+        }
+        float[] out = MASKS;
+        java.util.Arrays.fill(out, 0, faces.size() * 4, 0.0F);
         int n = floor.vanilla ? 0 : Math.min(floor.fishCount, MAX_FISH);
         if (n == 0) {
             return out;
         }
-        double[] cx = new double[n], cy = new double[n], cz = new double[n], cr = new double[n];
+        double[] cx = MASK_CX, cy = MASK_CY, cz = MASK_CZ, cr = MASK_CR;
         for (int i = 0; i < n; i++) {
             int o = i * 16, kind = Math.round(FISH_DATA[o + 7]);
             float[] sp = SPECIES[Math.max(0, Math.min(SPECIES.length - 1, kind))];
@@ -2011,7 +2020,8 @@ public final class AquariumRenderer {
         shader.safeGetUniform("BeamPos").set(floor.beamPos[0], floor.beamPos[1], floor.beamPos[2]);
         shader.setSampler("ShadowTex", shadows);
         // the food flakes, where they are now
-        float[] fl = new float[MAX_FLAKES * 4];
+        float[] fl = FLAKES;
+        java.util.Arrays.fill(fl, 0.0F);
         TankLife l = LIFE.get(floor.min.asLong());
         if (l != null) {
             double t = nowSeconds();
@@ -2469,6 +2479,9 @@ public final class AquariumRenderer {
 
     /** A tank's outside faces: 4 corners (x, y, z, in the world) each. */
     private static float[] faceCorners(Floor floor) {
+        if (floor.corners != null) {
+            return floor.corners;
+        }
         float[] out = new float[floor.faces.size() * 12];
         int k = 0;
         for (Face f : floor.faces) {
@@ -2487,6 +2500,7 @@ public final class AquariumRenderer {
                 out[k++] = c[2];
             }
         }
+        floor.corners = out;
         return out;
     }
 
@@ -2494,35 +2508,34 @@ public final class AquariumRenderer {
      * The dark frame round a tank's edges, as strips (4 corners each, in the world, a hair out from the glass): along
      * every edge of an outside face where the tank ends (as the shader draws it, 0.05 wide).
      */
+    private static final float[][] STRIP_RECT = {{0, 0.05F, 0, 1}, {1 - 0.05F, 1, 0, 1}, {0, 1, 0, 0.05F}, {0, 1, 1 - 0.05F, 1}};
+
     private static float[] frameStrips(Floor floor, List<Face> shown) {
-        final float w = 0.05F, out = 0.002F;
-        List<float[]> strips = new ArrayList<>();
+        final float out = 0.002F;
+        float[] all = new float[shown.size() * 48];
+        int count = 0;
         for (Face f : shown) { // (only the faces turned towards you, as the shader draws it: the back edges are seen through the water, not over it)
             Direction side = f.side();
             Direction du = side.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
             Direction dv = side.getAxis() == Direction.Axis.Y ? Direction.SOUTH : Direction.UP;
-            boolean[] edge = {framed(floor, f.pos(), du.getOpposite(), side), framed(floor, f.pos(), du, side),
-                    framed(floor, f.pos(), dv.getOpposite(), side), framed(floor, f.pos(), dv, side)};
-            float[][] rect = {{0, w, 0, 1}, {1 - w, 1, 0, 1}, {0, 1, 0, w}, {0, 1, 1 - w, 1}}; // (u0, u1, v0, v1)
+            float[][] rect = STRIP_RECT; // (u0, u1, v0, v1)
             float bx = f.pos().getX() + (side.getStepX() > 0 ? 1 : 0) + side.getStepX() * out;
             float by = f.pos().getY() + (side.getStepY() > 0 ? 1 : 0) + side.getStepY() * out;
             float bz = f.pos().getZ() + (side.getStepZ() > 0 ? 1 : 0) + side.getStepZ() * out;
             for (int e = 0; e < 4; e++) {
-                if (!edge[e]) continue;
+                Direction toward = e == 0 ? du.getOpposite() : e == 1 ? du : e == 2 ? dv.getOpposite() : dv;
+                if (!framed(floor, f.pos(), toward, side)) continue;
                 float[] r = rect[e];
-                float[] q = new float[12];
-                float[][] uv = {{r[0], r[2]}, {r[1], r[2]}, {r[1], r[3]}, {r[0], r[3]}};
                 for (int k = 0; k < 4; k++) {
-                    q[k * 3] = bx + du.getStepX() * uv[k][0] + dv.getStepX() * uv[k][1];
-                    q[k * 3 + 1] = by + du.getStepY() * uv[k][0] + dv.getStepY() * uv[k][1];
-                    q[k * 3 + 2] = bz + du.getStepZ() * uv[k][0] + dv.getStepZ() * uv[k][1];
+                    float uu = k == 0 || k == 3 ? r[0] : r[1], vv = k < 2 ? r[2] : r[3];
+                    all[count + k * 3] = bx + du.getStepX() * uu + dv.getStepX() * vv;
+                    all[count + k * 3 + 1] = by + du.getStepY() * uu + dv.getStepY() * vv;
+                    all[count + k * 3 + 2] = bz + du.getStepZ() * uu + dv.getStepZ() * vv;
                 }
-                strips.add(q);
+                count += 12;
             }
         }
-        float[] all = new float[strips.size() * 12];
-        for (int i = 0; i < strips.size(); i++) System.arraycopy(strips.get(i), 0, all, i * 12, 12);
-        return all;
+        return count == all.length ? all : java.util.Arrays.copyOf(all, count);
     }
 
     /** Each kind's body (as the shader's): half its length, its tail's length; for sizing the vanilla tanks' models. */

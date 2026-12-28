@@ -38,8 +38,8 @@ public class BambooSpoutRenderer implements BlockEntityRenderer<BambooSpoutBlock
     @Override
     public void render(BambooSpoutBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         BlockState state = be.getBlockState();
-        if (!(state.getBlock() instanceof BambooSpoutBlock) || be.getLevel() == null) {
-            return;
+        if (!(state.getBlock() instanceof BambooSpoutBlock) || be.getLevel() == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (behind walls: not drawn - its knocks and pours are the block's own, as ever)
         }
         double seconds = ((be.getLevel().getGameTime() % 1_728_000L) + partialTick) / 20.0;
         double p = BambooSpoutBlock.phase(be.getBlockPos(), seconds, be.getBlockState());
