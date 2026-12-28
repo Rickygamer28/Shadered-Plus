@@ -486,7 +486,7 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
         if (!making.isEmpty()) {
             stream(level, making.get(0), true);
             // (seen coming out of its crucible red-hot, cooling)
-            level.blockEvent(worldPosition, getBlockState().getBlock(), 5, net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(making.get(0).getItem()));
+            WideBlockEvent.send(level, worldPosition, 5, net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(making.get(0).getItem())); // (an item id: more than a block event carries)
         }
         working.clear();
         making.clear();

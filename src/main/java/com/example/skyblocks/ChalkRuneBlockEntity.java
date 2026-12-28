@@ -159,7 +159,7 @@ public class ChalkRuneBlockEntity extends BlockEntity {
      */
     private static void keep(LivingEntity e, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, int duration, int amp) {
         MobEffectInstance had = e.getEffect(effect);
-        if (had != null && (had.getAmplifier() > amp || had.getAmplifier() == amp && had.getDuration() > duration - 100)) {
+        if (had != null && (had.getAmplifier() > amp || had.getAmplifier() == amp && (had.isInfiniteDuration() || had.getDuration() > duration - 100))) {
             return;
         }
         e.addEffect(new MobEffectInstance(effect, duration, amp, true, true));

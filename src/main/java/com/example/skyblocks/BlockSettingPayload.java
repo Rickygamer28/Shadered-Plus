@@ -29,8 +29,12 @@ public record BlockSettingPayload(BlockPos pos, String property, boolean back) i
     public static void handle(BlockSettingPayload m, IPayloadContext context) {
         context.enqueueWork(() -> {
             Player player = context.player();
+            // (near enough first - before looking at the block, so nobody far off can make the server load its chunk)
+            if (player.distanceToSqr(m.pos.getCenter()) > 10.0 * 10.0 || !player.level().isLoaded(m.pos)) {
+                return;
+            }
             BlockState state = player.level().getBlockState(m.pos);
-            if (player.distanceToSqr(m.pos.getCenter()) > 10.0 * 10.0 || !(state.getBlock() instanceof BlockSettings settings)) {
+            if (!(state.getBlock() instanceof BlockSettings settings)) {
                 return;
             }
             for (Property<?> p : settings.settings()) {

@@ -286,7 +286,8 @@ public class ParticleAcceleratorBlockEntity extends MachineBlockEntity {
         }
         // (what was smashed and what came of it go with the event - the client sees them crash together and what comes out)
         int made = net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(last.getItem());
-        level.blockEvent(worldPosition, getBlockState().getBlock(), 1, (smashed < 0x8000 ? smashed : 0) << 16 | (made < 0x10000 ? made : 0));
+        // (the two item ids: more than a block event carries)
+        WideBlockEvent.send(level, worldPosition, 1, (smashed < 0x8000 ? smashed : 0) << 16 | (made < 0x10000 ? made : 0));
         level.playSound(null, worldPosition, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 1.4F, 0.8F);
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2F, 1.4F);
         setChanged();

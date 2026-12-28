@@ -245,6 +245,14 @@ public final class ClientAccess {
     }
 
     /** A block's settings screen (BlockSettings). */
+    /** A block event with its whole number (WideBlockEvent): run as a block event is, by the block there. */
+    public static void wideBlockEvent(BlockPos pos, int id, int param) {
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null && level.isLoaded(pos)) {
+            level.getBlockState(pos).triggerEvent(level, pos, id, param);
+        }
+    }
+
     /** A tesla coil's bolt to a lightning rod (TeslaCoilBlock): drawn bright for a moment. */
     public static void teslaStrike(BlockPos coil, BlockPos rod) {
         TeslaCoilRenderer.strike(coil, rod);

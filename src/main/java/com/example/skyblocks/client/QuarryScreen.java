@@ -58,7 +58,7 @@ public class QuarryScreen extends AbstractContainerScreen<QuarryMenu> {
             if (qq != null && minecraft != null) minecraft.setScreen(new QuarryPickScreen(this, qq));
         }, () -> 0xFFE8B060));
         // (what a redstone signal does: nothing, holds it while on, or lets it dig only while on)
-        redstone = addRenderableWidget(MachineUi.button(x + QuarryMenu.UPGRADES_X, y + 102, 150, 16, Component.literal(""), b -> press(3), () -> 0xFFE04848));
+        redstone = addRenderableWidget(MachineUi.button(x + QuarryMenu.UPGRADES_X, y + 100, 150, 12, Component.literal(""), b -> press(3), () -> 0xFFE04848));
         labels();
     }
 

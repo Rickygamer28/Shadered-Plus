@@ -162,7 +162,9 @@ public class TeslaCoilBlock extends BaseEntityBlock {
         BlockState s = level.getBlockState(rod);
         ((net.minecraft.world.level.block.LightningRodBlock) s.getBlock()).onLightningStrike(s, level, rod);
         int dx = rod.getX() - pos.getX() + 8, dy = rod.getY() - pos.getY() + 8, dz = rod.getZ() - pos.getZ() + 8;
-        level.blockEvent(pos, level.getBlockState(pos).getBlock(), 3, dx | dy << 4 | dz << 8);
+        if (level instanceof net.minecraft.server.level.ServerLevel sl) { // (12 bits: more than a block event carries)
+            WideBlockEvent.send(sl, pos, 3, dx | dy << 4 | dz << 8);
+        }
         level.playSound(null, rod, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, 0.35F, 1.7F + level.random.nextFloat() * 0.3F);
     }
 
