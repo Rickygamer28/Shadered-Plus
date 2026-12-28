@@ -177,6 +177,7 @@ public class SkyBlocksMod {
                 .playBidirectional(ArcadeNetPayload.TYPE, ArcadeNetPayload.STREAM_CODEC, ArcadeNetPayload::handle);
         event.registrar("1").playToClient(SkyPaint.Set.TYPE, SkyPaint.Set.STREAM_CODEC, SkyPaint.Set::handle)
                 .playToClient(QuarryDigPayload.TYPE, QuarryDigPayload.STREAM_CODEC, QuarryDigPayload::handle)
+                .playToClient(PitSinkPayload.TYPE, PitSinkPayload.STREAM_CODEC, PitSinkPayload::handle)
                 .playBidirectional(AquariumEventPayload.TYPE, AquariumEventPayload.STREAM_CODEC, new net.neoforged.neoforge.network.handling.DirectionalPayloadHandler<>(AquariumEventPayload::toClient, AquariumEventPayload::toServer))
                 .playToClient(SkyPaint.Chunk.TYPE, SkyPaint.Chunk.STREAM_CODEC, SkyPaint.Chunk::handle)
                 .playToClient(StudioSkies.Sync.TYPE, StudioSkies.Sync.STREAM_CODEC, StudioSkies.Sync::handle)

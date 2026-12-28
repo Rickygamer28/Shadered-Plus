@@ -60,6 +60,14 @@
             "values": [
                 0.0
             ]
+        },
+        {
+            "name": "TestEyes",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.0
+            ]
         }
     ]
 }

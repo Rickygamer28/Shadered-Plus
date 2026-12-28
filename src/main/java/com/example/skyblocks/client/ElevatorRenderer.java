@@ -217,6 +217,7 @@ public class ElevatorRenderer implements BlockEntityRenderer<ElevatorBaseBlockEn
         if (!MirrorRenderer.isRenderingReflection()) {
             be.clientDrawnFrame = frame;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         ElevatorCabinEntity cabin = cabin(be);
         BlockPos b = be.getBlockPos();
         float shown = cabin != null ? cabin.shownLanding(partialTick) : be.floors()[0];

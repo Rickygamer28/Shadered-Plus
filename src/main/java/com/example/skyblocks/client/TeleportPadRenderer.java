@@ -58,6 +58,7 @@ public class TeleportPadRenderer implements BlockEntityRenderer<TeleportPadBlock
         if (shader == null || strength <= 0.01F) {
             return;
         }
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls; its name drawn through them still)
         float[] c = TeleportPadBlockEntity.colour(be.getBlockState());
         int r = (int) (c[0] * 255), g = (int) (c[1] * 255), b = (int) (c[2] * 255), a = (int) (Math.min(1.0F, strength) * 255);
         float radius = 0.38F + burst * 0.15F, height = 1.2F + 1.4F * Math.max(glow, burst), y0 = 3.0F / 16;

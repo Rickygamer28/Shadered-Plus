@@ -72,7 +72,7 @@ public class PhaseBlock extends BaseEntityBlock {
     }
 
     /** The whole wall (the phase blocks touching this one, and theirs): open if any of it has a signal. */
-    private void update(Level level, BlockPos pos) {
+    void update(Level level, BlockPos pos) {
         if (level.isClientSide) {
             return;
         }
@@ -85,7 +85,7 @@ public class PhaseBlock extends BaseEntityBlock {
         while (!next.isEmpty() && wall.size() < MOST) {
             BlockPos p = next.poll();
             wall.add(p);
-            signal |= level.hasNeighborSignal(p);
+            signal |= level.hasNeighborSignal(p) || level.getBlockEntity(p) instanceof PhaseBlockEntity be && be.sensor() && be.playerNear(level);
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
                 if (seen.add(q) && level.getBlockState(q).is(this)) {
@@ -139,6 +139,13 @@ public class PhaseBlock extends BaseEntityBlock {
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
         return state.getValue(OPEN);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+            net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.PHASE_BLOCK.get(), PhaseBlockEntity::serverTick);
     }
 
     @Nullable

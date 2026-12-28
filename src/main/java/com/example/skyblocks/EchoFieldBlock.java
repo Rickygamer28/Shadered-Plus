@@ -23,17 +23,25 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * An echo field: round it, whatever moves - players, mobs, dropped items - leaves a trail of fading rainbow ghosts of
- * itself, like a long-exposure photo (client/EchoField). Right-click: how far it reaches (4, 8 or 12 blocks).
+ * itself, like a long-exposure photo (client/EchoField). Right-click: how far it reaches (4, 8 or 12 blocks). A dye:
+ * its ghosts that colour. Sneak + right-click: its settings - their colours (rainbow, ghostly, a dye's), how long its
+ * trails are, and whose (everything's, only players', only mobs').
  */
-public class EchoFieldBlock extends BaseEntityBlock {
+public class EchoFieldBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<EchoFieldBlock> CODEC = simpleCodec(EchoFieldBlock::new);
     public static final IntegerProperty SIZE = IntegerProperty.create("size", 0, 2);
     public static final int[] RADII = {4, 8, 12};
+    /** Its ghosts' colours: 0 rainbow, 1 ghostly (white-blue), 2-17 a dye's (its id + 2). */
+    public static final IntegerProperty COLOUR = IntegerProperty.create("colour", 0, 17);
+    /** How long its trails are: 0 short, 1 as they were, 2 long. */
+    public static final IntegerProperty LENGTH = IntegerProperty.create("length", 0, 2);
+    /** Whose trails it shows: 0 everything's, 1 only players', 2 only mobs' (not players, nor dropped things). */
+    public static final IntegerProperty WHO = IntegerProperty.create("who", 0, 2);
     private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 6, 14);
 
     public EchoFieldBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(SIZE, 1));
+        registerDefaultState(stateDefinition.any().setValue(SIZE, 1).setValue(COLOUR, 0).setValue(LENGTH, 1).setValue(WHO, 0));
     }
 
     @Override
@@ -43,11 +51,41 @@ public class EchoFieldBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(SIZE);
+        builder.add(SIZE, COLOUR, LENGTH, WHO);
+    }
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return java.util.List.of(COLOUR, LENGTH, WHO);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "echo_field";
+    }
+
+    /** A dye: its ghosts that dye's colour. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.DyeItem dye)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            level.setBlock(pos, state.setValue(COLOUR, dye.getDyeColor().getId() + 2), Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) { // its settings
+            if (level.isClientSide) {
+                com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         int size = (state.getValue(SIZE) + 1) % 3;
         if (!level.isClientSide) {
             level.setBlock(pos, state.setValue(SIZE, size), Block.UPDATE_ALL);

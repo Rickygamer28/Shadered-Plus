@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** An elevator's floor buttons and screen: a floor to go to, its look or its speed chosen (value: which), or its side turned. */
 public record ElevatorPayload(BlockPos base, int action, int value) implements CustomPacketPayload {
-    public static final int GO = 0, SKIN = 1, SPEED = 2, SIDE = 3, REDSTONE = 4, DOORS = 5, SIZE = 6, HEIGHT = 7, FLOOR_LIST = 8;
+    public static final int GO = 0, SKIN = 1, SPEED = 2, SIDE = 3, REDSTONE = 4, DOORS = 5, SIZE = 6, HEIGHT = 7, FLOOR_LIST = 8, SOUNDS = 9;
     public static final Type<ElevatorPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "elevator_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ElevatorPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.base);
@@ -43,6 +43,7 @@ public record ElevatorPayload(BlockPos base, int action, int value) implements C
                 case SIZE -> be.setSize(payload.value);
                 case HEIGHT -> be.setCabinHeight(payload.value);
                 case FLOOR_LIST -> be.toggleFloorList();
+                case SOUNDS -> be.toggleSounds();
                 default -> {}
             }
         });

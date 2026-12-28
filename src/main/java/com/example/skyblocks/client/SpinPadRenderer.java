@@ -92,6 +92,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
         float turn = be.turn(partialTick);
         float s = be.clientSpeed;
         float c = n / 2.0F; // (its middle: a big pad's, over its whole square)
+        if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         // with a shader pack: the plate and cat now, in the pack's picture; the aura (a shader of its own: the pack would
         // hide it) drawn over the pack's image afterwards (iris/IrisDefer - this called again, drawing() then: the aura only)
         boolean auraOnly = com.example.skyblocks.client.iris.IrisDefer.drawing();
@@ -187,13 +188,18 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
     }
 
     /** A flat glowing quad (both ways round), given its corners. */
-    private static void glow(VertexConsumer v, Matrix4f m, float[][] p, int rgb, float a0, float a1) {
+    private static void glow(VertexConsumer v, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1,
+            float x2, float y2, float z2, float x3, float y3, float z3, int rgb, float a0, float a1) {
         float r = (rgb >> 16 & 255) / 255.0F, g = (rgb >> 8 & 255) / 255.0F, b = (rgb & 255) / 255.0F;
-        float[] alpha = {a0, a0, a1, a1};
-        int[] order = {0, 1, 2, 3, 3, 2, 1, 0};
-        for (int i : order) {
-            v.addVertex(m, p[i][0], p[i][1], p[i][2]).setColor(r, g, b, alpha[i]);
-        }
+        // (both its sides: corners 0 1 2 3, then 3 2 1 0)
+        v.addVertex(m, x0, y0, z0).setColor(r, g, b, a0);
+        v.addVertex(m, x1, y1, z1).setColor(r, g, b, a0);
+        v.addVertex(m, x2, y2, z2).setColor(r, g, b, a1);
+        v.addVertex(m, x3, y3, z3).setColor(r, g, b, a1);
+        v.addVertex(m, x3, y3, z3).setColor(r, g, b, a1);
+        v.addVertex(m, x2, y2, z2).setColor(r, g, b, a1);
+        v.addVertex(m, x1, y1, z1).setColor(r, g, b, a0);
+        v.addVertex(m, x0, y0, z0).setColor(r, g, b, a0);
     }
 
     /**
@@ -215,7 +221,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
                 int rgb = hue(ang / Mth.TWO_PI + d * 0.35F - t * (0.15F + 0.9F * s), 0.85F, 1.0F);
                 float x0 = gx - cell * 0.38F, x1 = gx + cell * 0.38F, z0 = gz - cell * 0.38F, z1 = gz + cell * 0.38F;
                 float on = ((i + j) & 1) == 0 ? bright : bright * 0.35F;
-                glow(v, m, new float[][] {{x0, 0, z0}, {x1, 0, z0}, {x1, 0, z1}, {x0, 0, z1}}, rgb, on, on);
+                glow(v, m, x0, 0, z0, x1, 0, z0, x1, 0, z1, x0, 0, z1, rgb, on, on);
             }
         }
         pose.popPose();
@@ -233,7 +239,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
             for (int q = 0; q < 2; q++) {
                 float dx = q == 0 ? 0.06F : 0.0F, dz = q == 0 ? 0.0F : 0.06F;
                 float wx = q == 0 ? 0.55F : 0.0F, wz = q == 0 ? 0.0F : 0.55F;
-                glow(v, w, new float[][] {{bx - dx, PLATE_Y, bz - dz}, {bx + dx, PLATE_Y, bz + dz}, {tx + wx, ty, tz + wz}, {tx - wx, ty, tz - wz}}, rgb, a, 0.0F);
+                glow(v, w, bx - dx, PLATE_Y, bz - dz, bx + dx, PLATE_Y, bz + dz, tx + wx, ty, tz + wz, tx - wx, ty, tz - wz, rgb, a, 0.0F);
             }
         }
     }
@@ -247,12 +253,12 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
         VertexConsumer v = buffers.getBuffer(RenderType.lightning());
         Matrix4f m = pose.last().pose();
         float y = PLATE_Y + 0.005F, rr = r * 0.95F, rin = r * 0.37F;
-        for (float base : new float[] {0.7F, 0.7F + Mth.PI}) {
+        for (int half = 0; half < 2; half++) {
+            float base = 0.7F + half * Mth.PI;
             for (int i = 0; i < 4; i++) {
                 float a0 = base - 0.22F + i * 0.11F, a1 = a0 + 0.11F;
                 float alpha = 0.07F * (1.0F - Math.abs(i - 1.5F) / 2.0F);
-                glow(v, m, new float[][] {{c + Mth.cos(a0) * rin, y, c + Mth.sin(a0) * rin}, {c + Mth.cos(a1) * rin, y, c + Mth.sin(a1) * rin},
-                        {c + Mth.cos(a1) * rr, y, c + Mth.sin(a1) * rr}, {c + Mth.cos(a0) * rr, y, c + Mth.sin(a0) * rr}}, 0xFFFFFF, alpha, alpha);
+                glow(v, m, c + Mth.cos(a0) * rin, y, c + Mth.sin(a0) * rin, c + Mth.cos(a1) * rin, y, c + Mth.sin(a1) * rin, c + Mth.cos(a1) * rr, y, c + Mth.sin(a1) * rr, c + Mth.cos(a0) * rr, y, c + Mth.sin(a0) * rr, 0xFFFFFF, alpha, alpha);
             }
         }
         // the tonearm: a post at the pad's corner, its arm reaching onto the record, its head on a groove near its edge
@@ -319,8 +325,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
                 boolean on = (i + 0.5F) / segs < upTo;
                 float alpha = on ? 0.75F * (0.7F + 0.3F * Mth.sin(t * 6.0F + i * 0.4F)) : 0.12F;
                 float y = 0.015F;
-                glow(v, m, new float[][] {{c + Mth.cos(a0) * (R - w), y, c + Mth.sin(a0) * (R - w)}, {c + Mth.cos(a1) * (R - w), y, c + Mth.sin(a1) * (R - w)},
-                        {c + Mth.cos(a1) * (R + w), y, c + Mth.sin(a1) * (R + w)}, {c + Mth.cos(a0) * (R + w), y, c + Mth.sin(a0) * (R + w)}}, on ? lit : 0xB0B8D0, alpha, alpha);
+                glow(v, m, c + Mth.cos(a0) * (R - w), y, c + Mth.sin(a0) * (R - w), c + Mth.cos(a1) * (R - w), y, c + Mth.sin(a1) * (R - w), c + Mth.cos(a1) * (R + w), y, c + Mth.sin(a1) * (R + w), c + Mth.cos(a0) * (R + w), y, c + Mth.sin(a0) * (R + w), on ? lit : 0xB0B8D0, alpha, alpha);
             }
         }
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();

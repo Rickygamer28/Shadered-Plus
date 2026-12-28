@@ -24,7 +24,7 @@ public class ElevatorScreen extends Screen {
     private int left, top, h;
     private final Button[] skinButtons = new Button[ElevatorBaseBlockEntity.SKINS.length];
     private final Button[] speedButtons = new Button[ElevatorBaseBlockEntity.SPEEDS.length];
-    private Button sideButton, redstoneButton, doorsButton, listButton, lockButton;
+    private Button sideButton, redstoneButton, doorsButton, listButton, soundsButton, lockButton;
     /** The floor you're on: its name, and (locked) who else it lets in - sent when changed (Enter, or leaving the box or the screen). */
     private int floor;
     private net.minecraft.client.gui.components.EditBox nameBox, allowedBox;
@@ -93,6 +93,9 @@ public class ElevatorScreen extends Screen {
         listButton = addRenderableWidget(Button.builder(Component.empty(), b -> PacketDistributor.sendToServer(new ElevatorPayload(base, ElevatorPayload.FLOOR_LIST, 0)))
                 .bounds(rx, top + 144, col, 18).build());
         listButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.elevator.floor_list.tip")));
+        soundsButton = addRenderableWidget(Button.builder(Component.empty(), b -> PacketDistributor.sendToServer(new ElevatorPayload(base, ElevatorPayload.SOUNDS, 0)))
+                .bounds(rx, top + 166, col, 18).build());
+        soundsButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.elevator.sounds.tip")));
         // the floor you're on: its name, private or not, and who else it lets in
         ElevatorBaseBlockEntity be = be();
         floor = be != null && minecraft.player != null ? be.floorAt(minecraft.player.getY()) : 0;
@@ -179,6 +182,7 @@ public class ElevatorScreen extends Screen {
         }
         doorsButton.setMessage(Component.translatable("screen.skyblocks.elevator.doors", Component.translatable(be.doors() ? "options.on" : "options.off")));
         listButton.setMessage(Component.translatable("screen.skyblocks.elevator.floor_list", Component.translatable(be.floorList() ? "options.on" : "options.off")));
+        soundsButton.setMessage(Component.translatable("screen.skyblocks.elevator.sounds", Component.translatable(be.sounds() ? "options.on" : "options.off")));
         floor = Math.min(floor, be.floors().length - 1);
         ElevatorBaseBlockEntity.Lock lock = be.lock(floor);
         boolean mine = lock == null || lock.owner().equals(minecraft.player.getUUID()) || minecraft.player.hasPermissions(2);

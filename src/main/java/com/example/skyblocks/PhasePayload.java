@@ -51,7 +51,7 @@ public record PhasePayload(BlockPos pos, String look, int mode) implements Custo
             while (!next.isEmpty() && seen.size() <= 512) {
                 BlockPos p = next.poll();
                 if (level.getBlockEntity(p) instanceof PhaseBlockEntity be) {
-                    be.set(look, payload.mode);
+                    be.set(look, payload.mode & 15, (payload.mode & 16) != 0); // (16: it opens as a player comes near)
                     for (Direction d : Direction.values()) {
                         BlockPos q = p.relative(d);
                         if (seen.add(q) && level.getBlockState(q).getBlock() instanceof PhaseBlock) {
@@ -59,6 +59,9 @@ public record PhasePayload(BlockPos pos, String look, int mode) implements Custo
                         }
                     }
                 }
+            }
+            if (level.getBlockState(payload.pos).getBlock() instanceof PhaseBlock block) {
+                block.update(level, payload.pos); // (a sensor on or off: open or shut as it should be now)
             }
         });
     }

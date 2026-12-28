@@ -178,6 +178,26 @@ public class TeleportPadBlockEntity extends BlockEntity {
         }
     }
 
+    /** Whether a redstone signal was on it last it looked. */
+    private boolean powered;
+
+    /**
+     * A redstone signal by it changed: as it comes on, whoever's on it (needing no crouching, nor waiting) is sent where
+     * crouching on it would send them - a button, a pressure plate by it, a clock: carrying things round on their own.
+     */
+    public void powerChanged(ServerLevel level) {
+        boolean now = level.hasNeighborSignal(worldPosition);
+        if (now == powered) return;
+        powered = now;
+        setChanged();
+        if (!now) return;
+        for (Entity e : level.getEntities((Entity) null, top(), x -> x.isAlive() && !x.isVehicle() && !x.isPassenger() && !x.isSpectator() && (x instanceof ItemEntity || x instanceof LivingEntity))) {
+            if (e instanceof Player p && !pad().usableBy(p)) continue;
+            charge.remove(e.getUUID());
+            send(level, e);
+        }
+    }
+
     /** Off to where crouching on it sends you: the pad it's set to, or the next in line. */
     private void send(ServerLevel level, Entity e) {
         int colour = getBlockState().getValue(TeleportPadBlock.COLOR);
@@ -246,7 +266,8 @@ public class TeleportPadBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putString("name", name);
         if (owner != null) tag.putUUID("owner", owner);
-        tag.putBoolean("private", priv);
+tag.putBoolean("powered", powered);
+                tag.putBoolean("private", priv);
         tag.putLong("target", target);
     }
 
@@ -256,6 +277,7 @@ public class TeleportPadBlockEntity extends BlockEntity {
         name = tag.getString("name");
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         priv = tag.getBoolean("private");
+        powered = tag.getBoolean("powered");
         target = tag.contains("target") ? tag.getLong("target") : Long.MIN_VALUE;
     }
 

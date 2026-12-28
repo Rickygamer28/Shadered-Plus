@@ -875,7 +875,10 @@ public final class RenderTest {
             "g8cat 2594.5 -59 2.8 0 15", "g8terr 2606.5 -58.6 3.6 0 35", "g8night night 2606.5 -58.6 3.6 0 35", "g8cosy 2617.5 -58.3 1.5 0 25",
             "g8cosy 2625 -58.5 1.6 0 40", "g8box 2620.5 -59.3 3.4 0 25",
             // the mirrors, windows and filters upgrades (GroupNineTest)
-            "g9inf night 2645 -58.5 2.5 0 5", "g9room night 2656.5 -59 2.5 0 5", "g9glass 2666.5 -59.2 0.6 0 8", "g9portal 2683.5 -59.2 3.5 0 5"
+            "g9inf night 2645 -58.5 2.5 0 5", "g9room night 2656.5 -59 2.5 0 5", "g9glass 2666.5 -59.2 0.6 0 8", "g9portal 2683.5 -59.2 3.5 0 5",
+            // the movement and travel upgrades (GroupTenTest)
+            "g10bridge 2714.5 -60 1.5 0 10", "2703.5 -56 6.5 -40 18", "g10pad 2730 -60 1.0 0 20", "g10phase 2743.5 -60 4.4 0 5", "g10echo1 echo 2755 -60 -2 0 10",
+            "g10echo2 echo 2769 -60 -2 0 10", "g10echo3 echo 2783 -60 -2 0 10", "g10pit 2797.5 -60 6.4 180 72"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1072,6 +1075,9 @@ public final class RenderTest {
                                 for (String c : GroupNineTest.SCENE) { // (the mirrors, windows and filters')
                                     run(server, c);
                                 }
+                                for (String c : GroupTenTest.SCENE) { // (the movement and travel upgrades')
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1246,6 +1252,7 @@ public final class RenderTest {
                             where = GroupSevenTest.setup(mc, where);
                             where = GroupEightTest.setup(mc, where);
                             where = GroupNineTest.setup(mc, where);
+                            where = GroupTenTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1736,6 +1743,7 @@ public final class RenderTest {
                         GroupSevenTest.tick(mc, ticks, spot);
                         GroupEightTest.tick(mc, ticks, spot);
                         GroupNineTest.tick(mc, ticks, spot);
+                        GroupTenTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

@@ -62,6 +62,11 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
     /** Its floors' names (by y; "" none) and the floors locked to their owner and the players they let in (by y). */
     private final java.util.Map<Integer, String> names = new java.util.TreeMap<>();
     private final java.util.Map<Integer, Lock> locks = new java.util.TreeMap<>();
+    /** Whether it hums as its cabin moves, and chimes as it gets to a floor. */
+    private boolean sounds = true;
+    /** (Its chime's second note: when, and at which floor.) */
+    private long chimeAt = Long.MIN_VALUE;
+    private int chimeY;
     /** Whether its call panels open a list of its floors (client/ElevatorFloorsScreen), rather than just calling it. */
     private boolean floorList;
     /** Where its call panels are (client: a floor display over each - ElevatorRenderer). */
@@ -266,6 +271,15 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         changed();
     }
 
+    public boolean sounds() {
+        return sounds;
+    }
+
+    public void toggleSounds() {
+        sounds = !sounds;
+        changed();
+    }
+
     /** Where its call panels are. */
     public long[] panels() {
         return panels;
@@ -420,6 +434,10 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         if (cabin != null) {
             be.dispatch(cabin);
         }
+        if (be.chimeAt == level.getGameTime()) {
+            level.playSound(null, be.centreX(), be.chimeY + 1.5, be.centreZ(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(),
+                    net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 0.94F);
+        }
     }
 
     /** Where it goes next: on the move, a floor on the way it can still stop at; stopped, the next floor the way it's going. */
@@ -472,6 +490,12 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
     /** Stopped at a floor: a moment's wait there, and those in it told which floor it is. */
     private void arrived(ElevatorCabinEntity cabin, int landing) {
         arrivedAt = level.getGameTime();
+        if (sounds) { // (a soft two-note chime, at the floor it's got to)
+            double cx = centreX(), cz = centreZ();
+            level.playSound(null, cx, landing + 1.5, cz, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(), net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1.19F);
+            chimeAt = level.getGameTime() + 5;
+            chimeY = landing;
+        }
         stops.remove(landing);
         int floor = floorAt(landing);
         net.minecraft.network.chat.Component label = floorLabel(floor).copy().withStyle(net.minecraft.ChatFormatting.AQUA);
@@ -809,6 +833,7 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         tag.putLongArray("opened", opened.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt("powered_landing", poweredLanding);
         tag.putBoolean("floor_list", floorList);
+        tag.putBoolean("no_sounds", !sounds);
         tag.putLongArray("panels", panels);
         CompoundTag n = new CompoundTag();
         names.forEach((y, name) -> n.putString(Integer.toString(y), name));
@@ -845,6 +870,7 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         }
         poweredLanding = tag.contains("powered_landing") ? tag.getInt("powered_landing") : Integer.MIN_VALUE;
         floorList = tag.getBoolean("floor_list");
+        sounds = !tag.getBoolean("no_sounds");
         panels = tag.getLongArray("panels");
         names.clear();
         CompoundTag n = tag.getCompound("names");

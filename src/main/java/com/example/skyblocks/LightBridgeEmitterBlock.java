@@ -80,6 +80,19 @@ public class LightBridgeEmitterBlock extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
+    /** A redstone signal by it (or gone): it and the emitter it's paired with look again at once - powered, no bridge. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, neighbor, from, moving);
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof LightBridgeEmitterBlockEntity be) {
+            be.poke();
+            LightBridgeEmitterBlockEntity other = be.partner();
+            if (other != null) {
+                other.poke();
+            }
+        }
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         boolean dye = stack.getItem() instanceof DyeItem, rainbow = stack.is(Items.GLOWSTONE_DUST);

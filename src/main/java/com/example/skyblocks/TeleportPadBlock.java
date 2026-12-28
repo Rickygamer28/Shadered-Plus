@@ -69,6 +69,14 @@ public class TeleportPadBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, neighbor, from, moving);
+        if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof TeleportPadBlockEntity be) {
+            be.powerChanged(server);
+        }
+    }
+
+    @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         boolean dye = stack.getItem() instanceof DyeItem;
         if (!dye && !stack.is(Items.GLOWSTONE_DUST)) {

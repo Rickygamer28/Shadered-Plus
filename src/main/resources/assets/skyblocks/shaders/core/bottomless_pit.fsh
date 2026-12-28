@@ -6,6 +6,8 @@
 
 uniform sampler2D Sampler0;
 uniform float GameTime;
+// (the render test: eyes shown, wide open, now)
+uniform float TestEyes;
 
 in vec3 eyeDir;
 in vec2 local;
@@ -13,6 +15,7 @@ flat in vec4 rect;
 flat in ivec2 spriteAt;
 flat in int spriteSize;
 flat in float bright;
+flat in vec3 eyes;
 
 out vec4 fragColor;
 
@@ -70,6 +73,42 @@ void main() {
             float r = length(fract(q) - spot);
             float twinkle = 0.6 + 0.4 * sin(ticks * 0.05 + pick * 40.0);
             c += vec3(0.85, 0.8, 0.7) * smoothstep(0.09, 0.0, r) * exp(-layer * 0.12) * 0.9 * twinkle * (0.3 + 0.7 * bright);
+        }
+    }
+    // eyes (if it has them): now and then, far down in the dark, a pair of glowing eyes looking up - opening, blinking
+    // once or twice, and closing again; somewhere else in the hole, and at another depth, each time
+    if (eyes.x > 0.5) {
+        float period = 560.0;
+        float shifted = ticks + eyes.y * 5000.0;
+        float cycle = floor(shifted / period), at = mod(shifted, period);
+        if (TestEyes > 0.5) {
+            at = 40.0;
+        }
+        if (at < 150.0 && (TestEyes > 0.5 || hash(vec2(cycle, eyes.z * 97.0 + 1.3)) > 0.4)) {
+            float layer = 3.0 + hash(vec2(cycle, 4.1)) * 3.5;
+            float tl = layer / -d.y;
+            if (tl < t) {
+                vec2 size = rect.zw - rect.xy;
+                vec2 margin = min(vec2(0.7), size * 0.5);
+                vec2 centre = rect.xy + mix(margin, size - margin, vec2(hash(vec2(cycle, 5.7)), hash(vec2(cycle, 9.3))));
+                vec2 p = (o + d * tl).xz - centre;
+                float turn = hash(vec2(cycle, 2.9)) * 6.2832;
+                p = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p;
+                // (open: in at first, out at the end; shut a moment for each blink)
+                float shown = smoothstep(0.0, 14.0, at) * smoothstep(150.0, 128.0, at);
+                float blink = min(smoothstep(0.0, 3.5, abs(at - 58.0)), smoothstep(0.0, 3.5, abs(at - 101.0)));
+                float open = max(shown * blink, 0.0);
+                float glow = 0.0;
+                for (int k = 0; k < 2; k++) {
+                    vec2 q = p - vec2(k == 0 ? -0.21 : 0.21, 0.0);
+                    vec2 e = vec2(q.x / 0.11, q.y / max(0.075 * open, 0.002));
+                    float r = length(e);
+                    float iris = smoothstep(1.0, 0.75, r);
+                    float slit = smoothstep(0.18, 0.08, abs(q.x) / 0.11) * smoothstep(1.0, 0.4, r);
+                    glow += iris * (1.0 - 0.75 * slit) + 0.25 * exp(-dot(q, q) * 45.0) * open;
+                }
+                c += vec3(1.0, 0.78, 0.28) * glow * open * 1.4;
+            }
         }
     }
     fragColor = vec4(c, 1.0);

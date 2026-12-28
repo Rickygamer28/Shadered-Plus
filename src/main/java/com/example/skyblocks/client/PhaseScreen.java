@@ -24,6 +24,8 @@ public class PhaseScreen extends Screen {
     private EditBox input;
     private String typed;
     private int mode;
+    private boolean sensor;
+    private Button sensorButton;
     private final Button[] modes = new Button[PhaseBlockEntity.MODES.length];
 
     private PhaseScreen(BlockPos pos, PhaseBlockEntity be) {
@@ -31,6 +33,7 @@ public class PhaseScreen extends Screen {
         this.pos = pos;
         this.typed = be.disguise().isAir() ? "" : BuiltInRegistries.BLOCK.getKey(be.disguise().getBlock()).toString();
         this.mode = be.mode();
+        this.sensor = be.sensor();
     }
 
     public static void open(BlockPos pos, PhaseBlockEntity be) {
@@ -70,7 +73,15 @@ public class PhaseScreen extends Screen {
             modes[i] = addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.phase.mode." + PhaseBlockEntity.MODES[i]), b -> mode = k)
                     .bounds(x + i * (w + 4), y + 96, w, 18).build());
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(width / 2 - 50, y + 130, 100, 18).build());
+        sensorButton = addRenderableWidget(Button.builder(opens(), b -> {
+            sensor = !sensor;
+            b.setMessage(opens());
+        }).bounds(x, y + 120, 240, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.phase.sensor.tip"))).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(width / 2 - 50, y + 146, 100, 18).build());
+    }
+
+    private Component opens() {
+        return Component.translatable("screen.skyblocks.phase.sensor." + (sensor ? 1 : 0));
     }
 
     @Override
@@ -99,7 +110,7 @@ public class PhaseScreen extends Screen {
 
     @Override
     public void onClose() {
-        PacketDistributor.sendToServer(new PhasePayload(pos, PhasePayload.look(typed).isAir() ? "" : typed.trim(), mode));
+        PacketDistributor.sendToServer(new PhasePayload(pos, PhasePayload.look(typed).isAir() ? "" : typed.trim(), mode | (sensor ? 16 : 0)));
         super.onClose();
     }
 

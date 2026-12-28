@@ -41,6 +41,8 @@ import org.joml.Matrix4f;
  */
 public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
     static ShaderInstance shader;
+    /** (The render test: eyes in every pit that has them, wide open, now.) */
+    public static boolean testEyes;
 
     @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Shaders {
@@ -67,7 +69,7 @@ public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRendered
     }
 
     /** A pit's hole, as last worked out: its extent (x0, z0, x1, z1, in the world), its walls' block, and when. */
-    private record Hole(int x0, int z0, int x1, int z1, BlockState wall, long at) {}
+    record Hole(int x0, int z0, int x1, int z1, BlockState wall, long at) {}
 
     private static final Map<BlockPos, Hole> HOLES = new HashMap<>();
     private static Level holesOf;
@@ -87,19 +89,26 @@ public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRendered
         if (level.getBlockState(above).isSolidRender(level, above)) {
             return; // (covered over)
         }
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(pos))) return; // (hidden behind walls)
         Hole hole = hole(level, pos);
         TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModel(hole.wall).getParticleIcon(ModelData.EMPTY);
         int packed = LevelRenderer.getLightColor(level, above);
         float lit = Math.max(LightTexture.block(packed), LightTexture.sky(packed) * Math.max(0.15F, 1.0F - level.getSkyDarken() / 11.0F)) / 15.0F;
         int bright = Math.round(Math.max(0.05F, lit) * 255);
         int r = clamp(hole.x0 - pos.getX()), g = clamp(hole.z0 - pos.getZ()), b = clamp(hole.x1 - pos.getX()), a = clamp(hole.z1 - pos.getZ());
+        shader.safeGetUniform("TestEyes").set(testEyes ? 1.0F : 0.0F);
         VertexConsumer vc = buffers.getBuffer(Types.TOP);
         Matrix4f m = pose.last().pose();
         int sx = sprite.getX(), sy = sprite.getY(), size = sprite.contents().width();
-        vertex(vc, m, 0, 0, r, g, b, a, sx, sy, size, bright);
-        vertex(vc, m, 0, 1, r, g, b, a, sx, sy, size, bright);
-        vertex(vc, m, 1, 1, r, g, b, a, sx, sy, size, bright);
-        vertex(vc, m, 1, 0, r, g, b, a, sx, sy, size, bright);
+        // (its eyes, if it's set to have them: on or off, and the hole's own two numbers - from where it is - so all of
+        // a hole's blocks show the same eyes, at the same times)
+        // (packed in with how lit it is - a shader pack's own normals would overwrite anything kept in its normal)
+        boolean eyes = be.getBlockState().hasProperty(BottomlessPitBlock.EYES) && be.getBlockState().getValue(BottomlessPitBlock.EYES);
+        int packedBright = bright | (eyes ? 1 << 8 : 0) | Math.floorMod(hole.x0 * 73 + hole.z0 * 151, 64) << 9;
+        vertex(vc, m, 0, 0, r, g, b, a, sx, sy, size, packedBright);
+        vertex(vc, m, 0, 1, r, g, b, a, sx, sy, size, packedBright);
+        vertex(vc, m, 1, 1, r, g, b, a, sx, sy, size, packedBright);
+        vertex(vc, m, 1, 0, r, g, b, a, sx, sy, size, packedBright);
     }
 
     private static int clamp(int offset) {
@@ -111,7 +120,7 @@ public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRendered
     }
 
     /** The hole a pit block is part of: every pit block joined to it on its level, as a rectangle round them all. */
-    private static Hole hole(Level level, BlockPos pos) {
+    static Hole hole(Level level, BlockPos pos) {
         long now = level.getGameTime();
         if (holesOf != level) {
             HOLES.clear();

@@ -122,8 +122,16 @@ public class LightBridgeEmitterBlockEntity extends BlockEntity {
         return level.getBlockEntity(new BlockPos(end.x(), end.y(), end.z())) instanceof LightBridgeEmitterBlockEntity e ? e : null;
     }
 
+    /** Something next to it changed (a redstone signal, say): it looks again next tick, not when it next would. */
+    private boolean poked;
+
+    public void poke() {
+        poked = true;
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, LightBridgeEmitterBlockEntity be) {
-        if (level.getGameTime() % 10L == Math.floorMod(pos.asLong(), 10L)) {
+        if (be.poked || level.getGameTime() % 10L == Math.floorMod(pos.asLong(), 10L)) {
+            be.poked = false;
             be.update(level, pos, state);
         }
         be.carry(level, null);

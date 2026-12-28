@@ -107,6 +107,7 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
         if (gone >= 0.999F) {
             return;
         }
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()))) return; // (hidden behind walls)
         BlockPos pos = be.getBlockPos();
         boolean own = be.disguise().isAir();
         BlockState lookOf = own ? state : be.disguise();
@@ -176,17 +177,20 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
         look.of = of;
     }
 
+    /** Each face's corners (by Direction's order: down, up, north, south, west, east), and where they are on it. */
+    private static final float[][][] CORNERS = {
+            {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}},
+            {{0, 1, 0}, {0, 1, 1}, {1, 1, 1}, {1, 1, 0}},
+            {{1, 1, 0}, {1, 0, 0}, {0, 0, 0}, {0, 1, 0}},
+            {{0, 1, 1}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}},
+            {{0, 1, 0}, {0, 0, 0}, {0, 0, 1}, {0, 1, 1}},
+            {{1, 1, 1}, {1, 0, 1}, {1, 0, 0}, {1, 1, 0}}};
+    private static final float[][] LOCAL = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+
     /** One face of the block, out the way d: its corners, its picture across it (and where on the face, for the shader). */
     private static void face(VertexConsumer vc, Matrix4f m, Direction d, float[] uv, int tint, int lit, int gone, int code) {
-        float[][] c = switch (d) {
-            case UP -> new float[][] {{0, 1, 0}, {0, 1, 1}, {1, 1, 1}, {1, 1, 0}};
-            case DOWN -> new float[][] {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}};
-            case NORTH -> new float[][] {{1, 1, 0}, {1, 0, 0}, {0, 0, 0}, {0, 1, 0}};
-            case SOUTH -> new float[][] {{0, 1, 1}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}};
-            case WEST -> new float[][] {{0, 1, 0}, {0, 0, 0}, {0, 0, 1}, {0, 1, 1}};
-            default -> new float[][] {{1, 1, 1}, {1, 0, 1}, {1, 0, 0}, {1, 1, 0}};
-        };
-        float[][] local = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+        float[][] c = CORNERS[d.ordinal()];
+        float[][] local = LOCAL;
         int r = tint == -1 ? lit : (tint >> 16 & 255) * lit / 255, g = tint == -1 ? lit : (tint >> 8 & 255) * lit / 255, b = tint == -1 ? lit : (tint & 255) * lit / 255;
         float z = (code - 127) / 127.0F;
         for (int i = 0; i < 4; i++) {

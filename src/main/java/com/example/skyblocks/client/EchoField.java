@@ -37,17 +37,19 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /**
  * Echo fields (EchoFieldBlock): whatever moves near one - players, mobs, dropped items - leaves a trail of ghosts of
  * itself where it was, each drawn again just as it was then (turned, mid-step) but glowing and see-through, red to
- * violet from oldest to newest, fading away. Its block entity's renderer only says where the fields are; every few
+ * violet from oldest to newest (or as its field's set: ghostly, a dye's colour), fading away. Its block entity's renderer only says where the fields are; every few
  * ticks things in them that have moved are noted, and after the world's creatures are drawn, their ghosts are.
  */
 @EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class EchoField {
-    /** How long a ghost lasts, how often one's left (ticks), how far it must have moved (blocks), how many at most each. */
-    private static final int LIFE = 32, EVERY = 3, MOST = 9, MOST_THINGS = 48;
+    /** How often a ghost's left (ticks), how many things at most have trails; how far one must have moved (blocks). */
+    private static final int EVERY = 3, MOST_THINGS = 48;
+    /** By a field's trail length (short, as they were, long): how long a ghost lasts (ticks), how many at most each. */
+    private static final int[] LIVES = {16, 32, 64}, MOSTS = {5, 9, 16};
     private static final double MOVED = 0.3;
 
     /** The fields in sight lately: where, how far they reach, when last seen. */
-    private record Field_(BlockPos pos, int radius, long seen) {}
+    private record Field_(BlockPos pos, int radius, int colour, int length, int who, long seen) {}
 
     private static final Map<BlockPos, Field_> FIELDS = new HashMap<>();
 
@@ -57,6 +59,8 @@ public final class EchoField {
         final ArrayDeque<Ghost> ghosts = new ArrayDeque<>();
         long lastAt;
         int count;
+        /** As the field that last left a ghost of it says: its ghosts' colours, how long they last, how many at most. */
+        int colour, life = 32, most = 9;
     }
 
     private static final Map<Integer, Trail> TRAILS = new HashMap<>();
@@ -82,8 +86,10 @@ public final class EchoField {
         @Override
         public void render(SimpleRenderedBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
             if (be.getLevel() != null && be.getBlockState().getBlock() instanceof EchoFieldBlock) {
-                int r = EchoFieldBlock.RADII[be.getBlockState().getValue(EchoFieldBlock.SIZE)];
-                FIELDS.put(be.getBlockPos(), new Field_(be.getBlockPos(), r, be.getLevel().getGameTime()));
+                net.minecraft.world.level.block.state.BlockState s = be.getBlockState();
+                int r = EchoFieldBlock.RADII[s.getValue(EchoFieldBlock.SIZE)];
+                FIELDS.put(be.getBlockPos(), new Field_(be.getBlockPos(), r, s.getValue(EchoFieldBlock.COLOUR), s.getValue(EchoFieldBlock.LENGTH),
+                        s.getValue(EchoFieldBlock.WHO), be.getLevel().getGameTime()));
             }
         }
 
@@ -108,14 +114,19 @@ public final class EchoField {
         }
         long now = level.getGameTime();
         FIELDS.values().removeIf(f -> now - f.seen() > 20 || now < f.seen());
-        TRAILS.values().forEach(t -> t.ghosts.removeIf(g -> now - g.at() > LIFE || now < g.at()));
-        TRAILS.values().removeIf(t -> t.ghosts.isEmpty() && now - t.lastAt > LIFE);
+        TRAILS.values().forEach(t -> t.ghosts.removeIf(g -> now - g.at() > t.life || now < g.at()));
+        TRAILS.values().removeIf(t -> t.ghosts.isEmpty() && now - t.lastAt > t.life);
         if (FIELDS.isEmpty() || now % EVERY != 0) {
             return;
         }
         for (Field_ f : FIELDS.values()) {
             Vec3 c = Vec3.atCenterOf(f.pos());
-            for (Entity e : level.getEntities((Entity) null, new AABB(f.pos()).inflate(f.radius()), e -> e instanceof LivingEntity || e instanceof ItemEntity)) {
+            java.util.function.Predicate<Entity> whose = switch (f.who()) {
+                case 1 -> e -> e instanceof net.minecraft.world.entity.player.Player;
+                case 2 -> e -> e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand);
+                default -> e -> e instanceof LivingEntity || e instanceof ItemEntity;
+            };
+            for (Entity e : level.getEntities((Entity) null, new AABB(f.pos()).inflate(f.radius()), whose)) {
                 if (e.distanceToSqr(c) > (double) f.radius() * f.radius() || TRAILS.size() >= MOST_THINGS && !TRAILS.containsKey(e.getId())) {
                     continue;
                 }
@@ -126,6 +137,9 @@ public final class EchoField {
                 }
                 trail.lastAt = now;
                 trail.count++;
+                trail.colour = f.colour();
+                trail.life = LIVES[f.length()];
+                trail.most = MOSTS[f.length()];
                 float body = e.getYRot(), head = e.getYHeadRot(), walkPos = 0, walkSpeed = 0;
                 if (e instanceof LivingEntity le) {
                     body = le.yBodyRot;
@@ -134,7 +148,7 @@ public final class EchoField {
                     walkSpeed = le.walkAnimation.speed();
                 }
                 trail.ghosts.addLast(new Ghost(e.getX(), e.getY(), e.getZ(), e.getYRot(), e.getXRot(), body, head, walkPos, walkSpeed, now));
-                while (trail.ghosts.size() > MOST) {
+                while (trail.ghosts.size() > trail.most) {
                     trail.ghosts.removeFirst();
                 }
             }
@@ -167,22 +181,66 @@ public final class EchoField {
                 continue;
             }
             EntityRenderer<? super Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(e);
-            int i = 0, n = entry.getValue().ghosts.size();
-            for (Ghost g : entry.getValue().ghosts) {
-                float age = (now - g.at()) / LIFE;
+            Trail trail = entry.getValue();
+            int i = 0, n = trail.ghosts.size();
+            AABB size = null;
+            for (Ghost g : trail.ghosts) {
+                float age = (now - g.at()) / trail.life;
                 float fade = Math.max(0.0F, 1.0F - age);
-                // (oldest red .. newest violet; the newest, right by the real one, faintest - it's still almost there)
-                float hue = (float) i / Math.max(n - 1, 1) * 0.8F;
+                float along = (float) i / Math.max(n - 1, 1);
+                // (the newest, right by the real one, faintest - it's still almost there)
                 float near = i == n - 1 ? 0.5F : 1.0F;
                 i++;
                 if (fade <= 0.01F || e.distanceToSqr(g.x(), g.y(), g.z()) < 0.04) {
                     continue;
                 }
-                int rgb = net.minecraft.util.Mth.hsvToRgb(hue, 0.75F, 1.0F);
-                drawGhost(e, renderer, g, pose, cam, out, rgb, fade * fade * 0.6F * near);
+                // (off the screen, or behind walls - it'd be hidden there: not drawn. As the game sees whether to draw a thing)
+                if (size == null) {
+                    size = e.getBoundingBoxForCulling().inflate(0.5);
+                }
+                AABB there = size.move(g.x() - e.getX(), g.y() - e.getY(), g.z() - e.getZ());
+                if (!event.getFrustum().isVisible(there) || !EntitySightCulling.inView(there)) {
+                    continue;
+                }
+                drawGhost(e, renderer, g, pose, cam, out, colour(trail.colour, along), fade * fade * 0.6F * near);
             }
         }
         out.endBatch();
+    }
+
+    /**
+     * A ghost's colour, by its trail's colours and how far along it it is (0 oldest .. 1 newest): rainbow red to violet;
+     * ghostly a cold blue to near white; a dye's, its colour brightening toward the newest.
+     */
+    private static int colour(int colours, float along) {
+        if (colours == 0) {
+            return net.minecraft.util.Mth.hsvToRgb(along * 0.8F, 0.75F, 1.0F);
+        }
+        int from, to;
+        if (colours == 1) {
+            from = 0x2E9BFF;
+            to = 0xD8FFFF;
+        } else {
+            int dye = net.minecraft.world.item.DyeColor.byId(colours - 2).getTextureDiffuseColor() & 0xFFFFFF;
+            from = scale(dye, 0.7F);
+            to = mixWhite(dye, 0.25F);
+        }
+        return lerp(from, to, along);
+    }
+
+    private static int scale(int rgb, float f) {
+        return (int) ((rgb >> 16 & 255) * f) << 16 | (int) ((rgb >> 8 & 255) * f) << 8 | (int) ((rgb & 255) * f);
+    }
+
+    private static int mixWhite(int rgb, float f) {
+        return lerp(rgb, 0xFFFFFF, f);
+    }
+
+    private static int lerp(int a, int b, float t) {
+        int r = Math.round((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t);
+        int g = Math.round((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
+        int bl = Math.round((a & 255) + ((b & 255) - (a & 255)) * t);
+        return r << 16 | g << 8 | bl;
     }
 
     /** One ghost: the thing posed as it was, drawn glowing and see-through in a colour. */
