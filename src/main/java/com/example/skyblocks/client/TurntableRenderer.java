@@ -30,8 +30,16 @@ public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEnti
     private static final float PX = 1.0F / 16;
     /** The platter's middle and size, the arm's pivot and length (the model's, in pixels). */
     private static final float CX = 7, CZ = 7.6F, PR = 5.4F, RR = 5.15F, PIVX = 12.9F, PIVZ = 11.8F, ARM = 8.5F;
-    private static final Map<BlockPos, float[]> ARMS = new HashMap<>();
-    private static final Map<BlockPos, Long> LAST = new HashMap<>();
+    /** (How far from the platter's middle the arm's head sits at each quarter degree it's turned in: worked out once.) */
+    private static final float[] REACH = new float[241];
+
+    static {
+        for (int i = 0; i <= 240; i++) {
+            float r = (float) Math.toRadians(i * 0.25F);
+            float hx = PIVX - Mth.sin(r) * ARM, hz = PIVZ - Mth.cos(r) * ARM;
+            REACH[i] = (float) Math.hypot(hx - CX, hz - CZ);
+        }
+    }
 
     public TurntableRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -55,10 +63,11 @@ public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEnti
         pose.scale(PX, PX, PX); // (from here on: pixels)
 
         // its spin: kept per turntable, slowing to a stop and starting up as a real one does
-        float[] arm = ARMS.computeIfAbsent(be.getBlockPos().immutable(), k -> new float[] {0, 0, 0});
+        float[] arm = be.anim;
         long now = System.nanoTime();
-        Long last = LAST.put(be.getBlockPos().immutable(), now);
-        float dt = last == null ? 0 : Math.min(0.1F, (now - last) / 1e9F);
+        long last = be.animLast;
+        be.animLast = now;
+        float dt = last == 0 ? 0 : Math.min(0.1F, (now - last) / 1e9F);
         float speed = arm[2];
         speed += ((playing ? 200.0F : 0.0F) - speed) * Math.min(1, dt * 2.5F);
         arm[2] = speed;
@@ -111,13 +120,11 @@ public class TurntableRenderer implements BlockEntityRenderer<TurntableBlockEnti
     /** The arm's angle (degrees, inward) for its head to sit this far from the platter's middle. */
     private static float angleFor(float radius) {
         float best = 0, bestErr = Float.MAX_VALUE;
-        for (float a = 0; a <= 60; a += 0.25F) {
-            float r = (float) Math.toRadians(a);
-            float hx = PIVX - Mth.sin(r) * ARM, hz = PIVZ - Mth.cos(r) * ARM;
-            float err = Math.abs((float) Math.hypot(hx - CX, hz - CZ) - radius);
+        for (int i = 0; i <= 240; i++) {
+            float err = Math.abs(REACH[i] - radius);
             if (err < bestErr) {
                 bestErr = err;
-                best = a;
+                best = i * 0.25F;
             }
         }
         return best;

@@ -19,6 +19,7 @@ public final class IslandClientEvents {
             event.registerReloadListener((ResourceManagerReloadListener) manager -> {
                 IslandView.generation++;
                 com.example.skyblocks.client.EffectBlockRenderer.forgetSprites();
+                com.example.skyblocks.client.WindChimesRenderer.forgetSprites();
             });
         }
 

@@ -42,6 +42,8 @@ import org.jetbrains.annotations.Nullable;
  * its little screen. Ten seconds later, take the record off. Sneak and right-click: whatever's on it taken off.
  */
 public class RecordLatheBlock extends BaseEntityBlock {
+    /** (A picture disc's blank: white.) */
+    public static final int PICTURE_BLANK = 0xF2F2F2;
     public static final MapCodec<RecordLatheBlock> CODEC = simpleCodec(RecordLatheBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
@@ -113,6 +115,20 @@ public class RecordLatheBlock extends BaseEntityBlock {
                 lathe.setRecord(blank);
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // paper, a blank on it: a picture disc - its cover printed across the whole record, under clear vinyl
+        if (stack.is(net.minecraft.world.item.Items.PAPER) && lathe.record().is(ModItems.BLANK_RECORD.get()) && !lathe.cutting()
+                && !Boolean.TRUE.equals(lathe.record().get(ModComponents.PICTURE.get()))) {
+            if (!level.isClientSide) {
+                ItemStack blank = lathe.record().copy();
+                blank.set(ModComponents.PICTURE.get(), true);
+                blank.set(ModComponents.VINYL.get(), PICTURE_BLANK); // (clear vinyl over white paper, till it's cut)
+                lathe.setRecord(blank);
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                level.playSound(null, pos, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.BLOCKS, 1.0F, 1.1F);
+                player.displayClientMessage(Component.translatable("message.skyblocks.record_lathe.picture"), true);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

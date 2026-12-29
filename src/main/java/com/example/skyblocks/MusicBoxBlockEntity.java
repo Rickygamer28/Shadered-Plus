@@ -23,11 +23,22 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class MusicBoxBlockEntity extends BlockEntity {
     private long start;
+    /** (Wound up - MusicBoxBlock.WIND: when it runs down, game time; 0 not wound, playing till stopped.) */
+    private long windEnd;
+    /** How long a winding plays (ticks), and how long of its end it slows down. */
+    public static final long WOUND = 1200, SLOWING = 240;
+    /** (client) the last of its tune's ticks heard. */
+    private long heardTo = Long.MIN_VALUE / 2;
     /** (client) how far open its lid is, eased each frame by client/MusicBoxRenderer. */
     public float open;
 
     /** (client) the music boxes playing now. */
     private static final Map<BlockPos, MusicBoxBlockEntity> PLAYING = new HashMap<>();
+
+    /** (Client: its renderer's moving parts - kept with it, not looked up each frame.) */
+    public final float[] anim = new float[3];
+    public long animLast;
+    public Object animState;
 
     public MusicBoxBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MUSIC_BOX.get(), pos, state);
@@ -37,8 +48,9 @@ public class MusicBoxBlockEntity extends BlockEntity {
         return start;
     }
 
-    void start(long gameTime) {
+    void start(long gameTime, long wound) {
         start = gameTime;
+        windEnd = wound > 0 ? gameTime + wound : 0;
         setChanged();
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
@@ -56,7 +68,40 @@ public class MusicBoxBlockEntity extends BlockEntity {
     /** How far into its tune it is (ticks, round and round), or -1 before it starts. */
     public int tick(long gameTime) {
         long e = gameTime - start;
-        return e < 0 ? -1 : (int) (e % MusicBoxSongs.length(song()));
+        return e < 0 ? -1 : (int) ((long) music(e) % MusicBoxSongs.length(song()));
+    }
+
+    /**
+     * How far its tune has gone (ticks of the tune), this long (game ticks) after it started: as long, not wound; wound
+     * up, slowing down over the end of its winding to a stop.
+     */
+    public double music(double e) {
+        if (windEnd <= 0) return e;
+        double d = windEnd - start, u = e - (d - SLOWING);
+        if (u <= 0) return e;
+        double x = Math.min(u, SLOWING) / SLOWING;
+        return d - SLOWING + SLOWING * (x - 0.325 * x * x);
+    }
+
+    /** How fast its tune is going (1 its pace .. 0.35 almost run down). */
+    public float pace(double e) {
+        if (windEnd <= 0) return 1.0F;
+        double u = e - (windEnd - start - SLOWING);
+        return u <= 0 ? 1.0F : (float) (1.0 - 0.65 * Math.min(u, SLOWING) / SLOWING);
+    }
+
+    /** (Client:) its tune's place for the figure turning and the key - frozen where it ran down; 0 stopped by hand. */
+    public float turned(long gameTime, float partialTick) {
+        if (!playing() && windEnd <= 0) return 0.0F;
+        return (float) music(Math.max(0, gameTime - start + partialTick));
+    }
+
+    /** (Server, wound up:) run down - it stops, the lid shutting. */
+    static void serverTick(Level level, BlockPos pos, BlockState state, MusicBoxBlockEntity be) {
+        if (be.windEnd > 0 && state.getValue(MusicBoxBlock.PLAYING) && level.getGameTime() >= be.windEnd) {
+            level.setBlock(pos, state.setValue(MusicBoxBlock.PLAYING, false), Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.2F, 1.7F);
+        }
     }
 
     static void clientTick(Level level, BlockPos pos, BlockState state, MusicBoxBlockEntity be) {
@@ -66,15 +111,27 @@ public class MusicBoxBlockEntity extends BlockEntity {
         }
         PLAYING.put(pos.immutable(), be);
         int song = state.getValue(MusicBoxBlock.SONG);
-        int tick = be.tick(level.getGameTime());
-        if (tick < 0) {
+        long e = level.getGameTime() - be.start;
+        if (e < 0) {
             return;
         }
-        int note = MusicBoxSongs.noteAt(song, tick);
+        // (each of its tune's ticks passed since last time, heard: one a tick, or fewer as a wound-up box runs down)
+        long now = (long) Math.floor(be.music(e));
+        if (now < be.heardTo || now - be.heardTo > 4) be.heardTo = now - 1; // (just started, or started over)
+        float pace = be.pace(e);
+        int len = MusicBoxSongs.length(song);
+        for (long t = be.heardTo + 1; t <= now; t++) {
+            play(level, pos, MusicBoxSongs.noteAt(song, (int) (t % len)), pace);
+        }
+        be.heardTo = now;
+    }
+
+    /** (Client:) a note, on bells - a little flat as a wound-up box runs down. */
+    private static void play(Level level, BlockPos pos, int note, float pace) {
         if (note < 0) {
             return;
         }
-        float pitch = (float) Math.pow(2.0, (note - 12) / 12.0);
+        float pitch = (float) Math.pow(2.0, (note - 12) / 12.0) * (0.9F + 0.1F * pace);
         double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
         level.playLocalSound(x, y, z, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.RECORDS, 0.55F, pitch, false);
         if (note % 12 == 0 || note % 12 == 7) { // (a softer chime under some notes: a fuller sound, like a real comb)
@@ -132,12 +189,14 @@ public class MusicBoxBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putLong("start", start);
+        if (windEnd > 0) tag.putLong("wind_end", windEnd);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         start = tag.getLong("start");
+        windEnd = tag.getLong("wind_end");
     }
 
     @Override

@@ -32,6 +32,8 @@ public class WindChimesBlockEntity extends BlockEntity {
     /** Client only: for the renderer and the sound. */
     public final float[] swing = new float[WindChimesBlock.TUBES], swingV = new float[WindChimesBlock.TUBES], glow = new float[WindChimesBlock.TUBES];
     public long lastFrame;
+    /** (Server: when it was last hit - punched or an arrow - so one hit rings it once.) */
+    public long lastHit = -100;
 
     public WindChimesBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WIND_CHIMES.get(), pos, state);

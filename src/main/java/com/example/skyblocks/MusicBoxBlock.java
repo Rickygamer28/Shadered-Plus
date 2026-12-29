@@ -40,16 +40,21 @@ import org.jetbrains.annotations.Nullable;
  * the synthwave skies react to it (client/MusicReactor hears note-block sounds). The tune is played on each computer
  * from when it started (MusicBoxBlockEntity), so everyone hears it together.
  */
-public class MusicBoxBlock extends BaseEntityBlock {
+public class MusicBoxBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<MusicBoxBlock> CODEC = simpleCodec(MusicBoxBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty PLAYING = BooleanProperty.create("playing");
     public static final IntegerProperty SONG = IntegerProperty.create("song", 0, MusicBoxSongs.COUNT - 1);
+    /** (Winds down: each click winds it, and it plays a while, slowing at the end, till it stops - off, it plays till clicked.) */
+    public static final BooleanProperty WIND = BooleanProperty.create("wind");
+    /** Who turns on it: 0 the dancer, 1 a little bird (a feather), 2 a crystal (an amethyst shard), 3 a flower (a flower). */
+    public static final IntegerProperty FIGURE = IntegerProperty.create("figure", 0, 3);
     private static final VoxelShape SHAPE_NS = Block.box(3, 0, 4, 13, 7, 12), SHAPE_EW = Block.box(4, 0, 3, 12, 7, 13);
 
     public MusicBoxBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(PLAYING, false).setValue(SONG, 0));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(PLAYING, false).setValue(SONG, 0)
+                .setValue(WIND, false).setValue(FIGURE, 0));
     }
 
     @Override
@@ -59,7 +64,7 @@ public class MusicBoxBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, PLAYING, SONG);
+        builder.add(FACING, PLAYING, SONG, WIND, FIGURE);
     }
 
     @Override
@@ -79,6 +84,56 @@ public class MusicBoxBlock extends BaseEntityBlock {
     }
 
     @Override
+    public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return List.of(WIND);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "music_box";
+    }
+
+    /** Winding turned on or off while it plays: started again, wound or not. */
+    @Override
+    public void applySetting(Level level, BlockPos pos, BlockState state, BlockState changed) {
+        level.setBlock(pos, changed, Block.UPDATE_ALL);
+        if (changed.getValue(PLAYING) && level.getBlockEntity(pos) instanceof MusicBoxBlockEntity box) {
+            box.start(level.getGameTime() + 4L, changed.getValue(WIND) ? MusicBoxBlockEntity.WOUND : 0L);
+        }
+    }
+
+    /** Which figure an item puts on it (0 none of them). */
+    private static int figureFor(ItemStack stack) {
+        if (stack.is(net.minecraft.world.item.Items.FEATHER)) return 1;
+        if (stack.is(net.minecraft.world.item.Items.AMETHYST_SHARD)) return 2;
+        if (stack.is(net.minecraft.tags.ItemTags.SMALL_FLOWERS)) return 3;
+        return 0;
+    }
+
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                   net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.CLOCK)) {
+            if (level.isClientSide) {
+                com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        int figure = figureFor(stack);
+        if (figure == 0) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            // (its figure swapped - the same again: the dancer back)
+            int next = state.getValue(FIGURE) == figure ? 0 : figure;
+            level.setBlock(pos, state.setValue(FIGURE, next), Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.5F, 1.6F);
+            player.displayClientMessage(Component.translatable("message.skyblocks.music_box.figure." + next), true);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
             BlockState next;
@@ -87,8 +142,14 @@ public class MusicBoxBlock extends BaseEntityBlock {
             } else {
                 next = state.setValue(PLAYING, !state.getValue(PLAYING));
             }
-            if (next.getValue(PLAYING) && level.getBlockEntity(pos) instanceof MusicBoxBlockEntity box) {
-                box.start(level.getGameTime() + 4L);
+            if (level.getBlockEntity(pos) instanceof MusicBoxBlockEntity box) {
+                if (next.getValue(PLAYING)) {
+                    // (winding it: its key turned, and it plays a while)
+                    box.start(level.getGameTime() + 4L, state.getValue(WIND) ? MusicBoxBlockEntity.WOUND : 0L);
+                    if (state.getValue(WIND)) level.playSound(null, pos, SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), SoundSource.BLOCKS, 0.35F, 1.8F);
+                } else {
+                    box.start(box.start(), 0L); // (stopped by hand: not wound down)
+                }
             }
             level.setBlock(pos, next, Block.UPDATE_ALL);
             if (player.isShiftKeyDown()) { // (which tune)
@@ -108,7 +169,8 @@ public class MusicBoxBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? createTickerHelper(type, ModBlockEntities.MUSIC_BOX.get(), MusicBoxBlockEntity::clientTick) : null;
+        return level.isClientSide ? createTickerHelper(type, ModBlockEntities.MUSIC_BOX.get(), MusicBoxBlockEntity::clientTick)
+                : state.getValue(WIND) ? createTickerHelper(type, ModBlockEntities.MUSIC_BOX.get(), MusicBoxBlockEntity::serverTick) : null;
     }
 
     @Override

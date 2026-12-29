@@ -91,8 +91,40 @@ public class WindChimesBlock extends BaseEntityBlock {
         return state.getValue(HANGING) ? HANG : STAND;
     }
 
+    /** Punched: every tube rung in a sweep, swinging hard. */
+    @Override
+    protected void attack(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        hit(level, pos, 100);
+        super.attack(state, level, pos, player);
+    }
+
+    /** An arrow (a snowball, a trident...) striking them: rung the same. */
+    @Override
+    protected void onProjectileHit(Level level, BlockState state, BlockHitResult hit, net.minecraft.world.entity.projectile.Projectile projectile) {
+        hit(level, hit.getBlockPos(), 118);
+    }
+
+    private void hit(Level level, BlockPos pos, int velocity) {
+        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof WindChimesBlockEntity be) || level.getGameTime() - be.lastHit < 8) return;
+        be.lastHit = level.getGameTime();
+        level.blockEvent(pos, this, 1, velocity);
+    }
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == 1) {
+            if (level.isClientSide) com.example.skyblocks.client.ClientAccess.chimesSweep(pos, param); // (client-only class, never loaded on a server)
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
+    }
+
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // (walked through - but an arrow strikes them)
+        if (context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext e && e.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile) {
+            return getShape(state, level, pos, context);
+        }
         return Shapes.empty();
     }
 

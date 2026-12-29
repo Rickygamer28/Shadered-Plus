@@ -28,6 +28,11 @@ public class RecordLatheBlockEntity extends BlockEntity {
     private ModComponents.Burned cutting;
     private long cutStart;
 
+    /** (Client: its renderer's moving parts - kept with it, not looked up each frame.) */
+    public final float[] anim = new float[3];
+    public long animLast;
+    public Object animState;
+
     public RecordLatheBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RECORD_LATHE.get(), pos, state);
     }
@@ -77,6 +82,7 @@ public class RecordLatheBlockEntity extends BlockEntity {
             out.set(ModComponents.RECORD.get(), be.cutting);
             Integer vinyl = be.record.get(ModComponents.VINYL.get()); // (cut on coloured vinyl: that colour)
             if (vinyl != null) out.set(ModComponents.VINYL.get(), vinyl);
+            if (Boolean.TRUE.equals(be.record.get(ModComponents.PICTURE.get()))) out.set(ModComponents.PICTURE.get(), true); // (a picture disc)
             be.record = out;
             be.cutting = null;
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);

@@ -70,6 +70,8 @@ public final class ChimesSound {
         ShortBuffer pcm;
         final RandomSource random = RandomSource.create();
         double windAt;
+        /** (Hit - punched, or an arrow: its tubes still to ring, one a chunk, low to high; how hard.) */
+        int sweep, sweepVelocity;
 
         Player(WindChimesBlockEntity be) {
             this.be = be;
@@ -150,6 +152,10 @@ public final class ChimesSound {
                 java.util.Arrays.fill(mix, 0);
                 double aheadMs = queued * CHUNK * 1000.0 / ChimeSynth.RATE;
                 int at = 0;
+                if (sweep > 0) { // (hit: the next tube of the sweep, at this stretch's start)
+                    strike(SWEEP[WindChimesBlock.TUBES - sweep], sweepVelocity, nowNs, aheadMs);
+                    sweep--;
+                }
                 if (song) {
                     int len = Math.max(1, s.length());
                     double chunkMs = CHUNK * 1000.0 / ChimeSynth.RATE, t0 = madeMs, t1 = t0 + chunkMs;
@@ -214,6 +220,26 @@ public final class ChimesSound {
             if (synth.strike(pitch, velocity) && hits.size() < 256) {
                 hits.add(new long[] {nowNs + (long) (inMs * 1_000_000L), tube(synth.fold(pitch)), velocity});
             }
+        }
+    }
+
+    /** A note for each tube, longest to shortest (a pentatonic run: it rings sweetly, whatever order). */
+    private static final int[] SWEEP = {60, 64, 69, 74, 79, 84, 88, 96};
+
+    /**
+     * Wind chimes hit (WindChimesBlock: punched, or an arrow through them): every tube rung in a quick sweep, swinging
+     * hard - as heard, or (no sound to be had) at once.
+     */
+    public static void sweep(WindChimesBlockEntity be, int velocity) {
+        Player p = PLAYERS.get(be.getBlockPos());
+        if (p != null && p.be == be && p.source >= 0 && System.currentTimeMillis() >= noSoundUntil) {
+            p.sweep = WindChimesBlock.TUBES;
+            p.sweepVelocity = velocity;
+            return;
+        }
+        for (int i = 0; i < WindChimesBlock.TUBES; i++) {
+            be.swingV[i] += (be.swingV[i] >= 0 ? 1 : -1) * (0.6F + velocity / 127.0F * 2.2F);
+            be.glow[i] = Math.min(1.0F, be.glow[i] + 0.4F + velocity / 127.0F * 0.6F);
         }
     }
 

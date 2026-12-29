@@ -90,6 +90,10 @@ public final class RecordDraw {
 
     /** A whole record in the XY plane: vinyl both sides, its edge, its label both sides. */
     public static void record(MultiBufferSource buffers, PoseStack.Pose p, ItemStack stack, float cx, float cy, float r, float z, float thick, int light, int overlay) {
+        if (Boolean.TRUE.equals(stack.get(com.example.skyblocks.ModComponents.PICTURE.get())) && stack.is(com.example.skyblocks.ModItems.BURNED_RECORD.get())) {
+            picture(buffers, p, stack, cx, cy, r, z, thick, light, overlay);
+            return;
+        }
         int colour = vinyl(stack); // (coloured vinyl: the pale vinyl in its colour)
         boolean blank = stack.is(com.example.skyblocks.ModItems.BLANK_RECORD.get()); // (a dyed blank: smooth, its label blank)
         VertexConsumer v = buffers.getBuffer(RenderType.entityCutoutNoCull(blank ? (colour == -1 ? BLANK : BLANK_LIGHT) : colour == -1 ? VINYL : VINYL_LIGHT));
@@ -103,6 +107,26 @@ public final class RecordDraw {
         disc(l, p, cx, cy, lr, z + thick / 2 + 0.0015F, true, light, overlay);
         disc(l, p, cx, cy, lr, z - thick / 2 - 0.0015F, false, light, overlay);
         // (its spindle hole)
+        VertexConsumer h = buffers.getBuffer(RenderType.entityCutoutNoCull(VINYL));
+        disc(h, p, cx, cy, r * 0.03F, z + thick / 2 + 0.003F, true, light, overlay);
+        disc(h, p, cx, cy, r * 0.03F, z - thick / 2 - 0.003F, false, light, overlay);
+    }
+
+    /**
+     * A picture disc: its cover printed across the whole record, both sides, under clear vinyl - its grooves a faint sheen
+     * over the picture, its edge clear.
+     */
+    private static void picture(MultiBufferSource buffers, PoseStack.Pose p, ItemStack stack, float cx, float cy, float r, float z, float thick, int light, int overlay) {
+        VertexConsumer pic = buffers.getBuffer(RenderType.entityCutoutNoCull(label(stack)));
+        disc(pic, p, cx, cy, r, z + thick / 2, true, light, overlay);
+        disc(pic, p, cx, cy, r, z - thick / 2, false, light, overlay);
+        VertexConsumer clear = buffers.getBuffer(RenderType.entityCutoutNoCull(VINYL_LIGHT));
+        tint = 0xFFE6E6E6;
+        rim(clear, p, cx, cy, r, z - thick / 2, z + thick / 2, light, overlay);
+        VertexConsumer sheen = buffers.getBuffer(RenderType.entityTranslucent(VINYL_LIGHT));
+        tint = 0x40FFFFFF;
+        ring(sheen, p, cx, cy, r * 0.38F, r * 0.97F, r, z + thick / 2 + 0.0015F, light, overlay);
+        tint = -1;
         VertexConsumer h = buffers.getBuffer(RenderType.entityCutoutNoCull(VINYL));
         disc(h, p, cx, cy, r * 0.03F, z + thick / 2 + 0.003F, true, light, overlay);
         disc(h, p, cx, cy, r * 0.03F, z - thick / 2 - 0.003F, false, light, overlay);

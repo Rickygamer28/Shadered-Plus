@@ -520,6 +520,7 @@ public final class ClientSetup {
         event.register(MusicBoxRenderer.LID);
         event.register(MusicBoxRenderer.DANCER);
         event.register(MusicBoxRenderer.KEY);
+        for (var m : MusicBoxRenderer.FIGURES) event.register(m);
         for (var m : QuarryRenderer.MODELS) event.register(m);
     }
 

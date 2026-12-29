@@ -17,6 +17,11 @@ public final class ModComponents {
             () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
 
+    /** A picture disc (paper on a blank, on the lathe): its cover printed across the whole record, under clear vinyl. */
+    public static final Supplier<DataComponentType<Boolean>> PICTURE = COMPONENTS.register("picture_disc",
+            () -> DataComponentType.<Boolean>builder().persistent(com.mojang.serialization.Codec.BOOL)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
+
     public static final Supplier<DataComponentType<IslandData>> ISLAND = COMPONENTS.register("island",
             () -> DataComponentType.<IslandData>builder()
                     .persistent(IslandData.CODEC)

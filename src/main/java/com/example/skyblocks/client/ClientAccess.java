@@ -101,6 +101,13 @@ public final class ClientAccess {
         Minecraft.getInstance().setScreen(new WaveMachineScreen(pos));
     }
 
+    /** Wind chimes hit (WindChimesBlock's block event): all their tubes rung in a sweep. */
+    public static void chimesSweep(net.minecraft.core.BlockPos pos, int velocity) {
+        if (Minecraft.getInstance().level != null && Minecraft.getInstance().level.getBlockEntity(pos) instanceof com.example.skyblocks.WindChimesBlockEntity be) {
+            com.example.skyblocks.client.chimes.ChimesSound.sweep(be, velocity);
+        }
+    }
+
     public static void openWindChimes(net.minecraft.core.BlockPos pos) {
         Minecraft.getInstance().setScreen(new WindChimesScreen(pos));
     }

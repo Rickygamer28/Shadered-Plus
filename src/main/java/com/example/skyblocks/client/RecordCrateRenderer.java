@@ -26,7 +26,6 @@ public class RecordCrateRenderer implements BlockEntityRenderer<RecordCrateBlock
     private static final float PX = 1.0F / 16;
     /** Flipped forward; leaning back (degrees: forward is negative). */
     private static final float FORWARD = -24, BACK = 9;
-    private static final Map<BlockPos, Anim> ANIMS = new HashMap<>();
 
     /** Each record's swing: its angle, its speed, when it may start moving, and what was showing last time. */
     private static final class Anim {
@@ -45,7 +44,8 @@ public class RecordCrateRenderer implements BlockEntityRenderer<RecordCrateBlock
         if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.4))) return; // (hidden behind walls: nothing to see)
 
         int shown = be.shown();
-        Anim a = ANIMS.computeIfAbsent(be.getBlockPos().immutable(), k -> new Anim());
+        Anim a = be.animState instanceof Anim kept ? kept : new Anim();
+        be.animState = a;
         long now = System.nanoTime();
         if (a.shown < 0) {
             // (first seen: as they are, no swing)

@@ -31,8 +31,6 @@ public class RecordLatheRenderer implements BlockEntityRenderer<RecordLatheBlock
     private static final float PX = 1.0F / 16;
     /** The platter's middle and size; the record's; where the grooves start and end (pixels). */
     private static final float CX = 6.8F, CZ = 7.6F, PR = 4.6F, RR = 4.4F, OUTER = 4.2F, INNER = 1.8F, REST = 12.4F;
-    private static final Map<BlockPos, float[]> STATE = new HashMap<>();
-    private static final Map<BlockPos, Long> LAST = new HashMap<>();
     /** (The render test: as if a cut were this far along.) */
     public static float testProgress = -1;
 
@@ -45,11 +43,12 @@ public class RecordLatheRenderer implements BlockEntityRenderer<RecordLatheBlock
         ItemStack rec = be.record();
         boolean cutting = be.cutting() || testProgress >= 0;
         float progress = testProgress >= 0 ? testProgress : be.progress(pt);
-        BlockPos key = be.getBlockPos().immutable();
-        float[] s = STATE.computeIfAbsent(key, k -> new float[] {0, 0, REST});
+        float[] s = be.anim;
         long now = System.nanoTime();
-        Long last = LAST.put(key, now);
-        float dt = last == null ? 0 : Math.min(0.1F, (now - last) / 1e9F);
+        long last = be.animLast;
+        if (last == 0) s[2] = REST; // (first seen: its head at rest)
+        be.animLast = now;
+        float dt = last == 0 ? 0 : Math.min(0.1F, (now - last) / 1e9F);
         s[1] += ((cutting ? 200.0F : 0.0F) - s[1]) * Math.min(1, dt * 2.0F); // (its spin: up to 33 1/3, and down)
         s[0] = (s[0] + s[1] * dt) % 360.0F;
         float headTarget = cutting ? CX + OUTER - (OUTER - INNER) * progress : REST;

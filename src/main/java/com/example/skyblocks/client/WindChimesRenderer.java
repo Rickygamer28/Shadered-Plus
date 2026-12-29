@@ -26,6 +26,57 @@ import net.minecraft.world.phys.AABB;
  */
 public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEntity> {
     private static final float TOP = 0.9F, RING = 0.2F;
+    // (worked out once: where each tube hangs, the tubes' six sides, the discs' twelve)
+    private static final float[] TUBE_X = new float[WindChimesBlock.TUBES], TUBE_Z = new float[WindChimesBlock.TUBES], TUBE_TURN = new float[WindChimesBlock.TUBES];
+    private static final float[] SIDE_C = new float[7], SIDE_S = new float[7], SIDE_NX = new float[6], SIDE_NZ = new float[6], SIDE_SHADE = new float[6];
+    private static final float[] RIM_C = new float[13], RIM_S = new float[13], RIM_NX = new float[12], RIM_NZ = new float[12];
+
+    static {
+        for (int i = 0; i < WindChimesBlock.TUBES; i++) {
+            double a = i * (Math.PI * 2 / WindChimesBlock.TUBES);
+            TUBE_X[i] = (float) Math.cos(a) * RING;
+            TUBE_Z[i] = (float) Math.sin(a) * RING;
+            TUBE_TURN[i] = (float) -a;
+        }
+        for (int i = 0; i <= 6; i++) {
+            SIDE_C[i] = (float) Math.cos(i * Math.PI / 3);
+            SIDE_S[i] = (float) Math.sin(i * Math.PI / 3);
+            if (i < 6) {
+                double am = (i * Math.PI / 3 + (i + 1) * Math.PI / 3) / 2;
+                SIDE_NX[i] = (float) Math.cos(am);
+                SIDE_NZ[i] = (float) Math.sin(am);
+                SIDE_SHADE[i] = 0.75F + 0.25F * (float) Math.cos(am - 0.8);
+            }
+        }
+        for (int i = 0; i <= 12; i++) {
+            RIM_C[i] = (float) Math.cos(i * Math.PI / 6);
+            RIM_S[i] = (float) Math.sin(i * Math.PI / 6);
+            if (i < 12) {
+                float am = (float) ((i * Math.PI / 6 + (i + 1) * Math.PI / 6) / 2);
+                RIM_NX[i] = (float) Math.cos(am);
+                RIM_NZ[i] = (float) Math.sin(am);
+            }
+        }
+    }
+
+    /** (Its textures, looked up once - again after a resource reload: forgetSprites.) */
+    private static TextureAtlasSprite[] sprites;
+
+    public static void forgetSprites() {
+        sprites = null;
+    }
+
+    private static TextureAtlasSprite[] sprites() {
+        TextureAtlasSprite[] s = sprites;
+        if (s == null) {
+            String[] names = {"block/iron_block", "block/bamboo_block", "block/light_blue_stained_glass", "block/dark_oak_planks", "block/white_wool",
+                    "block/oak_planks", "block/gold_block"};
+            s = new TextureAtlasSprite[names.length];
+            for (int i = 0; i < names.length; i++) s[i] = sprite(names[i]);
+            sprites = s;
+        }
+        return s;
+    }
 
     public WindChimesRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -57,9 +108,9 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
         }
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         // (its tubes: metal as ever, bamboo or glass - WindChimesBlockEntity.material)
-        TextureAtlasSprite tube = sprite(be.material() == 1 ? "block/bamboo_block" : be.material() == 2 ? "block/light_blue_stained_glass" : "block/iron_block");
-        TextureAtlasSprite wood = sprite("block/dark_oak_planks"), metal = sprite("block/iron_block"), thread = sprite("block/white_wool"),
-                sail = sprite("block/oak_planks"), gold = sprite("block/gold_block");
+        TextureAtlasSprite[] sp = sprites();
+        TextureAtlasSprite tube = sp[be.material() == 1 ? 1 : be.material() == 2 ? 2 : 0];
+        TextureAtlasSprite wood = sp[3], metal = sp[0], thread = sp[4], sail = sp[5], gold = sp[6];
         boolean hanging = be.getBlockState().getValue(WindChimesBlock.HANGING);
         pose.pushPose();
         pose.translate(0.5F, 0.0F, 0.5F);
@@ -82,15 +133,14 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
         if (!hanging) box(pose, vc, metal, -0.03F, 0.045F, -0.03F, 0.03F, 0.075F, 0.03F, light, 0.9F); // (the hook's eye)
         // the tubes
         for (int i = 0; i < WindChimesBlock.TUBES; i++) {
-            double a = i * (Math.PI * 2 / WindChimesBlock.TUBES);
-            float x = (float) Math.cos(a) * RING, z = (float) Math.sin(a) * RING;
+            float x = TUBE_X[i], z = TUBE_Z[i];
             float len = 0.62F - i * (0.3F / (WindChimesBlock.TUBES - 1));
             float threadLen = 0.07F;
             pose.pushPose();
             pose.translate(x, -0.04F, z);
             float swing = be.swing[i] * 40.0F + Mth.sin(t * 0.13F + i * 1.7F) * 2.5F * wind;
             // (swinging out from the middle, as the striker knocks it)
-            pose.mulPose(Axis.YP.rotation((float) -a));
+            pose.mulPose(Axis.YP.rotation(TUBE_TURN[i]));
             pose.mulPose(Axis.ZP.rotationDegrees(swing));
             box(pose, vc, thread, -0.004F, -threadLen, -0.004F, 0.004F, 0.0F, 0.004F, light, 1.0F);
             float glow = be.glow[i];
@@ -125,11 +175,10 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
     private static void prism(PoseStack pose, VertexConsumer vc, TextureAtlasSprite s, float r, float y0, float y1, int light, float c) {
         PoseStack.Pose p = pose.last();
         for (int i = 0; i < 6; i++) {
-            double a0 = i * Math.PI / 3, a1 = (i + 1) * Math.PI / 3, am = (a0 + a1) / 2;
-            float x0 = (float) Math.cos(a0) * r, z0 = (float) Math.sin(a0) * r, x1 = (float) Math.cos(a1) * r, z1 = (float) Math.sin(a1) * r;
-            float shade = c * (0.75F + 0.25F * (float) Math.cos(am - 0.8));
+            float x0 = SIDE_C[i] * r, z0 = SIDE_S[i] * r, x1 = SIDE_C[i + 1] * r, z1 = SIDE_S[i + 1] * r;
+            float shade = c * SIDE_SHADE[i];
             float u0 = s.getU(i / 6.0F * 0.5F), u1 = s.getU((i + 1) / 6.0F * 0.5F);
-            quad(p, vc, x0, y1, z0, x1, y1, z1, x1, y0, z1, x0, y0, z0, u0, s.getV0(), u1, s.getV1(), (float) Math.cos(am), 0, (float) Math.sin(am), light, shade);
+            quad(p, vc, x0, y1, z0, x1, y1, z1, x1, y0, z1, x0, y0, z0, u0, s.getV0(), u1, s.getV1(), SIDE_NX[i], 0, SIDE_NZ[i], light, shade);
         }
         // its ends
         float u0 = s.getU0(), u1 = s.getU(0.2F), v0 = s.getV0(), v1 = s.getV(0.2F);
@@ -142,10 +191,9 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
         PoseStack.Pose p = pose.last();
         float y0 = y - 0.03F;
         for (int i = 0; i < 12; i++) {
-            double a0 = i * Math.PI / 6, a1 = (i + 1) * Math.PI / 6;
-            float x0 = (float) Math.cos(a0) * r, z0 = (float) Math.sin(a0) * r, x1 = (float) Math.cos(a1) * r, z1 = (float) Math.sin(a1) * r;
-            float u0 = s.getU(0.5F), v0 = s.getV(0.5F), u1 = s.getU(0.5F + 0.4F * (float) Math.cos(a0)), v1 = s.getV(0.5F + 0.4F * (float) Math.sin(a0));
-            float u2 = s.getU(0.5F + 0.4F * (float) Math.cos(a1)), v2 = s.getV(0.5F + 0.4F * (float) Math.sin(a1));
+            float x0 = RIM_C[i] * r, z0 = RIM_S[i] * r, x1 = RIM_C[i + 1] * r, z1 = RIM_S[i + 1] * r;
+            float u0 = s.getU(0.5F), v0 = s.getV(0.5F), u1 = s.getU(0.5F + 0.4F * RIM_C[i]), v1 = s.getV(0.5F + 0.4F * RIM_S[i]);
+            float u2 = s.getU(0.5F + 0.4F * RIM_C[i + 1]), v2 = s.getV(0.5F + 0.4F * RIM_S[i + 1]);
             vert(p, vc, 0, y, 0, u0, v0, 0, 1, 0, light, 1.0F);
             vert(p, vc, x1, y, z1, u2, v2, 0, 1, 0, light, 1.0F);
             vert(p, vc, x0, y, z0, u1, v1, 0, 1, 0, light, 1.0F);
@@ -154,8 +202,7 @@ public class WindChimesRenderer implements BlockEntityRenderer<WindChimesBlockEn
             vert(p, vc, x0, y0, z0, u1, v1, 0, -1, 0, light, 0.6F);
             vert(p, vc, x1, y0, z1, u2, v2, 0, -1, 0, light, 0.6F);
             vert(p, vc, 0, y0, 0, u0, v0, 0, -1, 0, light, 0.6F);
-            float am = (float) ((a0 + a1) / 2);
-            quad(p, vc, x0, y, z0, x1, y, z1, x1, y0, z1, x0, y0, z0, s.getU0(), s.getV0(), s.getU(0.1F), s.getV(0.05F), (float) Math.cos(am), 0, (float) Math.sin(am), light, 0.8F);
+            quad(p, vc, x0, y, z0, x1, y, z1, x1, y0, z1, x0, y0, z0, s.getU0(), s.getV0(), s.getU(0.1F), s.getV(0.05F), RIM_NX[i], 0, RIM_NZ[i], light, 0.8F);
         }
     }
 

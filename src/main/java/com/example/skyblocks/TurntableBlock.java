@@ -38,15 +38,18 @@ import org.jetbrains.annotations.Nullable;
  * stand behind. Right-click: the next track (an album), or pause and play (a song). Sneak and right-click: the record
  * taken off.
  */
-public class TurntableBlock extends BaseEntityBlock {
+public class TurntableBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<TurntableBlock> CODEC = simpleCodec(TurntableBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    /** (A record changer: at a record's end, the next one from a record crate beside it - off, it plays through once and stops.) */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty CHANGER =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("changer");
     private static final VoxelShape SHAPE = Block.box(0.5, 0, 1.5, 15.5, 5, 14.5);
     private static final VoxelShape SHAPE_X = Block.box(1.5, 0, 0.5, 14.5, 5, 15.5);
 
     public TurntableBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(CHANGER, false));
     }
 
     @Override
@@ -56,7 +59,7 @@ public class TurntableBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, CHANGER);
     }
 
     @Override
@@ -80,7 +83,23 @@ public class TurntableBlock extends BaseEntityBlock {
     }
 
     @Override
+    public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return List.of(CHANGER);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "turntable";
+    }
+
+    @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.CLOCK)) {
+            if (level.isClientSide) {
+                com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!stack.is(ModItems.BURNED_RECORD.get()) || !(level.getBlockEntity(pos) instanceof TurntableBlockEntity tt)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -110,10 +129,10 @@ public class TurntableBlock extends BaseEntityBlock {
                 ModComponents.Burned b = tt.record().get(ModComponents.RECORD.get());
                 if (b != null && b.tracks().size() > 1) {
                     tt.goTo(tt.item(), tt.item() + 1);
-                    player.displayClientMessage(Component.literal("Next track"), true);
+                    player.displayClientMessage(Component.translatable("message.skyblocks.turntable.next"), true);
                 } else {
                     tt.play(tt.paused());
-                    player.displayClientMessage(Component.literal(tt.paused() ? "Paused" : "Playing"), true);
+                    player.displayClientMessage(Component.translatable(tt.paused() ? "message.skyblocks.turntable.paused" : "message.skyblocks.turntable.playing"), true);
                 }
             }
         }

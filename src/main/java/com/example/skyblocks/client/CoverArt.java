@@ -80,6 +80,11 @@ public final class CoverArt {
         return dst;
     }
 
+    /** (The render test: a cover for this address, from a texture of the mod's own - no fetching.) */
+    static void testCover(String url, ResourceLocation texture) {
+        MADE.put(url, texture);
+    }
+
     /** The cover at this address, if it's come (asked for, the first time). */
     @Nullable
     public static ResourceLocation get(String url) {

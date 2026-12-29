@@ -22,6 +22,11 @@ public class RecordCrateBlockEntity extends BlockEntity {
     private final NonNullList<ItemStack> records = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private int count, shown;
 
+    /** (Client: its renderer's moving parts - kept with it, not looked up each frame.) */
+    public final float[] anim = new float[3];
+    public long animLast;
+    public Object animState;
+
     public RecordCrateBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RECORD_CRATE.get(), pos, state);
     }
@@ -69,6 +74,41 @@ public class RecordCrateBlockEntity extends BlockEntity {
         if (count < 2) return;
         shown = (shown() + 1) % count;
         changed();
+    }
+
+    /** (A record changer's:) whether it holds a record to play (burned with music, not a blank). */
+    public boolean hasToPlay() {
+        for (int i = 0; i < count; i++) if (playable(records.get(i))) return true;
+        return false;
+    }
+
+    private static boolean playable(ItemStack s) {
+        ModComponents.Burned b = s.get(ModComponents.RECORD.get());
+        return b != null && !b.source().isEmpty();
+    }
+
+    /** (A record changer's:) the next record to play, from the one showing on, taken out - the one after it then showing. */
+    public ItemStack takeNextToPlay() {
+        for (int k = 0; k < count; k++) {
+            int at = (shown() + k) % count;
+            if (playable(records.get(at))) {
+                ItemStack out = records.get(at);
+                for (int i = at; i < count - 1; i++) records.set(i, records.get(i + 1));
+                records.set(--count, ItemStack.EMPTY);
+                shown = count == 0 ? 0 : at % count;
+                changed();
+                return out;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** (A record changer's:) one put back in at the back, to come round again after the rest; false if it's full. */
+    public boolean addBack(ItemStack stack) {
+        if (count >= SIZE) return false;
+        records.set(count++, stack);
+        changed();
+        return true;
     }
 
     /** The one showing. */
