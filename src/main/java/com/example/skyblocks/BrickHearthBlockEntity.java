@@ -30,6 +30,31 @@ public class BrickHearthBlockEntity extends GlowColourBlockEntity {
     private final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> roasting =
             net.minecraft.core.NonNullList.withSize(SLOTS, net.minecraft.world.item.ItemStack.EMPTY);
     private final int[] cooked = new int[SLOTS], cookTime = new int[SLOTS];
+    /** Burning fuel (BrickHearthBlock.FUEL): ticks of burning left - a full load and the most it holds. */
+    public static final int FUEL_MAX = 9600;
+    private int fuel;
+    /** When it last roared up (blaze powder): the game time, or long ago. */
+    public long flareAt = -1000;
+
+    public int fuel() { return fuel; }
+
+    public void setFuel(int fuel) {
+        this.fuel = Math.max(0, Math.min(FUEL_MAX, fuel));
+        setChanged();
+    }
+
+    /** Fed: as long as the thing burns in a furnace, up to the most it holds; false if it's full. */
+    public boolean feed(int ticks) {
+        if (fuel >= FUEL_MAX - 200) return false;
+        setFuel(fuel + ticks);
+        return true;
+    }
+
+    /** What's left of its logs, 0 .. 3, for its model. */
+    public int logs() {
+        return fuel <= 0 ? 0 : Math.min(3, 1 + fuel * 3 / FUEL_MAX);
+    }
+
     /** (Client: where its smoke comes out - the top of its chimney, or nowhere under a roof - looked for now and then.) */
     @Nullable public BlockPos smokeAt;
     public long smokeLooked = -1000;
@@ -68,6 +93,20 @@ public class BrickHearthBlockEntity extends GlowColourBlockEntity {
     /** (Server, the main part, every tick: lit, its food cooking - done, it pops out in front; and its warmth for those near.) */
     public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, BrickHearthBlockEntity be) {
         if (!state.getValue(BrickHearthBlock.LIT)) return;
+        if (state.getValue(BrickHearthBlock.FUEL)) { // (burning fuel: down a tick; its logs drawn smaller as it goes; out when spent)
+            be.fuel = Math.max(0, be.fuel - 1);
+            if (be.fuel % 20 == 0) be.setChanged();
+            int logs = be.logs();
+            if (logs != state.getValue(BrickHearthBlock.LOGS) || be.fuel == 0) {
+                boolean out = be.fuel == 0;
+                BrickHearthBlock.setAll(level, state.getValue(BrickHearthBlock.FACING), pos,
+                        o -> out ? o.setValue(BrickHearthBlock.LOGS, 0).setValue(BrickHearthBlock.LIT, false) : o.setValue(BrickHearthBlock.LOGS, logs));
+                if (out) {
+                    level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, net.minecraft.sounds.SoundSource.BLOCKS, 0.4F, 0.9F);
+                    return;
+                }
+            }
+        }
         net.minecraft.core.Direction f = state.getValue(BrickHearthBlock.FACING), across = f.getClockWise();
         double cx = pos.getX() + 0.5 + across.getStepX() * 0.5, cz = pos.getZ() + 0.5 + across.getStepZ() * 0.5;
         for (int i = 0; i < SLOTS; i++) {
@@ -123,6 +162,7 @@ public class BrickHearthBlockEntity extends GlowColourBlockEntity {
         super.saveAdditional(tag, registries);
         if (stone != null) tag.put("stone", NbtUtils.writeBlockState(stone));
         if (wood != null) tag.put("wood", NbtUtils.writeBlockState(wood));
+        if (fuel > 0) tag.putInt("fuel", fuel);
         boolean any = false;
         for (net.minecraft.world.item.ItemStack s : roasting) any |= !s.isEmpty();
         if (any) {
@@ -139,6 +179,7 @@ public class BrickHearthBlockEntity extends GlowColourBlockEntity {
         var blocks = registries.lookupOrThrow(Registries.BLOCK);
         stone = tag.contains("stone") ? NbtUtils.readBlockState(blocks, tag.getCompound("stone")) : null;
         wood = tag.contains("wood") ? NbtUtils.readBlockState(blocks, tag.getCompound("wood")) : null;
+        fuel = tag.getInt("fuel");
         for (int i = 0; i < SLOTS; i++) roasting.set(i, net.minecraft.world.item.ItemStack.EMPTY);
         net.minecraft.world.ContainerHelper.loadAllItems(tag, roasting, registries);
         int[] c = tag.getIntArray("cooked"), t = tag.getIntArray("cook_time");

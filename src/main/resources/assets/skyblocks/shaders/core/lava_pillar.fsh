@@ -17,6 +17,8 @@ uniform float Height; // the pillar, in blocks
 uniform float Seed;
 uniform vec3 Wax;
 uniform vec3 Liquid;
+uniform float Glitter; // 1: a glitter pillar (glowstone dust) - sparkling flakes swirling in coloured liquid instead of wax
+uniform float Warm;    // how warm it is, 0 .. 1
 
 out vec4 fragColor;
 
@@ -59,6 +61,28 @@ float field(vec3 p) {
     return f;
 }
 
+float hash3(vec3 p) {
+    return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719)) + Seed) * 43758.5453);
+}
+
+// a glitter pillar's flakes at p: swirling round and drifting down while it's warm (Time only runs while it is),
+// settled into a glittering layer at its foot once it's cooled. How much sparkle there is.
+float flakes(vec3 p, vec3 rd) {
+    vec3 c = p - vec3(0.5, 0.0, 0.5);
+    float swirl = Time * 0.12 + p.y * 2.0 * Warm;
+    float cs = cos(swirl), sn = sin(swirl);
+    c.xz = mat2(cs, -sn, sn, cs) * c.xz;
+    vec3 g = vec3(c.x, p.y + Time * 0.012, c.z) * 26.0;
+    vec3 cell = floor(g);
+    float h = hash3(cell);
+    float has = mix(0.65 * smoothstep(FOOT + 0.12, FOOT + 0.02, p.y), 0.3, Warm);
+    if (h > has) return 0.0;
+    vec3 at = vec3(hash3(cell + 1.7), hash3(cell + 4.1), hash3(cell + 7.3)) * 0.6 + 0.2;
+    float d = length(fract(g) - at);
+    float glint = pow(abs(sin(Time * (2.0 + 3.0 * h) + h * 60.0 + dot(rd, vec3(3.0, 5.0, 7.0)))), 12.0);
+    return smoothstep(0.3, 0.0, d) * (0.25 + 1.6 * glint);
+}
+
 float depthOf(vec3 p) {
     vec4 c = ProjMat * ModelViewMat * PoseMat * vec4(p, 1.0);
     return clamp(c.z / c.w * 0.5 + 0.5, 0.0, 1.0);
@@ -84,6 +108,23 @@ void main() {
     if (e.y - SegY < -0.001 || e.y - SegY >= 1.0) discard; // (another block of the pillar draws this one)
     vec3 n = tn == sn ? vec3(0.0, -sign(rd.y), 0.0) : normalize(vec3(e.x - 0.5, 0.0, e.z - 0.5));
 
+    if (Glitter > 0.5) { // a glitter pillar: brighter coloured liquid, the flakes through it
+        // (warmer low down, where the heat comes up from the foot)
+        vec3 gcol = (Liquid * 0.4 + Wax * 0.22 + vec3(0.03, 0.02, 0.05)) * (0.8 + 0.5 * Warm * exp(-max(e.y - FOOT, 0.0) * 0.8));
+        vec3 sparkle = vec3(0.0);
+        // (only the near part of the liquid shows its flakes: sampled finely there, none missed)
+        float gdt = min(tf - tn, 0.45) / 40.0;
+        for (int i = 0; i < 40; i++) {
+            vec3 p = ro + rd * (tn + gdt * (float(i) + 0.5));
+            sparkle += mix(Wax, vec3(1.0), 0.55) * flakes(p, rd);
+        }
+        gcol += sparkle * gdt * 20.0 * (0.6 + 0.4 * Warm);
+        float gf = pow(1.0 - abs(dot(-rd, n)), 3.0);
+        float gs = pow(max(dot(reflect(rd, n), normalize(vec3(-0.4, 0.7, 0.55))), 0.0), 50.0);
+        fragColor = vec4(mix(gcol, vec3(0.85, 0.9, 1.0), gf * 0.35) + vec3(1.0) * gs * 0.8, 1.0);
+        gl_FragDepth = depthOf(e - vec3(0.0, SegY, 0.0));
+        return;
+    }
     // through the liquid until the wax
     placeBlobs();
     float steps = 32.0;

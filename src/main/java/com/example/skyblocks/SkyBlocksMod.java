@@ -136,6 +136,10 @@ public class SkyBlocksMod {
         // (a cat bowl: hoppers and pipes top it up with fish, one at a time)
         event.registerBlock(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                 (level, pos, state, be, side) -> CatBowlBlock.filler(level, pos), ModBlocks.CAT_BOWL.get());
+        // (a magma basin: a hopper under it doesn't snatch up what's still melting - the basin hands it what's done)
+        event.registerBlock(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
+                (level, pos, state, be, side) -> side == net.minecraft.core.Direction.DOWN ? net.neoforged.neoforge.items.wrapper.EmptyItemHandler.INSTANCE : null,
+                ModBlocks.MAGMA_BASIN.get());
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.SINGULARITY.get(),
                 (be, side) -> be.handler);
         // (the quarry's battery - with its energy upgrade in - charged by cables)

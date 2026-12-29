@@ -48,18 +48,55 @@ import org.jetbrains.annotations.Nullable;
  * fire; clicking any part works on the hearth. Right-click: on / off; with a dye: flame colour; sneak: RGB; with
  * planks or logs: the mantel's wood; with any other full block: the stone.
  */
-public class BrickHearthBlock extends BaseEntityBlock {
+public class BrickHearthBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<BrickHearthBlock> CODEC = simpleCodec(BrickHearthBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** The left column (as you face it); the right column holds the main block. */
     public static final BooleanProperty LEFT = BooleanProperty.create("left");
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+    /** Its setting (a clock opens it): burning fuel - it burns down unless fed charcoal, coal or the like, and goes out when it's spent. */
+    public static final BooleanProperty FUEL = BooleanProperty.create("fuel");
+    /** How much of its logs are left (burning fuel): 3 whole .. 0 embers - the logs on its grate drawn smaller (client/HearthModel). */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty LOGS =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("logs", 0, 3);
 
     public BrickHearthBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, true).setValue(LEFT, false)
-                .setValue(HALF, DoubleBlockHalf.LOWER));
+                .setValue(HALF, DoubleBlockHalf.LOWER).setValue(FUEL, false).setValue(LOGS, 3));
+    }
+
+    @Override
+    public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return List.of(FUEL);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "brick_hearth";
+    }
+
+    /** All four parts alike; burning fuel switched on, it starts with what's on its grate (a full load). */
+    @Override
+    public void applySetting(Level level, BlockPos pos, BlockState state, BlockState changed) {
+        BlockPos main = main(state, pos);
+        boolean fuel = changed.getValue(FUEL);
+        if (level.getBlockEntity(main) instanceof BrickHearthBlockEntity hearth) {
+            hearth.setFuel(fuel ? BrickHearthBlockEntity.FUEL_MAX : 0);
+        }
+        setAll(level, state.getValue(FACING), main, o -> o.setValue(FUEL, fuel).setValue(LOGS, 3));
+    }
+
+    /** Every part of it changed the same way. */
+    static void setAll(Level level, Direction f, BlockPos main, java.util.function.UnaryOperator<BlockState> change) {
+        for (BlockPos p : parts(f, main)) {
+            BlockState o = level.getBlockState(p);
+            if (o.getBlock() instanceof BrickHearthBlock) {
+                BlockState n = change.apply(o);
+                if (n != o) level.setBlock(p, n, Block.UPDATE_ALL);
+            }
+        }
     }
 
     @Override
@@ -69,7 +106,7 @@ public class BrickHearthBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIT, LEFT, HALF);
+        builder.add(FACING, LIT, LEFT, HALF, FUEL, LOGS);
     }
 
     @Override
@@ -142,6 +179,25 @@ public class BrickHearthBlock extends BaseEntityBlock {
         level.setBlock(ps.get(3), state.setValue(LEFT, true).setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
     }
 
+    /** The fire roaring up (blaze powder): its main block, on the client - the flames drawn tall, sparks shooting out. */
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == 1 && level.getBlockEntity(pos) instanceof BrickHearthBlockEntity hearth) {
+            hearth.flareAt = level.getGameTime();
+            if (level.isClientSide) {
+                Direction f = state.getValue(FACING), across = f.getClockWise();
+                double cx = pos.getX() + 0.5 + across.getStepX() * 0.5 + f.getStepX() * 0.2, cz = pos.getZ() + 0.5 + across.getStepZ() * 0.5 + f.getStepZ() * 0.2;
+                for (int i = 0; i < 24; i++) {
+                    level.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, cx + (level.random.nextDouble() - 0.5) * 0.9, pos.getY() + 0.45,
+                            cz + (level.random.nextDouble() - 0.5) * 0.3, f.getStepX() * 0.05 + (level.random.nextDouble() - 0.5) * 0.08,
+                            0.08 + level.random.nextDouble() * 0.12, f.getStepZ() * 0.05 + (level.random.nextDouble() - 0.5) * 0.08);
+                }
+            }
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
+    }
+
     @Override
     protected BlockState updateShape(BlockState state, Direction dir, BlockState next, LevelAccessor level, BlockPos pos, BlockPos nextPos) {
         Direction f = state.getValue(FACING);
@@ -174,6 +230,39 @@ public class BrickHearthBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        // a clock: its settings
+        if (stack.is(net.minecraft.world.item.Items.CLOCK)) {
+            if (level.isClientSide) {
+                com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // blaze powder on a lit hearth: the fire roars up - tall flames and a shower of sparks, for a few seconds
+        if (stack.is(net.minecraft.world.item.Items.BLAZE_POWDER) && state.getValue(LIT)) {
+            if (!level.isClientSide) {
+                BlockPos main = main(state, pos);
+                level.blockEvent(main, this, 1, 0);
+                level.playSound(null, main, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.7F, 0.6F);
+                level.playSound(null, main, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9F, 0.7F);
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // burning fuel: charcoal, coal or anything else that burns (not a block - those give it their look), fed to the fire
+        if (state.getValue(FUEL) && !(stack.getItem() instanceof net.minecraft.world.item.BlockItem)
+                && stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem()
+                && level.getBlockEntity(main(state, pos)) instanceof BrickHearthBlockEntity fed) {
+            if (!level.isClientSide) {
+                if (!fed.feed(stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING))) {
+                    player.displayClientMessage(Component.translatable("message.skyblocks.brick_hearth.fuel_full"), true);
+                } else {
+                    if (!player.getAbilities().instabuild) stack.shrink(1);
+                    level.playSound(null, pos, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 1.0F, 0.8F);
+                    setAll(level, state.getValue(FACING), main(state, pos), o -> o.setValue(LOGS, fed.logs()));
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         // raw food: hung over the fire to roast (up to four at once)
         if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem) && level.getBlockEntity(main(state, pos)) instanceof BrickHearthBlockEntity hearth
                 && level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CAMPFIRE_COOKING,
@@ -230,6 +319,10 @@ public class BrickHearthBlock extends BaseEntityBlock {
                 }
             } else {
                 boolean lit = !state.getValue(LIT);
+                if (lit && state.getValue(FUEL) && level.getBlockEntity(main) instanceof BrickHearthBlockEntity h && h.fuel() <= 0) {
+                    player.displayClientMessage(Component.translatable("message.skyblocks.brick_hearth.no_fuel"), true);
+                    return InteractionResult.sidedSuccess(level.isClientSide);
+                }
                 for (BlockPos p : parts(state.getValue(FACING), main)) {
                     BlockState o = level.getBlockState(p);
                     if (o.is(this)) {

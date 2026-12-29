@@ -10,7 +10,7 @@ uniform sampler2D Sampler1;  // its depth
 uniform mat4 InvViewProj;    // from the screen back to the world (from the camera, the world's way round)
 uniform mat4 LightsA;        // lights 0-3: columns x, y, z (from the camera), reach
 uniform mat4 LightsB;        // lights 4-7
-uniform mat4 ColoursA;       // their colours: columns r, g, b
+uniform mat4 ColoursA;       // their colours: columns r, g, b, and how far across round it it keeps off (0: none)
 uniform mat4 ColoursB;
 uniform float LightCount;
 
@@ -18,10 +18,12 @@ in vec2 screenUv;
 
 out vec4 fragColor;
 
-void glow(vec3 point, vec4 light, vec3 tint, inout vec3 sum, inout float total) {
+void glow(vec3 point, vec4 light, vec4 tint4, inout vec3 sum, inout float total) {
     vec3 to = point - light.xyz;
     float near = clamp(1.0 - dot(to, to) / (light.w * light.w), 0.0, 1.0);
     near *= near;
+    if (tint4.a > 0.0) near *= smoothstep(tint4.a, tint4.a * 1.35, length(to.xz)); // (not on the column giving it)
+    vec3 tint = tint4.rgb;
     sum += tint * near;
     total += near;
 }
@@ -41,8 +43,7 @@ void main() {
     for (int i = 0; i < 8; i++) {
         if (i >= count) break;
         vec4 light = i < 4 ? LightsA[i] : LightsB[i - 4];
-        vec3 tint = (i < 4 ? ColoursA[i] : ColoursB[i - 4]).rgb;
-        glow(point, light, tint, sum, total);
+        glow(point, light, i < 4 ? ColoursA[i] : ColoursB[i - 4], sum, total);
     }
     if (total <= 0.0) {
         fragColor = vec4(colour, 1.0);

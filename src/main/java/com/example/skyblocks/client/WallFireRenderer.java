@@ -165,6 +165,12 @@ public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEnti
     }
 
 
+    /** A light's reach flickering as firelight does: a slow wander and a quick flutter, each fire its own. */
+    static float flicker(net.minecraft.world.level.block.entity.BlockEntity be, float reach) {
+        float t = LavaLampRenderer.seconds() + (be.getBlockPos().hashCode() & 255) * 0.37F;
+        return reach * (0.88F + 0.08F * net.minecraft.util.Mth.sin(t * 2.3F) + 0.04F * net.minecraft.util.Mth.sin(t * 11.7F + 1.3F));
+    }
+
     public net.minecraft.world.phys.AABB getRenderBoundingBox(GlowColourBlockEntity be) {
         return new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(1.0);
     }
@@ -259,6 +265,9 @@ public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEnti
             float litNow = litShown(be, state.getValue(com.example.skyblocks.LavaLampBlock.LIT));
             tornadoBox(buffers.getBuffer(Types.FREE), m, r, g, b, litNow);
             embers(be, litNow, c);
+            if (litNow > 0.05F) { // (its firelight on the room, flickering)
+                ShaderLightRenderer.add(poseStack, 0.5F, 1.0F, 0.5F, flicker(be, 5.0F * litNow), LavaLampRenderer.soft(c));
+            }
             return;
         }
         if (!state.hasProperty(com.example.skyblocks.BrickHearthBlock.FACING)
@@ -274,6 +283,14 @@ public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEnti
             return;
         }
         float k = 4.0F * Math.round(lit * 63.0F); // (how lit, in 63ths, carried in uv.x as 4 * that)
+        // roaring up (blaze powder): in 7ths, carried in uv.y's code (+ 2 a step); what's left of its logs in alpha's lowest bits
+        float flare = 0.0F;
+        int logs = state.hasProperty(com.example.skyblocks.BrickHearthBlock.LOGS) ? state.getValue(com.example.skyblocks.BrickHearthBlock.LOGS) : 3;
+        if (be instanceof com.example.skyblocks.BrickHearthBlockEntity hearth && be.getLevel() != null) {
+            float age = (be.getLevel().getGameTime() - hearth.flareAt + partialTick) / 20.0F;
+            flare = age < 0.0F ? 0.0F : age < 0.4F ? age / 0.4F : age < 4.0F ? 1.0F : Math.max(0.0F, 1.0F - (age - 4.0F) / 1.5F);
+        }
+        int flareStep = Math.round(flare * 7.0F);
         Direction facing = state.getValue(com.example.skyblocks.BrickHearthBlock.FACING);
         poseStack.pushPose();
         poseStack.translate(0.5, 0.0, 0.5);
@@ -294,7 +311,9 @@ public class WallFireRenderer implements BlockEntityRenderer<GlowColourBlockEnti
         };
         // the opening: the flames are marched behind it, among the logs
         quad(Types.FREE, buffers, m, 26.0F / 16.0F, 6.0F / 16.0F, 4.2F / 16.0F, 21.7F / 16.0F, 4.6F / 16.0F,
-                k + 26.0F / 16.0F, k + 6.0F / 16.0F, 10.0F, r, g, b, fi * 64 + 32 + 16);
+                k + 26.0F / 16.0F, k + 6.0F / 16.0F, 10.0F * (1 + 2 * flareStep), r, g, b, fi * 64 + 32 + 16 + logs);
+        // its firelight on the room, flickering - flaring with it, lower as its logs burn down
+        ShaderLightRenderer.add(poseStack, 1.0F, 0.5F, 0.2F, flicker(be, (5.5F + 3.0F * flare) * lit * (0.6F + 0.4F * logs / 3.0F)), LavaLampRenderer.soft(c));
         poseStack.popPose();
     }
 }

@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * lamps (both halves work): right-click on / off; with a dye: the fire's colour; sneak + right-click: RGB. Drawn by
  * client/WallFireRenderer (shaders/core/wall_fire); taller with music.
  */
-public class FireTornadoBlock extends BigLavaLampBlock {
+public class FireTornadoBlock extends BigLavaLampBlock implements BlockSettings {
     public static final MapCodec<FireTornadoBlock> CODEC = simpleCodec(FireTornadoBlock::new);
     private static final VoxelShape LOWER = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
     private static final VoxelShape UPPER = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
@@ -36,15 +36,92 @@ public class FireTornadoBlock extends BigLavaLampBlock {
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty POWERED =
             net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED;
 
+    /** Its setting (a clock opens it): drawing dropped items near it into the whirl, where they spiral up and burn. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty PULL =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("pull");
+    private static final double PULL_REACH = 4.0;
+
     public FireTornadoBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(POWERED, false));
+        registerDefaultState(defaultBlockState().setValue(POWERED, false).setValue(PULL, false));
+    }
+
+    @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return java.util.List.of(PULL);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "fire_tornado";
+    }
+
+    /** Both halves alike. */
+    @Override
+    public void applySetting(Level level, BlockPos pos, BlockState state, BlockState changed) {
+        BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+        for (BlockPos p : new BlockPos[] {lower, lower.above()}) {
+            BlockState o = level.getBlockState(p);
+            if (o.is(this)) level.setBlock(p, o.setValue(PULL, changed.getValue(PULL)), Block.UPDATE_ALL);
+        }
+    }
+
+    /** A clock: its settings. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                  net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+                                                                  net.minecraft.world.phys.BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.CLOCK)) {
+            if (level.isClientSide) {
+                com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    /** Pulling (its setting, while it's lit - the server's): dropped items near drawn round and in, lifted up the whirl, burnt. */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                   net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (level.isClientSide || state.getValue(HALF) != DoubleBlockHalf.LOWER) {
+            return null;
+        }
+        return (l, p, s, be) -> {
+            if (!s.getValue(PULL) || !s.getValue(LIT)) return;
+            double cx = p.getX() + 0.5, cz = p.getZ() + 0.5;
+            for (net.minecraft.world.entity.item.ItemEntity item : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(p).inflate(PULL_REACH, 1.0, PULL_REACH).expandTowards(0, 1, 0), e -> e.isAlive())) {
+                double dx = cx - item.getX(), dz = cz - item.getZ();
+                double d = Math.sqrt(dx * dx + dz * dz);
+                double up = item.getY() - p.getY();
+                if (d > PULL_REACH + 0.5) continue;
+                if (d < 0.45 && up > 1.6 || item.isInLava() || up > 2.4) { // (burnt up in the whirl)
+                    ((net.minecraft.server.level.ServerLevel) l).sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, item.getX(), item.getY(), item.getZ(),
+                            6, 0.08, 0.08, 0.08, 0.02);
+                    ((net.minecraft.server.level.ServerLevel) l).sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, item.getX(), item.getY() + 0.1, item.getZ(),
+                            3, 0.05, 0.05, 0.05, 0.01);
+                    l.playSound(null, item.getX(), item.getY(), item.getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.25F, 1.6F);
+                    item.discard();
+                    continue;
+                }
+                // round (spinning with the whirl) and in; close in, lifted up it
+                double inward = d > 0.05 ? 0.06 / Math.max(0.6, d) : 0.0, round = 0.09;
+                double vx = dx / Math.max(d, 1e-4) * inward - dz / Math.max(d, 1e-4) * round * Math.min(1.0, d);
+                double vz = dz / Math.max(d, 1e-4) * inward + dx / Math.max(d, 1e-4) * round * Math.min(1.0, d);
+                double vy = d < 0.9 ? 0.12 : item.getDeltaMovement().y;
+                item.setDeltaMovement(vx, vy, vz);
+                item.setNoGravity(d < 0.9);
+                item.hurtMarked = true;
+            }
+        };
     }
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(POWERED);
+        builder.add(POWERED, PULL);
     }
 
     /** A redstone signal to either half (a new one): on or off, as a right-click. */

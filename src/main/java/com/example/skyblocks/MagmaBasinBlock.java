@@ -57,6 +57,8 @@ public class MagmaBasinBlock extends BaseEntityBlock implements BlockSettings {
     /** Water next to it crusts its edge over into obsidian, as real lava. Off at first. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty CRUST =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("crust");
+    /** (Whether a redstone signal reaches it: a new one - a pulse - and it erupts, spitting up glowing lava.) */
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
     @Override
     public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
@@ -104,7 +106,21 @@ public class MagmaBasinBlock extends BaseEntityBlock implements BlockSettings {
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
         super.neighborChanged(state, level, pos, block, from, moving);
-        if (level.isClientSide || !state.getValue(CRUST)) {
+        if (level.isClientSide) {
+            return;
+        }
+        // a redstone pulse: it erupts (a new signal - lava spat up, for everyone near to see)
+        boolean powered = level.hasNeighborSignal(pos);
+        if (powered != state.getValue(POWERED)) {
+            level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS);
+            if (powered) {
+                level.blockEvent(pos, this, 1, 0);
+                level.playSound(null, pos, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 1.0F, 0.6F);
+                level.playSound(null, pos, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.5F, 0.5F);
+            }
+            state = state.setValue(POWERED, powered);
+        }
+        if (!state.getValue(CRUST)) {
             return;
         }
         for (Direction d : new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.UP}) {
@@ -114,6 +130,33 @@ public class MagmaBasinBlock extends BaseEntityBlock implements BlockSettings {
                 return;
             }
         }
+    }
+
+    /** Erupting (a redstone pulse), on the client: a fountain of glowing lava blobs arcing up and falling back, sparks and smoke. */
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == 1) {
+            if (level.isClientSide) {
+                double cx = pos.getX() + 0.5, cy = pos.getY() + SURFACE, cz = pos.getZ() + 0.5;
+                var r = level.random;
+                for (int i = 0; i < 26; i++) {
+                    double a = r.nextDouble() * Math.PI * 2.0, out = 0.03 + r.nextDouble() * 0.09;
+                    level.addParticle(ModParticles.LAVA_BLOB.get(), cx + (r.nextDouble() - 0.5) * 0.5, cy, cz + (r.nextDouble() - 0.5) * 0.5,
+                            Math.cos(a) * out, 0.35 + r.nextDouble() * 0.35, Math.sin(a) * out);
+                }
+                for (int i = 0; i < 12; i++) {
+                    level.addParticle(net.minecraft.core.particles.ParticleTypes.FLAME, cx + (r.nextDouble() - 0.5) * 0.6, cy + 0.1, cz + (r.nextDouble() - 0.5) * 0.6,
+                            (r.nextDouble() - 0.5) * 0.04, 0.12 + r.nextDouble() * 0.12, (r.nextDouble() - 0.5) * 0.04);
+                    if (i % 3 == 0) level.addParticle(net.minecraft.core.particles.ParticleTypes.LAVA, cx, cy, cz, 0.0, 0.0, 0.0);
+                }
+                for (int i = 0; i < 2; i++) {
+                    level.addParticle(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, cx + (r.nextDouble() - 0.5) * 0.5, cy + 0.3, cz + (r.nextDouble() - 0.5) * 0.5,
+                            0.0, 0.06, 0.0);
+                }
+            }
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
     }
 
     /** (Server: what's thrown in, melting - looked at twice a second.) */
@@ -161,8 +204,14 @@ public class MagmaBasinBlock extends BaseEntityBlock implements BlockSettings {
                 while (total > 0) {
                     int n = Math.min(total, one.getMaxStackSize());
                     total -= n;
+                    ItemStack made = one.copyWithCount(n);
+                    // a hopper under it catches what's smelted (what it can't take pops out, as ever)
+                    if (level.getBlockEntity(pos.below()) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity hopper) {
+                        made = net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(null, hopper, made, Direction.UP);
+                        if (made.isEmpty()) continue;
+                    }
                     net.minecraft.world.entity.item.ItemEntity done = new net.minecraft.world.entity.item.ItemEntity(level, item.getX(), pos.getY() + SURFACE + 0.2, item.getZ(),
-                            one.copyWithCount(n));
+                            made);
                     done.getPersistentData().putBoolean("skyblocks_smelted", true);
                     done.setDeltaMovement(out.getStepX() * 0.22 + (level.random.nextDouble() - 0.5) * 0.06, 0.42, out.getStepZ() * 0.22 + (level.random.nextDouble() - 0.5) * 0.06);
                     level.addFreshEntity(done);
@@ -178,7 +227,16 @@ public class MagmaBasinBlock extends BaseEntityBlock implements BlockSettings {
                 level.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, item.getX(), item.getY() + 0.1, item.getZ(), 3, 0.08, 0.05, 0.08, 0.01);
             } else {
-                data.putBoolean("skyblocks_smelted", true); // (left floating: not looked at again)
+                // (left floating: not looked at again - or, a hopper under it, handed down to it)
+                if (level.getBlockEntity(pos.below()) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity hopper) {
+                    ItemStack rest = net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(null, hopper, stack.copy(), Direction.UP);
+                    if (rest.isEmpty()) {
+                        item.discard();
+                        continue;
+                    }
+                    item.setItem(rest);
+                }
+                data.putBoolean("skyblocks_smelted", true);
             }
         }
     }
@@ -187,7 +245,7 @@ public class MagmaBasinBlock extends BaseEntityBlock implements BlockSettings {
     public MagmaBasinBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false)
-                .setValue(BURN, true).setValue(CRUST, false));
+                .setValue(BURN, true).setValue(CRUST, false).setValue(POWERED, false));
     }
 
     @Override
@@ -197,7 +255,7 @@ public class MagmaBasinBlock extends BaseEntityBlock implements BlockSettings {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, EAST, SOUTH, WEST, BURN, CRUST);
+        builder.add(NORTH, EAST, SOUTH, WEST, BURN, CRUST, POWERED);
     }
 
     @Override

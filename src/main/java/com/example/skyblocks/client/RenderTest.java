@@ -898,7 +898,11 @@ public final class RenderTest {
             "s2blood night 3108.5 -60.4 1.2 0 33", "night 3108.5 -60.4 1.2 0 33",
             // the second round's lights and party upgrades (LightsTwoTest)
             "3128 -59.8 -1.3 0 18", "night 3128 -59.8 -1.3 0 18", "3126.5 -60.3 0.9 0 25", "l2touch night 3136.5 -60 0.9 0 38",
-            "night 3136.5 -59.5 -1.5 0 25", "l2wish 3133.5 -60 0 0 -10", "l2steps 3143.5 -59 -2.5 0 40", "l2steps night 3143.5 -59 -2.5 0 40"
+            "night 3136.5 -59.5 -1.5 0 25", "l2wish 3133.5 -60 0 0 -10", "l2steps 3143.5 -59 -2.5 0 40", "l2steps night 3143.5 -59 -2.5 0 40",
+            // the second round's fire upgrades (FireTwoTest)
+            "f2pull 3156.5 -59 -2.5 0 20", "night 3156.5 -59 -2.5 0 20", "f2flare 3163 -59 6.4 180 15", "f2flare night 3163 -59 6.4 180 15",
+            "f2fed night 3169 -59 6.4 180 15", "f2hopper 3174.5 -58.8 0.3 0 45", "f2erupt 3178.5 -58.5 -2.5 0 15", "f2erupt night 3178.5 -58.5 -2.5 0 15",
+            "3185 -59 -1.2 0 10", "night 3185 -59 -1.2 0 10"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1116,6 +1120,9 @@ public final class RenderTest {
                                 for (String c : LightsTwoTest.SCENE) { // (the second round's lights and party upgrades')
                                     run(server, c);
                                 }
+                                for (String c : FireTwoTest.SCENE) { // (the second round's fire upgrades')
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1297,6 +1304,7 @@ public final class RenderTest {
                             where = WeatherTwoTest.setup(mc, where);
                             where = SpaceTwoTest.setup(mc, where);
                             where = LightsTwoTest.setup(mc, where);
+                            where = FireTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1794,6 +1802,7 @@ public final class RenderTest {
                         WeatherTwoTest.tick(mc, ticks, spot);
                         SpaceTwoTest.tick(mc, ticks, spot);
                         LightsTwoTest.tick(mc, ticks, spot);
+                        FireTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

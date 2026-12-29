@@ -55,7 +55,13 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
         shader.safeGetUniform("Seed").set(seed);
         shader.safeGetUniform("Wax").set(((wax >> 16) & 255) / 255.0F, ((wax >> 8) & 255) / 255.0F, (wax & 255) / 255.0F);
         shader.safeGetUniform("Liquid").set(((liquid >> 16) & 255) / 255.0F, ((liquid >> 8) & 255) / 255.0F, (liquid & 255) / 255.0F);
+        shader.safeGetUniform("Glitter").set(glitter ? 1.0F : 0.0F);
+        shader.safeGetUniform("Warm").set(warm);
     }
+
+    /** (this draw's: a glitter pillar, how warm it is) */
+    private static boolean glitter;
+    private static float warm = 1.0F;
 
     abstract static class Types extends RenderType {
         static final RenderType GLASS = create("skyblocks_lava_pillar", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256,
@@ -129,6 +135,11 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
             base.warmthTime = nowNanos;
         }
         time = (float) (base.phase % 240000.0);
+        glitter = base.glitter();
+        warm = base.warmth;
+        if (base.lit() && base.warmth > 0.05F) { // (its glow on the room round it, each block of it, in its wax's colour)
+            ShaderLightRenderer.add(poseStack, 0.5F, 0.5F, 0.5F, 3.0F * (0.5F + 0.5F * base.warmth), LavaLampRenderer.soft(wax), 0.5F);
+        }
         float glowK = 0.35F + 0.65F * base.warmth, liquidK = 0.3F + 0.7F * base.warmth;
         if (glowK < 0.999F) {
             wax = dim(wax, glowK);
@@ -166,6 +177,8 @@ public class LavaPillarRenderer implements BlockEntityRenderer<LavaPillarBlockEn
         height = 1.0F;
         seed = 3.0F;
         wax = com.example.skyblocks.LavaPillarBlockEntity.DEFAULT_WAX;
+        glitter = false;
+        warm = 1.0F;
         liquid = com.example.skyblocks.LavaPillarBlockEntity.DEFAULT_LIQUID;
         POSE.set(poseStack.last().pose());
         POSE_INV.set(POSE).invert();

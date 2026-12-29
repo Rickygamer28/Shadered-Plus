@@ -37,6 +37,22 @@ public class HearthModel extends BakedModelWrapper<BakedModel> {
         return model.getParticleIcon(ModelData.EMPTY);
     }
 
+    /** How tall the logs still are (of their height over the grate), for what's left: embers .. nearly whole. */
+    private static final float[] LOG_HEIGHT = {0.3F, 0.5F, 0.75F, 1.0F};
+    private static final float GRATE = 4.2F / 16.0F;
+
+    /** A log's quad squashed down onto the grate (its height over it times k). */
+    static BakedQuad lower(BakedQuad q, float k) {
+        int[] v = q.getVertices().clone();
+        int stride = v.length / 4;
+        for (int i = 0; i < 4; i++) {
+            int o = i * stride + 1; // (position: x, y, z first)
+            float y = Float.intBitsToFloat(v[o]);
+            v[o] = Float.floatToRawIntBits(GRATE + (y - GRATE) * k);
+        }
+        return new BakedQuad(v, q.getTintIndex(), q.getDirection(), q.getSprite(), q.isShade());
+    }
+
     /** The same quad on another texture (the same place in it). */
     static BakedQuad retexture(BakedQuad q, TextureAtlasSprite to) {
         TextureAtlasSprite from = q.getSprite();
@@ -56,6 +72,16 @@ public class HearthModel extends BakedModelWrapper<BakedModel> {
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
                                     @Nullable RenderType renderType) {
         List<BakedQuad> quads = super.getQuads(state, side, rand, data, renderType);
+        // burning fuel: its logs burnt down (drawn lower, sinking onto the grate) as the fuel goes
+        int logs = state != null && state.hasProperty(com.example.skyblocks.BrickHearthBlock.LOGS) ? state.getValue(com.example.skyblocks.BrickHearthBlock.LOGS) : 3;
+        if (logs < 3) {
+            List<BakedQuad> burnt = new ArrayList<>(quads.size());
+            for (BakedQuad q : quads) {
+                String name = q.getSprite().contents().name().getPath();
+                burnt.add(name.equals("block/oak_log") || name.equals("block/oak_log_top") ? lower(q, LOG_HEIGHT[logs]) : q);
+            }
+            quads = burnt;
+        }
         BlockState stone = data.get(BrickHearthBlockEntity.STONE), wood = data.get(BrickHearthBlockEntity.WOOD);
         if (stone == null && wood == null) {
             return quads;

@@ -21,5 +21,8 @@ public final class ModParticles {
     /** A firefly circling a pond bridge's lantern at night (client/FireflyParticle). */
     public static final Supplier<SimpleParticleType> FIREFLY = TYPES.register("firefly", () -> new SimpleParticleType(false));
 
+    /** A glowing blob of lava spat up by an erupting magma basin (client/LavaBlobParticle). */
+    public static final Supplier<SimpleParticleType> LAVA_BLOB = TYPES.register("lava_blob", () -> new SimpleParticleType(false));
+
     private ModParticles() {}
 }

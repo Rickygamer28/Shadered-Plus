@@ -166,6 +166,14 @@ public class LavaPillarBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST)) { // glowstone dust: a glitter pillar, or back to wax (the whole pillar; the dust isn't used up)
+            if (!level.isClientSide && level.getBlockEntity(bottom(level, pos)) instanceof LavaPillarBlockEntity base) {
+                base.setGlitter(!base.glitter());
+                player.displayClientMessage(Component.translatable(base.glitter() ? "message.skyblocks.lava_lamp.glitter" : "message.skyblocks.lava_lamp.wax"), true);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, base.glitter() ? 1.6F : 0.9F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem dye)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

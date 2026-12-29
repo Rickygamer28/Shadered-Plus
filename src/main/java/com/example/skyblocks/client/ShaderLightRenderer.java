@@ -58,7 +58,7 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
     }
 
     /** A light this frame: from the camera (the world's way round), its reach, its colour. */
-    private record Light(float x, float y, float z, float reach, int colour) {
+    private record Light(float x, float y, float z, float reach, int colour, float hole) {
         float far() {
             return x * x + y * y + z * z;
         }
@@ -160,13 +160,21 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
     private static final Vector3f AT = new Vector3f();
 
     public static void add(PoseStack pose, float x, float y, float z, float reach, int colour) {
+        add(pose, x, y, z, reach, colour, 0.0F);
+    }
+
+    /**
+     * The same, keeping its colour off what's within this far of it across (a lit column - a lava pillar - glowing on
+     * the room round it, not tinting itself).
+     */
+    public static void add(PoseStack pose, float x, float y, float z, float reach, int colour, float hole) {
         if (shader == null || MirrorRenderer.isRenderingReflection() || com.example.skyblocks.client.iris.IrisCompat.renderingShadowPass()
                 || com.example.skyblocks.client.island.IslandRendering.inIsland) {
             return;
         }
         Vector3f at = pose.last().pose().transformPosition(x, y, z, AT); // (kept: read straight away)
         if (LIGHTS.size() < 256) {
-            LIGHTS.add(new Light(at.x, at.y, at.z, reach, colour));
+            LIGHTS.add(new Light(at.x, at.y, at.z, reach, colour, hole));
         }
         if (!queued) {
             queued = LatePass.first(ShaderLightRenderer::drawAll);
@@ -194,7 +202,7 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
             Light l = LIGHTS.get(i);
             places[i / 4].setColumn(i % 4, COLUMN.set(l.x(), l.y(), l.z(), l.reach()));
             colours[i / 4].setColumn(i % 4, COLUMN.set(((l.colour() >> 16) & 255) / 255.0F, ((l.colour() >> 8) & 255) / 255.0F,
-                    (l.colour() & 255) / 255.0F, 1.0F));
+                    (l.colour() & 255) / 255.0F, l.hole()));
         }
         LIGHTS.clear();
         source.endBatch();

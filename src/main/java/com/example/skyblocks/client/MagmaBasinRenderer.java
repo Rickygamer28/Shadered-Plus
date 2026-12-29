@@ -61,8 +61,8 @@ public class MagmaBasinRenderer implements BlockEntityRenderer<GlowColourBlockEn
 
     @Override
     public void render(GlowColourBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        if (shader == null) {
-            return;
+        if (shader == null || !EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()))) {
+            return; // (behind walls: not drawn)
         }
         BlockState state = be.getBlockState();
         if (!state.hasProperty(MagmaBasinBlock.NORTH)) {
@@ -84,6 +84,10 @@ public class MagmaBasinRenderer implements BlockEntityRenderer<GlowColourBlockEn
         vc.addVertex(m, x1, y, z1).setUv(wx + x1, wz + z1).setColor(r, g, b, 255);
         vc.addVertex(m, x1, y, z0).setUv(wx + x1, wz + z0).setColor(r, g, b, 255);
         vc.addVertex(m, x0, y, z0).setUv(wx + x0, wz + z0).setColor(r, g, b, 255);
+        // its glow on the room, flickering (one light for every 2 x 2 of a big pool: enough, and not too many)
+        if (Math.floorMod(p.getX(), 2) == 0 && Math.floorMod(p.getZ(), 2) == 0) {
+            ShaderLightRenderer.add(poseStack, 1.0F, y + 0.3F, 1.0F, WallFireRenderer.flicker(be, 4.0F), LavaLampRenderer.soft(c));
+        }
     }
 
     @Override

@@ -64,6 +64,18 @@ public class LavaPillarBlockEntity extends BlockEntity {
         return speed;
     }
 
+    /** A glitter pillar (glowstone dust, the bottom block's for the whole pillar): sparkling flakes swirling instead of wax. */
+    private boolean glitter;
+
+    public boolean glitter() {
+        return glitter;
+    }
+
+    public void setGlitter(boolean glitter) {
+        this.glitter = glitter;
+        changed();
+    }
+
     public void setSpeed(int s) {
         speed = Math.floorMod(s, 3);
         changed();
@@ -99,6 +111,7 @@ public class LavaPillarBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (speed != 1) tag.putInt("speed", speed);
+        if (glitter) tag.putBoolean("glitter", true);
         tag.putInt("wax", wax);
         tag.putInt("liquid", liquid);
         tag.putBoolean("off", !lit);
@@ -112,6 +125,7 @@ public class LavaPillarBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
+        glitter = tag.getBoolean("glitter");
         wax = tag.contains("wax") ? tag.getInt("wax") : DEFAULT_WAX;
         liquid = tag.contains("liquid") ? tag.getInt("liquid") : DEFAULT_LIQUID;
         lit = !tag.getBoolean("off");

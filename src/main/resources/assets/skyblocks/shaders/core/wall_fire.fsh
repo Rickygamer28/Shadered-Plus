@@ -37,6 +37,9 @@ vec2 hash22(vec2 p) {
     return fract(sin(p) * 43758.5453);
 }
 
+float gFlare = 0.0; // the hearth roaring up (blaze powder), 0 .. 1
+float gLogs = 1.0;  // how much of the hearth's logs are left (burning fuel), 0 .. 1
+
 // how much fire at P (0..1), and how hot (0..1); kind 1 = the hearth's tongues, 2 = the tornado's whirl
 vec2 fire(vec3 P, float t, int kind, float g) { // (g: 0..1 lighting up / dying down)
     if (kind == 2) {
@@ -59,7 +62,7 @@ vec2 fire(vec3 P, float t, int kind, float g) { // (g: 0..1 lighting up / dying 
         return vec2(smoothstep(0.0, 0.45, d), clamp(d * 1.5 * (1.15 - hn), 0.0, 1.0));
     }
     float base = (P.x > 11.0 && P.x < 21.0) ? 8.2 : 6.4;
-    float H = (10.5 + 2.5 * Boost) * max(g, 0.04);
+    float H = (10.5 + 2.5 * Boost) * max(g, 0.04) * (1.0 + 0.9 * gFlare) * (0.55 + 0.45 * gLogs);
     float y = P.y - base;
     float hn = y / H;
     float spread = 2.0 + 13.0 * g; // (lighting: it catches in the middle of the logs and spreads out to the ends)
@@ -71,7 +74,7 @@ vec2 fire(vec3 P, float t, int kind, float g) { // (g: 0..1 lighting up / dying 
     float n2 = vnoise3(vec3(P.x * 0.9, P.y * 0.6 - t * 4.0, P.z * 0.9));
     float tongue = foot * (0.62 + 0.25 * sin(P.x * 0.75 + n * 3.0 + t * 1.3) + 0.13 * sin(P.x * 1.37 - t * 2.1 + n2 * 2.0));
     float dz = (P.z - 11.4 - (n - 0.5) * 2.8 - sin(P.y * 0.4 - t * 3.0 + P.x * 0.3) * 0.4) / (3.2 * (1.0 - 0.55 * clamp(hn, 0.0, 1.0)));
-    float d = tongue - hn - dz * dz * 0.55 + (n - 0.5) * 0.85 + (n2 - 0.5) * 0.3;
+    float d = tongue - hn - dz * dz * 0.55 + (n - 0.5) * 0.85 + (n2 - 0.5) * 0.3 + 0.25 * gFlare;
     d *= smoothstep(-0.6, 0.4, y); // (a soft start at the logs)
     d -= (1.0 - g) * 0.35;
     return vec2(smoothstep(0.0, 0.45, d), clamp(d * 1.6 * (1.15 - hn), 0.0, 1.0));
@@ -108,6 +111,8 @@ void main() {
         float k = floor(uvIn.x / 4.0);
         g = k / 63.0;
         ux = uvIn.x - 4.0 * k;
+        gFlare = float((code >> 1) & 7) / 7.0; // (uv.y's code: + 2 a step)
+        gLogs = float(ia & 3) / 3.0;           // (alpha's lowest bits)
     }
     g = g * g * (3.0 - 2.0 * g);
     if (kind == 1 && g <= 0.001) {
@@ -155,7 +160,7 @@ void main() {
             vec3 P = ro + rd * (dt * (float(i) + jitter));
             vec2 f = fire(P, t, kind, g);
             if (f.x > 0.001) {
-                emit += trans * fireColour(f.y, fc) * f.x * 0.55 * dt;
+                emit += trans * fireColour(min(f.y + 0.25 * gFlare, 1.0), fc) * f.x * 0.55 * (1.0 + 0.5 * gFlare) * dt;
                 trans *= exp(-f.x * 0.38 * dt);
                 if (trans < 0.02) {
                     break;

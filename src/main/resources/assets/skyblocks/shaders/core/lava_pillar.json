@@ -146,6 +146,22 @@
                 0.4,
                 0.1
             ]
+        },
+        {
+            "name": "Glitter",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.0
+            ]
+        },
+        {
+            "name": "Warm",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.0
+            ]
         }
     ]
 }
