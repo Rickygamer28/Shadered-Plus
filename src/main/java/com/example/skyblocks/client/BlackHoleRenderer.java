@@ -98,7 +98,7 @@ public class BlackHoleRenderer implements BlockEntityRenderer<GlowColourBlockEnt
                 return;
             }
         }
-        int[] vp = new int[4];
+        int[] vp = VIEWPORT; // (kept: read anew each time)
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
         int w = Math.max(vp[2], 1), h = Math.max(vp[3], 1);
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
@@ -191,6 +191,7 @@ public class BlackHoleRenderer implements BlockEntityRenderer<GlowColourBlockEnt
     }
 
     static final Matrix4f ITEM_INV = new Matrix4f();
+    private static final int[] VIEWPORT = new int[4];
 
     public BlackHoleRenderer(BlockEntityRendererProvider.Context context) {}
 

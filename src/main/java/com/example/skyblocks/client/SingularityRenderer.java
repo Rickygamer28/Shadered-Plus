@@ -65,10 +65,12 @@ public class SingularityRenderer implements BlockEntityRenderer<SingularityBlock
                 rgb = StorageSkins.itemColours(be.shown());
                 sprites = NO_SPRITES; // (V0 -1, read by the shader: it draws only its dust and heart - the shader draws only its dust and heart: the items, as themselves, below)
                 if (rgb.length == 0) {
-                    rgb = new int[] {be.colour()};
+                    ONE[0] = be.colour();
+                    rgb = ONE;
                 }
             } else {
-                rgb = new int[] {be.colour()};
+                ONE[0] = be.colour();
+                rgb = ONE;
             }
             float[] shares = SHARES.computeIfAbsent(rgb.length, n -> {
                 float[] a = new float[n];
@@ -108,12 +110,11 @@ public class SingularityRenderer implements BlockEntityRenderer<SingularityBlock
         }
         // (the shader's time and disk: so they lie on its arms)
         float t = ((be.getLevel().getGameTime() % 24000L) + partialTick) / 20.0F;
-        org.joml.Vector3f n = new org.joml.Vector3f(0.22F, 1.0F, 0.14F).normalize();
-        org.joml.Vector3f e1 = new org.joml.Vector3f(n).cross(0, 0, 1).normalize(), e2 = new org.joml.Vector3f(n).cross(e1);
+        org.joml.Vector3f n = DISK_N, e1 = DISK_E1, e2 = DISK_E2; // (the disk's plane: always the same)
         float arms = full < 0.5F ? 2.0F : 3.0F, spin = t * 0.08F;
         int count = Math.min(kinds.size(), 32);
         int[] colours = StorageSkins.itemColours(kinds);
-        float[][] at = new float[count][];
+        float[][] at = AT; // (kept: each filled anew)
         for (int k = 0; k < count; k++) {
             float h1 = ghash(k * 1.7F + 0.3F), h2 = ghash(k * 3.1F + 1.1F), h3 = ghash(k * 5.7F + 2.3F);
             // (spread out along the arms evenly-ish: the k-th along its arm, a little jitter)
@@ -122,8 +123,12 @@ public class SingularityRenderer implements BlockEntityRenderer<SingularityBlock
             float drift = t * 0.02F / (0.3F + r); // (inner ones ahead, a little)
             float ang = (float) Math.log(r + 0.06F) * 2.6F + (k % (int) arms) * Mth.TWO_PI / arms + (h2 - 0.5F) * 0.22F + spin + drift;
             float lift = (h3 - 0.5F) * 0.1F * (1.1F - r);
-            at[k] = new float[] {(e1.x * Mth.cos(ang) + e2.x * Mth.sin(ang)) * r + n.x * lift, (e1.y * Mth.cos(ang) + e2.y * Mth.sin(ang)) * r + n.y * lift,
-                    (e1.z * Mth.cos(ang) + e2.z * Mth.sin(ang)) * r + n.z * lift, ang, r};
+            float[] a = at[k];
+            a[0] = (e1.x * Mth.cos(ang) + e2.x * Mth.sin(ang)) * r + n.x * lift;
+            a[1] = (e1.y * Mth.cos(ang) + e2.y * Mth.sin(ang)) * r + n.y * lift;
+            a[2] = (e1.z * Mth.cos(ang) + e2.z * Mth.sin(ang)) * r + n.z * lift;
+            a[3] = ang;
+            a[4] = r;
         }
         // (first their glows and trails - soft puffs, blended (so they work under shader packs too), all at once: then the items)
         org.joml.Vector3f[] cam = MachineRenderers.camera();
@@ -199,19 +204,32 @@ public class SingularityRenderer implements BlockEntityRenderer<SingularityBlock
     private static void skyCube(com.noodlegamer76.shadered.client.util.SkyblockType sky, PoseStack pose, MultiBufferSource buffers) {
         org.joml.Matrix4f m = pose.last().pose();
         float h = 0.3F;
-        float[][] c = new float[8][];
+        float[][] c = CUBE; // (kept: SkyQuads copies what it keeps)
         for (int i = 0; i < 8; i++) {
-            org.joml.Vector3f v = m.transformPosition((i & 1) == 0 ? -h : h, (i & 2) == 0 ? -h : h, (i & 4) == 0 ? -h : h, new org.joml.Vector3f());
-            c[i] = new float[] {v.x, v.y, v.z};
+            org.joml.Vector3f v = m.transformPosition((i & 1) == 0 ? -h : h, (i & 2) == 0 ? -h : h, (i & 4) == 0 ? -h : h, CUBE_V);
+            c[i][0] = v.x;
+            c[i][1] = v.y;
+            c[i][2] = v.z;
         }
-        int[][] faces = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
-        float[] quads = new float[6 * 40];
+        int[][] faces = CUBE_FACES;
+        float[] quads = CUBE_QUADS;
         int n = 0;
         for (int[] f : faces) {
             n = SkyQuads.quad(quads, n, c[f[0]], c[f[1]], c[f[2]], c[f[3]]);
         }
         SkyQuads.draw(sky, quads, n, buffers);
     }
+
+    private static final int[] ONE = new int[1];
+    /** The item galaxy's disk, and the hole's disk its items go round in: their planes (normal, two directions across). */
+    private static final org.joml.Vector3f DISK_N = new org.joml.Vector3f(0.22F, 1.0F, 0.14F).normalize(),
+            DISK_E1 = new org.joml.Vector3f(DISK_N).cross(0, 0, 1).normalize(), DISK_E2 = new org.joml.Vector3f(DISK_N).cross(DISK_E1);
+    private static final Vector3f ORBIT_N = new Vector3f(0.1F, 1.0F, 0.32F).normalize(),
+            ORBIT_E1 = new Vector3f(ORBIT_N).cross(0.0F, 0.0F, 1.0F).normalize(), ORBIT_E2 = new Vector3f(ORBIT_N).cross(ORBIT_E1);
+    private static final float[][] AT = new float[32][5], CUBE = new float[8][3];
+    private static final org.joml.Vector3f CUBE_V = new org.joml.Vector3f();
+    private static final int[][] CUBE_FACES = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
+    private static final float[] CUBE_QUADS = new float[6 * 40];
 
     private static float ghash(float x) {
         float s = Mth.sin(x * 127.1F) * 43758.5453F;
@@ -227,8 +245,7 @@ public class SingularityRenderer implements BlockEntityRenderer<SingularityBlock
         // (one of each kind at most: each slot its own kind)
         int slots = Math.min(shown.size(), (int) Math.round(maxOrbiting(be.chamber()) * (0.4 + 0.6 * be.fullness()) * (dist > 64.0 ? 0.0 : dist > 32.0 ? 0.5 : 1.0)));
         if (!MirrorRenderer.isRenderingReflection() && !shown.isEmpty()) {
-            Vector3f dn = new Vector3f(0.1F, 1.0F, 0.32F).normalize();
-            Vector3f e1 = new Vector3f(dn).cross(0.0F, 0.0F, 1.0F).normalize(), e2 = new Vector3f(dn).cross(e1);
+            Vector3f dn = ORBIT_N, e1 = ORBIT_E1, e2 = ORBIT_E2; // (the disk's plane: always the same)
             float sizeScale = be.chamber() > 0 ? 0.9F + be.chamber() * 0.1F : 1.0F;
             for (int i = 0; i < slots; i++) {
                 // each its own cycle: drifting in for most of it, then gone a while

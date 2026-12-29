@@ -22,6 +22,7 @@ flat in vec3 toView;
 
 uniform float SimYears;  // years gone by in the model
 uniform float SpinTime;  // seconds of turning (stops when it's paused)
+uniform float GameTime;  // the game's day, 0 .. 1 (shooting stars: they fall whether it's turning or not)
 // (this one's own settings, from its corners: set in main)
 float Dome = 1.0;      // the planetarium: 1 in its glass dome full of dark starry space, 0 just the planets in the open
 float SizeMode = 0.0;  // 0 sizes to see them by, 1 real sizes
@@ -446,6 +447,37 @@ vec3 stars(vec3 d) {
     return col;
 }
 
+// ---- now and then a shooting star across the dome: a bright head and a fading tail along a short arc ----
+vec3 shootingStars(vec3 d) {
+    float T = GameTime * 1200.0; // (seconds)
+    vec3 col = vec3(0.0);
+    for (int k = 0; k < 2; k++) {
+        float period = 7.0 + 3.0 * float(k);
+        float cyc = (T + float(k) * 3.7) / period;
+        float n = floor(cyc);
+        float local = fract(cyc) * period;
+        const float LAST = 0.9; // (how long one streaks, seconds)
+        if (local > LAST) continue;
+        vec3 seed = vec3(n, float(k) * 17.0, 3.1);
+        if (hash13(seed + 9.0) < 0.35) continue; // (not every time)
+        // where it starts (the upper part of the dome) and which way it goes (across, and down a little)
+        float az = hash13(seed) * 6.2832, el = 0.35 + 0.8 * hash13(seed + 1.0);
+        vec3 a = vec3(cos(az) * cos(el), sin(el), sin(az) * cos(el));
+        vec3 side = normalize(cross(a, vec3(0.0, 1.0, 0.0)) + vec3(0.0, 0.0001, 0.0)) * (hash13(seed + 2.0) < 0.5 ? -1.0 : 1.0);
+        vec3 way = normalize(side - a * 0.35 * hash13(seed + 3.0) + vec3(0.0, -0.4, 0.0));
+        float s = local / LAST;
+        vec3 head = normalize(a + way * s * 0.9), tail = normalize(a + way * max(0.0, s - 0.35) * 0.9);
+        // how near d is to the streak (the chord from tail to head), and how far along it
+        vec3 ba = head - tail;
+        float h = clamp(dot(d - tail, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+        float dist = length(d - tail - ba * h);
+        float fade = sin(3.14159 * s); // (in, and gone)
+        col += vec3(1.0, 0.95, 0.85) * smoothstep(0.009, 0.0, dist) * (0.15 + 0.85 * h * h) * fade * 2.2;
+        col += vec3(0.8, 0.85, 1.0) * smoothstep(0.03, 0.0, length(d - head)) * fade * 0.6; // (its head's glow)
+    }
+    return col;
+}
+
 // the depth of a point (block units): what's in front of it in the world hides it
 float depthOf(vec3 p) {
     vec4 c = ProjMat * ModelViewMat * vec4(p + toView, 1.0);
@@ -681,7 +713,7 @@ void main() {
         // the space inside the dome: dark, full of stars
         bool dome = Dome > 0.5 || ItemMode > 0.5;
         if (hit < 0 && dome) {
-            vec3 bg = mix(vec3(0.01, 0.015, 0.04), holoTint() * 0.04, finish > 0.5 ? 0.8 : 0.0) + stars(rd) * 0.9;
+            vec3 bg = mix(vec3(0.01, 0.015, 0.04), holoTint() * 0.04, finish > 0.5 ? 0.8 : 0.0) + stars(rd) * 0.9 + shootingStars(rd);
             float a = 0.72; // (dark space inside the dome)
             col += bg * a * (1.0 - alpha);
             alpha += a * (1.0 - alpha);

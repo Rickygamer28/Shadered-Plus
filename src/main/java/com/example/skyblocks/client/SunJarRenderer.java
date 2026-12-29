@@ -64,7 +64,15 @@ public class SunJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEn
         if (level == null || shader == null || !state.hasProperty(SunJarBlock.SUN) || !state.getValue(SunJarBlock.SUN)) {
             return;
         }
-        ShaderLightRenderer.add(pose, 0.5F, 0.35F, 0.5F, 13.0F, 0xFF9838); // (its light: a warm orange)
+        // an eclipse (a moon jar right next to it): the moon sliding over it, eased in and out over a few seconds
+        boolean eclipse = state.hasProperty(SunJarBlock.ECLIPSE) && state.getValue(SunJarBlock.ECLIPSE);
+        double now = LavaLampRenderer.seconds();
+        double[] e = COVER.computeIfAbsent(be, k -> new double[] {eclipse ? 1.0 : 0.0, now});
+        float dt = (float) Math.max(0.0, Math.min(0.25, now - e[1]));
+        e[1] = now;
+        e[0] = eclipse ? Math.min(1.0, e[0] + dt / 4.0) : Math.max(0.0, e[0] - dt / 3.0);
+        float cover = (float) e[0];
+        ShaderLightRenderer.add(pose, 0.5F, 0.35F, 0.5F, Mth.lerp(cover, 13.0F, 6.0F), 0xFF9838); // (its light: a warm orange)
         float t = level.getGameTime() + partialTick;
         pose.pushPose();
         pose.translate(0.5F, 0.31F + 0.015F * Mth.sin(t * 0.05F), 0.5F);
@@ -72,17 +80,21 @@ public class SunJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockEn
         float s = 0.34F;
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = buffers.getBuffer(Types.ORB);
-        int phase = 0;
-        vertex(vc, m, -s, -s, -1, -1, phase);
-        vertex(vc, m, s, -s, 1, -1, phase);
-        vertex(vc, m, s, s, 1, 1, phase);
-        vertex(vc, m, -s, s, -1, 1, phase);
+        int phase = 0, covered = Math.round(cover * 255.0F);
+        vertex(vc, m, -s, -s, -1, -1, phase, covered);
+        vertex(vc, m, s, -s, 1, -1, phase, covered);
+        vertex(vc, m, s, s, 1, 1, phase, covered);
+        vertex(vc, m, -s, s, -1, 1, phase, covered);
         pose.popPose();
     }
 
-    private static void vertex(VertexConsumer vc, Matrix4f m, float x, float y, float u, float v, int phase) {
-        vc.addVertex(m, x, y, 0).setColor(phase & 7, 0, 0, 255).setUv(u, v);
+    /** (covered: how far the moon's over it, 0 .. 255 - carried in green) */
+    private static void vertex(VertexConsumer vc, Matrix4f m, float x, float y, float u, float v, int phase, int covered) {
+        vc.addVertex(m, x, y, 0).setColor(phase & 7, covered, 0, 255).setUv(u, v);
     }
+
+    /** Per jar: how far the moon's over it (0 .. 1), when last drawn. */
+    private static final java.util.Map<SimpleRenderedBlockEntity, double[]> COVER = new java.util.WeakHashMap<>();
 
     /** (drawn - and so its light given - whenever anything its light reaches is on screen, not only the block itself) */
     @Override

@@ -13,10 +13,12 @@ uniform mat4 ProjMat;
 out vec2 q;
 flat out float phase;
 flat out float bright;
+flat out float blood; // a blood moon: red
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     q = UV0;
     phase = Color.r * 255.0;
     bright = Color.a;
+    blood = Color.g;
 }

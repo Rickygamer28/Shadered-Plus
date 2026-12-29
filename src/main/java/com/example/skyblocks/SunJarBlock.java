@@ -45,11 +45,13 @@ import org.jetbrains.annotations.Nullable;
 public class SunJarBlock extends BaseEntityBlock {
     public static final MapCodec<SunJarBlock> CODEC = simpleCodec(SunJarBlock::new);
     public static final BooleanProperty SUN = BooleanProperty.create("sun");
+    /** A moon jar (with the moon in it) right next to it: the moon over the sun - its light and power low while it lasts. */
+    public static final BooleanProperty ECLIPSE = BooleanProperty.create("eclipse");
     private static final VoxelShape SHAPE = Shapes.or(Block.box(4.5, 0, 4.5, 11.5, 10, 11.5), Block.box(5.5, 10, 5.5, 10.5, 13, 10.5));
 
     public SunJarBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(SUN, false));
+        registerDefaultState(stateDefinition.any().setValue(SUN, false).setValue(ECLIPSE, false));
     }
 
     @Override
@@ -59,7 +61,33 @@ public class SunJarBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(SUN);
+        builder.add(SUN, ECLIPSE);
+    }
+
+    /** Whether a moon jar with the moon in it is right next to it. */
+    static boolean eclipsed(net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            BlockState s = level.getBlockState(pos.relative(d));
+            if (s.getBlock() instanceof MoonJarBlock && s.getValue(MoonJarBlock.MOON)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction dir, BlockState next, net.minecraft.world.level.LevelAccessor level, BlockPos pos,
+                                     BlockPos nextPos) {
+        return state.setValue(ECLIPSE, eclipsed(level, pos));
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        boolean e = eclipsed(level, pos);
+        if (!level.isClientSide && state.getValue(ECLIPSE) != e) {
+            level.setBlock(pos, state.setValue(ECLIPSE, e), Block.UPDATE_ALL);
+        }
     }
 
     @Override
@@ -143,16 +171,17 @@ public class SunJarBlock extends BaseEntityBlock {
         }
         return (l, p, s, be) -> {
             long now = l.getGameTime() + p.asLong();
+            boolean eclipse = s.getValue(ECLIPSE); // (the moon over it: a fifth of its power, and no help for the plants)
             if ((now & 1) == 0) {
                 for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
                     net.neoforged.neoforge.energy.IEnergyStorage next = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
                             p.relative(d), d.getOpposite());
                     if (next != null && next.canReceive()) {
-                        next.receiveEnergy(SOLAR_FE * 2, false);
+                        next.receiveEnergy(eclipse ? SOLAR_FE * 2 / 5 : SOLAR_FE * 2, false);
                     }
                 }
             }
-            if (now % 20 == 0 && l instanceof ServerLevel server) {
+            if (!eclipse && now % 20 == 0 && l instanceof ServerLevel server) {
                 net.minecraft.util.RandomSource random = server.random;
                 for (int i = 0; i < 4; i++) {
                     BlockPos at = p.offset(random.nextInt(GROW_REACH * 2 + 1) - GROW_REACH, random.nextInt(3) - 1, random.nextInt(GROW_REACH * 2 + 1) - GROW_REACH);

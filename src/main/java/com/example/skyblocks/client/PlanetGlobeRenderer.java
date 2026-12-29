@@ -18,8 +18,8 @@ public class PlanetGlobeRenderer implements BlockEntityRenderer<PlanetGlobeBlock
 
     @Override
     public void render(PlanetGlobeBlock.Entity be, float partialTick, PoseStack ps, MultiBufferSource buffers, int light, int overlay) {
-        if (FxShaders.planet == null) {
-            return;
+        if (FxShaders.planet == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (behind walls: not drawn)
         }
         ps.pushPose();
         ps.translate(0.5F, 0.78F, 0.5F);

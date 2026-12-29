@@ -128,10 +128,31 @@ public class MoonJarBlock extends BaseEntityBlock {
         };
     }
 
-    /** With the moon in it, at night: now and then a wolf near by howls at it. */
+    /** (the render test: every night a blood moon) */
+    public static boolean testBlood;
+
+    /**
+     * A blood moon tonight: now and then a full moon (about one in twenty, the same for everyone - by which full moon it
+     * is) comes up red; a moon in a jar that night glows red all night.
+     */
+    public static boolean bloodMoon(Level level) {
+        long time = level.getDayTime();
+        long t = time % 24000L;
+        if (t < 12500L || t > 23500L || level.getMoonPhase() != 0 && !testBlood) {
+            return false;
+        }
+        long fullMoon = Math.floorDiv(time, 24000L * 8L);
+        long h = (fullMoon + 0x632BE59BD9B4E019L) * 0x9E3779B97F4A7C15L; // (offset: the world's very first full moon isn't always one)
+        h ^= h >>> 29;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 32;
+        return testBlood || Math.floorMod(h, 20L) == 0;
+    }
+
+    /** With the moon in it, at night: now and then a wolf near by howls at it (on a blood moon, far more often). */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
-        if (!state.getValue(MOON) || random.nextInt(40) != 0) {
+        if (!state.getValue(MOON) || random.nextInt(bloodMoon(level) ? 12 : 40) != 0) {
             return;
         }
         long t = level.getDayTime() % 24000L;

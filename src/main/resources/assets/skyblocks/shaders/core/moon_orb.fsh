@@ -8,6 +8,7 @@ uniform float GameTime;
 in vec2 q;
 flat in float phase;
 flat in float bright;
+flat in float blood;
 
 out vec4 fragColor;
 
@@ -27,7 +28,7 @@ void main() {
     float r = length(q);
     float halo = exp(-max(r - R, 0.0) * 7.0) * 0.55 * smoothstep(1.0, 0.75, r);
     if (r >= R) {
-        fragColor = vec4(vec3(0.75, 0.82, 1.0) * halo * bright, halo * bright);
+        fragColor = vec4(mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.3, 0.18), blood) * halo * bright, halo * bright);
         return;
     }
     vec3 n = vec3(q / R, sqrt(max(0.0, 1.0 - dot(q, q) / (R * R))));
@@ -53,5 +54,7 @@ void main() {
     // (earthshine on the dark part, and the halo over it all)
     col += vec3(0.05, 0.06, 0.09) * (1.0 - day);
     col += vec3(0.75, 0.82, 1.0) * halo * 0.4;
+    // a blood moon: its face a deep coppery red, as in the earth's shadow
+    col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.35, 0.42, 0.26) + vec3(0.06, 0.0, 0.0), blood);
     fragColor = vec4(col * bright, 1.0);
 }

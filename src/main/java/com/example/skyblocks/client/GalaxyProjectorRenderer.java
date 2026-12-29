@@ -137,8 +137,8 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         Minecraft mc = Minecraft.getInstance();
         if (shader == null || !(be.getLevel() instanceof ClientLevel level) || !state.getValue(GalaxyProjectorBlock.LIT)
                 || MirrorRenderer.isRenderingReflection() || IrisCompat.shaderPackInUse()
-                || buffers != mc.renderBuffers().bufferSource()) {
-            return;
+                || buffers != mc.renderBuffers().bufferSource() || !EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (all the room it lights hidden behind walls: not drawn)
         }
         BlockPos pos = be.getBlockPos();
         long gameTime = level.getGameTime();

@@ -64,7 +64,8 @@ public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         if (level == null || shader == null || !state.hasProperty(MoonJarBlock.MOON) || !state.getValue(MoonJarBlock.MOON)) {
             return;
         }
-        ShaderLightRenderer.add(pose, 0.5F, 0.35F, 0.5F, 9.0F, 0xDCE6FF); // (its light: a cool, pale white)
+        boolean blood = MoonJarBlock.bloodMoon(level); // (a blood moon: red all night, its light too)
+        ShaderLightRenderer.add(pose, 0.5F, 0.35F, 0.5F, 9.0F, blood ? 0xFF5A3C : 0xDCE6FF); // (its light: a cool, pale white)
         float t = level.getGameTime() + partialTick;
         pose.pushPose();
         pose.translate(0.5F, 0.31F + 0.015F * Mth.sin(t * 0.05F), 0.5F);
@@ -72,16 +73,17 @@ public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         float s = 0.3F;
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = buffers.getBuffer(Types.ORB);
-        int phase = level.getMoonPhase();
-        vertex(vc, m, -s, -s, -1, -1, phase);
-        vertex(vc, m, s, -s, 1, -1, phase);
-        vertex(vc, m, s, s, 1, 1, phase);
-        vertex(vc, m, -s, s, -1, 1, phase);
+        int phase = level.getMoonPhase(), red = blood ? 255 : 0;
+        vertex(vc, m, -s, -s, -1, -1, phase, red);
+        vertex(vc, m, s, -s, 1, -1, phase, red);
+        vertex(vc, m, s, s, 1, 1, phase, red);
+        vertex(vc, m, -s, s, -1, 1, phase, red);
         pose.popPose();
     }
 
-    private static void vertex(VertexConsumer vc, Matrix4f m, float x, float y, float u, float v, int phase) {
-        vc.addVertex(m, x, y, 0).setColor(phase & 7, 0, 0, 255).setUv(u, v);
+    /** (red: a blood moon, carried in green) */
+    private static void vertex(VertexConsumer vc, Matrix4f m, float x, float y, float u, float v, int phase, int red) {
+        vc.addVertex(m, x, y, 0).setColor(phase & 7, red, 0, 255).setUv(u, v);
     }
 
     /** (drawn - and so its light given - whenever anything its light reaches is on screen, not only the block itself) */
