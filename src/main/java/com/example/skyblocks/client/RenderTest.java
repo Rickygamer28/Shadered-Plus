@@ -906,7 +906,11 @@ public final class RenderTest {
             // the second round's music upgrades (MusicTwoTest)
             "m2changer 3201 -59 4.4 180 35", "m2picture 3207.5 -59 4.4 180 30", "m2picture 3211.5 -58.6 3.7 180 10",
             "m2box 3215.5 -59.3 3.9 180 30", "m2box 3219.5 -59.3 3.9 180 30", "m2box night 3219.5 -59.3 3.9 180 30",
-            "m2chimes 3227.5 -58 5.5 180 0", "m2speaker 3234.5 -60 4.4 180 28", "m2speaker night 3234.5 -60 4.4 180 28"
+            "m2chimes 3227.5 -58 5.5 180 0", "m2speaker 3234.5 -60 4.4 180 28", "m2speaker night 3234.5 -60 4.4 180 28",
+            // the second round's screens and games (ScreensTwoTest)
+            "s2scores 3252 -59.6 2.6 0 8", "s2holo 3262.5 -59.4 3.9 0 18", "s2holo night 3262.5 -59.4 3.9 0 18", "s2trophy 3267.5 -59.8 4.0 0 10",
+            "s2keys 3272.5 -60 5.0 0 60", "s2wall1 3280 -59.9 2.6 0 0", "s2wall2 3280 -59.9 2.6 0 0", "s2wall3 3280 -59.9 2.6 0 0",
+            "s2wall4 3280 -59.9 2.6 0 0"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1130,6 +1134,9 @@ public final class RenderTest {
                                 for (String c : MusicTwoTest.SCENE) { // (the second round's music upgrades')
                                     run(server, c);
                                 }
+                                for (String c : ScreensTwoTest.SCENE) { // (the second round's screens and games')
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1313,6 +1320,7 @@ public final class RenderTest {
                             where = LightsTwoTest.setup(mc, where);
                             where = FireTwoTest.setup(mc, where);
                             where = MusicTwoTest.setup(mc, where);
+                            where = ScreensTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1812,6 +1820,7 @@ public final class RenderTest {
                         LightsTwoTest.tick(mc, ticks, spot);
                         FireTwoTest.tick(mc, ticks, spot);
                         MusicTwoTest.tick(mc, ticks, spot);
+                        ScreensTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

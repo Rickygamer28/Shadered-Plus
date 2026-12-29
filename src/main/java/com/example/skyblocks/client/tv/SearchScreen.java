@@ -171,8 +171,57 @@ public class SearchScreen extends Screen {
         made.clear();
     }
 
+    /** (Opened from a Gaming Keyboard: where it is - each key pressed lights up on it for everyone near. Null otherwise.) */
+    public BlockPos keyboard;
+    private long lastKeyNs;
+
+    /** The keyboard's key (row * 14 + column; row 0 the spacebar's, column 0 at the left) for a key on yours, or -1. */
+    private static int keyOnBoard(int key) {
+        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9) return 4 * 14 + 1 + (key - GLFW.GLFW_KEY_1);
+        if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) {
+            String r3 = "QWERTYUIOP", r2 = "ASDFGHJKL", r1 = "ZXCVBNM";
+            char c = (char) key;
+            if (r3.indexOf(c) >= 0) return 3 * 14 + 1 + r3.indexOf(c);
+            if (r2.indexOf(c) >= 0) return 2 * 14 + 1 + r2.indexOf(c);
+            return 1 * 14 + 1 + r1.indexOf(c);
+        }
+        return switch (key) {
+            case GLFW.GLFW_KEY_GRAVE_ACCENT -> 4 * 14;
+            case GLFW.GLFW_KEY_0 -> 4 * 14 + 10;
+            case GLFW.GLFW_KEY_MINUS -> 4 * 14 + 11;
+            case GLFW.GLFW_KEY_EQUAL -> 4 * 14 + 12;
+            case GLFW.GLFW_KEY_BACKSPACE -> 4 * 14 + 13;
+            case GLFW.GLFW_KEY_TAB -> 3 * 14;
+            case GLFW.GLFW_KEY_LEFT_BRACKET -> 3 * 14 + 11;
+            case GLFW.GLFW_KEY_RIGHT_BRACKET -> 3 * 14 + 12;
+            case GLFW.GLFW_KEY_BACKSLASH -> 3 * 14 + 13;
+            case GLFW.GLFW_KEY_CAPS_LOCK -> 2 * 14;
+            case GLFW.GLFW_KEY_SEMICOLON -> 2 * 14 + 10;
+            case GLFW.GLFW_KEY_APOSTROPHE -> 2 * 14 + 11;
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> 2 * 14 + 13;
+            case GLFW.GLFW_KEY_LEFT_SHIFT -> 14;
+            case GLFW.GLFW_KEY_COMMA -> 14 + 8;
+            case GLFW.GLFW_KEY_PERIOD -> 14 + 9;
+            case GLFW.GLFW_KEY_SLASH -> 14 + 10;
+            case GLFW.GLFW_KEY_RIGHT_SHIFT -> 14 + 12;
+            case GLFW.GLFW_KEY_LEFT_CONTROL -> 0;
+            case GLFW.GLFW_KEY_LEFT_SUPER -> 1;
+            case GLFW.GLFW_KEY_LEFT_ALT -> 2;
+            case GLFW.GLFW_KEY_SPACE -> 4;
+            case GLFW.GLFW_KEY_RIGHT_ALT -> 10;
+            case GLFW.GLFW_KEY_RIGHT_CONTROL -> 13;
+            default -> -1;
+        };
+    }
+
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        int k = keyboard == null ? -1 : keyOnBoard(key);
+        long now = System.nanoTime();
+        if (k >= 0 && now - lastKeyNs > 30_000_000L) { // (at most one a frame or two: the server's not flooded)
+            lastKeyNs = now;
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.example.skyblocks.KeyPressPayload(keyboard, k));
+        }
         if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && box.isFocused()) {
             search();
             return true;

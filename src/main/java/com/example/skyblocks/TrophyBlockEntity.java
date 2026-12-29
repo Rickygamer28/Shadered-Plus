@@ -14,6 +14,9 @@ public class TrophyBlockEntity extends BlockEntity {
     private String name = "", game = "";
     private int score;
 
+    /** (Server: when it was last cheered - right-clicked - so a burst isn't a blizzard.) */
+    public long cheeredAt = -1000;
+
     public TrophyBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TROPHY.get(), pos, state);
     }

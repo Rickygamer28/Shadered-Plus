@@ -34,18 +34,21 @@ import org.jetbrains.annotations.Nullable;
  * Tablet nearby plays, its bass in the fans, its highs at the keyboard's right. Use either to open the nearest
  * monitor's (or television's) window.
  */
-public class GamingGearBlock extends BaseEntityBlock {
+public class GamingGearBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<GamingGearBlock> TOWER_CODEC = simpleCodec(p -> new GamingGearBlock(p, false));
     public static final MapCodec<GamingGearBlock> KEYBOARD_CODEC = simpleCodec(p -> new GamingGearBlock(p, true));
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     /** The tower's: 10 wide, 15 tall, 12 deep (its front to the north); the keyboard's: a thin slab with the mouse. */
     private static final VoxelShape[] TOWER = shapes(3, 0, 2, 13, 15, 14), KEYBOARD = shapes(0.3, 0, 4, 15, 1.5, 11);
     public final boolean keyboard;
+    /** (A PC's:) its monitors' desktop wallpaper - Dusk, Aurora, Synthwave, Starfield, Ocean. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty WALLPAPER =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("wallpaper", 0, 4);
 
     public GamingGearBlock(Properties properties, boolean keyboard) {
         super(properties);
         this.keyboard = keyboard;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WALLPAPER, 0));
     }
 
     private static VoxelShape[] shapes(double x0, double y0, double z0, double x1, double y1, double z1) {
@@ -71,7 +74,7 @@ public class GamingGearBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, WALLPAPER);
     }
 
     @Override
@@ -95,8 +98,22 @@ public class GamingGearBlock extends BaseEntityBlock {
     }
 
     @Override
+    public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
+        return keyboard ? java.util.List.of() : java.util.List.of(WALLPAPER);
+    }
+
+    @Override
+    public String settingsKey() {
+        return "gaming_pc";
+    }
+
+    @Override
     protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                                   Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!keyboard && stack.is(net.minecraft.world.item.Items.CLOCK)) { // (a PC's settings: its desktop's wallpaper)
+            if (level.isClientSide) com.example.skyblocks.client.ClientAccess.openSettings(pos); // (client-only class, never loaded on a server)
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         // (a PC's lighting: a dye, that colour - steady; glowstone dust, the next way it lights up)
         boolean dye = stack.getItem() instanceof net.minecraft.world.item.DyeItem, glow = stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST);
         if (keyboard || !(dye || glow) || !(level.getBlockEntity(pos) instanceof GamingGearBlockEntity pc)) {

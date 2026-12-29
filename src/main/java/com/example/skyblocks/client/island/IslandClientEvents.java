@@ -20,6 +20,8 @@ public final class IslandClientEvents {
                 IslandView.generation++;
                 com.example.skyblocks.client.EffectBlockRenderer.forgetSprites();
                 com.example.skyblocks.client.WindChimesRenderer.forgetSprites();
+                com.example.skyblocks.client.ArcadeRenderer.forgetSprites();
+                com.example.skyblocks.client.ClawMachineRenderer.forgetSprites();
             });
         }
 

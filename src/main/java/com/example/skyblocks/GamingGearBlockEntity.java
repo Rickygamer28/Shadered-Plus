@@ -37,6 +37,9 @@ public class GamingGearBlockEntity extends BlockEntity {
     private final int[] best = new int[GAMES];
     private final String[] bestBy = new String[GAMES];
 
+    /** (Client: when each of a keyboard's keys was last pressed by someone typing in its search, ns - KeyPressPayload.) */
+    public final long[] pressedAt = new long[KeyPressPayload.KEYS];
+
     public GamingGearBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.GAMING_GEAR.get(), pos, state);
         java.util.Arrays.fill(bestBy, "");

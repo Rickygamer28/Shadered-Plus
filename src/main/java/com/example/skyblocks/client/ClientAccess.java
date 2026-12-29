@@ -240,7 +240,9 @@ public final class ClientAccess {
             if (mc.player != null) mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.no_monitor"), true);
             return;
         }
-        mc.setScreen(new com.example.skyblocks.client.tv.SearchScreen(at, songs));
+        var screen = new com.example.skyblocks.client.tv.SearchScreen(at, songs);
+        screen.keyboard = from; // (its keys lighting up as you type)
+        mc.setScreen(screen);
     }
 
     public static void openNeonSign(net.minecraft.core.BlockPos pos) {

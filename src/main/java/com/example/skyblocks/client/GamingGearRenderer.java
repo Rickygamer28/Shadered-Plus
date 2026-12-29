@@ -53,7 +53,7 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
         Matrix4f m = pose.last().pose();
         VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
         if (gear.keyboard) {
-            keys(glow, m, t, bands);
+            keys(glow, m, t, bands, be.pressedAt);
         } else {
             tower(glow, m, t, bass, bands);
         }
@@ -105,7 +105,8 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
         quadZ(v, m, 7.6F * PX, 14.0F * PX, 8.4F * PX, 14.4F * PX, 2 * PX - 0.003F, p);
     }
 
-    private static void keys(VertexConsumer v, Matrix4f m, float t, float[] bands) {
+    private static void keys(VertexConsumer v, Matrix4f m, float t, float[] bands, long[] pressedAt) {
+        long now = System.nanoTime();
         // its keys: 14 columns by 5 rows over the top of the keyboard (x 1.5 to 11.5, z 4.5 to 10.5), a wave of colour
         // across them, each column as bright as its band
         // (as the model has them: x 4.5 to 14.5, z 4.5 to 10.5, on top at 1.4 - column 0 at the viewer's left, high x;
@@ -119,6 +120,9 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
             for (int r = 0; r < rows; r++) {
                 if (r == 0 && c >= 4 && c <= 9 && c != 4) continue; // (the spacebar: one light, its first)
                 int col = hue(t * 0.25F - c * 0.045F - r * 0.02F, 0.35F + 0.65F * band);
+                // (pressed just now by someone typing: flashing white, fading back over a third of a second)
+                long since = now - pressedAt[r * 14 + c];
+                if (since >= 0 && since < 350_000_000L) col = towardWhite(col, 1.0F - since / 350_000_000.0F);
                 float kx1 = x1 - c * kw, kx0 = kx1 - (r == 0 && c == 4 ? kw * 6 : kw);
                 float ax = (kx0 + kw * 0.18F) * PX, bx = (kx1 - kw * 0.18F) * PX;
                 float az = (z0 + r * kd + kd * 0.2F) * PX, bz = (z0 + (r + 1) * kd - kd * 0.2F) * PX;
@@ -129,6 +133,12 @@ public class GamingGearRenderer implements BlockEntityRenderer<GamingGearBlockEn
         int mc = hue(t * 0.25F - 0.7F, 0.5F + 0.5F * bands[8]);
         quadY(v, m, 1.75F * PX, 6.5F * PX, 2.45F * PX, 7.0F * PX, 1.3F * PX + 0.002F, mc);
         quadY(v, m, 0.4F * PX, 10.55F * PX, 3.8F * PX, 10.75F * PX, 0.25F * PX + 0.002F, mc);
+    }
+
+    /** A light's colour taken this far (0-1) towards bright white. */
+    private static int towardWhite(int c, float k) {
+        int r = (int) Mth.lerp(k, c >> 16 & 255, 255), g = (int) Mth.lerp(k, c >> 8 & 255, 255), b = (int) Mth.lerp(k, c & 255, 255);
+        return 0xFF000000 | r << 16 | g << 8 | b;
     }
 
     /** A colour round the wheel (0-1, wrapping) at this brightness, as light (no alpha: it's added). */

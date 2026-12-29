@@ -199,6 +199,7 @@ public class SkyBlocksMod {
                 .playToServer(LathePayload.TYPE, LathePayload.STREAM_CODEC, LathePayload::handle)
                 .playToServer(PartyPayload.TYPE, PartyPayload.STREAM_CODEC, PartyPayload::handle)
                 .playToServer(WindChimesPayload.TYPE, WindChimesPayload.STREAM_CODEC, WindChimesPayload::handle)
+                .playBidirectional(KeyPressPayload.TYPE, KeyPressPayload.STREAM_CODEC, KeyPressPayload::handle)
                 .playToServer(QuarryPayload.TYPE, QuarryPayload.STREAM_CODEC, QuarryPayload::handle)
                 .playToServer(WaveMachinePayload.TYPE, WaveMachinePayload.STREAM_CODEC, WaveMachinePayload::handle)
                 .playToServer(QuarryPickPayload.TYPE, QuarryPickPayload.STREAM_CODEC, QuarryPickPayload::handle)

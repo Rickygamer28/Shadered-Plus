@@ -367,7 +367,16 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
         e.setXRot(0.0F);
         if (e instanceof net.minecraft.world.entity.LivingEntity living) {
             living.yBodyRot = living.yBodyRotO = 0.0F;
-            living.yHeadRot = living.yHeadRotO = 25.0F * (float) Math.sin(t * 0.4);
+            // (now and then it looks round - mostly ahead - and nods a little)
+            float look = (float) Math.sin(t * 0.31), nod = (float) Math.sin(t * 0.53 + 1.0);
+            living.yHeadRot = living.yHeadRotO = 40.0F * look * look * look;
+            e.setXRot(10.0F * nod * nod * nod);
+            e.xRotO = e.getXRot();
+            // walking in place: its legs and arms going as they do on the move (its stride to where it should be, as drawn this frame)
+            var walk = living.walkAnimation;
+            float want = t * 20.0F * WALK + WALK * (1.0F - partialTick);
+            walk.update(want - walk.position(), 1.0F);
+            walk.setSpeed(WALK);
         }
         float big = Math.max(e.getBbHeight(), e.getBbWidth() * 1.8F); // (most mobs are longer than their box is wide)
         float fit = scale * 0.62F / Math.max(big, 0.3F);
@@ -386,27 +395,44 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
         }
     }
 
+    /** (The cage's twelve edges: corners (bits: +x, +y, +z) - worked out once.) */
+    private static final int[][] EDGES = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+    private static final float[] CORNER = new float[24];
+
+    /** How fast a hologram mob walks in place (a stroll). */
+    private static final float WALK = 0.55F;
+
     private static void cageBox(VertexConsumer vc, PoseStack.Pose pose, float cx, float cy, float cz, float h, float r, float g, float b) {
-        float[][] c = new float[8][];
+        float[] c = CORNER;
         for (int k = 0; k < 8; k++) {
-            c[k] = new float[] {cx + ((k & 1) != 0 ? h : -h), cy + ((k & 2) != 0 ? h : -h), cz + ((k & 4) != 0 ? h : -h)};
+            c[k * 3] = cx + ((k & 1) != 0 ? h : -h);
+            c[k * 3 + 1] = cy + ((k & 2) != 0 ? h : -h);
+            c[k * 3 + 2] = cz + ((k & 4) != 0 ? h : -h);
         }
-        int[][] edges = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
-        for (int[] e : edges) {
-            float[] a = c[e[0]], z = c[e[1]];
-            float nx = z[0] - a[0], ny = z[1] - a[1], nz = z[2] - a[2];
+        for (int[] e : EDGES) {
+            int a = e[0] * 3, z = e[1] * 3;
+            float nx = c[z] - c[a], ny = c[z + 1] - c[a + 1], nz = c[z + 2] - c[a + 2];
             float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-            vc.addVertex(pose, a[0], a[1], a[2]).setColor(r, g, b, 0.7F).setNormal(pose, nx / len, ny / len, nz / len);
-            vc.addVertex(pose, z[0], z[1], z[2]).setColor(r, g, b, 0.7F).setNormal(pose, nx / len, ny / len, nz / len);
+            vc.addVertex(pose, c[a], c[a + 1], c[a + 2]).setColor(r, g, b, 0.7F).setNormal(pose, nx / len, ny / len, nz / len);
+            vc.addVertex(pose, c[z], c[z + 1], c[z + 2]).setColor(r, g, b, 0.7F).setNormal(pose, nx / len, ny / len, nz / len);
+        }
+    }
+
+    /** (Round the light cone: worked out once.) */
+    private static final float[] CONE_C = new float[17], CONE_S = new float[17];
+
+    static {
+        for (int i = 0; i <= 16; i++) {
+            double a = i * Math.PI * 2.0 / 16;
+            CONE_C[i] = (float) Math.cos(a);
+            CONE_S[i] = (float) Math.sin(a);
         }
     }
 
     /** A soft cone of light: bright at the lens, fading upwards. */
     private static void cone(VertexConsumer vc, Matrix4f m, float y0, float y1, float r0, float r1, float r, float g, float b, float a) {
-        int n = 16;
-        for (int i = 0; i < n; i++) {
-            double a0 = i * Math.PI * 2.0 / n, a1 = (i + 1) * Math.PI * 2.0 / n;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+        for (int i = 0; i < 16; i++) {
+            float c0 = CONE_C[i], s0 = CONE_S[i], c1 = CONE_C[i + 1], s1 = CONE_S[i + 1];
             vc.addVertex(m, 0.5F + c0 * r0, y0, 0.5F + s0 * r0).setColor(r, g, b, a);
             vc.addVertex(m, 0.5F + c1 * r0, y0, 0.5F + s1 * r0).setColor(r, g, b, a);
             vc.addVertex(m, 0.5F + c1 * r1, y1, 0.5F + s1 * r1).setColor(r, g, b, 0.0F);

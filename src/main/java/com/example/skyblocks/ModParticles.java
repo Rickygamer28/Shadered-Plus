@@ -24,5 +24,8 @@ public final class ModParticles {
     /** A glowing blob of lava spat up by an erupting magma basin (client/LavaBlobParticle). */
     public static final Supplier<SimpleParticleType> LAVA_BLOB = TYPES.register("lava_blob", () -> new SimpleParticleType(false));
 
+    /** A scrap of confetti in a bright colour, fluttering down (client/ConfettiParticle): a trophy's celebration. */
+    public static final Supplier<SimpleParticleType> CONFETTI = TYPES.register("confetti", () -> new SimpleParticleType(false));
+
     private ModParticles() {}
 }

@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -365,6 +366,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
     /** The desktop wallpaper's colour at a point (x from left, across aw; y up from bottom, through ah). */
     private static int wallAt(float left, float aw, float bottom, float ah, float x, float y) {
         float fx = net.minecraft.util.Mth.clamp((left - x) / aw, 0, 1), fy = net.minecraft.util.Mth.clamp((y - bottom) / ah, 0, 1);
+        if (wallStyle != 0) return wallpaper(wallStyle, fx, fy, wallTime, wallAspect);
         int lo = MachineUi.mix(0xFF0A1630, 0xFF101C44, fx), hi = MachineUi.mix(0xFF24104A, 0xFF3A1460, fx);
         return MachineUi.mix(lo, hi, fy) & 0xFFFFFF;
     }
@@ -381,8 +383,17 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         float z = FRONT - 0.003F;
         long now = System.currentTimeMillis();
         float t = (now % 600000L) / 1000.0F;
-        // its wallpaper: dusk to night, two slow bands of light drifting across it
+        // its wallpaper: as the PC near it has it (GamingGearBlock.WALLPAPER) - dusk, as ever, or another
+        com.example.skyblocks.GamingGearBlockEntity near = MonitorDesk.pc(be.getLevel(), be.getBlockPos());
+        wallStyle = near != null && near.getBlockState().hasProperty(com.example.skyblocks.GamingGearBlock.WALLPAPER)
+                ? near.getBlockState().getValue(com.example.skyblocks.GamingGearBlock.WALLPAPER) : 0;
+        wallTime = t;
+        wallAspect = aw / Math.max(0.01F, ah);
         VertexConsumer bg = buffers.getBuffer(RenderType.textBackground());
+        if (wallStyle != 0) {
+            wallpaper(bg, m, wallStyle, left, bottom, aw, ah, z, t, full);
+        } else {
+        // dusk to night, two slow bands of light drifting across it
         bg.addVertex(m, left, bottom, z).setColor(0xFF0A1630).setLight(full);
         bg.addVertex(m, right, bottom, z).setColor(0xFF101C44).setLight(full);
         bg.addVertex(m, right, top, z).setColor(0xFF3A1460).setLight(full);
@@ -405,6 +416,7 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
                 bg.addVertex(m, xr2, yb, zz).setColor(lit(wallAt(left, aw, bottom, ah, xr2, yb), rgb, glow[k][1])).setLight(full);
                 bg.addVertex(m, xl2, yb, zz).setColor(lit(wallAt(left, aw, bottom, ah, xl2, yb), rgb, glow[k][0])).setLight(full);
             }
+        }
         }
         // its top bar: the world's day and time at the left, the real time at the right
         float bar = Math.min(ah * 0.09F, 0.28F);
@@ -436,6 +448,138 @@ public class TelevisionRenderer implements BlockEntityRenderer<TelevisionBlockEn
         String best = pc == null ? "" : pc.bestLine();
         String hint = hover >= 0 ? "Right-click to open " + MonitorDesk.APPS[hover] : "Right-click an app";
         textAt(poseStack, buffers, hint + (best.isEmpty() ? "" : "     " + best), (left + right) / 2, bottom + ah * 0.06F, bar * 0.5F, aw * 0.9F, 0xFF8A96AA, true);
+    }
+
+    // ---- the other wallpapers: each its colour at every point (drawn as a fine grid of solid colours - nothing behind shows
+    // through, shaders or not), and what's drawn over it ----
+
+    /** (The wallpaper being drawn: which, its time and its shape - for wallAt, the top bar and the apps over it.) */
+    private static int wallStyle;
+    private static float wallTime, wallAspect = 16 / 9.0F;
+    private static final int GX = 32, GY = 18;
+    private static final int[] GRID = new int[(GX + 1) * (GY + 1)];
+
+    /** A wallpaper's colour (RGB) at a point: fx from its left, fy up from its bottom (0-1), its time, its width over height. */
+    private static int wallpaper(int style, float fx, float fy, float t, float aspect) {
+        return switch (style) {
+            case 1 -> { // aurora: a night sky, curtains of green to violet light rippling across it
+                int base = MachineUi.mix(0xFF050B1A, 0xFF0E1C38, fy);
+                float h = 0.56F + 0.1F * Mth.sin(fx * 5.0F + t * 0.25F) + 0.05F * Mth.sin(fx * 11.0F - t * 0.4F);
+                float d = fy - h;
+                float k = d > 0 ? (float) Math.exp(-d / 0.2F) : (float) Math.exp(-(d / 0.045F) * (d / 0.045F));
+                k *= 0.55F + 0.45F * Mth.sin(fx * 23.0F + t * 0.8F) * Mth.sin(fx * 7.0F - t * 0.3F);
+                int col = MachineUi.mix(0xFF38F5A8, 0xFF8E5CFF, Mth.clamp(d * 3.0F + 0.25F, 0, 1));
+                yield MachineUi.mix(base, col, Mth.clamp(k * 0.85F, 0, 1)) & 0xFFFFFF;
+            }
+            case 2 -> { // synthwave: a pink-to-violet sky over a dark plain (its sun and grid drawn over it)
+                float hz = 0.42F;
+                if (fy >= hz) yield MachineUi.mix(0xFFFF4FA0, 0xFF1A0B3A, (float) Math.pow((fy - hz) / (1 - hz), 0.55)) & 0xFFFFFF;
+                yield MachineUi.mix(0xFF0E0422, 0xFF2A0A48, (float) Math.pow(fy / hz, 3.0)) & 0xFFFFFF;
+            }
+            case 3 -> { // starfield: deep space, a faint violet haze drifting (its stars drawn over it)
+                int base = MachineUi.mix(0xFF02030A, 0xFF070B1E, fy);
+                float haze = 0.5F + 0.5F * Mth.sin(fx * 3.1F + fy * 2.3F + t * 0.05F) * Mth.sin(fy * 4.2F - fx * 1.7F - t * 0.03F);
+                yield MachineUi.mix(base, 0xFF2A1450, haze * 0.35F) & 0xFFFFFF;
+            }
+            default -> { // ocean: a warm sky down to the horizon, the sea under it shimmering, the sun's road across it
+                float hz = 0.48F;
+                float sx = (fx - 0.5F) * aspect, sy = fy - 0.6F;
+                float sun = (float) Math.exp(-(sx * sx + sy * sy) / 0.012F);
+                if (fy >= hz) {
+                    int sky = MachineUi.mix(0xFFF6B38A, 0xFF3A6FB8, (float) Math.pow((fy - hz) / (1 - hz), 0.7));
+                    yield MachineUi.mix(sky, 0xFFFFF0C8, Mth.clamp(sun * 1.4F, 0, 1)) & 0xFFFFFF;
+                }
+                float depth = (hz - fy) / hz;
+                int sea = MachineUi.mix(0xFF3A6FA8, 0xFF0A1E3E, (float) Math.pow(depth, 0.6));
+                float shimmer = 0.5F + 0.5F * Mth.sin(fx * 40.0F / (0.3F + depth) + t * 1.6F) * Mth.sin(fy * 70.0F + t * 0.9F);
+                float road = (float) Math.exp(-((fx - 0.5F) / (0.04F + 0.18F * depth)) * ((fx - 0.5F) / (0.04F + 0.18F * depth))) * (1.0F - depth * 0.7F);
+                yield MachineUi.mix(sea, 0xFFFFD9A0, Mth.clamp(road * (0.35F + 0.65F * shimmer), 0, 1)) & 0xFFFFFF;
+            }
+        };
+    }
+
+    /** One of the other wallpapers, filling the screen from left/bottom, aw by ah, at depth z - and what's drawn over it. */
+    private static void wallpaper(VertexConsumer bg, Matrix4f m, int style, float left, float bottom, float aw, float ah, float z, float t, int full) {
+        float aspect = aw / Math.max(0.01F, ah);
+        for (int j = 0; j <= GY; j++) {
+            for (int i = 0; i <= GX; i++) GRID[j * (GX + 1) + i] = 0xFF000000 | wallpaper(style, i / (float) GX, j / (float) GY, t, aspect);
+        }
+        for (int j = 0; j < GY; j++) {
+            float y0 = bottom + ah * j / GY, y1 = bottom + ah * (j + 1) / GY;
+            for (int i = 0; i < GX; i++) {
+                float x0 = left - aw * i / GX, x1 = left - aw * (i + 1) / GX;
+                bg.addVertex(m, x0, y0, z).setColor(GRID[j * (GX + 1) + i]).setLight(full);
+                bg.addVertex(m, x1, y0, z).setColor(GRID[j * (GX + 1) + i + 1]).setLight(full);
+                bg.addVertex(m, x1, y1, z).setColor(GRID[(j + 1) * (GX + 1) + i + 1]).setLight(full);
+                bg.addVertex(m, x0, y1, z).setColor(GRID[(j + 1) * (GX + 1) + i]).setLight(full);
+            }
+        }
+        float zz = z - 0.0005F;
+        if (style == 1) { // (the aurora's stars, twinkling, above the light)
+            for (int s = 0; s < 40; s++) {
+                float fx = hash(s * 3 + 1), fy = 0.55F + 0.45F * hash(s * 3 + 2), tw = 0.5F + 0.5F * Mth.sin(t * (1.0F + hash(s * 3 + 3) * 2.0F) + s);
+                star(bg, m, left, bottom, aw, ah, fx, fy, ah * 0.006F, MachineUi.mix(wallpaper(1, fx, fy, t, aspect) | 0xFF000000, 0xFFFFFFFF, 0.35F + 0.5F * tw), zz, full);
+            }
+        } else if (style == 2) { // (the sun, sliced near its foot; the grid running towards you)
+            float hz = 0.42F, r = 0.22F, cy = 0.62F;
+            int slices = 24;
+            for (int k = 0; k < slices; k++) {
+                float a = -1 + 2.0F * k / slices, b = -1 + 2.0F * (k + 1) / slices;
+                if (a < -0.1F && (k % 3) == 0) continue; // (its slits, low down)
+                float mid = (a + b) / 2, half = (float) Math.sqrt(Math.max(0, 1 - mid * mid)) * r / aspect;
+                int c = MachineUi.mix(0xFFFF3E8A, 0xFFFFE45C, (mid + 1) / 2);
+                float ya = bottom + ah * (cy + a * r), yb = bottom + ah * (cy + b * r);
+                rect(bg, m, left - aw * (0.5F - half), ya, left - aw * (0.5F + half), yb, zz, c, full);
+            }
+            int lines = 9;
+            float scroll = (t * 0.25F) % 1.0F;
+            for (int k = 0; k < lines; k++) { // (across: closer together towards the horizon, coming on)
+                float d = (k + 1 - scroll) / lines, fy = hz * (1 - (float) Math.sqrt(d));
+                float th = ah * (0.004F + 0.007F * (1 - fy / hz));
+                int c = MachineUi.mix(0xFF2A0A48, 0xFFFF3CCB, 1 - fy / hz * 0.7F);
+                rect(bg, m, left, bottom + ah * fy - th, left - aw, bottom + ah * fy + th, zz, c, full);
+            }
+            for (int k = -8; k <= 8; k++) { // (along: from the horizon's middle out to the bottom edge)
+                float bx = 0.5F + k * 0.16F, w = 0.007F;
+                // (clipped to the screen's sides: where it leaves them)
+                float yEnd = 0.0F, xEnd = bx;
+                if (bx < 0 || bx > 1) {
+                    float edge = bx < 0 ? 0 : 1;
+                    float s = (edge - 0.5F) / (bx - 0.5F);
+                    xEnd = edge;
+                    yEnd = hz * (1 - s);
+                }
+                float xa = left - aw * 0.5F, ya = bottom + ah * hz, xb = left - aw * xEnd, yb = bottom + ah * yEnd;
+                int c = 0xFFFF3CCB;
+                bg.addVertex(m, xa - aw * w * 0.3F, ya, zz).setColor(MachineUi.mix(0xFF2A0A48, c, 0.3F)).setLight(full);
+                bg.addVertex(m, xa + aw * w * 0.3F, ya, zz).setColor(MachineUi.mix(0xFF2A0A48, c, 0.3F)).setLight(full);
+                bg.addVertex(m, xb + aw * w, yb, zz).setColor(c).setLight(full);
+                bg.addVertex(m, xb - aw * w, yb, zz).setColor(c).setLight(full);
+            }
+        } else if (style == 3) { // (stars rushing out from the middle, growing and brightening as they come)
+            for (int s = 0; s < 90; s++) {
+                float a = hash(s * 2 + 1) * Mth.TWO_PI, speed = 0.05F + 0.12F * hash(s * 2 + 2);
+                float d = (t * speed + hash(s * 5 + 7)) % 1.0F, rr = d * d * 0.8F;
+                float fx = 0.5F + Mth.cos(a) * rr / aspect * 1.4F, fy = 0.5F + Mth.sin(a) * rr;
+                if (fx < 0.01F || fx > 0.99F || fy < 0.01F || fy > 0.99F) continue;
+                star(bg, m, left, bottom, aw, ah, fx, fy, ah * (0.002F + 0.01F * d), MachineUi.mix(0xFF2A3050, 0xFFFFFFFF, Math.min(1, d * 1.6F)), zz, full);
+            }
+        }
+    }
+
+    /** A star: a little square of light, centred at (fx, fy). */
+    private static void star(VertexConsumer v, Matrix4f m, float left, float bottom, float aw, float ah, float fx, float fy, float s, int c, float z, int full) {
+        float x = left - aw * fx, y = bottom + ah * fy;
+        rect(v, m, x + s, y - s, x - s, y + s, z, c, full);
+    }
+
+    /** A number from 0 to 1, the same for the same n (where a star is). */
+    private static float hash(int n) {
+        int h = n * 0x27D4EB2D;
+        h ^= h >>> 15;
+        h *= 0x2C1B3C6D;
+        h ^= h >>> 12;
+        return (h & 0xFFFFFF) / (float) 0x1000000;
     }
 
     private static float clampX(float x, float left, float right) {

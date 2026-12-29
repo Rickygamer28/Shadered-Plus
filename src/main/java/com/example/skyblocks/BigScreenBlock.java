@@ -32,7 +32,7 @@ public class BigScreenBlock extends BaseEntityBlock implements BlockSettings {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     /** What it shows: 0 the nearest arcade game, 1 the nearest Television, Gaming Monitor or Projector playing. */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty SOURCE =
-            net.minecraft.world.level.block.state.properties.IntegerProperty.create("source", 0, 1);
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("source", 0, 2);
 
     @Override
     public List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {

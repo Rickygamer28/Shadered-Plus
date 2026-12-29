@@ -42,7 +42,8 @@ public record TrophyClaimPayload(BlockPos pos, int game) implements CustomPacket
             if (!player.getInventory().add(trophy)) {
                 player.drop(trophy, false);
             }
-            level.playSound(null, p.pos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.0F);
+            // (claimed: the fanfare, and confetti over the cabinet)
+            TrophyBlock.celebrate(level, p.pos().getX() + 0.5, p.pos().getY() + 2.1, p.pos().getZ() + 0.5, 0.8F);
         });
     }
 }

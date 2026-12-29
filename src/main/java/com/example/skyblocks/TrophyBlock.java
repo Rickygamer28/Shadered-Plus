@@ -63,6 +63,29 @@ public class TrophyBlock extends BaseEntityBlock {
     }
 
     @Nullable
+    /** Right-clicked: a fanfare and a burst of confetti over it - a winner's moment, again. */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                                   net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof TrophyBlockEntity be && level.getGameTime() - be.cheeredAt >= 40) {
+            be.cheeredAt = level.getGameTime();
+            celebrate((net.minecraft.server.level.ServerLevel) level, pos.getX() + 0.5, pos.getY() + 0.75, pos.getZ() + 0.5, 0.8F);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A celebration: a fanfare, and confetti thrown up all round from here, fluttering down (a trophy cheered, or claimed). */
+    public static void celebrate(net.minecraft.server.level.ServerLevel level, double x, double y, double z, float loud) {
+        level.playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, net.minecraft.sounds.SoundSource.BLOCKS, loud, 1.0F);
+        level.playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_TWINKLE, net.minecraft.sounds.SoundSource.BLOCKS, 0.5F * loud, 1.2F);
+        var r = level.random;
+        for (int i = 0; i < 36; i++) {
+            double a = r.nextDouble() * Math.PI * 2.0, out = 0.03 + r.nextDouble() * 0.05;
+            // (count 0: the numbers are its own speed - thrown up and out, each its own way, a block or two)
+            level.sendParticles(ModParticles.CONFETTI.get(), x, y, z, 0, Math.cos(a) * out, 0.12 + r.nextDouble() * 0.1, Math.sin(a) * out, 1.0);
+        }
+    }
+
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new TrophyBlockEntity(pos, state);

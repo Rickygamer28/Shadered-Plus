@@ -134,9 +134,11 @@ public class ClawMachineRenderer implements BlockEntityRenderer<ClawMachineBlock
         if (GroupSevenTest.clawWon()) sinceWin = 0.5F;
         boolean won = sinceWin >= 0 && sinceWin < 3.0F;
         boolean flashOn = ((int) (sinceWin * 7) & 1) == 0;
-        net.minecraft.client.renderer.texture.TextureAtlasSprite white = Minecraft.getInstance().getModelManager()
-                .getAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
-                .getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/white_concrete"));
+        net.minecraft.client.renderer.texture.TextureAtlasSprite white = WHITE;
+        if (white == null) {
+            WHITE = white = Minecraft.getInstance().getModelManager().getAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
+                    .getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/white_concrete"));
+        }
         com.mojang.blaze3d.vertex.VertexConsumer v = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entitySolid(
                 net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
         PoseStack.Pose pose = poseStack.last();
@@ -172,6 +174,14 @@ public class ClawMachineRenderer implements BlockEntityRenderer<ClawMachineBlock
     }
 
     /** A plushie standing with its bottom at {@code y} (pixels), turned {@code turn}, tipped {@code tip} degrees. */
+    /** (Its lit edges' texture, looked up once - again after a resource reload; a plushie of each kind to draw, made once.) */
+    private static net.minecraft.client.renderer.texture.TextureAtlasSprite WHITE;
+    private static ItemStack[] plushies;
+
+    public static void forgetSprites() {
+        WHITE = null;
+    }
+
     private static void prize(PoseStack poseStack, MultiBufferSource buffers, ClientLevel level, int kind, float x, float y, float z, float turn, float tip,
             int light, int overlay) {
         if (kind < 0 || kind >= ModItems.PLUSHIES.size()) return;
@@ -181,7 +191,13 @@ public class ClawMachineRenderer implements BlockEntityRenderer<ClawMachineBlock
         poseStack.mulPose(Axis.YP.rotationDegrees(turn));
         poseStack.mulPose(Axis.ZP.rotationDegrees(tip));
         poseStack.scale(s, s, s);
-        Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(ModItems.PLUSHIES.get(kind).get()), ItemDisplayContext.FIXED,
+        ItemStack[] made = plushies;
+        if (made == null || made.length != ModItems.PLUSHIES.size()) {
+            made = new ItemStack[ModItems.PLUSHIES.size()];
+            for (int i = 0; i < made.length; i++) made[i] = new ItemStack(ModItems.PLUSHIES.get(i).get());
+            plushies = made;
+        }
+        Minecraft.getInstance().getItemRenderer().renderStatic(made[kind], ItemDisplayContext.FIXED,
                 light, overlay, poseStack, buffers, level, 0);
         poseStack.popPose();
     }

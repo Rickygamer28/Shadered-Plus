@@ -165,6 +165,27 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
         return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace("block/" + block));
     }
 
+    /** (Its textures, looked up once - again after a resource reload: black, chrome, red, the six buttons' caps, white.) */
+    private static TextureAtlasSprite[] sprites;
+
+    public static void forgetSprites() {
+        sprites = null;
+    }
+
+    private static TextureAtlasSprite[] sprites() {
+        TextureAtlasSprite[] s = sprites;
+        if (s == null) {
+            s = new TextureAtlasSprite[10];
+            s[0] = sprite("black_concrete");
+            s[1] = sprite("iron_block");
+            s[2] = sprite("red_concrete");
+            for (int i = 0; i < 6; i++) s[3 + i] = sprite(BUTTON_COLOURS[i]);
+            s[9] = sprite("white_concrete");
+            sprites = s;
+        }
+        return s;
+    }
+
     private void panel(ArcadeBlockEntity be, PoseStack poseStack, MultiBufferSource buffers, int light, boolean playing) {
         // (easing towards what's held: quick, but not a jump)
         int in = playing ? be.liveInput : 0;
@@ -183,7 +204,8 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
         poseStack.translate(8 / 16.0F, 13 / 16.0F, 4.5F / 16.0F);
         poseStack.mulPose(Axis.XP.rotationDegrees(-22.5F));
         poseStack.translate(-8 / 16.0F, -13 / 16.0F, -4.5F / 16.0F);
-        TextureAtlasSprite black = sprite("black_concrete"), chrome = sprite("iron_block"), red = sprite("red_concrete");
+        TextureAtlasSprite[] sp = sprites();
+        TextureAtlasSprite black = sp[0], chrome = sp[1], red = sp[2];
         box(poseStack, vc, black, light, 10.6F, 13.0F, 1.4F, 13.0F, 13.25F, 3.8F);
         // the stick: tipped over the way it's pushed (the player's left: +x; away from them: +z)
         poseStack.pushPose();
@@ -197,7 +219,7 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
         poseStack.popPose();
         for (int i = 0; i < 6; i++) {
             float x = BUTTONS[i][0], z = BUTTONS[i][1], down = be.pushed[i] * 0.4F;
-            TextureAtlasSprite cap = sprite(BUTTON_COLOURS[i]);
+            TextureAtlasSprite cap = sp[3 + i];
             box(poseStack, vc, chrome, light, x, 13.0F, z, x + 1.6F, 13.2F, z + 1.6F);
             box(poseStack, vc, cap, light, x + 0.25F, 13.2F - down, z + 0.25F, x + 1.35F, 13.7F - down, z + 1.35F);
             box(poseStack, vc, cap, light, x + 0.45F, 13.7F - down, z + 0.45F, x + 1.15F, 13.8F - down, z + 1.15F);
@@ -236,8 +258,7 @@ public class ArcadeRenderer implements BlockEntityRenderer<ArcadeBlockEntity> {
         boolean flashing = now < seen[1];
         int step = (int) Math.floor(t * (playing ? 11 : 3.5));
         boolean flashOn = ((int) Math.floor(t * 8) & 1) == 0;
-        TextureAtlasSprite white = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS)
-                .getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/white_concrete"));
+        TextureAtlasSprite white = sprites()[9];
         VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
         PoseStack.Pose pose = poseStack.last();
         float s = 0.34F, zf = 0.12F / 16, zb = 0.5F / 16;
