@@ -8,6 +8,7 @@ in vec3 nrm;
 flat in int kind;
 flat in float flash;
 flat in int shell;
+flat in vec3 tint;
 
 out vec4 fragColor;
 
@@ -54,7 +55,7 @@ void main() {
     // lit like a cloud: bright on top, a little darker at the sides, grey underneath; denser fluff a shade darker
     float shade = n.y > 0.5 ? 1.0 : n.y < -0.5 ? 0.62 : 0.84;
     shade *= 0.88 + 0.2 * smoothstep(0.3, 0.8, d) - 0.08 * float(shell == 0);
-    vec3 base = kind == 1 ? vec3(0.74, 0.78, 0.86) : kind == 2 ? vec3(0.95, 0.98, 1.04) : kind == 3 ? vec3(0.36, 0.37, 0.45) : vec3(1.0);
+    vec3 base = kind == 1 ? vec3(0.74, 0.78, 0.86) : kind == 2 ? vec3(0.95, 0.98, 1.04) : kind == 3 ? vec3(0.36, 0.37, 0.45) : tint;
     vec3 col = base * shade;
     // the sky's light on it: sunset gold and pink, rain grey, night blue
     col = mix(col, col * vec3(1.15, 0.72, 0.62) + vec3(0.12, 0.04, 0.06), info.g);

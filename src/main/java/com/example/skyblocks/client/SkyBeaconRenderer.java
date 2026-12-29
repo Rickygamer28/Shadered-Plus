@@ -37,12 +37,33 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
             BlockPos pos = be.getBlockPos();
             int top = level.getMaxBuildHeight();
             BlockPos.MutableBlockPos p = pos.mutable();
+            be.tints = 0;
+            float tr = 0, tg = 0, tb = 0;
             for (int y = pos.getY() + 1; y < level.getMaxBuildHeight(); y++) {
                 p.setY(y);
                 var state = level.getBlockState(p);
                 if (!state.isAir() && state.isSolidRender(level, p)) {
                     top = y;
                     break;
+                }
+                // stained glass (or anything a beacon's beam takes a colour from): the beam tinted from there up - the
+                // first its own colour, each after it mixed half and half with the colour so far, as a beacon's is
+                if (state.getBlock() instanceof net.minecraft.world.level.block.BeaconBeamBlock glass) {
+                    int c = glass.getColor().getTextureDiffuseColor();
+                    float r = (c >> 16 & 255) / 255.0F, g = (c >> 8 & 255) / 255.0F, b = (c & 255) / 255.0F;
+                    if (be.tints == 0) {
+                        tr = r;
+                        tg = g;
+                        tb = b;
+                    } else {
+                        tr = (tr + r) / 2.0F;
+                        tg = (tg + g) / 2.0F;
+                        tb = (tb + b) / 2.0F;
+                    }
+                    int i = Math.min(be.tints, be.tint.length - 1);
+                    be.tintFrom[i] = y - pos.getY() - 1;
+                    be.tint[i] = Math.round(tr * 255) << 16 | Math.round(tg * 255) << 8 | Math.round(tb * 255);
+                    be.tints = i + 1;
                 }
             }
             be.beamTop = top;
@@ -86,10 +107,32 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
         if (type != null) {
             SkyQuads.draw(type, quads, n, buffers);
         }
+        // ---- stained glass over it: the beam tinted its colour from there up ----
+        if (height > 0 && be.tints > 0) {
+            ps.pushPose();
+            ps.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
+            Matrix4f m = ps.last().pose();
+            VertexConsumer vc = buffers.getBuffer(Types.TINT);
+            float rt = r + 0.004F;
+            for (int s = 0; s < be.tints; s++) {
+                float y0 = 1.0F + be.tintFrom[s], y1 = s + 1 < be.tints ? 1.0F + be.tintFrom[s + 1] : 1.0F + height;
+                if (y1 <= y0) continue;
+                int c = be.tint[s];
+                for (int i = 0; i < 4; i++) {
+                    float[] a = CORNERS[i], b = CORNERS[(i + 1) % 4];
+                    vc.addVertex(m, a[0] * rt, y0, a[1] * rt).setColor(c >> 16 & 255, c >> 8 & 255, c & 255, 120);
+                    vc.addVertex(m, a[0] * rt, y1, a[1] * rt).setColor(c >> 16 & 255, c >> 8 & 255, c & 255, 120);
+                    vc.addVertex(m, b[0] * rt, y1, b[1] * rt).setColor(c >> 16 & 255, c >> 8 & 255, c & 255, 120);
+                    vc.addVertex(m, b[0] * rt, y0, b[1] * rt).setColor(c >> 16 & 255, c >> 8 & 255, c & 255, 120);
+                }
+            }
+            ps.popPose();
+        }
         // ---- its glow: two fainter columns round it, and a halo where it leaves the beacon ----
         if (height > 0) {
             VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
             float y1 = 1.0F + height;
+            glowColour = be.tints > 0 ? mixGlow(be.tint[be.tints - 1]) : 0xE1DCFF;
             for (int layer = 0; layer < 2; layer++) {
                 ps.pushPose();
                 ps.mulPose(Axis.YP.rotationDegrees(-t * (0.5F + layer * 0.4F) + layer * 45.0F));
@@ -136,8 +179,11 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
         return n;
     }
 
+    /** The glow's colour: its own lilac white, or the last stained glass's. */
+    private static int glowColour = 0xE1DCFF;
+
     private static void put(VertexConsumer c, Matrix4f m, float x, float y, float z, int a) {
-        c.addVertex(m, x, y, z).setColor(225, 220, 255, a);
+        c.addVertex(m, x, y, z).setColor(glowColour >> 16 & 255, glowColour >> 8 & 255, glowColour & 255, a);
     }
 
     private static float[] at(Matrix4f m, float x, float y, float z, float[] into) {
@@ -165,5 +211,26 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
         BlockPos p = be.getBlockPos();
         int height = be.getLevel() == null ? 0 : Math.max(0, beamHeight(be, be.getLevel()));
         return new net.minecraft.world.phys.AABB(p.getX() - 0.25, p.getY(), p.getZ() - 0.25, p.getX() + 1.25, p.getY() + 1.1 + height, p.getZ() + 1.25);
+    }
+
+    /** A glass's colour for the glow: half way to white (it's light added). */
+    private static int mixGlow(int c) {
+        return ((c >> 16 & 255) + 255) / 2 << 16 | ((c >> 8 & 255) + 255) / 2 << 8 | ((c & 255) + 255) / 2;
+    }
+
+    /** The beam's tint over stained glass: flat colour laid over it, see-through. */
+    private static final class Types extends RenderType {
+        static final RenderType TINT = create("skyblocks_sky_beacon_tint", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
+                com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, 1024, false, true,
+                CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER)
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+
+        private Types() {
+            super("", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION, com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, 0, false, false, () -> {}, () -> {});
+        }
     }
 }

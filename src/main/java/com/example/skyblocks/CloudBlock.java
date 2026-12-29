@@ -67,6 +67,9 @@ public class CloudBlock extends BaseEntityBlock implements BlockSettings {
     /** A rain cloud's rain: a drizzle, rain (as it always was), a downpour. */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty STRENGTH =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("strength", 0, 2);
+    /** A plain cloud's dye (0 none, else a dye colour's id + 1): a soft pastel of it, still lit by the sky. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty COLOUR =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("colour", 0, 16);
     private static final VoxelShape STAND = box(0, 0, 0, 16, 13, 16);
 
     private final Kind kind;
@@ -74,7 +77,7 @@ public class CloudBlock extends BaseEntityBlock implements BlockSettings {
     public CloudBlock(Properties properties, Kind kind) {
         super(properties);
         this.kind = kind;
-        registerDefaultState(stateDefinition.any().setValue(FLASH, false).setValue(STRENGTH, 1));
+        registerDefaultState(stateDefinition.any().setValue(FLASH, false).setValue(STRENGTH, 1).setValue(COLOUR, 0));
     }
 
     public Kind kind() {
@@ -88,7 +91,7 @@ public class CloudBlock extends BaseEntityBlock implements BlockSettings {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FLASH, STRENGTH);
+        builder.add(FLASH, STRENGTH, COLOUR);
     }
 
     public static Block of(Kind kind) {
@@ -172,6 +175,24 @@ public class CloudBlock extends BaseEntityBlock implements BlockSettings {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        // a plain cloud dyed (the whole cloud it's part of, a dye for it), or its colour sheared off
+        if (kind == Kind.PLAIN && (stack.getItem() instanceof net.minecraft.world.item.DyeItem || stack.is(Items.SHEARS) && state.getValue(COLOUR) != 0)) {
+            int colour = stack.getItem() instanceof net.minecraft.world.item.DyeItem dye ? dye.getDyeColor().getId() + 1 : 0;
+            if (state.getValue(COLOUR) == colour) {
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            }
+            if (!level.isClientSide) {
+                recolour(level, pos, colour);
+                if (colour == 0) {
+                    stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+                    level.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 1.0F, 1.2F);
+                } else {
+                    stack.consume(1, player);
+                    level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         Kind to = null;
         for (Kind k : Kind.values()) {
             if (k != kind && stack.is(changer(k))) {
@@ -209,6 +230,28 @@ public class CloudBlock extends BaseEntityBlock implements BlockSettings {
             }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** The plain cloud joined to pos (up to 512 blocks of it), all one colour. */
+    private void recolour(Level level, BlockPos pos, int colour) {
+        java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        todo.add(pos);
+        seen.add(pos);
+        while (!todo.isEmpty() && seen.size() <= 512) {
+            BlockPos p = todo.poll();
+            BlockState s = level.getBlockState(p);
+            if (s.getValue(COLOUR) != colour) {
+                level.setBlock(p, s.setValue(COLOUR, colour), Block.UPDATE_CLIENTS);
+            }
+            for (Direction d : Direction.values()) {
+                BlockPos n = p.relative(d);
+                if (!seen.contains(n) && level.getBlockState(n).is(this)) {
+                    seen.add(n);
+                    todo.add(n);
+                }
+            }
+        }
     }
 
     // ---- a rain cloud's settings (sneak + right-click with an empty hand): how hard it rains ----
@@ -329,6 +372,17 @@ public class CloudBlock extends BaseEntityBlock implements BlockSettings {
             }
             if (s.is(Blocks.POWDER_SNOW_CAULDRON) && s.getValue(LayeredCauldronBlock.LEVEL) < 3) {
                 level.setBlockAndUpdate(p, s.setValue(LayeredCauldronBlock.LEVEL, s.getValue(LayeredCauldronBlock.LEVEL) + 1));
+                return;
+            }
+            // lava cools under it: still lava into obsidian, flowing lava into cobblestone; fires go out
+            if (s.is(BlockTags.FIRE)) {
+                level.removeBlock(p, false);
+                level.playSound(null, p, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6F, 1.0F);
+                return;
+            }
+            if (s.is(Blocks.LAVA)) {
+                level.setBlockAndUpdate(p, (s.getFluidState().isSource() ? Blocks.OBSIDIAN : Blocks.COBBLESTONE).defaultBlockState());
+                level.levelEvent(net.minecraft.world.level.block.LevelEvent.LAVA_FIZZ, p, 0);
                 return;
             }
             if (s.is(Blocks.WATER) && s.getFluidState().isSource()) {

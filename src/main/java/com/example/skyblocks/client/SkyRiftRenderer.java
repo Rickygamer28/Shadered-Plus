@@ -46,8 +46,8 @@ public class SkyRiftRenderer implements BlockEntityRenderer<SkyHolderBlockEntity
 
     @Override
     public void render(SkyHolderBlockEntity be, float partialTick, PoseStack ps, MultiBufferSource buffers, int light, int overlay) {
-        if (be.getLevel() == null) {
-            return;
+        if (be.getLevel() == null || !EntitySightCulling.inView(getRenderBoundingBox(be))) {
+            return; // (behind walls: not drawn)
         }
         SkyblockType type = be.sky();
         float t = (be.getLevel().getGameTime() % 240000L) + partialTick;

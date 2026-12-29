@@ -43,16 +43,19 @@ public class AuroraCurtainBlock extends Block implements EntityBlock, BlockSetti
     /** How fast its folds sway: slowly, as ever, briskly. */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty SPEED =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("speed", 0, 2);
+    /** Shimmering slowly through every colour instead of its two dyes (glowstone dust: on and off; a dye: its dyes again). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty RAINBOW =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("rainbow");
 
     public AuroraCurtainBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X).setValue(BOTTOM, DyeColor.LIME).setValue(TOP, DyeColor.PURPLE)
-                .setValue(NIGHT, false).setValue(SPEED, 1));
+                .setValue(NIGHT, false).setValue(SPEED, 1).setValue(RAINBOW, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(AXIS, BOTTOM, TOP, NIGHT, SPEED);
+        builder.add(AXIS, BOTTOM, TOP, NIGHT, SPEED, RAINBOW);
     }
 
     // ---- its settings (sneak + right-click with an empty hand): the whole curtain's ----
@@ -118,12 +121,21 @@ public class AuroraCurtainBlock extends Block implements EntityBlock, BlockSetti
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST)) { // (the dust isn't used up)
+            if (!level.isClientSide) {
+                boolean rainbow = !state.getValue(RAINBOW);
+                level.setBlock(pos, state.setValue(RAINBOW, rainbow), 3);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, rainbow ? 1.8F : 0.8F);
+                player.displayClientMessage(Component.translatable(rainbow ? "message.skyblocks.aurora_curtain.rainbow" : "message.skyblocks.aurora_curtain.dyes"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem dye)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         boolean top = player.isShiftKeyDown();
         if (!level.isClientSide) {
-            level.setBlock(pos, state.setValue(top ? TOP : BOTTOM, dye.getDyeColor()), 3);
+            level.setBlock(pos, state.setValue(top ? TOP : BOTTOM, dye.getDyeColor()).setValue(RAINBOW, false), 3);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, top ? 1.5F : 1.0F);
             player.displayClientMessage(Component.translatable(top ? "message.skyblocks.aurora_curtain.top" : "message.skyblocks.aurora_curtain.bottom",
                     Component.translatable("color.minecraft." + dye.getDyeColor().getName())), true);

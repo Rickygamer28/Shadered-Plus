@@ -95,7 +95,8 @@ public class CloudRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
         float sunset = sunrise == null ? 0.0F : Mth.clamp(sunrise[3], 0.0F, 1.0F);
         float rain = Mth.clamp(level.getRainLevel(partialTick) + 0.5F * level.getThunderLevel(partialTick), 0.0F, 1.0F);
         float flash = block.kind() == CloudBlock.Kind.STORM && state.getValue(CloudBlock.FLASH) ? 1.0F : 0.0F;
-        int kind = block.kind().ordinal();
+        // (kind, and above it a plain cloud's dye: id + 1, 0 none)
+        int kind = block.kind().ordinal() | (state.hasProperty(CloudBlock.COLOUR) ? state.getValue(CloudBlock.COLOUR) : 0) << 2;
         // (how much daylight: 1 at noon .. 0 at night - this game's own sky, not the server's)
         float day = level instanceof net.minecraft.client.multiplayer.ClientLevel cl2 ? Mth.clamp((cl2.getSkyDarken(partialTick) - 0.2F) / 0.8F, 0.0F, 1.0F) : 1.0F;
         PoseStack.Pose p = pose.last();
@@ -128,7 +129,7 @@ public class CloudRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             for (int shell = 0; shell < 3; shell++) {
                 float o = shell * SHELL;
                 float u0 = uMinus ? 0.0F : -o, u1 = uPlus ? 1.0F : 1.0F + o, v0 = vMinus ? 0.0F : -o, v1 = vPlus ? 1.0F : 1.0F + o;
-                int overlayBits = (kind + (flash > 0 ? 4 : 0)) & 0xFFFF | shell << 16;
+                int overlayBits = ((kind & 3) + (flash > 0 ? 4 : 0) + (kind >> 2) * 8) & 0xFFFF | shell << 16;
                 for (int gi = 0; gi <= 4; gi++) {
                     for (int gj = 0; gj <= 4; gj++) {
                         float cu = Mth.lerp(gi / 4.0F, u0, u1), cv = Mth.lerp(gj / 4.0F, v0, v1);

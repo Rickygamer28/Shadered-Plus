@@ -24,22 +24,36 @@ public class RainGlassBlock extends WaterCausticsBlock {
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty WEATHER =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("weather");
 
+    /** A soft patter of rain on the glass when you're near (client/RainGlassPatter): louder the wetter it is. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty PATTER =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("patter");
+
     public RainGlassBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(DROPS, 1).setValue(WEATHER, false));
+        registerDefaultState(stateDefinition.any().setValue(DROPS, 1).setValue(WEATHER, false).setValue(PATTER, true));
+    }
+
+    /** (On the client, now and then while you're near: its patter started, if none nearer's playing.) */
+    @Override
+    public void animateTick(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+                            net.minecraft.util.RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        if (state.getValue(PATTER)) {
+            com.example.skyblocks.client.ClientAccess.rainGlassPatter(pos);
+        }
     }
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block,
             net.minecraft.world.level.block.state.BlockState> builder) {
-        builder.add(DROPS, WEATHER);
+        builder.add(DROPS, WEATHER, PATTER);
     }
 
     // ---- its settings (right-click with an empty hand) ----
 
     @Override
     public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
-        return java.util.List.of(DROPS, WEATHER);
+        return java.util.List.of(DROPS, WEATHER, PATTER);
     }
 
     @Override

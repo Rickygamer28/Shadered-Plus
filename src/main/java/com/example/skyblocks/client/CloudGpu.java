@@ -195,7 +195,7 @@ final class CloudGpu {
                     mask |= 1 << d.ordinal();
                 }
             }
-            int key = mask | kind << 6 | (flash ? 1 << 8 : 0);
+            int key = mask | (kind & 3) << 6 | (flash ? 1 << 8 : 0) | (kind >> 2) << 9; // (kind & 3: which cloud; above: its dye)
             boolean same = c.key == key;
             for (Direction d : Direction.values()) {
                 int i = d.ordinal();
@@ -242,6 +242,10 @@ final class CloudGpu {
     }
 
     /** The cloud's faces written again (as CloudRenderer works their corners out), each into a face slot. */
+    private static final float[] GX = new float[25], GY = new float[25], GZ = new float[25], GU = new float[25], GV = new float[25];
+    private static final byte[] GE = new byte[25];
+    private static final short[] GH = new short[25];
+
     private static void build(Cloud c, BlockPos pos, int key) {
         c.key = key;
         version++;
@@ -251,11 +255,11 @@ final class CloudGpu {
                 c.face[i] = -1;
             }
         }
-        int mask = key & 63, kind = key >> 6 & 3;
+        int mask = key & 63, kind = key >> 6 & 3, dye = key >> 9 & 31;
         boolean flash = (key & 1 << 8) != 0;
         float ox = pos.getX() - anchor.getX(), oy = pos.getY() - anchor.getY(), oz = pos.getZ() - anchor.getZ();
-        ByteBuffer data = MemoryUtil.memAlloc(FACE_BYTES);
-        try {
+        ByteBuffer data = DATA == null ? DATA = MemoryUtil.memAlloc(FACE_BYTES) : DATA; // (one kept: each face cleared and filled anew)
+        {
             for (Direction d : Direction.values()) {
                 if ((mask & 1 << d.ordinal()) != 0) {
                     continue; // (against another cloud: inside the cloud)
@@ -268,15 +272,15 @@ final class CloudGpu {
                 boolean uMinus = (mask & 1 << du.getOpposite().ordinal()) != 0, uPlus = (mask & 1 << du.ordinal()) != 0;
                 boolean vMinus = (mask & 1 << dv.getOpposite().ordinal()) != 0, vPlus = (mask & 1 << dv.ordinal()) != 0;
                 byte nx = (byte) (d.getStepX() * 127), ny = (byte) (d.getStepY() * 127), nz = (byte) (d.getStepZ() * 127);
-                float[] gx = new float[25], gy = new float[25], gz = new float[25], gu = new float[25], gv = new float[25];
-                byte[] ge = new byte[25];
-                short[] gh = new short[25];
+                float[] gx = GX, gy = GY, gz = GZ, gu = GU, gv = GV; // (kept: every corner written anew for each face)
+                byte[] ge = GE;
+                short[] gh = GH;
                 data.clear();
                 int q = 0;
                 for (int shell = 0; shell < 3; shell++) {
                     float o = shell * 0.075F;
                     float u0 = uMinus ? 0.0F : -o, u1 = uPlus ? 1.0F : 1.0F + o, v0 = vMinus ? 0.0F : -o, v1 = vPlus ? 1.0F : 1.0F + o;
-                    short overlayU = (short) (kind + (flash ? 4 : 0)), overlayV = (short) shell;
+                    short overlayU = (short) (kind + (flash ? 4 : 0) + dye * 8), overlayV = (short) shell;
                     for (int gi = 0; gi <= 4; gi++) {
                         for (int gj = 0; gj <= 4; gj++) {
                             float cu = Mth.lerp(gi / 4.0F, u0, u1), cv = Mth.lerp(gj / 4.0F, v0, v1);
@@ -302,7 +306,8 @@ final class CloudGpu {
                     for (int i = 0; i < 4; i++) {
                         for (int j = 0; j < 4; j++) {
                             int k0 = i * 5 + j, k1 = (i + 1) * 5 + j, k2 = (i + 1) * 5 + j + 1, k3 = i * 5 + j + 1;
-                            for (int k : new int[] {k0, k1, k2, k3}) {
+                            for (int c4 = 0; c4 < 4; c4++) {
+                                int k = c4 == 0 ? k0 : c4 == 1 ? k1 : c4 == 2 ? k2 : k3;
                                 // Position, Color (block light, sky light, edge, -), UV0, UV1 (kind, layer), UV2 (height), Normal
                                 data.putFloat(gx[k]).putFloat(gy[k]).putFloat(gz[k]);
                                 data.put((byte) (light & 15)).put((byte) (light >> 4 & 15)).put(ge[k]).put((byte) 0);
@@ -325,10 +330,11 @@ final class CloudGpu {
                 GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, (long) slot * FACE_BYTES, data);
                 BufferUploader.invalidate();
             }
-        } finally {
-            MemoryUtil.memFree(data);
         }
     }
+
+    /** One face's vertices on their way up (build): kept for the game's whole run. */
+    private static ByteBuffer DATA;
 
     /** A free face slot; room made for more (what's there copied over) when they're all taken. */
     private static int slot() {

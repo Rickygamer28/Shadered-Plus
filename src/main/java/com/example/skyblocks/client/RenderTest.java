@@ -888,7 +888,11 @@ public final class RenderTest {
             // the second round's water upgrades (WaterTwoTest), and the bridge's fireflies at night
             "w2jelly 2997.5 -60 -1.6 0 8", "w2jelly night 2997.5 -60 -1.6 0 8", "w2lotus 3010.5 -59 -2.5 0 30", "w2lotus night 3010.5 -59 -2.5 0 30",
             "w2lotus 3007.5 -60 -0.6 0 35", "w2fish 3021.5 -60 -1.5 0 30", "w2duck 3031 -60 -0.6 0 50", "w2duckspin 3031 -60 -0.6 0 50",
-            "night 2128.5 -60 -1 -39 15"
+            "night 2128.5 -60 -1 -39 15",
+            // the second round's weather and sky upgrades (WeatherTwoTest)
+            "3053 -59.5 -3 0 -15", "night 3053 -59.5 -3 0 -15", "w3lava 3063 -59 -2 0 35", "w3patter 2143.5 -59.5 -3.2 0 5",
+            "w3nether 478.5 -58.6 1.5 180 0", "w3end 478.5 -58.6 1.5 180 0", "3071 -59.5 -3 0 -5", "night 3071 -59.5 -3 0 -5",
+            "3080.5 -59.5 -5 0 -35", "night 3080.5 -59.5 -5 0 -35"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1097,6 +1101,9 @@ public final class RenderTest {
                                 for (String c : WaterTwoTest.SCENE) { // (the second round's water upgrades')
                                     run(server, c);
                                 }
+                                for (String c : WeatherTwoTest.SCENE) { // (the second round's weather and sky upgrades')
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1275,6 +1282,7 @@ public final class RenderTest {
                             where = GroupElevenTest.setup(mc, where);
                             where = GroupTwelveTest.setup(mc, where);
                             where = WaterTwoTest.setup(mc, where);
+                            where = WeatherTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1769,6 +1777,7 @@ public final class RenderTest {
                         GroupElevenTest.tick(mc, ticks, spot);
                         GroupTwelveTest.tick(mc, ticks, spot);
                         WaterTwoTest.tick(mc, ticks, spot);
+                        WeatherTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

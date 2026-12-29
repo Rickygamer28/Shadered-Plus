@@ -18,6 +18,9 @@ public class SkyHolderBlockEntity extends BlockEntity {
     /** (client: how high the beacon's beam goes, and when that was last looked at) */
     public int beamTop = Integer.MIN_VALUE;
     public long beamChecked = Long.MIN_VALUE;
+    /** (client: the beam's tinted stretches - from what height (blocks above it) each starts, its colour, how many) */
+    public final int[] tintFrom = new int[8], tint = new int[8];
+    public int tints;
 
     public SkyHolderBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);

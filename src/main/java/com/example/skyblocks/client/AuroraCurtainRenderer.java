@@ -115,6 +115,10 @@ public class AuroraCurtainRenderer implements BlockEntityRenderer<SimpleRendered
         float off = wave(along, hang, t);
         double x = pos.getX() + (alongX ? s : 0.5F + off), z = pos.getZ() + (alongX ? 0.5F + off : s), y = pos.getY() + TOP - hang + 0.1;
         int c = state.getValue(AuroraCurtainBlock.BOTTOM).getFireworkColor();
+        if (state.hasProperty(AuroraCurtainBlock.RAINBOW) && state.getValue(AuroraCurtainBlock.RAINBOW)) { // (its colour just there)
+            float hue = along * 0.06F - hang * 0.045F + t * 0.0006F;
+            c = Mth.hsvToRgb(hue - Mth.floor(hue), 0.75F, 1.0F);
+        }
         level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f((c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F,
                 (c & 255) / 255.0F), 0.55F), x, y, z, 0.0, 0.02, 0.0);
     }
@@ -134,10 +138,17 @@ public class AuroraCurtainRenderer implements BlockEntityRenderer<SimpleRendered
         }
         boolean alongX = state.getValue(AuroraCurtainBlock.AXIS) == Direction.Axis.X;
         float hang = length(level, be.getBlockPos()) - 1 + TOP;
+        BlockPos at = be.getBlockPos(); // (behind walls: not drawn - a box round it as far down as it hangs)
+        if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(at.getX() - 0.4, at.getY() + TOP - hang - 0.1, at.getZ() - 0.4, at.getX() + 1.4, at.getY() + 1, at.getZ() + 1.4))) {
+            return;
+        }
         int bottom = dim(state.getValue(AuroraCurtainBlock.BOTTOM).getFireworkColor(), shown), top = dim(state.getValue(AuroraCurtainBlock.TOP).getFireworkColor(), shown);
         int a = Mth.clamp(Math.round(hang / 16.0F * 255.0F), 1, 255);
         int rows = Math.max(2, Math.round(hang * 2));
         float base = alongX ? be.getBlockPos().getX() : be.getBlockPos().getZ();
+        // (shimmering through every colour instead: by how far along and down, slowly turning - neighbours as one)
+        boolean rainbow = state.hasProperty(AuroraCurtainBlock.RAINBOW) && state.getValue(AuroraCurtainBlock.RAINBOW);
+        rainbowShown = rainbow ? shown : -1.0F;
         Matrix4f m = ps.last().pose();
         VertexConsumer vc = buffers.getBuffer(com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse() ? FxShaders.Types.AURORA_PACK : FxShaders.Types.AURORA);
         for (int i = 0; i < ACROSS; i++) {
@@ -157,11 +168,20 @@ public class AuroraCurtainRenderer implements BlockEntityRenderer<SimpleRendered
         float off = wave(along, down, t);
         float y = TOP - down;
         float k = down / hang;
+        if (rainbowShown >= 0.0F) {
+            float hue = along * 0.06F - down * 0.045F + t * 0.0006F;
+            int c = dim(Mth.hsvToRgb(hue - Mth.floor(hue), 0.75F, 1.0F), rainbowShown);
+            top = c;
+            bottom = c;
+        }
         int r = Math.round(Mth.lerp(k, top >> 16 & 255, bottom >> 16 & 255)), g = Math.round(Mth.lerp(k, top >> 8 & 255, bottom >> 8 & 255)),
                 b = Math.round(Mth.lerp(k, top & 255, bottom & 255));
         float x = alongX ? s : 0.5F + off, z = alongX ? 0.5F + off : s;
         vc.addVertex(m, x, y, z).setUv(along, down).setColor(r, g, b, a);
     }
+
+    /** Drawing a rainbow curtain: how much it's shown (its colour per vertex), else -1. */
+    private static float rainbowShown = -1.0F;
 
     /** A colour, dimmer (it's drawn adding light: dimmer is fainter). */
     private static int dim(int rgb, float k) {

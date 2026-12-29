@@ -95,8 +95,8 @@ public class WeatherGlobeRenderer implements BlockEntityRenderer<WeatherGlobeBlo
 
     @Override
     public void render(WeatherGlobeBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        if (shader == null || !(be.getLevel() instanceof ClientLevel level)) {
-            return;
+        if (shader == null || !(be.getLevel() instanceof ClientLevel level) || !EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()))) {
+            return; // (behind walls: not drawn)
         }
         BlockPos pos = be.getBlockPos();
         long now = level.getGameTime();

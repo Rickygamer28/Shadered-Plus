@@ -56,12 +56,15 @@ public class SkyClockRenderer implements BlockEntityRenderer<SimpleRenderedBlock
 
     public SkyClockRenderer(BlockEntityRendererProvider.Context context) {}
 
+    /** (the render test: every clock shown as in the overworld 0, the Nether 1, the End 2; -1 as where it is) */
+    static int testDim = -1;
+
     @Override
     public void render(SimpleRenderedBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         Level level = be.getLevel();
         BlockState state = be.getBlockState();
-        if (level == null || shader == null || !state.hasProperty(SkyClockBlock.FACING)) {
-            return;
+        if (level == null || shader == null || !state.hasProperty(SkyClockBlock.FACING) || !EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()))) {
+            return; // (behind walls: not drawn)
         }
         Direction out = state.getValue(SkyClockBlock.FACING);
         float angle = switch (out) {
@@ -84,10 +87,13 @@ public class SkyClockRenderer implements BlockEntityRenderer<SimpleRenderedBlock
         float x0 = 2.0F / 16, x1 = 14.0F / 16, y0 = 2.0F / 16, y1 = 14.0F / 16, z = 1.55F / 16;
         int r = Mth.clamp((int) (sun * 255), 0, 255), g = Mth.clamp((int) (moon * 255), 0, 255);
         int b = Mth.clamp((int) (rain * 255), 0, 255), a = Mth.clamp((int) (thunder * 255), 0, 255);
-        vc.addVertex(m, x0, y1, z).setUv(0, 0).setColor(r, g, b, a);
-        vc.addVertex(m, x0, y0, z).setUv(0, 1).setColor(r, g, b, a);
-        vc.addVertex(m, x1, y0, z).setUv(1, 1).setColor(r, g, b, a);
-        vc.addVertex(m, x1, y1, z).setUv(1, 0).setColor(r, g, b, a);
+        // (no sky to tell the time by - the Nether, the End: a face of their own, told by its u: + 2 the Nether's, + 4 the End's)
+        float u = !level.dimensionType().hasFixedTime() ? 0.0F : level.dimensionType().ultraWarm() || level.dimensionType().hasCeiling() ? 2.0F : 4.0F;
+        if (testDim >= 0) u = testDim * 2.0F;
+        vc.addVertex(m, x0, y1, z).setUv(u, 0).setColor(r, g, b, a);
+        vc.addVertex(m, x0, y0, z).setUv(u, 1).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y0, z).setUv(u + 1, 1).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y1, z).setUv(u + 1, 0).setColor(r, g, b, a);
         poseStack.popPose();
     }
 }

@@ -245,6 +245,11 @@ public final class ClientAccess {
     }
 
     /** A block's settings screen (BlockSettings). */
+    /** A rain glass's patter (RainGlassBlock.animateTick): started if none's playing near it. */
+    public static void rainGlassPatter(BlockPos pos) {
+        RainGlassPatter.near(pos);
+    }
+
     /** A block event with its whole number (WideBlockEvent): run as a block event is, by the block there. */
     public static void wideBlockEvent(BlockPos pos, int id, int param) {
         net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
