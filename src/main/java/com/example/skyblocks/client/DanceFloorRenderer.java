@@ -125,6 +125,9 @@ public final class DanceFloorRenderer {
             if (FLOORS.isEmpty()) {
                 return;
             }
+            if (DanceSteps.due(level)) DanceSteps.track(level, FLOORS.stream().map(f -> new net.minecraft.world.phys.AABB(f.min.getX(), f.min.getY(), f.min.getZ(),
+                    f.min.getX() + f.sizeX, f.min.getY() + f.sizeY + 1, f.min.getZ() + f.sizeZ)).toList(),
+                    FLOORS.stream().map(f -> f.min).toList());
             Matrix4f view = new Matrix4f(event.getModelViewMatrix());
             Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
             int timing = WorldTiming.start(WorldTiming.DANCE_FLOORS);
@@ -157,11 +160,14 @@ public final class DanceFloorRenderer {
         draw(FLOORS, new Vec3(ex, ey, ez), modelView, projection, true, new ArrayList<>(), RANGE);
     }
 
+    private static final FrustumIntersection SEEN = new FrustumIntersection();
+    private static final Matrix4f SEEN_M = new Matrix4f();
+
     private static void draw(List<Floor> floors, Vec3 cam, Matrix4f modelView, Matrix4f projection, boolean writeDepth, List<Runnable> shapes,
                              double range) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = cam.add(new Vec3(InfinityMirrorRenderer.eyeOf(projection, modelView)));
-        FrustumIntersection seen = new FrustumIntersection(new Matrix4f(projection).mul(modelView));
+        FrustumIntersection seen = SEEN.set(SEEN_M.set(projection).mul(modelView)); // (kept: draws never overlap)
         long now = System.nanoTime();
         long gameTime = mc.level.getGameTime();
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
@@ -220,12 +226,15 @@ public final class DanceFloorRenderer {
                 shader.safeGetUniform("AnimB").set((float) show.current);
                 shader.safeGetUniform("Blend").set(fade * fade * (3.0F - 2.0F * fade));
                 shader.safeGetUniform("Size").set((float) floor.sizeX, (float) floor.sizeZ);
+                shader.safeGetUniform("Steps").set(DanceSteps.uniform(floor.min, seconds));
                 MeshData mesh = mesh(floor, shown, cam);
                 if (mesh != null) {
                     BufferUploader.drawWithShader(mesh);
                 }
                 final float a = show.previous, b = show.current, blend = fade * fade * (3.0F - 2.0F * fade);
+                final float[] stepsNow = DanceSteps.uniform(floor.min, seconds).clone();
                 shapes.add(() -> {
+                    shader.safeGetUniform("Steps").set(stepsNow);
                     shader.safeGetUniform("AnimA").set(a);
                     shader.safeGetUniform("AnimB").set(b);
                     shader.safeGetUniform("Blend").set(blend);
@@ -273,8 +282,8 @@ public final class DanceFloorRenderer {
         float u, v;
         switch (side.getAxis()) {
             case Y -> { u = lx; v = lz; }       // top / bottom: the floor itself
-            case Z -> { u = lx; v = ly; }       // the sides: along them, and up
-            default -> { u = lz; v = ly; }
+            case Z -> { u = lx + 1000; v = ly; }       // the sides: along them, and up (+ 1000: a side - no footsteps on it)
+            default -> { u = lz + 1000; v = ly; }
         }
         b.addVertex((float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z)).setUv(u, v);
     }

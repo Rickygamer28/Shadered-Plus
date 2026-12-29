@@ -8,7 +8,7 @@ in vec3 lray;
 flat in float seedIn;
 flat in float paceIn;
 flat in vec4 vColor;
-in vec2 uv; // (big lamp or not, the height in the lamp's block)
+in vec2 uv; // (big lamp or not, a glitter lamp or not)
 
 uniform float LampTime;
 
@@ -60,6 +60,27 @@ float wax(vec3 p, float t, float on) {
     return max(d, glass(p) + 0.006); // (always inside the glass)
 }
 
+// a glitter lamp's flakes at q (the small lamp's space): tiny sparkles swirling round in the liquid, carried up by the
+// warmth and drifting down; switched off, they settle into a glittering layer on the bottom. How much sparkle there is.
+float flakes(vec3 q, float t, float warm, vec3 rd) {
+    vec3 c = q - vec3(0.5, 0.0, 0.5);
+    float swirl = t * 0.12 + q.y * 6.0 * warm; // (slowly round; twisting up through it while it's warm)
+    float cs = cos(swirl), sn = sin(swirl);
+    c.xz = mat2(cs, -sn, sn, cs) * c.xz;
+    float fall = t * 0.012; // (drifting down a little as they go round)
+    vec3 g = vec3(c.x, q.y + fall, c.z) * 46.0;
+    vec3 cell = floor(g);
+    float h = hash1(cell);
+    // (how many cells have one: all through it when warm; cooled, none high up, a thick layer on the bottom)
+    float has = mix(0.65 * smoothstep(0.40, 0.335, q.y), 0.3, warm);
+    if (h > has) return 0.0;
+    vec3 at = vec3(hash1(cell + 1.7), hash1(cell + 4.1), hash1(cell + 7.3)) * 0.6 + 0.2;
+    float d = length(fract(g) - at);
+    // (each flake catches the light as it turns)
+    float glint = pow(abs(sin(t * (2.0 + 3.0 * h) + h * 60.0 + dot(rd, vec3(3.0, 5.0, 7.0)))), 12.0);
+    return smoothstep(0.22, 0.0, d) * (0.25 + 1.6 * glint);
+}
+
 void main() {
     vec3 p0 = lp;
     vec3 rd = normalize(lray);
@@ -105,6 +126,24 @@ void main() {
     float bottomGlow = on * (0.35 + 0.65 * smoothstep(0.62, 0.32, pg.y));
     vec3 col = liquid * (0.5 + 1.6 * bottomGlow);
 
+    if (uv.y > 0.5) { // a glitter lamp: brighter coloured liquid, the flakes through it
+        col = (wc * 0.32 + vec3(0.03, 0.02, 0.05)) * (0.6 + 1.3 * bottomGlow);
+        vec3 sparkle = vec3(0.0);
+        float ts2 = tt + 0.002;
+        for (int i = 0; i < 28; i++) {
+            vec3 q2 = p0 + rd * ts2;
+            if (glass(q2) > 0.002) break;
+            float f = flakes(q2, t, warm, rd);
+            sparkle += mix(wc, vec3(1.0), 0.55) * f * (0.5 + 0.8 * on);
+            ts2 += 0.011;
+        }
+        col += sparkle * 0.18;
+        float fres = pow(1.0 - abs(dot(gn, -rd)), 3.0);
+        col += vec3(0.55, 0.62, 0.7) * fres * 0.35;
+        col += vec3(1.0) * pow(max(dot(reflect(rd, gn), normalize(vec3(0.3, 1.0, 0.2))), 0.0), 40.0) * 0.5;
+        fragColor = vec4(col, 1.0);
+        return;
+    }
     // the wax
     float ts = tt + 0.002;
     bool w = false;

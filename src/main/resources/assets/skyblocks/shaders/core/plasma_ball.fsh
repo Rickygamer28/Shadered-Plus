@@ -73,6 +73,7 @@ void main() {
         discard;
     }
     float on = vColor.a > 0.5 ? 1.0 : 0.0;
+    bool touched = abs(vColor.a * 255.0 - 230.0) < 4.0; // (alpha 230: someone's hand on it - PlasmaBallBlock.TOUCHED)
     vec3 pc = vColor.rgb;
     float t = PlasmaTime + seedIn * 97.0;
     float boost = clamp(Boost, 0.0, 1.0);
@@ -111,8 +112,12 @@ void main() {
             float near = clamp(target.w, 0.0, 1.0);
             float grab = i == 0 ? smoothstep(0.0, 0.35, near) : i == 1 ? 0.85 * smoothstep(0.1, 0.6, near) : 0.3 * near;
             vec3 toward = near > 0.01 ? normalize(target.xyz + (i == 1 ? 0.18 * vec3(sin(t * 1.7), cos(t * 1.3), sin(t * 2.1)) : vec3(0.0))) : e;
+            if (touched && i >= 2) { // (a hand on it: all of them gathered to it, crowding round where it touches)
+                grab = 0.92;
+                toward = normalize(target.xyz + 0.3 * vec3(sin(t * 1.3 + fi * 2.1), cos(t * 1.1 + fi * 1.7), sin(t * 1.7 + fi * 3.3)));
+            }
             e = normalize(mix(e, toward, grab));
-            float hand = i < 2 ? grab : 0.0;
+            float hand = i < 2 ? grab : touched ? 0.4 : 0.0;
             // across the filament, two directions to bend it in
             vec3 s1 = normalize(cross(e, abs(e.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
             vec3 s2 = cross(e, s1);

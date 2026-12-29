@@ -39,11 +39,14 @@ import org.jetbrains.annotations.Nullable;
 public class PlasmaBallBlock extends BaseEntityBlock {
     public static final MapCodec<PlasmaBallBlock> CODEC = simpleCodec(PlasmaBallBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** A hand on it: someone close (within reach of it) looking right at it - every tendril gathers to the hand, and it gives a redstone signal. */
+    public static final BooleanProperty TOUCHED = BooleanProperty.create("touched");
+    private static final double TOUCH_REACH = 2.0;
     private static final VoxelShape SHAPE = Block.box(2.5, 0.0, 2.5, 13.5, 15.0, 13.5);
 
     public PlasmaBallBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(LIT, true));
+        registerDefaultState(stateDefinition.any().setValue(LIT, true).setValue(TOUCHED, false));
     }
 
     @Override
@@ -53,7 +56,46 @@ public class PlasmaBallBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LIT);
+        builder.add(LIT, TOUCHED);
+    }
+
+    /** Who's touching it, looked at every few ticks (the server's): a player near enough, the ball under their crosshair. */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                   net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide ? null : (l, p, s, be) -> {
+            if ((l.getGameTime() + p.asLong()) % 4 != 0) {
+                return;
+            }
+            boolean touched = false;
+            if (s.getValue(LIT)) {
+                for (Player player : l.players()) {
+                    if (player.isSpectator() || player.distanceToSqr(p.getCenter()) > (TOUCH_REACH + 1.0) * (TOUCH_REACH + 1.0)) continue;
+                    if (player.pick(TOUCH_REACH + 0.5, 1.0F, false) instanceof BlockHitResult hit && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                            && hit.getBlockPos().equals(p)) {
+                        touched = true;
+                        break;
+                    }
+                }
+            }
+            if (touched != s.getValue(TOUCHED)) {
+                l.setBlock(p, s.setValue(TOUCHED, touched), Block.UPDATE_ALL);
+                if (touched) {
+                    l.playSound(null, p, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.12F, 1.9F); // (a little zap)
+                }
+            }
+        };
+    }
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        return state.getValue(TOUCHED) ? 15 : 0;
     }
 
     @Override

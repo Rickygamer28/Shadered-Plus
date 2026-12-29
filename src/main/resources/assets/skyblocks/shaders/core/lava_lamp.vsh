@@ -31,9 +31,11 @@ void main() {
     vColor = Color;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     int code = int(UV0.x + 0.5);
+    float glitter = code >= 20 ? 1.0 : 0.0; // (+ 20: a glitter lamp)
+    code -= 20 * int(glitter);
     float big = code >= 10 ? 1.0 : 0.0;
     int corner = code - 10 * int(big);
-    uv = vec2(big, 0.0);
+    uv = vec2(big, glitter);
     vec3 lo = vec3(0.325, 0.305, 0.325), hi = vec3(0.675, 0.805, 0.675);
     if (big > 0.5) { // (client/LavaLampRenderer's big box)
         lo = vec3(0.5 - 0.175 * 1.55, 0.305 * 2.2 - 0.143, 0.5 - 0.175 * 1.55);

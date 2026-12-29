@@ -113,7 +113,8 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
             }
         }
         int mobs = 0;
-        for (LivingEntity e : be.getLevel().getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(MOB_REACH), e -> !(e instanceof Player) && e.isAlive())) {
+        for (LivingEntity e : mobsNear(be.getLevel(), pos, gameTime)) {
+            if (!e.isAlive() || e.isRemoved()) continue;
             Vec3 at = e.getPosition(partialTick).add(0.0, e.getBbHeight() * 0.6, 0.0).subtract(origin);
             if (at.distanceTo(top) < MOB_REACH && mobs++ < 3) {
                 arcs.add(new Arc(start(top, at.subtract(top)), at, 900.0 + e.getId() * 17.0, 1.0));
@@ -160,19 +161,20 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
         for (Arc arc : arcs) {
             if (arc.fade < 0.02) continue;
             double len = arc.a.distanceTo(arc.b);
-            List<Vec3> pts = bolt(arc.a, arc.b, arc.key, t, Math.min(0.17 * len, 0.6), Math.min(6, 4 + (int) Math.ceil(len)));
+            Pts pts = bolt(MAIN, arc.a.x, arc.a.y, arc.a.z, arc.b.x, arc.b.y, arc.b.z, arc.key, t, Math.min(0.17 * len, 0.6), Math.min(6, 4 + (int) Math.ceil(len)));
             double flick = (0.78 + 0.22 * noise(t * 9.0 + arc.key)) * arc.fade;
             ribbon(vc, m, pts, cam, 0.09F * (1.0F + boost * 0.4F), r, g, b, (int) (38 * flick));
             ribbon(vc, m, pts, cam, 0.032F, r, g, b, (int) (115 * flick));
             ribbon(vc, m, pts, cam, 0.011F, cr, cg, cb, (int) (255 * flick));
             // a branch or two off the longer ones, swaying with it
             int branches = len > 0.8 ? 1 + (int) (2.0 * h((long) arc.key, 7, 8)) : 0;
-            for (int k = 0; k < branches && pts.size() > 6; k++) {
-                int at = 2 + (int) ((pts.size() - 5) * h((long) arc.key, k, 9));
-                Vec3 from = pts.get(at);
+            for (int k = 0; k < branches && pts.n > 6; k++) {
+                int at = 2 + (int) ((pts.n - 5) * h((long) arc.key, k, 9));
+                double fx = pts.x[at], fy = pts.y[at], fz = pts.z[at];
                 Vec3 along = arc.b.subtract(arc.a).normalize();
                 Vec3 dir = along.add(0.7 * noise(t * 0.9 + arc.key + k * 5.0), 0.7 * noise(t * 0.8 + arc.key + k * 9.0 + 3.0), 0.7 * noise(t * 0.85 + arc.key + k * 13.0 + 6.0)).normalize();
-                List<Vec3> bp = bolt(from, from.add(dir.scale(len * (0.22 + 0.15 * h((long) arc.key, k, 10)))), arc.key + 40.0 + k, t, 0.05 * len, 3);
+                double reach = len * (0.22 + 0.15 * h((long) arc.key, k, 10));
+                Pts bp = bolt(BRANCH, fx, fy, fz, fx + dir.x * reach, fy + dir.y * reach, fz + dir.z * reach, arc.key + 40.0 + k, t, 0.05 * len, 3);
                 ribbon(vc, m, bp, cam, 0.028F, r, g, b, (int) (65 * flick));
                 ribbon(vc, m, bp, cam, 0.008F, cr, cg, cb, (int) (170 * flick));
             }
@@ -193,6 +195,26 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
             "aluminum", "aluminium", "lead", "silver", "nickel", "zinc", "brass", "titanium", "platinum", "osmium", "uranium", "cobalt",
             "netherite", "invar", "electrum", "constantan", "metal", "metallic", "tungsten", "chrome", "chromium", "signalum", "lumium",
             "enderium", "manasteel", "terrasteel", "elementium", "refined", "anvil", "chain", "lantern", "rail", "bars", "cauldron", "hopper");
+
+    /** The mobs near a coil: looked for once a tick (they only move, come and go between ticks), each coil its own. */
+    private static final Map<BlockPos, List<LivingEntity>> MOBS = new HashMap<>();
+    private static final Map<BlockPos, Long> MOBS_AT = new HashMap<>();
+
+    private static List<LivingEntity> mobsNear(net.minecraft.world.level.Level level, BlockPos pos, long gameTime) {
+        Long at = MOBS_AT.get(pos);
+        List<LivingEntity> found = MOBS.get(pos);
+        if (at != null && found != null && at == gameTime) {
+            return found;
+        }
+        if (MOBS.size() > 256) {
+            MOBS.clear();
+            MOBS_AT.clear();
+        }
+        found = level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(MOB_REACH), e -> !(e instanceof Player) && e.isAlive());
+        MOBS.put(pos.immutable(), found);
+        MOBS_AT.put(pos.immutable(), gameTime);
+        return found;
+    }
 
     /** The nearest metal blocks round a coil (the closest point of each to its ring), looked for again every second. */
     private static List<Vec3> metalNear(net.minecraft.world.level.Level level, BlockPos pos, long gameTime) {
@@ -303,21 +325,52 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
      * A jagged line from a to b: the middle of each piece pushed aside, again and again, by amounts that drift
      * smoothly with time - the big bends slowly, the small kinks quicker (the bolt seems to writhe, not jump).
      */
-    private static List<Vec3> bolt(Vec3 a, Vec3 b, double key, float t, double jag, int levels) {
-        List<Vec3> pts = new ArrayList<>();
-        pts.add(a);
-        pts.add(b);
+    /** A bolt's points (kept: filled anew each time - the main bolt's, a branch's, and one for working in). */
+    private static final class Pts {
+        double[] x = new double[65], y = new double[65], z = new double[65];
+        int n;
+    }
+
+    private static final Pts MAIN = new Pts(), BRANCH = new Pts(), NEXT = new Pts();
+
+    private static Pts bolt(Pts out, double ax, double ay, double az, double bx, double by, double bz, double key, float t, double jag, int levels) {
+        Pts pts = out, next = NEXT;
+        pts.x[0] = ax;
+        pts.y[0] = ay;
+        pts.z[0] = az;
+        pts.x[1] = bx;
+        pts.y[1] = by;
+        pts.z[1] = bz;
+        pts.n = 2;
         double amount = jag, speed = 1.6;
         for (int l = 0; l < levels; l++) {
-            List<Vec3> next = new ArrayList<>(pts.size() * 2);
-            for (int i = 0; i < pts.size() - 1; i++) {
-                Vec3 p = pts.get(i), q = pts.get(i + 1);
-                next.add(p);
+            int k = 0;
+            for (int i = 0; i < pts.n - 1; i++) {
+                double px = pts.x[i], py = pts.y[i], pz = pts.z[i], qx = pts.x[i + 1], qy = pts.y[i + 1], qz = pts.z[i + 1];
+                next.x[k] = px;
+                next.y[k] = py;
+                next.z[k] = pz;
+                k++;
                 double s = key * 1.37 + l * 11.3 + i * 3.17;
-                next.add(p.add(q).scale(0.5).add(noise(t * speed + s) * amount, noise(t * speed + s + 57.1) * amount, noise(t * speed + s + 113.7) * amount));
+                // (as Vec3's add, scale and add: the same sums in the same order)
+                next.x[k] = (px + qx) * 0.5 + noise(t * speed + s) * amount;
+                next.y[k] = (py + qy) * 0.5 + noise(t * speed + s + 57.1) * amount;
+                next.z[k] = (pz + qz) * 0.5 + noise(t * speed + s + 113.7) * amount;
+                k++;
             }
-            next.add(pts.get(pts.size() - 1));
-            pts = next;
+            next.x[k] = pts.x[pts.n - 1];
+            next.y[k] = pts.y[pts.n - 1];
+            next.z[k] = pts.z[pts.n - 1];
+            next.n = k + 1;
+            // (swap: what was worked out is now the bolt)
+            double[] tx = pts.x, ty = pts.y, tz = pts.z;
+            pts.x = next.x;
+            pts.y = next.y;
+            pts.z = next.z;
+            pts.n = next.n;
+            next.x = tx;
+            next.y = ty;
+            next.z = tz;
             amount *= 0.55;
             speed *= 1.65;
         }
@@ -353,31 +406,38 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
     }
 
     /** A strip along the points, turned to face the camera. */
-    private static void ribbon(VertexConsumer vc, Matrix4f m, List<Vec3> pts, Vec3 cam, float width, int r, int g, int b, int a) {
-        for (int i = 0; i < pts.size() - 1; i++) {
-            Vec3 p = pts.get(i), q = pts.get(i + 1);
-            Vec3 seg = q.subtract(p);
-            Vec3 side = seg.cross(p.add(q).scale(0.5).subtract(cam));
-            if (side.lengthSqr() < 1e-10) continue;
+    private static void ribbon(VertexConsumer vc, Matrix4f m, Pts pts, Vec3 cam, float width, int r, int g, int b, int a) {
+        for (int i = 0; i < pts.n - 1; i++) {
+            double px = pts.x[i], py = pts.y[i], pz = pts.z[i], qx = pts.x[i + 1], qy = pts.y[i + 1], qz = pts.z[i + 1];
+            double sx = qx - px, sy = qy - py, sz = qz - pz;
+            double mx = (px + qx) * 0.5, my = (py + qy) * 0.5, mz = (pz + qz) * 0.5;
+            double vx = mx - cam.x, vy = my - cam.y, vz = mz - cam.z;
+            double cx = sy * vz - sz * vy, cy = sz * vx - sx * vz, cz = sx * vy - sy * vx; // (as Vec3's cross)
+            if (cx * cx + cy * cy + cz * cz < 1e-10) continue;
             // (thinner right by the camera: a bolt to your hand shouldn't fill the screen)
-            double toCam = p.add(q).scale(0.5).distanceTo(cam);
-            side = side.normalize().scale(width * 0.5 * Math.min(1.0, 0.25 + toCam / 1.6));
+            double dx = cam.x - mx, dy = cam.y - my, dz = cam.z - mz;
+            double toCam = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double len = Math.sqrt(cx * cx + cy * cy + cz * cz), k = width * 0.5 * Math.min(1.0, 0.25 + toCam / 1.6);
+            double sdx = cx / len * k, sdy = cy / len * k, sdz = cz / len * k;
             // (ends tapering off)
-            float ta = i == 0 ? 0.5F : 1.0F, tb = i == pts.size() - 2 ? 0.3F : 1.0F;
-            vc.addVertex(m, (float) (p.x - side.x * ta), (float) (p.y - side.y * ta), (float) (p.z - side.z * ta)).setColor(r, g, b, a);
-            vc.addVertex(m, (float) (p.x + side.x * ta), (float) (p.y + side.y * ta), (float) (p.z + side.z * ta)).setColor(r, g, b, a);
-            vc.addVertex(m, (float) (q.x + side.x * tb), (float) (q.y + side.y * tb), (float) (q.z + side.z * tb)).setColor(r, g, b, a);
-            vc.addVertex(m, (float) (q.x - side.x * tb), (float) (q.y - side.y * tb), (float) (q.z - side.z * tb)).setColor(r, g, b, a);
+            float ta = i == 0 ? 0.5F : 1.0F, tb = i == pts.n - 2 ? 0.3F : 1.0F;
+            vc.addVertex(m, (float) (px - sdx * ta), (float) (py - sdy * ta), (float) (pz - sdz * ta)).setColor(r, g, b, a);
+            vc.addVertex(m, (float) (px + sdx * ta), (float) (py + sdy * ta), (float) (pz + sdz * ta)).setColor(r, g, b, a);
+            vc.addVertex(m, (float) (qx + sdx * tb), (float) (qy + sdy * tb), (float) (qz + sdz * tb)).setColor(r, g, b, a);
+            vc.addVertex(m, (float) (qx - sdx * tb), (float) (qy - sdy * tb), (float) (qz - sdz * tb)).setColor(r, g, b, a);
         }
     }
 
     /** A soft glow round the ring. */
     private static void ring(VertexConsumer vc, Matrix4f m, Vec3 top, Vec3 cam, int r, int g, int b, int a) {
-        List<Vec3> pts = new ArrayList<>();
+        Pts pts = BRANCH;
         for (int i = 0; i <= 24; i++) {
             double ang = i / 24.0 * Math.PI * 2.0;
-            pts.add(top.add(Math.cos(ang) * RING, 0.0, Math.sin(ang) * RING));
+            pts.x[i] = top.x + Math.cos(ang) * RING;
+            pts.y[i] = top.y + 0.0;
+            pts.z[i] = top.z + Math.sin(ang) * RING;
         }
+        pts.n = 25;
         ribbon(vc, m, pts, cam, 0.12F, r, g, b, a);
     }
 

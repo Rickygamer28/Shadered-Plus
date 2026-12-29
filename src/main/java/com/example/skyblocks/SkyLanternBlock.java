@@ -62,6 +62,13 @@ public class SkyLanternBlock extends LanternBlock implements EntityBlock {
             if (!level.isClientSide) {
                 SkyLanternEntity flying = new SkyLanternEntity(ModEntities.SKY_LANTERN.get(), level);
                 flying.setSky(lit.sky(), lit.pass());
+                // a wish: paper renamed to it, held in the other hand - it goes up with the lantern (the paper with it)
+                ItemStack other = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+                boolean wished = other.is(net.minecraft.world.item.Items.PAPER) && other.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+                if (wished) {
+                    flying.wish(other.getHoverName().getString(), player.getUUID());
+                    if (!player.getAbilities().instabuild) other.shrink(1);
+                }
                 flying.moveTo(pos.getX() + 0.5, pos.getY() + (state.getValue(HANGING) ? 2.0 / 16 : 0.0), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
                 level.removeBlock(pos, false);
                 level.addFreshEntity(flying);
@@ -73,7 +80,7 @@ public class SkyLanternBlock extends LanternBlock implements EntityBlock {
                     level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.6F, 1.4F);
                 }
                 level.playSound(null, pos, SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 0.8F, 1.3F);
-                player.displayClientMessage(Component.translatable("message.skyblocks.sky_lantern.released"), true);
+                player.displayClientMessage(Component.translatable(wished ? "message.skyblocks.sky_lantern.wished" : "message.skyblocks.sky_lantern.released"), true);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

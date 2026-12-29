@@ -120,7 +120,13 @@ public class PlasmaBallRenderer implements BlockEntityRenderer<GlowColourBlockEn
                 }
             }
         }
-        box(buffers.getBuffer(Types.GLOBE), poseStack.last().pose(), c, on ? 255 : 40, seed(be), tx, ty, tz);
+        // (alpha 230: a hand on it - PlasmaBallBlock.TOUCHED - all its tendrils gathered to it)
+        boolean touched = on && be.getBlockState().hasProperty(com.example.skyblocks.PlasmaBallBlock.TOUCHED)
+                && be.getBlockState().getValue(com.example.skyblocks.PlasmaBallBlock.TOUCHED);
+        box(buffers.getBuffer(Types.GLOBE), poseStack.last().pose(), c, touched ? 230 : on ? 255 : 40, seed(be), tx, ty, tz);
+        if (on) { // (its glow on the room round it, in its own colour)
+            ShaderLightRenderer.add(poseStack, 0.5F, 0.6F, 0.5F, touched ? 4.0F : 3.0F, LavaLampRenderer.soft(c));
+        }
     }
 
     private static float seed(GlowColourBlockEntity be) {

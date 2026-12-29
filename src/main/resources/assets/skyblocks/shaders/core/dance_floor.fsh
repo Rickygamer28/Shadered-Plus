@@ -14,6 +14,7 @@ uniform vec4 Bars0;
 uniform vec4 Bars1;
 uniform vec4 Bars2;
 uniform vec4 Bars3;
+uniform float Steps[32]; // footsteps lately: 4 each (x, z on the floor in blocks, seconds ago, 1 if there)
 
 in vec2 floorPos;
 
@@ -90,14 +91,35 @@ vec3 animation(int kind, vec2 q, vec2 cell, float t) {
     return hsv(mix(0.33, 0.0, up), 0.9, mix(0.06, 1.0, lit));
 }
 
+// footsteps: the tile stepped on flashing, a ring rippling out from it over the floor
+float steps(vec2 q) {
+    float s = 0.0;
+    for (int k = 0; k < 8; k++) {
+        vec4 st = vec4(Steps[k * 4], Steps[k * 4 + 1], Steps[k * 4 + 2], Steps[k * 4 + 3]);
+        if (st.w < 0.5 || st.z > 1.6) continue;
+        float d = length(q - st.xy);
+        float ring = exp(-pow((d - st.z * 2.2) / 0.45, 2.0)) * (1.0 - st.z / 1.6);
+        float here = (1.0 - smoothstep(0.0, 0.32, max(abs(q.x - st.x), abs(q.y - st.y)))) * (1.0 - smoothstep(0.0, 0.7, st.z));
+        s += ring + here * 1.5;
+    }
+    return min(s, 1.6);
+}
+
 void main() {
-    vec2 tiles = floorPos * 2.0;
+    // (u past 500: a side of the floor, not its top - no footsteps there)
+    bool side = floorPos.x > 500.0;
+    vec2 fp = side ? floorPos - vec2(1000.0, 0.0) : floorPos;
+    vec2 tiles = fp * 2.0;
     vec2 cell = floor(tiles);
     vec2 inTile = fract(tiles);
     vec2 q = (cell + 0.5) / 2.0;
     vec3 a = animation(int(AnimA + 0.5), q, cell, Time);
     vec3 b = animation(int(AnimB + 0.5), q, cell, Time);
     vec3 c = mix(a, b, Blend) * (1.0 + 0.7 * Bass);
+    if (!side) {
+        float st = steps(q);
+        c += (c * 0.6 + vec3(0.55)) * st;
+    }
 
     // a glowing square with a darker frame, brightest in the middle
     float edge = min(min(inTile.x, 1.0 - inTile.x), min(inTile.y, 1.0 - inTile.y));

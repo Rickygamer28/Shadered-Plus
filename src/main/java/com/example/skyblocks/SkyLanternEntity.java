@@ -19,6 +19,14 @@ public class SkyLanternEntity extends Entity {
     private static final EntityDataAccessor<String> PASS = SynchedEntityData.defineId(SkyLanternEntity.class, EntityDataSerializers.STRING);
     /** How long it flies (ticks), and how long it fades out at the end. */
     public static final int LIFE = 900, FADE = 80;
+    /** A wish it carries (the server's: paper renamed to it, held when it was lit), and whose - told them as it goes out high up. */
+    private String wish = "";
+    private java.util.UUID wisher;
+
+    public void wish(String wish, java.util.UUID wisher) {
+        this.wish = wish;
+        this.wisher = wisher;
+    }
 
     public SkyLanternEntity(EntityType<? extends SkyLanternEntity> type, Level level) {
         super(type, level);
@@ -48,6 +56,10 @@ public class SkyLanternEntity extends Entity {
     public void tick() {
         super.tick();
         if (!level().isClientSide && (tickCount > LIFE || getY() > level().getMaxBuildHeight() + 64)) {
+            if (!wish.isEmpty() && wisher != null && level().getPlayerByUUID(wisher) instanceof net.minecraft.server.level.ServerPlayer p) {
+                p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.skyblocks.sky_lantern.wish", wish)
+                        .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.ITALIC));
+            }
             discard();
             return;
         }
@@ -82,11 +94,15 @@ public class SkyLanternEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (tag.contains("sky")) setSky(tag.getString("sky"), tag.getString("pass"));
+        wish = tag.getString("wish");
+        wisher = tag.hasUUID("wisher") ? tag.getUUID("wisher") : null;
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putString("sky", sky());
         tag.putString("pass", pass());
+        if (!wish.isEmpty()) tag.putString("wish", wish);
+        if (wisher != null) tag.putUUID("wisher", wisher);
     }
 }

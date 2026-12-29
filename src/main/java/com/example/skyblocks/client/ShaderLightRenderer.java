@@ -157,12 +157,14 @@ public class ShaderLightRenderer implements BlockEntityRenderer<ShaderLightBlock
      * A coloured light this frame (the shader lights; the moon and sun in their jars): at this spot of a block entity
      * renderer's pose, reaching this far (blocks), this colour (RGB).
      */
+    private static final Vector3f AT = new Vector3f();
+
     public static void add(PoseStack pose, float x, float y, float z, float reach, int colour) {
         if (shader == null || MirrorRenderer.isRenderingReflection() || com.example.skyblocks.client.iris.IrisCompat.renderingShadowPass()
                 || com.example.skyblocks.client.island.IslandRendering.inIsland) {
             return;
         }
-        Vector3f at = pose.last().pose().transformPosition(x, y, z, new Vector3f());
+        Vector3f at = pose.last().pose().transformPosition(x, y, z, AT); // (kept: read straight away)
         if (LIGHTS.size() < 256) {
             LIGHTS.add(new Light(at.x, at.y, at.z, reach, colour));
         }

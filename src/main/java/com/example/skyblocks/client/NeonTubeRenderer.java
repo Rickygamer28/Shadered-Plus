@@ -41,7 +41,8 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
         VertexConsumer glow = buffers.getBuffer(RenderType.debugQuads());
         // how many tubes each side's joins on its own surface (and over its edges): corners only join two that would
         // otherwise end there - an L where a tube turns from the floor up a wall, not rungs between two running alongside
-        int[] runs = new int[6]; // (which ways each one runs, as bits)
+        int[] runs = RUNS; // (which ways each one runs, as bits - kept, cleared each time)
+        java.util.Arrays.fill(runs, 0);
         for (Direction face : Direction.values()) {
             if (!NeonTubeBlock.has(state, face)) continue;
             for (Direction d : Direction.values()) {
@@ -55,7 +56,7 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
         for (Direction face : Direction.values()) {
             if (!NeonTubeBlock.has(state, face)) continue;
             // the tube's line on this side: the middle of the side, OFF out from the surface
-            Vector3f c = new Vector3f(0.5F, 0.5F, 0.5F).add(face.getStepX() * (0.5F - OFF), face.getStepY() * (0.5F - OFF), face.getStepZ() * (0.5F - OFF));
+            Vector3f c = MIDDLE.set(0.5F, 0.5F, 0.5F).add(face.getStepX() * (0.5F - OFF), face.getStepY() * (0.5F - OFF), face.getStepZ() * (0.5F - OFF));
             int joined = 0;
             for (Direction d : Direction.values()) {
                 if (d.getAxis() == face.getAxis()) continue;
@@ -129,9 +130,14 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
         return true;
     }
 
+    private static final int[] RUNS = new int[6];
+    /** A box's faces: each corner as bits (1 the far x, 2 the top, 4 the far z). */
+    private static final int[][] BOX = {{0, 1, 5, 4}, {2, 6, 7, 3}, {0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 3, 7, 5}};
+    private static final Vector3f MIDDLE = new Vector3f(), END = new Vector3f();
+
     /** A tube from the middle {@code c} out along {@code d} for {@code reach}: its bright core and its glow. */
     private static void arm(VertexConsumer vc, Matrix4f m, Vector3f c, Direction d, float reach, int rgb) {
-        Vector3f end = new Vector3f(c).add(d.getStepX() * reach, d.getStepY() * reach, d.getStepZ() * reach);
+        Vector3f end = END.set(c).add(d.getStepX() * reach, d.getStepY() * reach, d.getStepZ() * reach);
         box(vc, m, c, end, CORE / 2, dim(0xFFFFFF & mix(rgb, 0xFFFFFF, 0.55F), litNow), 255);
         box(vc, m, c, end, GLOW / 2, dim(rgb, litNow), 90);
     }
@@ -148,13 +154,9 @@ public class NeonTubeRenderer implements BlockEntityRenderer<NeonTubeBlockEntity
         float x0 = Math.min(a.x, b.x) - r, y0 = Math.min(a.y, b.y) - r, z0 = Math.min(a.z, b.z) - r;
         float x1 = Math.max(a.x, b.x) + r, y1 = Math.max(a.y, b.y) + r, z1 = Math.max(a.z, b.z) + r;
         int cr = (rgb >> 16) & 255, cg = (rgb >> 8) & 255, cb = rgb & 255;
-        float[][] f = {
-                {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1}, {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0},
-                {x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0}, {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1},
-                {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0}, {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1}};
-        for (float[] q : f) {
-            for (int i = 0; i < 12; i += 3) {
-                vc.addVertex(m, q[i], q[i + 1], q[i + 2]).setColor(cr, cg, cb, alpha);
+        for (int[] q : BOX) { // (the same six faces, corner by corner, as ever)
+            for (int k : q) {
+                vc.addVertex(m, (k & 1) != 0 ? x1 : x0, (k & 2) != 0 ? y1 : y0, (k & 4) != 0 ? z1 : z0).setColor(cr, cg, cb, alpha);
             }
         }
     }

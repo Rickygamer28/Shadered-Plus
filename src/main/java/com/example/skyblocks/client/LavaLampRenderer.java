@@ -104,13 +104,22 @@ public class LavaLampRenderer implements BlockEntityRenderer<GlowColourBlockEnti
         int warm = Math.round(be.warmth * 127.0F);
         int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, a = on ? 128 + warm : warm;
         VertexConsumer vc = buffers.getBuffer(Types.LAMP);
-        if (be.getBlockState().getBlock() instanceof com.example.skyblocks.BigLavaLampBlock) {
+        boolean big = be.getBlockState().getBlock() instanceof com.example.skyblocks.BigLavaLampBlock;
+        if (on && be.warmth > 0.05F) { // (its glow on the room round it, in its wax's colour - brighter as it warms)
+            ShaderLightRenderer.add(poseStack, 0.5F, big ? 1.0F : 0.55F, 0.5F, (big ? 4.5F : 3.0F) * (0.5F + 0.5F * be.warmth), soft(c));
+        }
+        if (big) {
             // the big lamp: the same lamp stretched (see the shader), its glass from 0.55 to 1.62 blocks up
             box(vc, poseStack.last().pose(), 0.5F - 0.175F * BIG_H, 0.305F * BIG_V + BIG_Y, 0.5F - 0.175F * BIG_H,
-                    0.5F + 0.175F * BIG_H, 0.805F * BIG_V + BIG_Y, 0.5F + 0.175F * BIG_H, r, g, b, a, 1.0F, seed(be) + 2.0F * be.speed());
-        } else {
-            box(vc, poseStack.last().pose(), 0.325F, 0.305F, 0.325F, 0.675F, 0.805F, 0.675F, r, g, b, a, 0.0F, seed(be) + 2.0F * be.speed());
+                    0.5F + 0.175F * BIG_H, 0.805F * BIG_V + BIG_Y, 0.5F + 0.175F * BIG_H, r, g, b, a, be.glitter() ? 3.0F : 1.0F, seed(be) + 2.0F * be.speed());
+        } else { // (big: 1 the big lamp; + 2 a glitter lamp - the shader's, from the corner's u: + 10 a time)
+            box(vc, poseStack.last().pose(), 0.325F, 0.305F, 0.325F, 0.675F, 0.805F, 0.675F, r, g, b, a, be.glitter() ? 2.0F : 0.0F, seed(be) + 2.0F * be.speed());
         }
+    }
+
+    /** A colour half way to white: a soft tint for the room's glow (it tints what's lit: full colour would drown it). */
+    static int soft(int c) {
+        return ((c >> 16 & 255) + 255) / 2 << 16 | ((c >> 8 & 255) + 255) / 2 << 8 | ((c & 255) + 255) / 2;
     }
 
     /** Seconds its wax takes to warm up once switched on, and to cool once off. */
@@ -155,22 +164,15 @@ public class LavaLampRenderer implements BlockEntityRenderer<GlowColourBlockEnti
 
     /** A box's six faces, facing out. */
     static void box(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int r, int g, int b, int a, float big, float seed) {
-        float[][] f = {
-                {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1}, // south
-                {x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0}, // north
-                {x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1}, // east
-                {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0}, // west
-                {x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0}, // up
-                {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1}, // down
-        };
-        for (float[] q : f) {
-            for (int v = 0; v < 4; v++) {
-                // uv: (which corner of the box + 10 if big, the lamp's seed) - the shader works out where it is from these
-                int corner = (q[v * 3] == x1 ? 1 : 0) + (q[v * 3 + 1] == y1 ? 2 : 0) + (q[v * 3 + 2] == z1 ? 4 : 0);
-                vc.addVertex(m, q[v * 3], q[v * 3 + 1], q[v * 3 + 2]).setUv(corner + 10.0F * big, seed).setColor(r, g, b, a);
+        for (int[] q : FACES) { // (the same six faces, facing out, corner by corner - as ever)
+            for (int corner : q) {
+                vc.addVertex(m, (corner & 1) != 0 ? x1 : x0, (corner & 2) != 0 ? y1 : y0, (corner & 4) != 0 ? z1 : z0).setUv(corner + 10.0F * big, seed).setColor(r, g, b, a);
             }
         }
     }
+
+    /** Each face's corners as bits (1 the far x, 2 the top, 4 the far z): south, north, east, west, up, down. */
+    private static final int[][] FACES = {{4, 5, 7, 6}, {1, 0, 2, 3}, {5, 1, 3, 7}, {0, 4, 6, 2}, {6, 7, 3, 2}, {0, 1, 5, 4}};
 
     @Override
     public boolean shouldRenderOffScreen(GlowColourBlockEntity be) {

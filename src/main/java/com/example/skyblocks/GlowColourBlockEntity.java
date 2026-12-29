@@ -19,6 +19,8 @@ public class GlowColourBlockEntity extends BlockEntity {
     public long shownLitTime;
     /** A lava lamp's pace: 0 lazy, 1 as ever, 2 lively. */
     private int speed = 1;
+    /** A lava lamp turned glitter lamp (glowstone dust): sparkling flakes swirling in coloured liquid instead of wax. */
+    private boolean glitter;
     /** (Client only, a lava lamp: how warm its wax is, 0..1 - warming up after it's switched on, cooling after it's off; -1 = not yet seen.) */
     public float warmth = -1.0F;
     public long warmthTime;
@@ -65,6 +67,13 @@ public class GlowColourBlockEntity extends BlockEntity {
         this.speed = Math.floorMod(speed, 3);
         changed();
     }
+    public boolean glitter() { return glitter; }
+
+    public void setGlitter(boolean glitter) {
+        this.glitter = glitter;
+        changed();
+    }
+
     public boolean rgb() { return rgb; }
 
     public void setColour(int colour) {
@@ -91,6 +100,7 @@ public class GlowColourBlockEntity extends BlockEntity {
         tag.putInt("colour", colour);
         tag.putBoolean("rgb", rgb);
         if (speed != 1) tag.putInt("speed", speed);
+        if (glitter) tag.putBoolean("glitter", true);
     }
 
     @Override
@@ -101,6 +111,7 @@ public class GlowColourBlockEntity extends BlockEntity {
             rgb = tag.getBoolean("rgb");
         }
         speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
+        glitter = tag.getBoolean("glitter");
     }
 
     @Override

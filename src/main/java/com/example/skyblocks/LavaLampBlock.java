@@ -84,6 +84,16 @@ public class LavaLampBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST) && !(this instanceof FireTornadoBlock) && level.getBlockEntity(pos) instanceof GlowColourBlockEntity lamp) {
+            // glowstone dust: a glitter lamp (sparkling flakes swirling in coloured liquid), or back to wax - the dust isn't used up
+            if (!level.isClientSide) {
+                lamp.setGlitter(!lamp.glitter());
+                player.displayClientMessage(Component.translatable(lamp.glitter() ? "message.skyblocks.lava_lamp.glitter" : "message.skyblocks.lava_lamp.wax")
+                        .withStyle(ChatFormatting.GOLD), true);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, lamp.glitter() ? 1.6F : 0.9F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem dye) || !(level.getBlockEntity(pos) instanceof GlowColourBlockEntity be)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
