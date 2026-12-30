@@ -31,7 +31,7 @@ final class CatsTwoTest {
     static final BlockPos COATS = new BlockPos(3298, -60, 6), DESERT = new BlockPos(3332, -60, 6), JUNGLE = new BlockPos(3336, -60, 6),
             POND = new BlockPos(3340, -60, 6), TOKAY = new BlockPos(3344, -60, 6), ALBINO = new BlockPos(3347, -60, 6), BOWLS = new BlockPos(3352, -59, 6),
             FLAP = new BlockPos(3362, -60, 6);
-    private static final String[] MODES = {"c2coats", "c2pets", "c2knead", "c2terr", "c2mist", "c2climb", "c2skins", "c2bowls", "c2flap"};
+    private static final String[] MODES = {"c2coats", "c2pets", "c2knead", "c2terr", "c2mist", "c2climb", "c2skins", "c2bowls", "c2flap", "c2anim"};
     private static String mode = "";
 
     static final String[] SCENE = {
@@ -135,6 +135,20 @@ final class CatsTwoTest {
                     case "c2bowls" -> {
                         for (int i = 0; i < 4; i++) {
                             if (lvl.getBlockEntity(BOWLS.east(i)) instanceof SmallTankBlockEntity b && b.ornament() != i + 1) b.setOrnament(i + 1, 4);
+                        }
+                    }
+                    case "c2anim" -> {
+                        // the upgraded cat's new poses and its face: startled, on its back, the trap, curled asleep, a yawn,
+                        // a hiss, its tail's hello, kneading, a meow, a slow blink
+                        Object[][] cats = {{3300.5, 90.0F, OiiaCatEntity.STARTLED, null}, {3303.5, 90.0F, OiiaCatEntity.BELLY, null},
+                                {3306.5, 90.0F, OiiaCatEntity.GRAB, null}, {3309.5, 180.0F, OiiaCatEntity.NAPPING, null},
+                                {3312.5, 180.0F, (byte) -1, "anim:yawn:0.45"}, {3315.5, 180.0F, (byte) -1, "anim:hiss"},
+                                {3318.5, 90.0F, (byte) -1, "anim:hook"}, {3321.5, 180.0F, OiiaCatEntity.KNEADING, null},
+                                {3324.5, 180.0F, (byte) -1, "anim:meow"}, {3327.5, 180.0F, (byte) -1, "anim:slow"}};
+                        for (int i = 0; i < cats.length; i++) {
+                            Object[] c = cats[i];
+                            OiiaCatEntity cat = cat(lvl, (Double) c[0], 14.5, (Float) c[1], i % 9, (Byte) c[2], ItemStack.EMPTY);
+                            if (cat != null && c[3] != null) cat.setCustomName(net.minecraft.network.chat.Component.literal((String) c[3]));
                         }
                     }
                     default -> {}

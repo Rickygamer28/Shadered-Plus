@@ -69,6 +69,11 @@ public class OiiaCatEntity extends TamableAnimal {
     public static final byte WINDOW = 10, FISHING = 11;
     /** Kneading its bed before a nap; lapping at its water; being brushed; flopped on its side after its zoomies. */
     public static final byte KNEADING = 12, DRINKING = 13, BRUSHED = 14, LOUNGING = 15;
+    /** Startled by a monster close by (back arched, tail puffed, a hiss, a hop away); rolled over showing its belly; and,
+     * its belly rubbed, the trap: all four paws round your hand. */
+    public static final byte STARTLED = 16, BELLY = 17, GRAB = 18;
+    /** (Its mouth: a meow, a hiss - for the client to open it.) */
+    public static final byte MEOW_EVENT = 75, HISS_EVENT = 76;
     /** (Brushed: tufts of its fur floating off - on the client.) */
     public static final byte FUR_EVENT = 74;
     public static final byte SWAT_EVENT = 72, CHATTER_EVENT = 73;
@@ -110,6 +115,9 @@ public class OiiaCatEntity extends TamableAnimal {
     private int hunger = 6000;
     /** How happy it is, 0 .. 100. */
     private int happiness = 50;
+    private int startleCooldown, startleUntil, bellyCooldown = 2400, grabUntil;
+    /** Client: when it last meowed, hissed (ticks). */
+    public int meowStart = -1000, hissStart = -1000;
 
     public OiiaCatEntity(EntityType<? extends TamableAnimal> type, Level level) {
         super(type, level);
@@ -239,6 +247,7 @@ public class OiiaCatEntity extends TamableAnimal {
         goalSelector.addGoal(2, new BedtimeGoal());
         goalSelector.addGoal(4, new DrinkGoal());
         goalSelector.addGoal(5, new ZoomiesGoal());
+        goalSelector.addGoal(5, new BellyGoal());
         goalSelector.addGoal(3, new ChaseGoal());
         goalSelector.addGoal(3, new LaserGoal());
         goalSelector.addGoal(3, new WandGoal());
@@ -303,6 +312,17 @@ public class OiiaCatEntity extends TamableAnimal {
         if (brushCooldown > 0) brushCooldown--;
         if (zoomCooldown > 0) zoomCooldown--;
         if (m == BRUSHED && tickCount - socialTick > 60) setMood(AWAKE); // (brushed long enough: back to itself)
+        if (startleCooldown > 0) startleCooldown--;
+        if (bellyCooldown > 0) bellyCooldown--;
+        if (m == STARTLED) {
+            getNavigation().stop();
+            if (tickCount > startleUntil && !isNoAi()) setMood(AWAKE); // (a test cat, held: stays startled)
+        } else if (startleCooldown == 0 && tickCount % 5 == 0 && !isNoAi() && calm(m)) {
+            net.minecraft.world.entity.monster.Monster near = level().getNearestEntity(net.minecraft.world.entity.monster.Monster.class,
+                    net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().range(5.5), this, getX(), getY(), getZ(),
+                    getBoundingBox().inflate(5.5, 2.5, 5.5));
+            if (near != null) startle(near);
+        }
         if (isTame() && tickCount % 1200 == 0) {
             happiness = Math.max(0, happiness - 1); // (it wants things to do)
         }
@@ -424,6 +444,38 @@ public class OiiaCatEntity extends TamableAnimal {
         }
     }
 
+    /** Moods a monster close by startles it out of (not while it's busy somewhere it's stuck, nor already wary). */
+    private static boolean calm(byte m) {
+        return m == AWAKE || m == NAPPING || m == KNEADING || m == EATING || m == DRINKING || m == LOUNGING || m == PLAYING || m == BELLY
+                || m == GRAB || m == GROOMING || m == GROOMED || m == GREETING || m == BRUSHED;
+    }
+
+    /** Startled: back arched, fur up, a hiss, and a hop away from it. */
+    private void startle(LivingEntity from) {
+        setMood(STARTLED);
+        startleUntil = tickCount + 46;
+        startleCooldown = 300;
+        getNavigation().stop();
+        getLookControl().setLookAt(from, 60.0F, 60.0F);
+        playSound(SoundEvents.CAT_HISS, 1.0F, 0.95F + random.nextFloat() * 0.1F);
+        level().broadcastEntityEvent(this, HISS_EVENT);
+        if (onGround()) {
+            Vec3 away = position().subtract(from.position()).multiply(1, 0, 1);
+            away = away.lengthSqr() < 1e-4 ? new Vec3(random.nextGaussian(), 0, random.nextGaussian()) : away;
+            away = away.normalize().scale(0.3);
+            setDeltaMovement(away.x, 0.38, away.z);
+        }
+    }
+
+    @Override
+    public void playAmbientSound() {
+        SoundEvent s = getAmbientSound();
+        if (s != null) {
+            playSound(s, getSoundVolume(), getVoicePitch());
+            if (s != SoundEvents.CAT_PURR) level().broadcastEntityEvent(this, MEOW_EVENT); // (its mouth opening with it)
+        }
+    }
+
     /** Petted: it wakes, purrs, and does its spin (grumpy, it may just hiss); you see how happy it is. */
     private void pet(Player player) {
         if (petCooldown == 0) {
@@ -435,8 +487,24 @@ public class OiiaCatEntity extends TamableAnimal {
                 Component.translatable("message.skyblocks.oiia_cat.mood." + how)), true);
         if (happiness < 20 && random.nextBoolean()) {
             playSound(SoundEvents.CAT_HISS, 0.8F, 1.0F);
+            level().broadcastEntityEvent(this, HISS_EVENT);
             return;
         }
+        if (mood() == BELLY) {
+            // its belly rubbed: mostly it purrs and stays rolled over - but now and then, the trap
+            if (random.nextFloat() < 0.35F) {
+                setMood(GRAB);
+                grabUntil = tickCount + 34;
+                playSound(SoundEvents.CAT_HISS, 0.35F, 1.5F);
+                level().broadcastEntityEvent(this, HISS_EVENT);
+            } else {
+                playSound(SoundEvents.CAT_PURR, 1.0F, 1.0F);
+                level().broadcastEntityEvent(this, (byte) 7);
+                cheer(2);
+            }
+            return;
+        }
+        if (mood() == GRAB || mood() == STARTLED) return;
         if (mood() == NAPPING || mood() == BOXED || mood() == PERCHED) {
             playSound(SoundEvents.CAT_PURR, 1.0F, 1.0F); // (stays put, purring)
             level().broadcastEntityEvent(this, (byte) 7);
@@ -454,6 +522,7 @@ public class OiiaCatEntity extends TamableAnimal {
         level().broadcastEntityEvent(this, SPIN_EVENT);
         level().broadcastEntityEvent(this, (byte) 7);
         playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F + (random.nextFloat() - 0.5F) * 0.2F);
+        level().broadcastEntityEvent(this, MEOW_EVENT);
     }
 
     @Override
@@ -464,6 +533,10 @@ public class OiiaCatEntity extends TamableAnimal {
             swatStart = tickCount;
         } else if (id == CHATTER_EVENT) {
             chatterStart = tickCount;
+        } else if (id == MEOW_EVENT) {
+            meowStart = tickCount;
+        } else if (id == HISS_EVENT) {
+            hissStart = tickCount;
         } else if (id == FUR_EVENT) {
             // (brushed: tufts of fur in its coat's colour, floating off)
             for (int i = 0; i < 6; i++) {
@@ -2111,6 +2184,7 @@ public class OiiaCatEntity extends TamableAnimal {
             flopped = 0;
             to = null;
             playSound(SoundEvents.CAT_AMBIENT, 1.0F, 1.5F);
+            level().broadcastEntityEvent(OiiaCatEntity.this, MEOW_EVENT);
         }
 
         @Override
@@ -2143,6 +2217,48 @@ public class OiiaCatEntity extends TamableAnimal {
             if (mood() == LOUNGING) setMood(AWAKE);
             zoomCooldown = 6000 + random.nextInt(6000);
             cheer(4);
+        }
+    }
+
+    /** Very happy, with its person about: it rolls over showing its belly a while (a belly rub: purrs - or the trap). */
+    final class BellyGoal extends Goal {
+        private int left;
+
+        BellyGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return happiness >= 80 && bellyCooldown == 0 && idle() && onGround() && !wandering && ownerNear(6) && random.nextInt(2400) == 0;
+        }
+
+        @Override
+        public void start() {
+            left = 240 + random.nextInt(200);
+            getNavigation().stop();
+            setMood(BELLY);
+            playSound(SoundEvents.CAT_PURR, 0.8F, 1.0F);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            byte m = mood();
+            return left > 0 && (m == BELLY || m == GRAB && tickCount <= grabUntil) && !isOrderedToSit();
+        }
+
+        @Override
+        public void tick() {
+            left--;
+            getNavigation().stop();
+            LivingEntity owner = getOwner();
+            if (owner != null) getLookControl().setLookAt(owner, 20.0F, 20.0F);
+        }
+
+        @Override
+        public void stop() {
+            if (mood() == BELLY || mood() == GRAB) setMood(AWAKE); // (rolled back up)
+            bellyCooldown = 6000 + random.nextInt(6000);
         }
     }
 

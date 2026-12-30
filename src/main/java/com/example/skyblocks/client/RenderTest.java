@@ -914,7 +914,11 @@ public final class RenderTest {
             // the second round's cats and cosy corner (CatsTwoTest)
             "c2coats 3302.5 -59.2 2.2 0 15", "c2pets 3313.5 -59.2 2.4 0 16", "c2pets 3312.5 -59.6 4.4 0 5", "c2knead 3325.5 -59.3 3.8 0 18", "c2terr 3336.5 -58.9 1.8 0 25",
             "c2mist 3333 -59.45 4.3 0 12", "c2climb 3336.5 -59.55 4.6 0 8", "c2skins 3346.5 -59.0 3.2 0 22", "c2bowls 3354 -58.6 4.1 0 22",
-            "c2bowls night 3354 -58.6 4.1 0 22", "c2flap 3361 -59.4 4.0 0 8"
+            "c2bowls night 3354 -58.6 4.1 0 22", "c2flap 3361 -59.4 4.0 0 8",
+            // the upgraded cat (CatsTwoTest): its new poses, and its face close up (day: slit pupils; night: wide)
+            "c2anim 3305 -59.15 10.6 0 14", "c2anim 3316 -59.15 10.6 0 14", "c2anim 3325.5 -59.15 10.6 0 14", "c2anim 3312.5 -60.08 13.25 0 0",
+            "c2anim 3315.5 -60.08 13.25 0 0", "c2anim 3324.5 -60.08 13.25 0 0", "c2anim 3327.5 -60.08 13.25 0 0", "c2anim night 3312.5 -60.08 13.25 0 0",
+            "c2anim 3300.5 -59.45 12.6 0 6", "c2anim 3303.5 -59.45 12.6 0 12", "c2anim 3309.5 -59.4 12.7 0 22"
     };
 
     private static boolean burst, moving, burstOn;

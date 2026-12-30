@@ -1,45 +1,44 @@
-"""Rigs the OIIA cat (models/complex/oiia_cat.glb) with a skeleton, for the companion's animations: one mesh, every
-vertex tied to its bones by weights that blend smoothly across each joint (so the fur bends there instead of the
-pieces parting). Bones and joints: BONES below (client/OiiaCatRig has the same).
-Writes models/complex/oiia_cat_rigged.glb. Run from the repository root: python3 tools/models/oiia_cat/rig.py [--preview out.png]"""
+"""Rigs the OIIA cat for the companion's animations: one mesh, every vertex tied to its bones by weights that blend
+smoothly across each joint (so the fur bends there instead of the pieces parting). Bones and joints: BONES below
+(client/OiiaCatRig has the same).
+
+Its mouth is cut open first (cut.py, run with Blender's bpy: the slit along its mouth line and the inside of its mouth -
+palate, floor, throat, teeth and tongue), writing cut.npz; this reads that, weights it and writes
+models/complex/oiia_cat_rigged.glb (with the companion's tabby texture).
+
+Run from the repository root:
+    python tools/models/oiia_cat/cut.py /tmp/cut.npz        (Blender's bpy)
+    python3 tools/models/oiia_cat/rig.py /tmp/cut.npz [--preview out.png]"""
 import json, struct, sys
 import numpy as np
 
-SRC = "src/main/resources/assets/skyblocks/models/complex/oiia_cat.glb"
+CUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "/tmp/cut.npz"
+TEX = "src/main/resources/assets/skyblocks/textures/entity/oiia_cat_tabby.png"
 OUT = "src/main/resources/assets/skyblocks/models/complex/oiia_cat_rigged.glb"
 
-b = open(SRC, "rb").read()
-jl = struct.unpack("<I", b[12:16])[0]
-gj = json.loads(b[20:20 + jl])
-bin0 = 20 + jl + 8
-binlen = struct.unpack("<I", b[20 + jl:24 + jl])[0]
-BIN = b[bin0:bin0 + binlen]
+d = np.load(CUT)
+P, N, T, I = d["P"].astype(np.float32), d["N"].astype(np.float32), d["T"].astype(np.float32), d["I"].astype(np.uint32)
+LOW, PART = d["low"], d["part"]
+FWD, RIGHT, UP, PT, PN = d["frame"]
+RC, FRONT_Y, FRONT_F, CORNER_F, HALF_W = d["params"]
+TONGUE = d["tongue"]
+PNG = open(TEX, "rb").read()
 
+# the face looks a little to one side (its head's turned): its jaw hinges about the face's own across
+JAW_AT = UP * 21.2 + FWD * 20.4 + RIGHT * RC  # (at its mouth's corners: so the skin behind them barely moves)
 
-def acc(i):
-    a = gj["accessors"][i]
-    bv = gj["bufferViews"][a["bufferView"]]
-    n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
-    dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[a["componentType"]]
-    arr = np.frombuffer(BIN, dtype=dt, count=a["count"] * n, offset=bv.get("byteOffset", 0) + a.get("byteOffset", 0))
-    return arr.reshape(-1, n) if n > 1 else arr
-
-
-prim = gj["meshes"][0]["primitives"][0]
-P = acc(prim["attributes"]["POSITION"]).astype(np.float32)
-N = acc(prim["attributes"]["NORMAL"]).astype(np.float32)
-T = acc(prim["attributes"]["TEXCOORD_0"]).astype(np.float32)
-I = acc(prim["indices"]).astype(np.uint32)
-img_bv = gj["bufferViews"][gj["images"][0]["bufferView"]]
-PNG = BIN[img_bv.get("byteOffset", 0):img_bv.get("byteOffset", 0) + img_bv["byteLength"]]
-
-# the bones: name, parent, joint (model units). The body is the chest (the root); the hips carry the back legs and
-# the tail, so the back can arch and the rump sit down; each leg has its paw below the knee; the tail is three; the
-# ears turn on their own.
+# the bones: name, parent, joint (model units). The body is the chest (the root); the back is in three (chest, the
+# middle of the back, the hips - which carry the back legs and the tail), so it arches and curls; a neck carries the
+# head, which carries its jaw (and its tongue) and ears; each leg has its paw below the knee, the front paws their toes;
+# the tail is six.
 BONES = [
     ("body", None, (0.0, 0.0, 0.0)),
-    ("hips", "body", (0.0, 15.0, -2.0)),
-    ("head", "body", (1.6, 22.45, 13.0)),
+    ("spine", "body", (0.0, 18.0, 2.0)),
+    ("hips", "spine", (0.0, 17.0, -8.0)),
+    ("neck", "body", (0.8, 20.5, 9.5)),
+    ("head", "neck", (1.6, 22.45, 13.0)),
+    ("jaw", "head", tuple(JAW_AT)),
+    ("tongue", "jaw", tuple(TONGUE[0])),
     ("ear_l", "head", (4.8, 33.0, 19.5)),
     ("ear_r", "head", (-3.4, 33.0, 19.5)),
     ("leg_fl", "body", (8.10, 6.20, 16.90)),
@@ -50,16 +49,22 @@ BONES = [
     ("paw_fr", "leg_fr", (-5.60, 2.6, 17.40)),
     ("paw_bl", "leg_bl", (6.00, 3.0, -13.60)),
     ("paw_br", "leg_br", (-7.20, 3.0, -15.30)),
-    ("tail", "hips", (0.0, 22.12, -22.5)),
-    ("tail_mid", "tail", (0.0, 20.6, -29.5)),
-    ("tail_tip", "tail_mid", (0.0, 18.0, -36.5)),
+    ("toe_fl", "paw_fl", (8.10, 0.6, 17.6)),
+    ("toe_fr", "paw_fr", (-5.60, 0.6, 18.1)),
+    ("tail_1", "hips", (-0.1, 22.0, -22.5)),
+    ("tail_2", "tail_1", (-0.3, 21.0, -26.2)),
+    ("tail_3", "tail_2", (-0.4, 19.6, -29.9)),
+    ("tail_4", "tail_3", (-0.5, 17.9, -33.6)),
+    ("tail_5", "tail_4", (-0.9, 16.0, -37.4)),
+    ("tail_6", "tail_5", (-1.1, 14.9, -41.0)),
 ]
 NAMES = [b[0] for b in BONES]
 LEGS = {"leg_fl": (8.1, 16.9, 6.2), "leg_fr": (-5.6, 17.4, 6.2), "leg_bl": (6.0, -13.6, 7.6), "leg_br": (-7.2, -15.3, 7.6)}
 KNEES = {"leg_fl": 2.6, "leg_fr": 2.6, "leg_bl": 3.0, "leg_br": 3.0}
 RADIUS = 3.9
-NECK_C = np.array([13.0, 22.45])   # (z, y)
+NECK_C = np.array([13.0, 22.45])   # (z, y): where the head meets the neck
 NECK_N = np.array([0.609, 0.793])  # (z, y): forward and up
+NECK2_C = NECK_C - NECK_N * 5.5    # (where the neck meets the shoulders)
 
 
 def smooth(e0, e1, x):
@@ -68,37 +73,65 @@ def smooth(e0, e1, x):
 
 
 x, y, z = P[:, 0], P[:, 1], P[:, 2]
+F, R = P @ FWD, P @ RIGHT - RC
 W = np.zeros((len(P), len(BONES)), dtype=np.float32)
 col = lambda n: NAMES.index(n)
-# the head: in front of the neck line, blending over 5 units across it; its ears, up top
-head = smooth(-2.5, 2.5, (np.stack([z, y], 1) - NECK_C) @ NECK_N)
+skin = PART == 0
+# the head: in front of the neck line, blending over 5 units across it; the neck, between that and the shoulders
+zy = np.stack([z, y], 1)
+head = smooth(-2.5, 2.5, (zy - NECK_C) @ NECK_N)
+neck = smooth(-2.5, 2.5, (zy - NECK2_C) @ NECK_N) * (y > 12.0) * smooth(12.0, 16.0, y)
+neck = np.maximum(neck - head, 0.0)
+# the jaw: its chin and lower lip - below the mouth line (the lower lip's own vertices, cut from the upper's), in from
+# the mouth's corners, closing to nothing at them (so the corners stay shut)
+side = (P - PT) @ PN
+below = ((side < -1e-4) | (LOW == 1)) & (LOW != 3)
+jaw = below * smooth(CORNER_F - 2.6, CORNER_F + 0.4, F) * (1.0 - smooth(HALF_W + 0.4, HALF_W + 2.4, np.abs(R))) * smooth(17.6, 19.6, y)
+jaw = jaw * head
 ears = smooth(32.6, 34.6, y) * smooth(13.0, 15.5, z) * head
 W[:, col("ear_l")] = ears * smooth(0.6, 1.8, x)
 W[:, col("ear_r")] = ears * (1.0 - smooth(0.6, 1.8, x))
-W[:, col("head")] = head - ears
-# each leg: below its hip, blending over the hip, close round the leg; its paw below the knee
-legs_all = np.zeros(len(P), dtype=np.float32)
+W[:, col("jaw")] = jaw
+W[:, col("head")] = head - ears - jaw
+W[:, col("neck")] = neck
+# each leg: below its hip, blending over the hip, close round the leg; its paw below the knee; a front paw's toes
 for name, (cx, cz, top) in LEGS.items():
     r = np.sqrt((x - cx) ** 2 + (z - cz) ** 2)
-    leg = (1.0 - smooth(top - 2.5, top + 2.5, y)) * (1.0 - smooth(RADIUS * 0.9, RADIUS * 1.35, r))
+    leg = (1.0 - smooth(top - 2.5, top + 2.5, y)) * (1.0 - smooth(RADIUS * 0.9, RADIUS * 1.35, r)) * (1.0 - head - neck).clip(0, 1)
     paw = leg * (1.0 - smooth(KNEES[name] - 1.2, KNEES[name] + 1.2, y))
-    W[:, col("paw_" + name[4:])] = paw
-    W[:, col(name)] = leg - paw
-    legs_all += leg
-# the tail: back from where it leaves the body, in three
+    k = name[4:]
+    if k in ("fl", "fr"):
+        toe = paw * smooth(cz + 0.2, cz + 1.4, z) * (1.0 - smooth(1.6, 2.6, y))
+        W[:, col("toe_" + k)] = toe
+        paw = paw - toe
+    W[:, col("paw_" + k)] += paw
+    W[:, col(name)] = leg - paw - (W[:, col("toe_" + k)] if k in ("fl", "fr") else 0)
+# the tail: back from where it leaves the body, in six, each blending into the next across its joint
 tailish = smooth(9.0, 12.0, y)
-t_all = smooth(-19.5, -24.0, z) * tailish
-t_mid = smooth(-27.5, -31.5, z) * tailish
-t_tip = smooth(-34.5, -38.5, z) * tailish
-W[:, col("tail_tip")] = t_tip
-W[:, col("tail_mid")] = t_mid - t_tip
-W[:, col("tail")] = t_all - t_mid
-# the hips: the back half of the body (not its legs or tail, which are their own), blending across the middle
+tz = [b[2][2] for b in BONES if b[0].startswith("tail_")]
+starts = [smooth(j + 1.4, j - 1.4, z) * tailish for j in [-21.0] + tz[1:]]
+for k in range(6):
+    nxt = starts[k + 1] if k < 5 else 0.0
+    W[:, col("tail_%d" % (k + 1))] = starts[k] - nxt
+# the back: what's left - the chest at the front, the middle of the back, the hips, blending along it
 rest = np.clip(1.0 - W.sum(1), 0.0, 1.0)
-hips = smooth(3.0, -7.0, z) * (1.0 - head)
-W[:, col("hips")] = rest * hips
-# the body (the chest): the rest
+a, b = smooth(8.0, 1.0, z), smooth(-1.0, -8.0, z)
+W[:, col("hips")] = rest * b
+W[:, col("spine")] = rest * (a - b)
 W[:, col("body")] = np.clip(1.0 - W.sum(1), 0.0, 1.0)
+# the inside of its mouth: its palate and upper teeth the head's; its floor and lower teeth the jaw's; its throat
+# stretched between; its tongue its own (its root on the jaw)
+inner = ~skin
+W[inner] = 0
+W[(PART == 1) | (PART == 4), col("head")] = 1
+W[(PART == 2) | (PART == 5), col("jaw")] = 1
+th = PART == 3
+W[th & (LOW == 0), col("head")] = 1
+W[th & (LOW == 1), col("jaw")] = 1
+tg = PART == 6
+along = np.clip(((P - TONGUE[0]) @ (TONGUE[1] - TONGUE[0])) / np.sum((TONGUE[1] - TONGUE[0]) ** 2), 0, 1)
+W[tg, col("tongue")] = smooth(0.0, 0.35, along[tg])
+W[tg, col("jaw")] = 1 - W[tg, col("tongue")]
 # four at most a vertex, adding up to one
 J4 = np.zeros((len(P), 4), dtype=np.uint16)
 W4 = np.zeros((len(P), 4), dtype=np.float32)
@@ -108,15 +141,13 @@ for k in range(4):
     W4[:, k] = W[np.arange(len(P)), order[:, k]]
 W4 /= np.maximum(W4.sum(1, keepdims=True), 1e-6)
 J4[W4 == 0] = 0
+np.save("/tmp/cat_rig_weights.npy", W)
 
-# the joints as nodes (each placed from its parent), and their inverse bind matrices (just the joint, undone)
 nodes = [{"name": "OiiaCat", "mesh": 0, "skin": 0}]
-index = {}
-for i, (name, parent, j) in enumerate(BONES):
-    index[name] = i + 1
+index = {name: i + 1 for i, (name, parent, j) in enumerate(BONES)}
 for i, (name, parent, j) in enumerate(BONES):
     pj = np.array(BONES[NAMES.index(parent)][2]) if parent else np.zeros(3)
-    node = {"name": name, "translation": (np.array(j) - pj).tolist()}
+    node = {"name": name, "translation": (np.array(j, dtype=float) - pj).tolist()}
     kids = [index[c] for c, p, _ in BONES if p == name]
     if kids:
         node["children"] = kids
@@ -156,8 +187,9 @@ j = {
     ],
     "bufferViews": views,
     "buffers": [{"byteLength": len(data)}],
-    "materials": gj["materials"], "textures": gj["textures"], "samplers": gj["samplers"],
-    "images": [{"bufferView": 7, "mimeType": "image/png", "name": gj["images"][0].get("name", "tex")}],
+    "materials": [{"name": "OiiaCat", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 1.0}}],
+    "textures": [{"sampler": 0, "source": 0}], "samplers": [{"magFilter": 9729, "minFilter": 9987}],
+    "images": [{"bufferView": 7, "mimeType": "image/png", "name": "oiia_cat_tabby"}],
 }
 js = json.dumps(j, separators=(",", ":")).encode()
 js += b" " * ((-len(js)) % 4)
@@ -165,23 +197,5 @@ out = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(data))
 out += struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(data), 0x004E4942) + data
 open(OUT, "wb").write(out)
 for k, name in enumerate(NAMES):
-    print("%-9s %5d vertices mostly its own, %5d touched" % (name, int((W[:, k] > 0.5).sum()), int((W[:, k] > 0.01).sum())))
-
-if "--preview" in sys.argv:
-    # side view, each vertex coloured by its bones (a joint's blend shows as a fade), and the joints
-    from PIL import Image, ImageDraw
-    rnd = np.random.RandomState(3)
-    cols = rnd.randint(40, 240, size=(len(BONES), 3)).astype(float)
-    cols[0] = (150, 150, 150)
-    C = W @ cols
-    S, mn, mx = 8, P.min(0), P.max(0)
-    im = Image.new("RGB", (int((mx[2] - mn[2]) * S) + 20, int((mx[1] - mn[1]) * S) + 20), "white")
-    d = ImageDraw.Draw(im)
-    H = im.height
-    for k in np.argsort(P[:, 0]):
-        px, py = (P[k, 2] - mn[2]) * S + 10, H - ((P[k, 1] - mn[1]) * S + 10)
-        d.point((px, py), fill=tuple(int(c) for c in C[k]))
-    for name, parent, jp in BONES:
-        px, py = (jp[2] - mn[2]) * S + 10, H - ((jp[1] - mn[1]) * S + 10)
-        d.ellipse((px - 4, py - 4, px + 4, py + 4), outline=(0, 0, 0))
-    im.save(sys.argv[sys.argv.index("--preview") + 1])
+    print("%-8s %5d vertices mostly its own, %5d touched  joint %s" % (name, int((W[:, k] > 0.5).sum()), int((W[:, k] > 0.01).sum()),
+                                                                     np.round(BONES[k][2], 2).tolist()))
