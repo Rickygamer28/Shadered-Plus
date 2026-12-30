@@ -14,7 +14,7 @@ final class OiiaCatRig {
     static final String BODY = "body", SPINE = "spine", HIPS = "hips", NECK = "neck", HEAD = "head", JAW = "jaw", TONGUE = "tongue", EAR_L = "ear_l",
             EAR_R = "ear_r";
     static final float[] SPINE_AT = {0.0F, 18.0F, 2.0F}, HIPS_AT = {0.0F, 17.0F, -8.0F}, NECK_AT = {0.8F, 20.5F, 9.5F}, HEAD_AT = {1.6F, 22.45F, 13.0F},
-            JAW_AT = {-0.63F, 21.2F, 22.91F}, TONGUE_AT = {-0.38F, 21.38F, 22.84F}, EAR_L_AT = {4.8F, 33.0F, 19.5F}, EAR_R_AT = {-3.4F, 33.0F, 19.5F};
+            JAW_AT = {-0.63F, 21.2F, 22.91F}, TONGUE_AT = {-0.57F, 21.04F, 23.26F}, EAR_L_AT = {4.8F, 33.0F, 19.5F}, EAR_R_AT = {-3.4F, 33.0F, 19.5F};
     /** The face looks a little to one side (its head's turned on the model): its own forward and across (its jaw opens about across). */
     static final float[] FACE_FWD = {-0.48022F, 0.0F, 0.87715F}, FACE_RIGHT = {0.87715F, 0.0F, 0.48022F};
     /** Front left, front right, back left, back right: the legs (at the hip) and their paws (at the knee); the front paws' toes. */

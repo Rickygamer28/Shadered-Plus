@@ -22,7 +22,9 @@ LOW, PART = d["low"], d["part"]
 FWD, RIGHT, UP, PT, PN = d["frame"]
 RC, FRONT_Y, FRONT_F, CORNER_F, HALF_W = d["params"]
 TONGUE = d["tongue"]
-PNG = open(TEX, "rb").read()
+# (its own texture, inside it, small: only a stand-in - the game draws it in its coat's, OiiaCatCoats)
+import cv2
+PNG = cv2.imencode(".png", cv2.resize(cv2.imread(TEX), (512, 512), interpolation=cv2.INTER_AREA))[1].tobytes()
 
 # the face looks a little to one side (its head's turned): its jaw hinges about the face's own across
 JAW_AT = UP * 21.2 + FWD * 20.4 + RIGHT * RC  # (at its mouth's corners: so the skin behind them barely moves)
@@ -88,7 +90,7 @@ side = (P - PT) @ PN
 below = ((side < -1e-4) | (LOW == 1)) & (LOW != 3)
 jaw = below * smooth(CORNER_F - 2.6, CORNER_F + 0.4, F) * (1.0 - smooth(HALF_W + 0.4, HALF_W + 2.4, np.abs(R))) * smooth(17.6, 19.6, y)
 jaw = jaw * head
-ears = smooth(32.6, 34.6, y) * smooth(13.0, 15.5, z) * head
+ears = smooth(32.6, 34.6, y) * smooth(13.0, 15.5, z) * head * smooth(2.0, 3.6, np.abs(x - 0.7))  # (the ears only: not the top of its head between them)
 W[:, col("ear_l")] = ears * smooth(0.6, 1.8, x)
 W[:, col("ear_r")] = ears * (1.0 - smooth(0.6, 1.8, x))
 W[:, col("jaw")] = jaw
