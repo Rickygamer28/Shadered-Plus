@@ -40,16 +40,18 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A wall block with a little swinging door in it that only cats fit through: solid to everyone else, an OIIA cat
  * companion walks right through (and finds its way through it), the flap swinging as it goes. Right-click it with a
- * block to build it of that block (so it matches the wall: client/CatFlapModel).
+ * block to build it of that block (so it matches the wall: client/CatFlapModel). Powered by redstone it's locked: a bolt
+ * across its door, and solid to cats too (they find their way round).
  */
 public class CatFlapBlock extends BaseEntityBlock {
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final MapCodec<CatFlapBlock> CODEC = simpleCodec(CatFlapBlock::new);
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+    public static final BooleanProperty LOCKED = BooleanProperty.create("locked");
 
     public CatFlapBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OPEN, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OPEN, false).setValue(LOCKED, false));
     }
 
     @Override
@@ -94,13 +96,26 @@ public class CatFlapBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OPEN);
+        builder.add(FACING, OPEN, LOCKED);
     }
 
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
+                .setValue(LOCKED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
+    }
+
+    /** Redstone: locked while it's powered (a click of its bolt), unlocked when it's not. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        if (level.isClientSide) return;
+        boolean powered = level.hasNeighborSignal(pos);
+        if (powered != state.getValue(LOCKED)) {
+            level.setBlock(pos, state.setValue(LOCKED, powered), Block.UPDATE_ALL);
+            level.playSound(null, pos, powered ? SoundEvents.IRON_TRAPDOOR_CLOSE : SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.4F, 1.8F);
+        }
     }
 
     static boolean cat(CollisionContext context) {
@@ -109,12 +124,12 @@ public class CatFlapBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return cat(context) ? Shapes.empty() : Shapes.block();
+        return cat(context) && !state.getValue(LOCKED) ? Shapes.empty() : Shapes.block();
     }
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!level.isClientSide && entity instanceof OiiaCatEntity) {
+        if (!level.isClientSide && entity instanceof OiiaCatEntity && !state.getValue(LOCKED)) {
             if (!state.getValue(OPEN)) {
                 level.setBlock(pos, state.setValue(OPEN, true), Block.UPDATE_CLIENTS);
                 level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.5F, 1.4F);

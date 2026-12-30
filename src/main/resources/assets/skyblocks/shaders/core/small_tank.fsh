@@ -45,6 +45,7 @@ const vec3 BOWL_C = vec3(0.5, 0.4, 0.5);
 const float BOWL_R = 0.38;
 
 int gShape;
+int gOrn = 0, gPickles = 1; // (a fishbowl's ornament, and its sea pickles: see below)
 float gW, gH;
 
 // (the tall tank: as wide as its footprint, gW blocks; its middle and radius)
@@ -106,7 +107,7 @@ vec3 glassNormal(vec3 p) {
 // ---- the fish ----
 
 int fishCount() {
-    int v = int(info.w + 0.5);
+    int v = (int(info.w + 0.5) & 3);
     if (gShape == 0) return v == 0 ? 2 : v == 1 ? 1 : 3;
     if (gShape == 1) {
         int S = int(gW + 0.5);
@@ -118,7 +119,7 @@ int fishCount() {
 }
 
 int fishKind(int i) {
-    int v = int(info.w + 0.5);
+    int v = (int(info.w + 0.5) & 3);
     if (gShape == 0) return v == 0 ? 5 : v == 1 ? 6 : 8;                                 // goldfish / a betta / guppies
     if (gShape == 1) { // (what lives in it goes by how wide it is)
         int S = int(gW + 0.5);
@@ -245,7 +246,7 @@ void tankFish(int i, float t, out int kind, out vec3 c, out vec3 fwd, out vec3 u
     vec3 vel;
     if (gShape == 2) {
         // end to end along the tank, turning at the ends (a school keeps together)
-        bool school = int(info.w + 0.5) == 0;
+        bool school = (int(info.w + 0.5) & 3) == 0;
         float w = school ? 0.32 : 0.22 + 0.12 * hash11(fi * 5.5 + s);
         float ph = (school ? 0.0 : fi * 2.3) + s + t * w / max(gW, 1.0) * 1.6 + (school ? fi * 0.09 : 0.0);
         float span = max(gW * 0.5 - 0.2, 0.05);
@@ -263,7 +264,7 @@ void tankFish(int i, float t, out int kind, out vec3 c, out vec3 fwd, out vec3 u
         float a = fi * 2.399 + s + t * w;
         float r, y;
         if (gShape == 0) {
-            r = 0.15 + 0.04 * sin(t * 0.31 + fi * 2.0);
+            r = gOrn != 0 ? 0.205 + 0.025 * sin(t * 0.31 + fi * 2.0) : 0.15 + 0.04 * sin(t * 0.31 + fi * 2.0); // (round its ornament, wider)
             y = 0.3 + 0.08 * sin(t * 0.23 + fi * 1.7);
         } else {
             float R = cylR();
@@ -303,6 +304,7 @@ void tankSwim(int i, int kind, Species sp, float t, out float wave, out float fl
     gBeat = 1.0; gBend = 0.0; gFinSway = sin(t * 1.6 + fi); gMouth = 0.5 + 0.5 * sin(t * 2.3 + fi * 1.7);
     gTime = t; gWalk = 0.0; gPulse = gSqueeze;
 }
+
 
 // ---- the plants: blades of weed swaying ----
 
@@ -356,6 +358,177 @@ float plantSDF(vec3 p, float t, out float along) {
     return best;
 }
 
+// ---- a fishbowl's ornament (client/SmallTankRenderer: info.w's bits 2-4): 1 a little stone castle, 2 sea pickles (bits
+// 5-6: how many, 1 .. 4), glowing; 3 a treasure chest, its lid lifting now and then to let out a burst of bubbles;
+// 4 seagrass, swaying. In the middle of the bowl, its fish swimming round it ----
+
+
+// (how big it's drawn: its shapes below are in its own small units)
+float ornScale() { return gOrn == 4 ? 1.2 : 1.65; }
+
+// (sdBox: aqua_creatures')
+
+// (upright, from y 0 to h: radius r0 at its foot, r1 at its top)
+float sdCone(vec3 p, float h, float r0, float r1) {
+    vec2 q = vec2(length(p.xz), p.y);
+    vec2 k1 = vec2(r1, h), k2 = vec2(r1 - r0, h);
+    vec2 ca = vec2(q.x - min(q.x, q.y < h * 0.5 ? r0 : r1), abs(q.y - h * 0.5) - h * 0.5);
+    vec2 cb = q - vec2(r0, 0.0) + k2 * clamp(dot(vec2(r0, 0.0) - q, k2) / dot(k2, k2), 0.0, 1.0);
+    float sg = (cb.x < 0.0 && ca.y < 0.0) ? -1.0 : 1.0;
+    return sg * sqrt(min(dot(ca, ca), dot(cb, cb)));
+}
+
+float sdCylY(vec3 p, float r, float y0, float y1) {
+    vec2 d = vec2(length(p.xz) - r, abs(p.y - (y0 + y1) * 0.5) - (y1 - y0) * 0.5);
+    return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+
+// the treasure chest's lid: how open (0 .. 1) - lifting every seven seconds or so, a burst of bubbles, closing
+float chestCycle(float t) { return fract(t / 7.0 + extra.x * 3.0); }
+float chestLid(float t) {
+    float c = chestCycle(t);
+    return smoothstep(0.0, 0.07, c) * (1.0 - smoothstep(0.34, 0.44, c));
+}
+
+// sea pickle k: where it stands (x, z from the middle), its height
+vec3 pickle(int k) {
+    return k == 0 ? vec3(0.0, 0.0, 0.052) : k == 1 ? vec3(0.03, 0.014, 0.04) : k == 2 ? vec3(-0.026, 0.02, 0.034) : vec3(0.008, -0.03, 0.044);
+}
+
+// seagrass blade j: its foot (x, z from the middle), height, phase
+vec4 grass(int j) {
+    float fj = float(j), a = fj * 2.4 + extra.x * 7.0, r = 0.012 + 0.03 * hash11(fj * 5.1 + 2.0);
+    return vec4(r * cos(a), r * sin(a), 0.2 + 0.17 * hash11(fj * 3.7 + 1.0), fj * 1.9);
+}
+
+// its centre line at u (0 foot .. 1 tip): swaying, a wave running up it
+vec3 grassAt(vec4 b, float u, float t) {
+    float sw = (0.012 + 0.03 * u) * u * sin(t * 1.1 + b.w - u * 2.2), sw2 = 0.6 * (0.01 + 0.02 * u) * u * cos(t * 0.8 + b.w * 1.3 - u * 1.7);
+    vec2 out2 = normalize(b.xy + vec2(1e-4)) * 0.03 * u * u; // (leaning out from the clump)
+    return vec3(b.x + out2.x + sw, b.z * u, b.y + out2.y + sw2);
+}
+
+// how far p (the bowl's space) is from it; part: 0 stone, 1 a roof, 2 wood, 3 gold, 4 a pickle, 5 a pickle's glowing tip,
+// 6 seagrass; along: up a blade (seagrass) / which pickle
+float ornSDF(vec3 p, float t, out int part, out float along) {
+    float S = ornScale();
+    vec3 o = (p - vec3(0.5, floorY(), 0.5)) / S;
+    part = 0;
+    along = 0.0;
+    float d = 1e9;
+    if (gOrn == 1) {
+        // the keep: a block of wall, a tall round tower rising from its middle (crenellated), two small towers with pointed roofs
+        d = sdBox(o - vec3(0.0, 0.03, 0.0), vec3(0.034, 0.045, 0.024)) - 0.002;
+        d = min(d, sdCylY(o, 0.024, 0.0, 0.13));
+        vec3 c = o - vec3(0.0, 0.13, 0.0);
+        float ang = atan(c.z, c.x), sec = 6.2831853 / 8.0;
+        float a2 = mod(ang + sec * 0.5, sec) - sec * 0.5;
+        vec3 cq = vec3(length(c.xz) * cos(a2), c.y, length(c.xz) * sin(a2));
+        d = min(d, sdBox(cq - vec3(0.024, 0.008, 0.0), vec3(0.006, 0.008, 0.0075)));
+        d = min(d, sdCylY(c, 0.029, -0.004, 0.002)); // (the walkway's lip)
+        for (int k = 0; k < 2; k++) {
+            vec3 q = o - vec3(k == 0 ? -0.043 : 0.043, 0.0, 0.0);
+            float tw = sdCylY(q, 0.016, 0.0, 0.09);
+            if (tw < d) { d = tw; part = 0; }
+            float rf = sdCone(q - vec3(0.0, 0.09, 0.0), 0.045, 0.021, 0.0);
+            if (rf < d) { d = rf; part = 1; }
+        }
+        // (the battlements along the wall's top)
+        vec3 bq = o - vec3(0.0, 0.077, 0.0);
+        bq.x = mod(bq.x + 0.0075, 0.015) - 0.0075;
+        float bt = max(sdBox(bq, vec3(0.0042, 0.006, 0.026)), abs(o.x) - 0.036);
+        if (bt < d) { d = bt; part = 0; }
+    } else if (gOrn == 2) {
+        for (int k = 0; k < 4; k++) {
+            if (k >= gPickles) break;
+            vec3 pk = pickle(k);
+            vec3 q = o - vec3(pk.x, 0.0, pk.y);
+            float body = sdSeg(q, vec3(0.0, 0.0, 0.0), vec3(0.0, pk.z - 0.012, 0.0)) - 0.0115;
+            // (its ribs: a little fluting round it)
+            body += 0.0012 * sin(atan(q.z, q.x) * 6.0);
+            if (body < d) { d = body; part = q.y > pk.z - 0.018 ? 5 : 4; along = float(k); }
+            float wick = sdSeg(q, vec3(0.0, pk.z - 0.006, 0.0), vec3(0.0, pk.z + 0.004, 0.0)) - 0.003;
+            if (wick < d) { d = wick; part = 5; along = float(k); }
+        }
+    } else if (gOrn == 3) {
+        // a little chest, turned a bit, half sunk in the gravel; its lid hinged at the back, lifting
+        float ca = 0.45, cs = cos(ca), sn = sin(ca);
+        vec3 q = vec3(cs * o.x - sn * o.z, o.y + 0.006, sn * o.x + cs * o.z);
+        d = sdBox(q - vec3(0.0, 0.021, 0.0), vec3(0.04, 0.021, 0.026)) - 0.0015;
+        part = 2;
+        float open = chestLid(t) * 0.95;
+        vec3 l = q - vec3(0.0, 0.0435, -0.0275); // (about its hinge)
+        float lc = cos(open), ls = sin(open);
+        l = vec3(l.x, lc * l.y + ls * l.z, -ls * l.y + lc * l.z);
+        vec3 lb = l - vec3(0.0, 0.0, 0.0275);
+        float lid = max(sdCylY(vec3(lb.y, lb.x, lb.z), 0.0285, -0.0405, 0.0405), -lb.y); // (a rounded top: half a log on its side)
+        lid = min(lid, sdBox(lb - vec3(0.0, 0.002, 0.0), vec3(0.0405, 0.002, 0.0275)));
+        if (lid < d) d = lid;
+        // (gold: its bands, corners and lock; inside, glinting coins)
+        float ax = abs(q.x);
+        bool band = (ax > 0.024 && ax < 0.03) || ax > 0.037;
+        if (band || (abs(q.x) < 0.006 && q.z > 0.02 && q.y > 0.03 && q.y < 0.05)) part = 3;
+        if (lid > d - 0.0001 && lid < d + 0.0001) { // (on the lid)
+            float lx = abs(lb.x);
+            if ((lx > 0.024 && lx < 0.03) || lx > 0.037) part = 3;
+        }
+        if (open > 0.15 && q.y > 0.0425 && abs(q.x) < 0.036 && abs(q.z) < 0.022 && d > -0.001) part = 3; // (its coins, seen with the lid up)
+    } else if (gOrn == 4) {
+        for (int j = 0; j < 7; j++) {
+            vec4 b = grass(j);
+            if (abs(o.x - b.x) > 0.09 || abs(o.z - b.y) > 0.09 || o.y > b.z + 0.02) continue;
+            vec3 prev = grassAt(b, 0.0, t) - vec3(0.0, 0.02, 0.0);
+            for (int k = 1; k <= 4; k++) {
+                float u = float(k) / 4.0;
+                vec3 q = grassAt(b, u, t);
+                float r = mix(0.0055, 0.0018, u);
+                float dd = sdSeg(o, prev, q) - r;
+                if (dd < d) { d = dd; part = 6; along = (float(k) - 1.0 + clamp(dot(o - prev, q - prev) / dot(q - prev, q - prev), 0.0, 1.0)) / 4.0; }
+                prev = q;
+            }
+        }
+    }
+    return d * S;
+}
+
+float ornTop() {
+    return floorY() + (gOrn == 1 ? 0.14 : gOrn == 2 ? 0.065 : gOrn == 3 ? 0.11 : 0.4) * ornScale();
+}
+
+vec3 ornColour(int part, vec3 o, float along, float t) {
+    if (part == 0) { // stone bricks: grey, mortar lines, a little moss low down
+        vec2 bp = vec2(atan(o.z, o.x) * 0.03 + o.x * 0.6, o.y);
+        float row = floor(bp.y / 0.012);
+        float bx = fract((o.x + o.z * 0.7 + row * 0.0075) / 0.015), by = fract(bp.y / 0.012);
+        float mortar = step(0.88, by) + step(0.9, bx);
+        vec3 c = mix(vec3(0.5, 0.5, 0.48), vec3(0.62, 0.61, 0.58), hash11(row * 7.0 + floor((o.x + o.z * 0.7 + row * 0.0075) / 0.015) * 3.0));
+        c = mix(c, vec3(0.33, 0.33, 0.32), clamp(mortar, 0.0, 1.0) * 0.6);
+        c = mix(c, vec3(0.28, 0.42, 0.2), smoothstep(0.03, 0.0, o.y) * 0.6);
+        // (its door and windows: dark)
+        if (abs(o.x) < 0.009 && o.y < 0.03 + 0.004 * cos(o.x * 170.0) && abs(o.z) > 0.02) c = vec3(0.05, 0.04, 0.035);
+        if (length(o.xz) < 0.026 && o.y > 0.085 && o.y < 0.105 && abs(sin(atan(o.z, o.x) * 2.0)) < 0.18) c = vec3(0.05, 0.04, 0.035);
+        return c;
+    }
+    if (part == 1) return mix(vec3(0.42, 0.12, 0.1), vec3(0.62, 0.2, 0.14), fract(o.y * 160.0) * 0.5); // (red roofs, tiled)
+    if (part == 2) { // wood: dark oak planks
+        float plank = fract(o.y / 0.011 + 0.3);
+        vec3 c = mix(vec3(0.3, 0.18, 0.09), vec3(0.42, 0.26, 0.13), 0.5 + 0.5 * sin(o.x * 300.0 + o.y * 40.0));
+        return c * (0.8 + 0.2 * smoothstep(0.0, 0.12, plank) * smoothstep(1.0, 0.88, plank));
+    }
+    if (part == 3) return vec3(0.95, 0.72, 0.22); // gold
+    if (part == 4 || part == 5) { // a sea pickle: olive green, ribbed; its tip glowing
+        vec3 c = mix(vec3(0.3, 0.42, 0.12), vec3(0.42, 0.55, 0.18), 0.5 + 0.5 * sin(atan(o.z - pickle(int(along)).y, o.x - pickle(int(along)).x) * 6.0));
+        return c;
+    }
+    return mix(vec3(0.1, 0.35, 0.1), vec3(0.35, 0.7, 0.25), along); // seagrass: deep at its foot, bright up top
+}
+
+// how bright the sea pickles' glow (0 .. 1: in the dark, brighter)
+float pickleGlow(float light) {
+    return mix(1.0, 0.55, light) * (0.85 + 0.15 * sin(TankTime * 1.3 + extra.x * 9.0));
+}
+
+
 float caustic(vec2 p, float t) {
     vec2 q = p * 6.0;
     float c = 0.0;
@@ -406,6 +579,11 @@ void main() {
     gShape = int(info.x + 0.5);
     gW = info.y;
     gH = info.z;
+    if (gShape == 0) {
+        int iw = int(info.w + 0.5);
+        gOrn = (iw >> 2) & 7;
+        gPickles = ((iw >> 5) & 3) + 1;
+    }
     if (slot > 0.5 && ItemMode < 0.5) {
         int o = (int(slot + 0.5) - 1) * 8;
         gTap = vec4(TankEv[o], TankEv[o + 1], TankEv[o + 2], TankEv[o + 3]);
@@ -464,6 +642,28 @@ void main() {
             float d = plantSDF(p, t, along);
             if (d < 0.0015) { hitT = tm; what = 3; plantAlong = along; break; }
             tm += max(d * 0.85, 0.002);
+        }
+    }
+    // the fishbowl's ornament: traced inside a cylinder round it
+    int ornPart = 0;
+    float ornAlong = 0.0;
+    if (gOrn != 0) {
+        vec2 oc2 = ro.xz - vec2(0.5), d2 = rd.xz;
+        float R = (gOrn == 4 ? 0.1 : 0.075) * ornScale();
+        float a = dot(d2, d2), b = dot(oc2, d2), c = dot(oc2, oc2) - R * R, h = b * b - a * c;
+        if (h > 0.0 && a > 1e-8) {
+            h = sqrt(h);
+            vec2 ys = slab(ro.y, rd.y, fy - 0.02, ornTop() + 0.005);
+            float f0 = max(max((-b - h) / a, ys.x), t0), f1 = min(min((-b + h) / a, ys.y), min(hitT, t1));
+            float tm = f0;
+            for (int k = 0; k < 64; k++) {
+                if (tm >= f1) break;
+                int part;
+                float along;
+                float d = ornSDF(ro + rd * tm, t, part, along);
+                if (d < 0.0006) { hitT = tm; what = 6; ornPart = part; ornAlong = along; break; }
+                tm += max(d * 0.8, 0.0006);
+            }
         }
     }
     // fish: each traced only as far as the nearest found so far
@@ -583,6 +783,23 @@ void main() {
         shade += vec3(0.6, 0.9, 1.0) * caustic(hp.xz, t) * max(n.y, 0.0) * 0.3;
         if (kind == 3 && part == 0 && abs(q.y - 0.12) < 0.13) shade += vec3(0.1, 0.6, 0.8) * 0.6; // (the neon stripe)
         hitCol = shade * lit;
+    } else if (what == 6) { // the ornament: lit as the plants are - the sea pickles' tips glowing
+        int dp;
+        float da;
+        vec2 e = vec2(0.0007, -0.0007);
+        vec3 n = normalize(e.xyy * ornSDF(hp + e.xyy, t, dp, da) + e.yyx * ornSDF(hp + e.yyx, t, dp, da)
+                         + e.yxy * ornSDF(hp + e.yxy, t, dp, da) + e.xxx * ornSDF(hp + e.xxx, t, dp, da));
+        vec3 o = (hp - vec3(0.5, fy, 0.5)) / ornScale();
+        vec3 base = ornColour(ornPart, o, ornAlong, t);
+        float diff = clamp(dot(n, sunDir) * 0.5 + 0.5, 0.0, 1.0);
+        vec3 amb = mix(vec3(0.22, 0.32, 0.4), vec3(0.6, 0.75, 0.85), n.y * 0.5 + 0.5);
+        vec3 shade = base * (amb * 0.8 + vec3(1.0, 0.97, 0.9) * diff * 0.75) + vec3(0.6, 0.9, 1.0) * caustic(hp.xz, t) * max(n.y, 0.0) * 0.25;
+        if (ornPart == 3) shade += vec3(1.0, 0.85, 0.5) * pow(max(dot(reflect(rd, n), sunDir), 0.0), 24.0) * 0.6; // (gold's shine)
+        hitCol = shade * lit;
+        if (gOrn == 2) { // (lit up by the pickles' glow, the nearer the brighter)
+            hitCol += base * vec3(0.55, 0.75, 0.3) * pickleGlow(light) * 0.35;
+            if (ornPart == 5) hitCol = mix(hitCol, vec3(0.92, 1.0, 0.6), pickleGlow(light) * 0.85);
+        }
     } else if (what == 5) { // a flake of food: a crumb, warm brown, lit from above
         vec3 n = normalize(hp - flakeAt(flakeK, gFood.z));
         vec3 base = mix(vec3(0.55, 0.32, 0.14), vec3(0.85, 0.6, 0.3), hash11(float(flakeK) * 2.3 + gFood.w * 17.0));
@@ -598,7 +815,7 @@ void main() {
         if (ro.y + rd.y * b > wt) b = rd.y > 0.0 ? min(b, tw) : a;
         under = max(b - a, 0.0);
     }
-    vec3 tint = gShape == 2 && int(info.w + 0.5) == 2 ? vec3(0.25, 0.6, 0.7) : vec3(0.42, 0.66, 0.6);
+    vec3 tint = gShape == 2 && (int(info.w + 0.5) & 3) == 2 ? vec3(0.25, 0.6, 0.7) : vec3(0.42, 0.66, 0.6);
     float absorb = gShape == 2 ? 2.2 : gShape == 1 ? 1.4 / pow(gW, 0.8) : 1.4; // (a wide tank no murkier for being wide)
     float T = exp(-under * absorb);
     vec3 waterCol = tint * lit * 0.55;
@@ -638,6 +855,41 @@ void main() {
             float rise = fract(t * (0.18 + 0.05 * hash11(fk)) / max(height, 0.3) + hash11(fk * 7.3));
             vec3 bc = src + vec3(0.02 * sin(t * 3.0 + fk * 2.0), rise * height, 0.02 * cos(t * 2.5 + fk));
             float br = 0.008 + 0.006 * hash11(fk * 3.1);
+            vec3 oc = ro - bc;
+            float b = dot(oc, rd), c = dot(oc, oc) - br * br, h = b * b - c;
+            if (h > 0.0) {
+                float tb = -b - sqrt(h);
+                if (tb > t0 && tb < tEnd) {
+                    vec3 bn = normalize(oc + rd * tb);
+                    float rim = pow(1.0 - abs(dot(bn, rd)), 2.0);
+                    col += vec3(0.8, 0.95, 1.0) * (0.15 + 0.6 * rim) * lit;
+                    alpha = max(alpha, 0.25 + 0.5 * rim);
+                }
+            }
+        }
+    }
+
+    // ---- the sea pickles' glow, softly lighting the water round them ----
+    if (gOrn == 2) {
+        vec3 gc = vec3(0.5, floorY() + 0.045 * ornScale(), 0.5);
+        vec3 oc = gc - ro;
+        float tc = clamp(dot(oc, rd), t0, tEnd);
+        float dd = length(ro + rd * tc - gc);
+        float halo = exp(-dd * dd / 0.012) * pickleGlow(light) * (0.18 + 0.05 * float(gPickles)) * (1.0 - 0.6 * light);
+        col += vec3(0.55, 0.85, 0.35) * halo;
+        alpha = max(alpha, min(halo * 0.9, 0.8));
+    }
+    // ---- the treasure chest's bubbles: a burst as its lid lifts, wobbling up to the surface ----
+    if (gOrn == 3) {
+        float cyc = chestCycle(t) * 7.0;
+        for (int k = 0; k < 9; k++) {
+            float fk = float(k);
+            float age = cyc - 0.35 - fk * 0.18 - 0.1 * hash11(fk * 3.3);
+            if (age < 0.0 || age > 3.0) continue;
+            float rise = min(age * (0.12 + 0.03 * hash11(fk)), wt - fy - 0.1);
+            vec3 bc = vec3(0.5 + 0.02 * sin(fk * 2.3) + 0.008 * sin(t * 4.0 + fk), fy + 0.095 + rise, 0.5 - 0.006 + 0.02 * cos(fk * 1.7) + 0.008 * cos(t * 3.5 + fk));
+            if (bc.y >= wt - 0.012) continue;
+            float br = 0.005 + 0.004 * hash11(fk * 3.1);
             vec3 oc = ro - bc;
             float b = dot(oc, rd), c = dot(oc, oc) - br * br, h = b * b - c;
             if (h > 0.0) {

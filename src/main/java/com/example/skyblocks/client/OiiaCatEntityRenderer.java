@@ -46,11 +46,15 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
     @Override
     public void render(OiiaCatEntity cat, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         super.render(cat, yaw, partialTick, poseStack, buffers, light); // (its name tag)
+        if (cat.clientCoat != cat.coat()) { // (a new coat: its models made again, in it)
+            cat.clientCoat = cat.coat();
+            cat.clientModel = cat.clientSpinModel = null;
+        }
         if (!(cat.clientModel instanceof RenderableModel)) {
-            cat.clientModel = OiiaCatModel.create(OiiaCatModel.MODEL);
+            cat.clientModel = OiiaCatCoats.model(OiiaCatModel.MODEL, cat.coat());
         }
         if (!(cat.clientSpinModel instanceof RenderableModel)) {
-            cat.clientSpinModel = OiiaCatModel.create(OiiaCatModel.SPIN_MODEL);
+            cat.clientSpinModel = OiiaCatCoats.model(OiiaCatModel.SPIN_MODEL, cat.coat());
         }
         boolean spin = cat.spinning();
         byte mood = cat.mood();
@@ -201,6 +205,71 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
             t[TAIL_CURL] = 14.0F;
             t[EARS] = 12.0F;
             t[EAR_SPLAY] = 6.0F;
+            t[GAIT] = 0.0F;
+        } else if (mood == OiiaCatEntity.DRINKING) {
+            // crouched low at the water, front legs bent, head right down to it, ears relaxed, tail low and curled to one side
+            t[PITCH] = 11.0F;
+            t[LIFT] = -1.6F;
+            t[FL] = t[FR] = -14.0F;
+            t[PAW_FL] = t[PAW_FR] = 20.0F;
+            t[BL] = t[BR] = -9.0F;
+            t[PAW_BL] = t[PAW_BR] = 16.0F;
+            t[HEAD_YAW] = 0.0F;
+            t[HEAD_PITCH] = 40.0F;
+            t[HEAD_ROLL] = 0.0F;
+            t[TAIL_LIFT] = -8.0F;
+            t[TAIL_YAW] = 26.0F;
+            t[TAIL_CURL] = 18.0F;
+            t[EARS] = 10.0F;
+            t[EAR_SPLAY] = 4.0F;
+            t[GAIT] = 0.0F;
+        } else if (mood == OiiaCatEntity.KNEADING) {
+            // stood in its bed kneading it: a little crouched, head low and content, eyes half shut (ears back and out), tail low, purring
+            t[PITCH] = 5.0F;
+            t[LIFT] = -1.0F;
+            t[FL] = t[FR] = -6.0F;
+            t[BL] = t[BR] = -6.0F;
+            t[PAW_BL] = t[PAW_BR] = 10.0F;
+            t[HEAD_YAW] = 0.0F;
+            t[HEAD_PITCH] = 16.0F;
+            t[HEAD_ROLL] = 0.0F;
+            t[TAIL_LIFT] = 2.0F;
+            t[TAIL_CURL] = 24.0F;
+            t[EARS] = 14.0F;
+            t[EAR_SPLAY] = 10.0F;
+            t[BREATH] = 0.9F;
+            t[GAIT] = 0.0F;
+        } else if (mood == OiiaCatEntity.BRUSHED) {
+            // brushed: leaning right into it, chin up, eyes shut (ears back and out), tail straight up with a happy hook
+            t[ROLL] = 7.0F;
+            t[PITCH] = -2.0F;
+            t[HEAD_YAW] = 0.0F;
+            t[HEAD_PITCH] = -14.0F;
+            t[HEAD_ROLL] = 12.0F;
+            t[TAIL_LIFT] = 58.0F;
+            t[TAIL_CURL] = 30.0F;
+            t[TAIL_YAW] = 0.0F;
+            t[EARS] = 18.0F;
+            t[EAR_SPLAY] = 14.0F;
+            t[BREATH] = 1.0F;
+            t[GAIT] = 0.0F;
+        } else if (mood == OiiaCatEntity.LOUNGING) {
+            // flopped down after its zoomies: sprawled, rolled half on its side, legs out, head down on the ground, puffing
+            t[LIFT] = -5.4F;
+            t[ROLL] = 24.0F;
+            t[FL] = t[FR] = -40.0F;
+            t[PAW_FL] = t[PAW_FR] = 30.0F;
+            t[BL] = t[BR] = 30.0F;
+            t[PAW_BL] = t[PAW_BR] = 20.0F;
+            t[HIPS] = -6.0F;
+            t[HEAD_YAW] = 18.0F;
+            t[HEAD_PITCH] = 20.0F;
+            t[HEAD_ROLL] = 16.0F;
+            t[TAIL_YAW] = 30.0F;
+            t[TAIL_LIFT] = -16.0F;
+            t[TAIL_CURL] = 10.0F;
+            t[EARS] = 6.0F;
+            t[BREATH] = 0.9F;
             t[GAIT] = 0.0F;
         } else if (mood == OiiaCatEntity.NAPPING || mood == OiiaCatEntity.BOXED || mood == OiiaCatEntity.WINDOW) {
             // lying down: legs folded under (a loaf), tail wrapped round; asleep, curled with its head down on its paws;
@@ -571,6 +640,12 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
             float[] r = stride(cycle + runAt[i], 0.38F, reachRun, front ? 70.0F : 66.0F);
             float legAngle = a[FL + i] + w[0] * stepW + r[0] * runW + (front ? -1.0F : 1.0F) * land * 10.0F;
             float pawAngle = a[PAW_FL + i] + w[1] * stepW + r[1] * runW + land * (front ? 22.0F : 28.0F);
+            if (mood == OiiaCatEntity.KNEADING && front) {
+                // (kneading its bed: each front paw in turn pressed down and forward, toes spreading, then lifted)
+                float s = age * 0.55F + (i == 0 ? 0.0F : Mth.PI);
+                legAngle += Mth.sin(s) * 14.0F;
+                pawAngle += Math.max(0.0F, Mth.sin(s)) * 34.0F - Math.max(0.0F, -Mth.sin(s)) * 10.0F;
+            }
             if (mood == OiiaCatEntity.SCRATCHING && front) {
                 // (front paws scratching in turn: up, and a pull down the post, claws curling)
                 float s = age * 0.9F + (i == 0 ? 0.0F : Mth.PI);
@@ -603,6 +678,10 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
         float nod = walkW * 1.6F * Mth.sin(cycle * tau * 2.0F + 0.6F);
         if (mood == OiiaCatEntity.EATING) {
             nod += Mth.sin(age * 0.9F) * 6.0F;
+        } else if (mood == OiiaCatEntity.DRINKING) {
+            nod += Mth.sin(age * 1.2F) * 2.5F; // (a little dip with each lap)
+        } else if (mood == OiiaCatEntity.KNEADING) {
+            nod += Mth.sin(age * 1.1F) * 2.0F; // (rocking with its paws)
         }
         Matrix4f head = S_HEAD.set(body).mul(OiiaCatRig.Posed.turn(OiiaCatRig.HEAD_AT, a[HEAD_YAW] - hipSway * 0.3F, a[HEAD_PITCH] + nod + steady,
                 a[HEAD_ROLL] - roll * 0.6F, S_TURN));
@@ -616,7 +695,17 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
         bones.set(OiiaCatRig.EAR_R, S_EAR.set(head).mul(OiiaCatRig.Posed.turn(OiiaCatRig.EAR_R_AT, flickR * 7.0F - turnR * 16.0F - splay,
                 ears + flickR * 3.0F, splay * 0.6F, S_TURN)));
         int overlay = net.minecraft.client.renderer.texture.OverlayTexture.pack(0, net.minecraft.client.renderer.texture.OverlayTexture.v(cat.hurtTime > 0 || cat.deathTime > 0));
-        mesh.render(pose.last(), buffers, bones.matrices(), light, overlay);
+        mesh.render(pose.last(), buffers, bones.matrices(), light, overlay, OiiaCatCoats.texture(cat.coat()));
+        // what moves with its head: its hat, its tongue (lapping at its water: out, curled down, back - quick)
+        boolean drinking = mood == OiiaCatEntity.DRINKING;
+        if (!cat.hat().isEmpty() || drinking) {
+            pose.pushPose();
+            pose.last().pose().mul(head);
+            pose.last().normal().mul(new org.joml.Matrix3f(head));
+            OiiaCatHat.draw(cat, pose, buffers, light);
+            if (drinking) OiiaCatHat.tongue(pose, buffers, light, Math.max(0.0F, Mth.sin(age * 1.2F)));
+            pose.popPose();
+        }
         return true;
     }
 

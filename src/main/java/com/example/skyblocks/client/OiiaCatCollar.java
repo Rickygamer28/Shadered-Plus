@@ -63,10 +63,45 @@ final class OiiaCatCollar {
         int colour = 0xFF000000 | cat.collar().getTextureDiffuseColor();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
         PoseStack.Pose p = pose.last();
-        if (loaf) {
-            drawLoaf(cat, p, vc, colour, light);
-            return;
+        if (BAKED == null) bake(); // (its shape never changes: worked out once)
+        Baked[] b = BAKED;
+        (loaf ? b[2] : b[0]).draw(vc, p, colour, light);
+        if (cat.hasCustomName()) (loaf ? b[3] : b[1]).draw(vc, p, colour, light);
+    }
+
+    /** (The collar's shape, worked out once: the standing band, its tag, the loaf's band, its tag.) */
+    private static Baked[] BAKED;
+
+    /** Quads in model units: each four corners, a normal, and its colour - the band's shaded by a factor, or one of its own. */
+    private static final class Baked {
+        private final java.util.ArrayList<float[]> quads = new java.util.ArrayList<>();
+        private float[] flat;
+
+        void add(Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f n, float factor, int fixed) {
+            quads.add(new float[] {a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z, n.x, n.y, n.z, factor, Float.intBitsToFloat(fixed)});
         }
+
+        void done() {
+            flat = new float[quads.size() * 17];
+            for (int i = 0; i < quads.size(); i++) System.arraycopy(quads.get(i), 0, flat, i * 17, 17);
+            quads.clear();
+        }
+
+        void draw(VertexConsumer vc, PoseStack.Pose p, int colour, int light) {
+            float[] q = flat;
+            for (int i = 0; i < q.length; i += 17) {
+                int fixed = Float.floatToRawIntBits(q[i + 16]);
+                int c = fixed != 0 ? fixed : shade(colour, q[i + 15]);
+                for (int k = 0; k < 4; k++) {
+                    vc.addVertex(p, q[i + k * 3], q[i + k * 3 + 1], q[i + k * 3 + 2]).setColor(c).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY)
+                            .setLight(light).setNormal(p, q[i + 12], q[i + 13], q[i + 14]);
+                }
+            }
+        }
+    }
+
+    private static void bake() {
+        Baked band = new Baked(), tag = new Baked(), loafBand = new Baked(), loafTag = new Baked();
         Ring ring = STANDING;
         int n = ring.radii.length;
         // (u: across the cat, x; v: along the ring's tilted plane; w: its normal)
@@ -79,14 +114,12 @@ final class OiiaCatCollar {
             float r0 = ring.radii[i] * SNUG + OUT, r1 = ring.radii[(i + 1) % n] * SNUG + OUT;
             Vector3f p0 = at(ring, a0, r0), p1 = at(ring, a1, r1), q0 = at(ring, a0, r0 - THICK), q1 = at(ring, a1, r1 - THICK);
             Vector3f out = new Vector3f(p0).add(p1).mul(0.5F).sub(ring.cx, ring.cy, ring.cz).normalize();
-            int shade = shade(colour, 0.85F + 0.15F * Math.max(0, out.y));
             // the band's outside, and its two edges
-            quad(vc, p, off(p0, w, -HALF_WIDTH), off(p1, w, -HALF_WIDTH), off(p1, w, HALF_WIDTH), off(p0, w, HALF_WIDTH), shade, out, light);
-            quad(vc, p, off(q0, w, HALF_WIDTH), off(q1, w, HALF_WIDTH), off(p1, w, HALF_WIDTH), off(p0, w, HALF_WIDTH), shade(colour, 0.95F), w, light);
-            quad(vc, p, off(p0, w, -HALF_WIDTH), off(p1, w, -HALF_WIDTH), off(q1, w, -HALF_WIDTH), off(q0, w, -HALF_WIDTH), shade(colour, 0.7F),
-                    new Vector3f(w).negate(), light);
+            band.add(off(p0, w, -HALF_WIDTH), off(p1, w, -HALF_WIDTH), off(p1, w, HALF_WIDTH), off(p0, w, HALF_WIDTH), out, 0.85F + 0.15F * Math.max(0, out.y), 0);
+            band.add(off(q0, w, HALF_WIDTH), off(q1, w, HALF_WIDTH), off(p1, w, HALF_WIDTH), off(p0, w, HALF_WIDTH), w, 0.95F, 0);
+            band.add(off(p0, w, -HALF_WIDTH), off(p1, w, -HALF_WIDTH), off(q1, w, -HALF_WIDTH), off(q0, w, -HALF_WIDTH), new Vector3f(w).negate(), 0.7F, 0);
         }
-        if (cat.hasCustomName()) {
+        {
             // a little gold tag hanging at the front, under the chin
             float a = Mth.HALF_PI;
             int at = Math.round((a + Mth.PI) / (Mth.TWO_PI / n)) % n;
@@ -94,41 +127,37 @@ final class OiiaCatCollar {
             Vector3f fwd = new Vector3f(0, ring.dy, ring.dz).normalize(), down = new Vector3f(0, -1, 0);
             float s = 1.6F;
             Vector3f c = new Vector3f(top).add(new Vector3f(down).mul(s * 1.3F)).add(new Vector3f(fwd).mul(0.4F));
-            int gold = 0xFFE8C040;
             Vector3f x = new Vector3f(s, 0, 0), y = new Vector3f(0, s, 0);
             Vector3f face = new Vector3f(0, 0, 1);
-            quad(vc, p, new Vector3f(c).sub(x).sub(y), new Vector3f(c).add(x).sub(y), new Vector3f(c).add(x).add(y), new Vector3f(c).sub(x).add(y), gold, face, light);
-            quad(vc, p, new Vector3f(top).add(-0.25F, 0, 0), new Vector3f(top).add(0.25F, 0, 0), new Vector3f(c).add(0.25F, s, 0),
-                    new Vector3f(c).add(-0.25F, s, 0), 0xFFB09030, face, light);
+            tag.add(new Vector3f(c).sub(x).sub(y), new Vector3f(c).add(x).sub(y), new Vector3f(c).add(x).add(y), new Vector3f(c).sub(x).add(y), face, 0, 0xFFE8C040);
+            tag.add(new Vector3f(top).add(-0.25F, 0, 0), new Vector3f(top).add(0.25F, 0, 0), new Vector3f(c).add(0.25F, s, 0),
+                    new Vector3f(c).add(-0.25F, s, 0), face, 0, 0xFFB09030);
         }
-    }
-
-    /** The loaf's collar: a band along LOAF_LOOP, as wide as the standing one, its outside facing out from the fur. */
-    private static void drawLoaf(OiiaCatEntity cat, PoseStack.Pose p, VertexConsumer vc, int colour, int light) {
-        int n = LOAF_LOOP.length / 3;
-        Vector3f w = new Vector3f(LOAF_NX, LOAF_NY, LOAF_NZ).normalize();
-        for (int i = 0; i + 1 < n; i++) {
+        // the loaf's collar: a band along LOAF_LOOP, as wide as the standing one, its outside facing out from the fur
+        int ln = LOAF_LOOP.length / 3;
+        Vector3f lw = new Vector3f(LOAF_NX, LOAF_NY, LOAF_NZ).normalize();
+        for (int i = 0; i + 1 < ln; i++) {
             int j = i + 1;
             Vector3f o0 = loafOut(i), o1 = loafOut(j);
             Vector3f p0 = loafAt(i, o0, OUT), p1 = loafAt(j, o1, OUT), q0 = loafAt(i, o0, OUT - THICK), q1 = loafAt(j, o1, OUT - THICK);
             Vector3f out = new Vector3f(o0).add(o1).normalize();
-            int shade = shade(colour, 0.85F + 0.15F * Math.max(0, out.y));
-            quad(vc, p, off(p0, w, -HALF_WIDTH), off(p1, w, -HALF_WIDTH), off(p1, w, HALF_WIDTH), off(p0, w, HALF_WIDTH), shade, out, light);
-            quad(vc, p, off(q0, w, HALF_WIDTH), off(q1, w, HALF_WIDTH), off(p1, w, HALF_WIDTH), off(p0, w, HALF_WIDTH), shade(colour, 0.95F), w, light);
-            quad(vc, p, off(p0, w, -HALF_WIDTH), off(p1, w, -HALF_WIDTH), off(q1, w, -HALF_WIDTH), off(q0, w, -HALF_WIDTH), shade(colour, 0.7F),
-                    new Vector3f(w).negate(), light);
+            loafBand.add(off(p0, lw, -HALF_WIDTH), off(p1, lw, -HALF_WIDTH), off(p1, lw, HALF_WIDTH), off(p0, lw, HALF_WIDTH), out, 0.85F + 0.15F * Math.max(0, out.y), 0);
+            loafBand.add(off(q0, lw, HALF_WIDTH), off(q1, lw, HALF_WIDTH), off(p1, lw, HALF_WIDTH), off(p0, lw, HALF_WIDTH), lw, 0.95F, 0);
+            loafBand.add(off(p0, lw, -HALF_WIDTH), off(p1, lw, -HALF_WIDTH), off(q1, lw, -HALF_WIDTH), off(q0, lw, -HALF_WIDTH), new Vector3f(lw).negate(), 0.7F, 0);
         }
-        if (cat.hasCustomName()) {
+        {
             // (its tag, hanging under the chin)
             Vector3f fwd = loafOut(LOAF_FRONT);
             Vector3f top = loafAt(LOAF_FRONT, fwd, OUT + 0.3F);
             float s = 1.6F;
             Vector3f c = new Vector3f(top).add(0, -s * 1.3F, 0).add(new Vector3f(fwd).mul(0.4F));
             Vector3f x = new Vector3f(s, 0, 0), y = new Vector3f(0, s, 0), face = new Vector3f(0, 0, 1);
-            quad(vc, p, new Vector3f(c).sub(x).sub(y), new Vector3f(c).add(x).sub(y), new Vector3f(c).add(x).add(y), new Vector3f(c).sub(x).add(y), 0xFFE8C040, face, light);
-            quad(vc, p, new Vector3f(top).add(-0.25F, 0, 0), new Vector3f(top).add(0.25F, 0, 0), new Vector3f(c).add(0.25F, s, 0),
-                    new Vector3f(c).add(-0.25F, s, 0), 0xFFB09030, face, light);
+            loafTag.add(new Vector3f(c).sub(x).sub(y), new Vector3f(c).add(x).sub(y), new Vector3f(c).add(x).add(y), new Vector3f(c).sub(x).add(y), face, 0, 0xFFE8C040);
+            loafTag.add(new Vector3f(top).add(-0.25F, 0, 0), new Vector3f(top).add(0.25F, 0, 0), new Vector3f(c).add(0.25F, s, 0),
+                    new Vector3f(c).add(-0.25F, s, 0), face, 0, 0xFFB09030);
         }
+        for (Baked b : new Baked[] {band, tag, loafBand, loafTag}) b.done();
+        BAKED = new Baked[] {band, tag, loafBand, loafTag};
     }
 
     private static Vector3f loafOut(int i) {
@@ -147,12 +176,6 @@ final class OiiaCatCollar {
 
     private static Vector3f off(Vector3f p, Vector3f w, float by) {
         return new Vector3f(p).add(w.x * by, w.y * by, w.z * by);
-    }
-
-    private static void quad(VertexConsumer vc, PoseStack.Pose p, Vector3f a, Vector3f b, Vector3f c, Vector3f d, int colour, Vector3f n, int light) {
-        for (Vector3f v : new Vector3f[] {a, b, c, d}) {
-            vc.addVertex(p, v.x, v.y, v.z).setColor(colour).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, n.x, n.y, n.z);
-        }
     }
 
     private static int shade(int c, float f) {

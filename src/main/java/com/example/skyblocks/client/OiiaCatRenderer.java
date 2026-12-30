@@ -63,15 +63,15 @@ public class OiiaCatRenderer implements BlockEntityRenderer<OiiaCatBlockEntity> 
 
         // Without a signal: the standing cat. With a signal: the loaf pose, spinning (like the original animation).
         if (!(be.clientModel instanceof RenderableModel)) {
-            be.clientModel = OiiaCatModel.create(OiiaCatModel.MODEL);
+            be.clientModel = OiiaCatCoats.model(OiiaCatModel.MODEL, be.coat());
         }
         if (!(be.clientSpinModel instanceof RenderableModel)) {
-            be.clientSpinModel = OiiaCatModel.create(OiiaCatModel.SPIN_MODEL);
+            be.clientSpinModel = OiiaCatCoats.model(OiiaCatModel.SPIN_MODEL, be.coat());
         }
         // Inside a Sky Island a fresh model each time: the same cat can be drawn twice in a frame (the real one and the
         // scanner preview's copy), and a queued model is drawn with the matrix it has last.
         Object chosen = IslandRendering.inIsland
-                ? OiiaCatModel.create(powered ? OiiaCatModel.SPIN_MODEL : OiiaCatModel.MODEL)
+                ? OiiaCatCoats.model(powered ? OiiaCatModel.SPIN_MODEL : OiiaCatModel.MODEL, be.coat())
                 : powered ? be.clientSpinModel : be.clientModel;
         if (!(chosen instanceof RenderableModel model)) {
             return; // Shadered hasn't loaded the model (yet)

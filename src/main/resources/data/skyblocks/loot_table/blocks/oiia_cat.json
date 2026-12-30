@@ -12,7 +12,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "skyblocks:oiia_cat"
+          "name": "skyblocks:oiia_cat",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "skyblocks:coat"
+              ]
+            }
+          ]
         }
       ]
     }

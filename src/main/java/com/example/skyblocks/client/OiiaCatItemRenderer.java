@@ -40,7 +40,7 @@ public class OiiaCatItemRenderer extends BlockEntityWithoutLevelRenderer {
         if (context == ItemDisplayContext.GUI) {
             poseStack.scale(0.5F, 0.5F, 0.5F);
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderTexture(0, ICON);
+            RenderSystem.setShaderTexture(0, OiiaCatCoats.icon(stack.getOrDefault(com.example.skyblocks.ModComponents.COAT.get(), 0)));
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             Matrix4f m = poseStack.last().pose();
@@ -52,7 +52,7 @@ public class OiiaCatItemRenderer extends BlockEntityWithoutLevelRenderer {
             BufferUploader.drawWithShader(builder.buildOrThrow());
             RenderSystem.disableBlend();
         } else {
-            RenderableModel model = OiiaCatModel.create();
+            RenderableModel model = OiiaCatCoats.model(OiiaCatModel.MODEL, stack.getOrDefault(com.example.skyblocks.ModComponents.COAT.get(), 0));
             if (model != null) {
                 poseStack.translate(0, -0.4F, 0);
                 poseStack.mulPose(Axis.YP.rotationDegrees(-90));

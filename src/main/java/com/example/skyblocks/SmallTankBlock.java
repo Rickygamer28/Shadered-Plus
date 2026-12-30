@@ -128,6 +128,9 @@ public class SmallTankBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
+        if (shape == BOWL && !level.isClientSide && !now.is(this) && level.getBlockEntity(pos) instanceof SmallTankBlockEntity bowl && bowl.ornament() != 0) {
+            Block.popResource(level, pos, bowl.ornamentStack()); // (broken: its ornament dropped too)
+        }
         super.onRemove(state, level, pos, now, moving);
         if (shape == TALL && !level.isClientSide && !now.is(this)) {
             if (level.getBlockState(pos.above()).is(this)) refreshColumn(level, pos.above());
@@ -316,6 +319,26 @@ public class SmallTankBlock extends BaseEntityBlock {
     @Override
     protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                                                   net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        // a fishbowl's ornament: stone bricks a castle, sea pickles (up to four, glowing), a chest a treasure chest, seagrass
+        int orn = SmallTankBlockEntity.ornamentOf(stack);
+        if (shape == BOWL && orn != 0 && level.getBlockEntity(pos) instanceof SmallTankBlockEntity be) {
+            if (orn == be.ornament() && (orn != 2 || be.pickles() >= 4)) {
+                return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            }
+            if (!level.isClientSide) {
+                if (orn == be.ornament()) {
+                    be.setOrnament(orn, be.pickles() + 1); // (another sea pickle)
+                } else {
+                    ItemStack old = be.ornamentStack();
+                    be.setOrnament(orn, 1);
+                    if (!old.isEmpty() && !player.getInventory().add(old)) player.drop(old, false);
+                }
+                level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.35F, 1.3F);
+                stack.consume(1, player);
+                player.displayClientMessage(Component.translatable("message.skyblocks.fishbowl.ornament." + orn).withStyle(ChatFormatting.AQUA), true);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         // food for the fish (as the aquariums'): sprinkled in where clicked - the fish rise to it and eat it
         if (player.isShiftKeyDown() || !AquariumBlock.fishFood(stack)) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -334,6 +357,16 @@ public class SmallTankBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        // sneaking, empty-handed: a fishbowl's ornament taken back out
+        if (shape == BOWL && player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof SmallTankBlockEntity bowl && bowl.ornament() != 0) {
+            if (!level.isClientSide) {
+                ItemStack old = bowl.ornamentStack();
+                bowl.setOrnament(0, 1);
+                if (!player.getInventory().add(old)) player.drop(old, false);
+                level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.35F, 1.1F);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!level.isClientSide) {
             int[] g = group(level, pos, state);
             if (level.getBlockEntity(new BlockPos(g[0], g[1], g[2])) instanceof SmallTankBlockEntity be) {

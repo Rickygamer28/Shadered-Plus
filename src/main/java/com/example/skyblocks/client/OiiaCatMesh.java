@@ -143,11 +143,16 @@ final class OiiaCatMesh {
     private Matrix3f[] posedNor = new Matrix3f[0];
 
     void render(PoseStack.Pose pose, MultiBufferSource buffers, Matrix4f[] boneMats, int light, int overlay) {
+        render(pose, buffers, boneMats, light, overlay, OiiaCatCoats.texture(0));
+    }
+
+    /** As render, in a coat's texture (OiiaCatCoats). */
+    void render(PoseStack.Pose pose, MultiBufferSource buffers, Matrix4f[] boneMats, int light, int overlay, ResourceLocation texture) {
         // posed on the graphics card when it can be (drawn as the game draws its entities, but its mesh uploaded once and
         // only its bones sent): not when it glows (the outline needs its vertices) nor with a shader pack (drawn through
         // the pack, as the game's own entities are) - then here, on the CPU, as ever
         if (!(buffers instanceof net.minecraft.client.renderer.OutlineBufferSource)
-                && !com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse() && drawOnGpu(pose, boneMats, light, overlay)) {
+                && !com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse() && drawOnGpu(pose, boneMats, light, overlay, texture)) {
             return;
         }
         int bones = boneMats.length;
@@ -225,7 +230,7 @@ final class OiiaCatMesh {
         // glowing outline is drawn as quads) and with a shader pack (drawn as the game's own entities are, as ever)
         boolean triangles = !(buffers instanceof net.minecraft.client.renderer.OutlineBufferSource)
                 && !com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse();
-        VertexConsumer vc = buffers.getBuffer(triangles ? Types.TRIANGLES : RenderType.entityCutoutNoCull(TEXTURE));
+        VertexConsumer vc = buffers.getBuffer(triangles ? Types.triangles(texture) : RenderType.entityCutoutNoCull(texture));
         for (int t = 0; t + 2 < indices.length; t += 3) {
             vertex(vc, indices[t], light, overlay);
             vertex(vc, indices[t + 1], light, overlay);
@@ -301,7 +306,7 @@ final class OiiaCatMesh {
     }
 
     /** Draws the cat posed on the graphics card; false (and drawn on the CPU) when it can't be. */
-    private boolean drawOnGpu(PoseStack.Pose pose, Matrix4f[] boneMats, int light, int overlay) {
+    private boolean drawOnGpu(PoseStack.Pose pose, Matrix4f[] boneMats, int light, int overlay, ResourceLocation texture) {
         net.minecraft.client.renderer.ShaderInstance sh = gpuShader;
         if (gpuOff || sh == null || boneMats.length > MAX_GPU_BONES || !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
             return false;
@@ -319,7 +324,7 @@ final class OiiaCatMesh {
             if (gpuMesh == null || gpuMesh.isInvalid()) {
                 uploadGpuMesh();
             }
-            RenderType type = Types.TRIANGLES; // (its texture, light, hurt tint, depth, no culling: as on the CPU)
+            RenderType type = Types.triangles(texture); // (its texture, light, hurt tint, depth, no culling: as on the CPU)
             type.setupRenderState();
             sh.setDefaultUniforms(com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES, com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix(),
                     com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
@@ -356,11 +361,16 @@ final class OiiaCatMesh {
 
     /** The cat as the game's cut-out entities are drawn (the same shader, texture, light, hurt tint, no culling), in triangles. */
     abstract static class Types extends RenderType {
-        static final RenderType TRIANGLES = create("skyblocks_oiia_cat_triangles", com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY,
-                com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES, 1536, true, false,
-                CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER)
-                        .setTextureState(new TextureStateShard(TEXTURE, false, false)).setTransparencyState(NO_TRANSPARENCY)
-                        .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).createCompositeState(false));
+        private static final java.util.Map<ResourceLocation, RenderType> BY_TEXTURE = new java.util.HashMap<>();
+
+        /** (One for each coat's texture.) */
+        static RenderType triangles(ResourceLocation texture) {
+            return BY_TEXTURE.computeIfAbsent(texture, t -> create("skyblocks_oiia_cat_triangles", com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY,
+                    com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES, 1536, true, false,
+                    CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER)
+                            .setTextureState(new TextureStateShard(t, false, false)).setTransparencyState(NO_TRANSPARENCY)
+                            .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).createCompositeState(false)));
+        }
 
         private Types(String name, com.mojang.blaze3d.vertex.VertexFormat format, com.mojang.blaze3d.vertex.VertexFormat.Mode mode,
                       int size, boolean crumbling, boolean sort, Runnable setup, Runnable clear) {

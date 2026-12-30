@@ -61,12 +61,24 @@ public class OiiaCatBlock extends HorizontalDirectionalBlock implements EntityBl
         if (stack.is(net.minecraft.world.item.Items.CLOCK) || stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST)) {
             return OiiaCatBlockEntity.spinItem(stack, level, pos, player); // (its spin's pace; dancing to music)
         }
+        // a dye: its coat (orange ginger, black, white, grey, yellow cream, red chocolate, light blue siamese, blue tuxedo, brown tabby)
+        if (this == ModBlocks.OIIA_CAT.get() && stack.getItem() instanceof net.minecraft.world.item.DyeItem dye && OiiaCatCoat.fromDye(dye.getDyeColor()) >= 0
+                && level.getBlockEntity(pos) instanceof OiiaCatBlockEntity be && be.coat() != OiiaCatCoat.fromDye(dye.getDyeColor())) {
+            if (!level.isClientSide) {
+                be.setCoat(OiiaCatCoat.fromDye(dye.getDyeColor()));
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.DYE_USE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("coat.skyblocks." + OiiaCatCoat.NAMES[be.coat()]), true);
+                stack.consume(1, player);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (this != ModBlocks.OIIA_CAT.get() || !stack.is(net.minecraft.tags.ItemTags.CAT_FOOD)) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
             OiiaCatEntity cat = ModEntities.OIIA_CAT.get().create(level);
             if (cat != null) {
+                if (level.getBlockEntity(pos) instanceof OiiaCatBlockEntity be) cat.setCoat(be.coat()); // (it keeps its coat)
                 level.removeBlock(pos, false);
                 float yaw = state.getValue(FACING).toYRot();
                 cat.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0F);

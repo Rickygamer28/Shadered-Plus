@@ -630,6 +630,7 @@ public final class ClientSetup {
         event.registerSpriteSet(com.example.skyblocks.ModParticles.FIREFLY.get(), FireflyParticle.Provider::new);
         event.registerSpriteSet(com.example.skyblocks.ModParticles.LAVA_BLOB.get(), LavaBlobParticle.Provider::new);
         event.registerSpriteSet(com.example.skyblocks.ModParticles.CONFETTI.get(), ConfettiParticle.Provider::new);
+        event.registerSpriteSet(com.example.skyblocks.ModParticles.FUR.get(), FurParticle.Provider::new);
     }
 
     /** An arcade cabinet's paint: its dye's colour (a little lighter), over its grey sides and trim. */
@@ -661,10 +662,15 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void catColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> catTint(state.getValue(com.example.skyblocks.CatBedBlock.COLOR), tint),
-                com.example.skyblocks.ModBlocks.CAT_BED.get(), com.example.skyblocks.ModBlocks.CAT_BOWL.get());
+                com.example.skyblocks.ModBlocks.CAT_BED.get());
+        // (the bowl: its water dish's water, the water's colour where it is - tint 2)
+        event.register((state, level, pos, tint) -> tint == 2 ? (level != null && pos != null ? net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos) | 0xFF000000 : 0xFF3F76E4)
+                : catTint(state.getValue(com.example.skyblocks.CatBedBlock.COLOR), tint), com.example.skyblocks.ModBlocks.CAT_BOWL.get());
         // (the terrarium pond's water and its plants)
         event.register((state, level, pos, tint) -> tint == 0 ? (level != null && pos != null ? net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos) | 0xFF000000 : 0xFF3F76E4)
-                : tint == 1 ? (level != null && pos != null ? net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(level, pos) | 0xFF000000 : 0xFF48B518) : -1,
+                : tint == 1 ? (level != null && pos != null ? net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(level, pos) | 0xFF000000 : 0xFF48B518)
+                // (its plants: fresher and greener misted)
+                : tint == 3 ? (state.getValue(com.example.skyblocks.TerrariumBlock.MISTED) ? 0xFFC4F0BC : -1) : -1,
                 com.example.skyblocks.ModBlocks.TERRARIUM.get());
         // (a watered bonsai's soil: darker)
         event.register((state, level, pos, tint) -> tint == 0 ? 0xFF767676 : -1, com.example.skyblocks.ModBlocks.BONSAI.get());

@@ -25,3 +25,9 @@
     by **noodlegamer76**, as is the idea of filter items.
   These adapted shader portions stay under their CC BY-NC-SA 3.0 licence
   (https://creativecommons.org/licenses/by-nc-sa/3.0/).
+
+- **The terrarium geckos**: the house gecko model ("Model 58a - House Gecko") is by **Digital Life**
+  (https://www.digitallife3d.org, Duncan Irschick's lab at UMass Amherst), scanned from a live gecko and rigged by
+  Johnson Martin; Digital Life's models are shared under CC BY-NC 4.0
+  (https://creativecommons.org/licenses/by-nc/4.0/) - for commercial use, contact Digital Life. Shadered+ ships it
+  reduced, re-rigged and re-skinned (`geo/gecko.glb`, `textures/entity/gecko_*.png`; how: `tools/models/gecko`).

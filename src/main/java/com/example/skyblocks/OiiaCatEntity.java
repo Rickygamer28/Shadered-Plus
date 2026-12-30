@@ -67,6 +67,10 @@ public class OiiaCatEntity extends TamableAnimal {
     public static final byte GROOMING = 7, GROOMED = 8, GREETING = 9;
     /** Lying in its window perch looking out; sat by a pond or tank watching the fish. */
     public static final byte WINDOW = 10, FISHING = 11;
+    /** Kneading its bed before a nap; lapping at its water; being brushed; flopped on its side after its zoomies. */
+    public static final byte KNEADING = 12, DRINKING = 13, BRUSHED = 14, LOUNGING = 15;
+    /** (Brushed: tufts of its fur floating off - on the client.) */
+    public static final byte FUR_EVENT = 74;
     public static final byte SWAT_EVENT = 72, CHATTER_EVENT = 73;
     /** Its entity event for being petted: the spin. */
     public static final byte SPIN_EVENT = 71;
@@ -80,11 +84,19 @@ public class OiiaCatEntity extends TamableAnimal {
     public int spinStart = -1000;
     /** Client: its models (Shadered's renderables). */
     public Object clientModel, clientSpinModel, clientParts;
+    /** (Client: the coat its models were made in.) */
+    public int clientCoat = -1;
     private int spinUntil, napCooldown = 200, playCooldown = 100;
     private int scratchCooldown = 600, boxCooldown = 800, perchCooldown = 900, yarnCooldown, petCooldown, giftCooldown = 6000;
     /** Ticks till it seeks out another cat again (grooming, a chase). */
     private int socialCooldown = 300;
     private int windowCooldown = 1200, fishCooldown = 900;
+    /** Ticks till it's thirsty again; till it'll be brushed again; till its next zoomies. */
+    private int thirst = 4000, brushCooldown, zoomCooldown = 6000;
+    /** A bell rung for it (by its owner): where, and till when it stays by it. */
+    @Nullable
+    private BlockPos bellAt;
+    private int bellUntil;
     /** The cat grooming it (and till when: the groomer keeps putting that off while it grooms). */
     @Nullable
     private OiiaCatEntity groomer;
@@ -112,15 +124,56 @@ public class OiiaCatEntity extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(MOOD, AWAKE);
         builder.define(COLLAR, (byte) DyeColor.RED.getId());
+        builder.define(COAT, (byte) 0);
+        builder.define(HAT, ItemStack.EMPTY);
     }
 
     public byte mood() {
         return entityData.get(MOOD);
     }
 
+    /** Its coat (OiiaCatCoat). */
+    private static final EntityDataAccessor<Byte> COAT = SynchedEntityData.defineId(OiiaCatEntity.class, EntityDataSerializers.BYTE);
+
+    public int coat() {
+        return OiiaCatCoat.clamp(entityData.get(COAT));
+    }
+
+    public void setCoat(int coat) {
+        entityData.set(COAT, (byte) OiiaCatCoat.clamp(coat));
+    }
+
+    /** Its hat (an item: a dyed leather cap - a beanie in its colour; a flower - a flower crown; a carved pumpkin - a pumpkin hat). */
+    private static final EntityDataAccessor<ItemStack> HAT = SynchedEntityData.defineId(OiiaCatEntity.class, EntityDataSerializers.ITEM_STACK);
+
+    public ItemStack hat() {
+        return entityData.get(HAT);
+    }
+
+    /** What an item makes, worn: 1 a beanie, 2 a flower crown, 3 a pumpkin hat; 0 nothing. */
+    public static int hatKind(ItemStack stack) {
+        if (stack.is(Items.LEATHER_HELMET)) return 1;
+        if (stack.is(ItemTags.SMALL_FLOWERS)) return 2;
+        if (stack.is(Items.CARVED_PUMPKIN)) return 3;
+        return 0;
+    }
+
+    /** A new cat (a spawn egg's, say): any coat. */
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+                                                                   net.minecraft.world.entity.MobSpawnType type, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        if (type != net.minecraft.world.entity.MobSpawnType.CONVERSION) setCoat(random.nextInt(OiiaCatCoat.COUNT));
+        return super.finalizeSpawn(level, difficulty, type, data);
+    }
+
     /** The render test's: set what it's doing. */
     public void testMood(byte mood) {
         setMood(mood);
+    }
+
+    /** (The render test: a hat put straight on it.) */
+    public void testHat(ItemStack hat) {
+        entityData.set(HAT, hat.copyWithCount(1));
     }
 
     private void setMood(byte mood) {
@@ -182,6 +235,10 @@ public class OiiaCatEntity extends TamableAnimal {
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         goalSelector.addGoal(2, new BeGroomedGoal());
+        goalSelector.addGoal(2, new BellGoal());
+        goalSelector.addGoal(2, new BedtimeGoal());
+        goalSelector.addGoal(4, new DrinkGoal());
+        goalSelector.addGoal(5, new ZoomiesGoal());
         goalSelector.addGoal(3, new ChaseGoal());
         goalSelector.addGoal(3, new LaserGoal());
         goalSelector.addGoal(3, new WandGoal());
@@ -242,6 +299,10 @@ public class OiiaCatEntity extends TamableAnimal {
             setMood(AWAKE); // (left in a pose with another cat that nothing's holding it in)
         }
         if (hunger > 0) hunger--;
+        if (thirst > 0) thirst--;
+        if (brushCooldown > 0) brushCooldown--;
+        if (zoomCooldown > 0) zoomCooldown--;
+        if (m == BRUSHED && tickCount - socialTick > 60) setMood(AWAKE); // (brushed long enough: back to itself)
         if (isTame() && tickCount % 1200 == 0) {
             happiness = Math.max(0, happiness - 1); // (it wants things to do)
         }
@@ -267,6 +328,32 @@ public class OiiaCatEntity extends TamableAnimal {
                     stack.consume(1, player);
                     level().broadcastEntityEvent(this, (byte) 7);
                     playSound(SoundEvents.CAT_EAT, 1.0F, 1.0F);
+                }
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
+            // a brush: tufts of fur floating off, it leaning into it, purring - and happier for it (once in a while)
+            if (stack.is(Items.BRUSH)) {
+                if (!level().isClientSide) {
+                    brushed(player, stack, hand);
+                }
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
+            // a hat put on (a dyed leather cap, a flower, a carved pumpkin) - shears take it off
+            if (hatKind(stack) != 0 && !ItemStack.isSameItemSameComponents(stack, hat())) {
+                if (!level().isClientSide) {
+                    if (!hat().isEmpty()) spawnAtLocation(hat().copy());
+                    entityData.set(HAT, stack.copyWithCount(1));
+                    stack.consume(1, player);
+                    playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.8F, 1.3F);
+                    level().broadcastEntityEvent(this, (byte) 7);
+                }
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
+            if (stack.is(Items.SHEARS) && !hat().isEmpty()) {
+                if (!level().isClientSide) {
+                    spawnAtLocation(hat().copy());
+                    entityData.set(HAT, ItemStack.EMPTY);
+                    playSound(SoundEvents.SHEEP_SHEAR, 0.6F, 1.4F);
                 }
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
@@ -310,6 +397,33 @@ public class OiiaCatEntity extends TamableAnimal {
         return super.mobInteract(player, hand);
     }
 
+    /** Brushed: fur floats off, it purrs and leans into it; a happiness boost once a minute; the brush wears a little. */
+    private void brushed(Player player, ItemStack brush, InteractionHand hand) {
+        if (mood() == NAPPING || isOrderedToSit() && mood() != AWAKE) return;
+        getNavigation().stop();
+        setMood(BRUSHED);
+        socialTick = tickCount;
+        getLookControl().setLookAt(player, 30.0F, 30.0F);
+        level().broadcastEntityEvent(this, FUR_EVENT);
+        playSound(SoundEvents.BRUSH_GENERIC, 0.6F, 1.2F);
+        if (random.nextInt(3) == 0) playSound(SoundEvents.CAT_PURR, 1.0F, 1.0F);
+        if (brushCooldown == 0) {
+            brushCooldown = 1200;
+            cheer(10);
+            level().broadcastEntityEvent(this, (byte) 7);
+        }
+        brush.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand));
+    }
+
+    /** A bell rung by its owner within 48 blocks: a cat that isn't sat on its orders comes trotting over and sits by it a while. */
+    public static void bellRung(Level level, BlockPos bell, Player by) {
+        for (OiiaCatEntity cat : level.getEntitiesOfClass(OiiaCatEntity.class, new AABB(bell).inflate(48), c -> c.isTame() && c.isOwnedBy(by))) {
+            if (cat.isOrderedToSit() || cat.tickCount < cat.spinUntil) continue;
+            cat.bellAt = bell.immutable();
+            cat.bellUntil = cat.tickCount + 900; // (45 s: there, and sat by it a while)
+        }
+    }
+
     /** Petted: it wakes, purrs, and does its spin (grumpy, it may just hiss); you see how happy it is. */
     private void pet(Player player) {
         if (petCooldown == 0) {
@@ -350,6 +464,12 @@ public class OiiaCatEntity extends TamableAnimal {
             swatStart = tickCount;
         } else if (id == CHATTER_EVENT) {
             chatterStart = tickCount;
+        } else if (id == FUR_EVENT) {
+            // (brushed: tufts of fur in its coat's colour, floating off)
+            for (int i = 0; i < 6; i++) {
+                level().addParticle(ModParticles.FUR.get(), getX() + (random.nextDouble() - 0.5) * 0.5, getY() + 0.35 + random.nextDouble() * 0.3,
+                        getZ() + (random.nextDouble() - 0.5) * 0.5, coat(), 0, 0);
+            }
         } else {
             super.handleEntityEvent(id);
         }
@@ -362,6 +482,12 @@ public class OiiaCatEntity extends TamableAnimal {
             // (a little "z" drifting up: a note particle, white)
             level().addParticle(ParticleTypes.WHITE_ASH, getX(), getY() + 0.5, getZ(), 0, 0.02, 0);
         }
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, boolean hit) {
+        super.dropCustomDeathLoot(level, source, hit);
+        if (!hat().isEmpty()) spawnAtLocation(hat().copy()); // (its hat)
     }
 
     @Override
@@ -434,6 +560,9 @@ public class OiiaCatEntity extends TamableAnimal {
         tag.putInt("Hunger", hunger);
         tag.putInt("GiftCooldown", giftCooldown);
         tag.putByte("CollarColor", entityData.get(COLLAR));
+        tag.putInt("Thirst", thirst);
+        if (!hat().isEmpty()) tag.put("Hat", hat().save(registryAccess()));
+        if (coat() != 0) tag.putByte("Coat", (byte) coat());
     }
 
     @Override
@@ -449,6 +578,9 @@ public class OiiaCatEntity extends TamableAnimal {
             wandering = true;
             restrictTo(tag.contains("WanderHome") ? BlockPos.of(tag.getLong("WanderHome")) : blockPosition(), WANDER_RANGE);
         }
+        setCoat(tag.getByte("Coat"));
+        if (tag.contains("Thirst")) thirst = tag.getInt("Thirst");
+        entityData.set(HAT, tag.contains("Hat") ? ItemStack.parseOptional(registryAccess(), tag.getCompound("Hat")) : ItemStack.EMPTY);
         if (tag.contains("CollarColor")) {
             entityData.set(COLLAR, tag.getByte("CollarColor"));
         }
@@ -548,7 +680,7 @@ public class OiiaCatEntity extends TamableAnimal {
     /** Off to something warm, and a nap there, curled up (until its owner wanders off, or it's disturbed). */
     final class NapGoal extends Goal {
         private BlockPos warmAt, spot;
-        private int napped, length;
+        private int napped, length, kneaded;
         private boolean inBed;
         /** A cat it knows already asleep in the bed: it curls up beside it. */
         @Nullable
@@ -586,6 +718,7 @@ public class OiiaCatEntity extends TamableAnimal {
         @Override
         public void start() {
             napped = 0;
+            kneaded = 0;
             length = inBed ? 1200 + random.nextInt(1800) : 600 + random.nextInt(1200);
             getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0);
         }
@@ -593,7 +726,7 @@ public class OiiaCatEntity extends TamableAnimal {
         @Override
         public boolean canContinueToUse() {
             return napped < length && !isOrderedToSit() && tickCount >= spinUntil && ownerNear(14) && cozy(level().getBlockState(warmAt))
-                    && (mood() == NAPPING || !getNavigation().isDone() || closeTo(spot));
+                    && (mood() == NAPPING || mood() == KNEADING || !getNavigation().isDone() || closeTo(spot));
         }
 
         private boolean closeTo(BlockPos p) {
@@ -602,9 +735,22 @@ public class OiiaCatEntity extends TamableAnimal {
 
         @Override
         public void tick() {
+            if (mood() == KNEADING) { // (in its bed: kneading it a few seconds first, purring)
+                getNavigation().stop();
+                if (++kneaded % 30 == 0) playSound(SoundEvents.CAT_PURR, 0.8F, 1.0F);
+                if (kneaded >= 90) setMood(NAPPING);
+                return;
+            }
             if (mood() != NAPPING) {
                 if (closeTo(spot)) {
                     getNavigation().stop();
+                    if (inBed && beside == null && kneaded == 0) {
+                        setMood(KNEADING);
+                        kneaded = 1;
+                        Vec3 to = Vec3.atCenterOf(warmAt);
+                        getLookControl().setLookAt(to.x, to.y, to.z);
+                        return;
+                    }
                     setMood(NAPPING);
                     if (beside != null && beside.isAlive() && beside.mood() == NAPPING) {
                         snuggle(warmAt, beside);
@@ -1193,9 +1339,10 @@ public class OiiaCatEntity extends TamableAnimal {
     static final class FlapWalker extends WalkNodeEvaluator {
         @Override
         public PathType getPathType(PathfindingContext context, int x, int y, int z) {
-            Block b = context.getBlockState(new BlockPos(x, y, z)).getBlock();
+            BlockState bs = context.getBlockState(new BlockPos(x, y, z));
+            Block b = bs.getBlock();
             if (b instanceof CatFlapBlock) {
-                return PathType.OPEN;
+                return bs.getValue(CatFlapBlock.LOCKED) ? PathType.BLOCKED : PathType.OPEN; // (locked: round it)
             }
             if (b instanceof CatTreeBlock || b instanceof ScratchingPostBlock || b instanceof CardboardBoxBlock) {
                 return PathType.BLOCKED; // (round them, not over them: it hops up and in by itself)
@@ -1764,6 +1911,241 @@ public class OiiaCatEntity extends TamableAnimal {
     }
 
     /** A laser dot about: after it, as fast as it can go, pouncing when it's close. */
+    /** A bell rung by its owner: it trots over and sits by it a while. */
+    final class BellGoal extends Goal {
+        private BlockPos spot;
+
+        BellGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (bellAt == null) return false;
+            if (tickCount > bellUntil || isOrderedToSit()) {
+                bellAt = null;
+                return false;
+            }
+            spot = spotBy(bellAt, false);
+            if (spot == null) spot = bellAt; // (as near as it gets)
+            return true;
+        }
+
+        @Override
+        public void start() {
+            setMood(AWAKE);
+            getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.3);
+            playSound(SoundEvents.CAT_AMBIENT, 1.0F, 1.2F);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return bellAt != null && tickCount <= bellUntil && !isOrderedToSit();
+        }
+
+        @Override
+        public void tick() {
+            getLookControl().setLookAt(bellAt.getX() + 0.5, bellAt.getY() + 0.5, bellAt.getZ() + 0.5);
+            if (near(centre(spot), 1.2)) {
+                getNavigation().stop();
+                setInSittingPose(true); // (sat by it, waiting)
+            } else {
+                setInSittingPose(false);
+                walkTo(centre(spot), 1.3, 20);
+            }
+        }
+
+        @Override
+        public void stop() {
+            setInSittingPose(false);
+            bellAt = null;
+        }
+    }
+
+    /** Its owner gone to bed: up it jumps, curling up at the bed's foot; awake with them, a stretch and a hello. */
+    final class BedtimeGoal extends Goal {
+        private BlockPos foot;
+        private Player owner;
+
+        BedtimeGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (isOrderedToSit() || wandering || !(getOwner() instanceof Player p) || !p.isSleeping() || p.distanceToSqr(OiiaCatEntity.this) > 24 * 24) {
+                return false;
+            }
+            BlockPos head = p.getSleepingPos().orElse(null);
+            if (head == null) return false;
+            BlockState bed = level().getBlockState(head);
+            if (!(bed.getBlock() instanceof BedBlock)) return false;
+            foot = head.relative(BedBlock.getConnectedDirection(bed));
+            owner = p;
+            return true;
+        }
+
+        @Override
+        public void start() {
+            setMood(AWAKE);
+            getNavigation().moveTo(foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, 1.1);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return owner != null && owner.isSleeping() && !isOrderedToSit();
+        }
+
+        @Override
+        public void tick() {
+            if (mood() == NAPPING) {
+                getNavigation().stop();
+                return;
+            }
+            if (by(foot, 1.6)) { // (a hop up onto the bed's foot, and curled up there)
+                hop(new Vec3(foot.getX() + 0.5, foot.getY() + 0.5625, foot.getZ() + 0.5));
+                setMood(NAPPING);
+            } else {
+                walkTo(centre(foot), 1.1, 20);
+            }
+        }
+
+        @Override
+        public void stop() {
+            if (mood() == NAPPING) {
+                setMood(AWAKE); // (woken with them: a stretch - the renderer's - and a hello)
+                if (owner != null) {
+                    getLookControl().setLookAt(owner, 30.0F, 30.0F);
+                    playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F);
+                    level().broadcastEntityEvent(OiiaCatEntity.this, (byte) 7);
+                    cheer(6);
+                }
+            }
+            owner = null;
+        }
+    }
+
+    /** Thirsty, and a bowl with water near: over to it, a good long drink, lapping. */
+    final class DrinkGoal extends Goal {
+        private BlockPos bowl, spot;
+        private int drunk, walking;
+
+        DrinkGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (isOrderedToSit() || thirst > 0 || tickCount < spinUntil || random.nextInt(20) != 0) return false;
+            bowl = find(st -> st.getBlock() instanceof CatBowlBlock && st.getValue(CatBowlBlock.WATER) > 0, 12);
+            if (bowl == null) {
+                thirst = 600; // (none near: not thirsty for a while)
+                return false;
+            }
+            // (beside its water dish: the bowl's east side)
+            BlockPos east = bowl.east();
+            spot = level().getBlockState(east).getCollisionShape(level(), east).isEmpty() ? east : spotBy(bowl, false);
+            return spot != null;
+        }
+
+        @Override
+        public void start() {
+            drunk = 0;
+            walking = 0;
+            getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            BlockState st = level().getBlockState(bowl);
+            return drunk < 80 && walking < 240 && !isOrderedToSit() && st.getBlock() instanceof CatBowlBlock && st.getValue(CatBowlBlock.WATER) > 0;
+        }
+
+        @Override
+        public void tick() {
+            Vec3 w = CatBowlBlock.water(bowl);
+            getLookControl().setLookAt(w.x, w.y, w.z);
+            if (!near(centre(spot), 0.6) && !by(bowl, 1.1)) {
+                walking++;
+                walkTo(centre(spot), 1.0, 20);
+                return;
+            }
+            getNavigation().stop();
+            setMood(DRINKING);
+            drunk++;
+            if (drunk % 8 == 0 && level() instanceof ServerLevel server) {
+                CatBowlBlock.lapping(server, bowl);
+                if (drunk % 16 == 0) playSound(SoundEvents.GENERIC_DRINK, 0.25F, 1.6F + random.nextFloat() * 0.3F);
+            }
+            if (drunk == 80 && level() instanceof ServerLevel server) {
+                CatBowlBlock.drank(server, bowl);
+                thirst = 4800 + random.nextInt(3600);
+                cheer(5);
+            }
+        }
+
+        @Override
+        public void stop() {
+            if (mood() == DRINKING) setMood(AWAKE);
+        }
+    }
+
+    /** Very happy, now and then: the zoomies - a few mad laps round the room, then a flop down on its side. */
+    final class ZoomiesGoal extends Goal {
+        private int laps, flopped;
+        private Vec3 to;
+
+        ZoomiesGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return happiness >= 70 && zoomCooldown == 0 && mood() == AWAKE && !isOrderedToSit() && tickCount >= spinUntil && onGround()
+                    && random.nextInt(1200) == 0 && ownerNear(12);
+        }
+
+        @Override
+        public void start() {
+            laps = 4 + random.nextInt(3);
+            flopped = 0;
+            to = null;
+            playSound(SoundEvents.CAT_AMBIENT, 1.0F, 1.5F);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return (laps > 0 || flopped < 70) && !isOrderedToSit();
+        }
+
+        @Override
+        public void tick() {
+            if (laps > 0) {
+                if (to == null || near(to, 0.9) || getNavigation().isDone()) {
+                    var r = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPos(OiiaCatEntity.this, 6, 2);
+                    if (r == null && --laps <= 0) return;
+                    if (r != null) {
+                        to = r;
+                        laps--;
+                        getNavigation().moveTo(to.x, to.y, to.z, 1.9);
+                    }
+                }
+                return;
+            }
+            if (flopped++ == 0) { // (done: flopped down on its side, panting a little)
+                getNavigation().stop();
+                setMood(LOUNGING);
+            }
+        }
+
+        @Override
+        public void stop() {
+            if (mood() == LOUNGING) setMood(AWAKE);
+            zoomCooldown = 6000 + random.nextInt(6000);
+            cheer(4);
+        }
+    }
+
     final class LaserGoal extends Goal {
         private Player pointer;
         private Vec3 dot, going;

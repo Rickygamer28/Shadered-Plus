@@ -22,6 +22,9 @@ public final class IslandClientEvents {
                 com.example.skyblocks.client.WindChimesRenderer.forgetSprites();
                 com.example.skyblocks.client.ArcadeRenderer.forgetSprites();
                 com.example.skyblocks.client.ClawMachineRenderer.forgetSprites();
+                com.example.skyblocks.client.CatFlapRenderer.forgetSprites();
+                com.example.skyblocks.client.OiiaCatCoats.forget();
+                com.example.skyblocks.client.TerrariumRenderer.forgetSprites();
             });
         }
 

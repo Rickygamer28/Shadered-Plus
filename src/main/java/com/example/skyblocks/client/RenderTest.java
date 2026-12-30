@@ -910,7 +910,11 @@ public final class RenderTest {
             // the second round's screens and games (ScreensTwoTest)
             "s2scores 3252 -59.6 2.6 0 8", "s2holo 3262.5 -59.4 3.9 0 18", "s2holo night 3262.5 -59.4 3.9 0 18", "s2trophy 3267.5 -59.8 4.0 0 10",
             "s2keys 3272.5 -60 5.0 0 60", "s2wall1 3280 -59.9 2.6 0 0", "s2wall2 3280 -59.9 2.6 0 0", "s2wall3 3280 -59.9 2.6 0 0",
-            "s2wall4 3280 -59.9 2.6 0 0"
+            "s2wall4 3280 -59.9 2.6 0 0",
+            // the second round's cats and cosy corner (CatsTwoTest)
+            "c2coats 3302.5 -59.2 2.2 0 15", "c2pets 3313.5 -59.2 2.4 0 16", "c2pets 3312.5 -59.6 4.4 0 5", "c2knead 3325.5 -59.3 3.8 0 18", "c2terr 3336.5 -58.9 1.8 0 25",
+            "c2mist 3333 -59.45 4.3 0 12", "c2climb 3336.5 -59.55 4.6 0 8", "c2skins 3346.5 -59.0 3.2 0 22", "c2bowls 3354 -58.6 4.1 0 22",
+            "c2bowls night 3354 -58.6 4.1 0 22", "c2flap 3361 -59.4 4.0 0 8"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1137,6 +1141,9 @@ public final class RenderTest {
                                 for (String c : ScreensTwoTest.SCENE) { // (the second round's screens and games')
                                     run(server, c);
                                 }
+                                for (String c : CatsTwoTest.SCENE) { // (the second round's cats and cosy corner's)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1321,6 +1328,7 @@ public final class RenderTest {
                             where = FireTwoTest.setup(mc, where);
                             where = MusicTwoTest.setup(mc, where);
                             where = ScreensTwoTest.setup(mc, where);
+                            where = CatsTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1821,6 +1829,7 @@ public final class RenderTest {
                         FireTwoTest.tick(mc, ticks, spot);
                         MusicTwoTest.tick(mc, ticks, spot);
                         ScreensTwoTest.tick(mc, ticks, spot);
+                        CatsTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

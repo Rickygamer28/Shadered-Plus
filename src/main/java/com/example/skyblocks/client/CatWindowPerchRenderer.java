@@ -42,7 +42,12 @@ public class CatWindowPerchRenderer implements BlockEntityRenderer<SimpleRendere
         }
         BlockPos pos = be.getBlockPos();
         if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (it and the window's view hidden behind walls)
-        if (level.getEntitiesOfClass(OiiaCatEntity.class, new AABB(pos).inflate(0.6), c -> c.mood() == OiiaCatEntity.WINDOW).isEmpty()) {
+        // (a cat looking out of it: looked for once a tick, not each frame - clientA 1 if one is)
+        if (be.clientTick != level.getGameTime()) {
+            be.clientTick = level.getGameTime();
+            be.clientA = level.getEntitiesOfClass(OiiaCatEntity.class, new AABB(pos).inflate(0.6), c -> c.mood() == OiiaCatEntity.WINDOW).isEmpty() ? 0 : 1;
+        }
+        if (be.clientA == 0) {
             return; // (no one's looking)
         }
         Direction in = state.getValue(CatWindowPerchBlock.FACING).getOpposite(), side = in.getClockWise();

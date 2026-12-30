@@ -308,6 +308,11 @@ public final class GlowTrails {
     /** Glowing items say which sky. */
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent event) {
+        Integer coat = event.getItemStack().get(com.example.skyblocks.ModComponents.COAT.get());
+        if (coat != null && coat != 0) { // (an OIIA cat's coat)
+            event.getToolTip().add(Component.translatable("coat.skyblocks." + com.example.skyblocks.OiiaCatCoat.NAMES[com.example.skyblocks.OiiaCatCoat.clamp(coat)])
+                    .withStyle(ChatFormatting.GRAY));
+        }
         String name = SkyGlow.of(event.getItemStack());
         SkyblockType sky = SkyGlow.sky(name);
         if (sky == null) {

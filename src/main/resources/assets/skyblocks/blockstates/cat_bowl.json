@@ -1,19 +1,118 @@
 {
-  "variants": {
-    "food=0": {
-      "model": "skyblocks:block/cat_bowl_0"
+  "multipart": [
+    {
+      "when": {
+        "water": "0",
+        "food": "0"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_0"
+      }
     },
-    "food=1": {
-      "model": "skyblocks:block/cat_bowl_1"
+    {
+      "when": {
+        "water": "1|2|3",
+        "food": "0"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_side_0"
+      }
     },
-    "food=2": {
-      "model": "skyblocks:block/cat_bowl_2"
+    {
+      "when": {
+        "water": "0",
+        "food": "1"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_1"
+      }
     },
-    "food=3": {
-      "model": "skyblocks:block/cat_bowl_3"
+    {
+      "when": {
+        "water": "1|2|3",
+        "food": "1"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_side_1"
+      }
     },
-    "food=4": {
-      "model": "skyblocks:block/cat_bowl_4"
+    {
+      "when": {
+        "water": "0",
+        "food": "2"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_2"
+      }
+    },
+    {
+      "when": {
+        "water": "1|2|3",
+        "food": "2"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_side_2"
+      }
+    },
+    {
+      "when": {
+        "water": "0",
+        "food": "3"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_3"
+      }
+    },
+    {
+      "when": {
+        "water": "1|2|3",
+        "food": "3"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_side_3"
+      }
+    },
+    {
+      "when": {
+        "water": "0",
+        "food": "4"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_4"
+      }
+    },
+    {
+      "when": {
+        "water": "1|2|3",
+        "food": "4"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_side_4"
+      }
+    },
+    {
+      "when": {
+        "water": "1"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_water_1"
+      }
+    },
+    {
+      "when": {
+        "water": "2"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_water_2"
+      }
+    },
+    {
+      "when": {
+        "water": "3"
+      },
+      "apply": {
+        "model": "skyblocks:block/cat_bowl_water_3"
+      }
     }
-  }
+  ]
 }

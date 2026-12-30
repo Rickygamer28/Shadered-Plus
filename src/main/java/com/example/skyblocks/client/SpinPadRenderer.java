@@ -368,7 +368,7 @@ public class SpinPadRenderer implements BlockEntityRenderer<SpinPadBlockEntity> 
             return;
         }
         if (!(be.clientCatModel instanceof com.noodlegamer76.shadered.client.renderer.assimp.RenderableModel)) {
-            be.clientCatModel = OiiaCatModel.create(OiiaCatModel.SPIN_MODEL);
+            be.clientCatModel = OiiaCatCoats.model(OiiaCatModel.SPIN_MODEL, 0); // (the tabby, its fur and eyes as the cats have them)
         }
         if (!(be.clientCatModel instanceof com.noodlegamer76.shadered.client.renderer.assimp.RenderableModel model)) {
             return;

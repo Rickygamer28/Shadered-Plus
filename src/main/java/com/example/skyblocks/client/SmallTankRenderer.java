@@ -146,7 +146,9 @@ public class SmallTankRenderer implements BlockEntityRenderer<SmallTankBlockEnti
         float lit = Math.max(LightTexture.block(light) / 15.0F, LightTexture.sky(light) / 15.0F * day);
         long h = pos.asLong() * 0x9E3779B97F4A7C15L;
         float seed = (float) ((h >>> 40) & 0xFFFF) / 65536.0F;
-        box(buffers.getBuffer(Types.TANK), poseStack.last().pose(), shape, face, g[3], g[4], lit, be.variant(), seed, EVENTS.slot(pos.asLong()));
+        // (a fishbowl's ornament, and its sea pickles, with its fish: variant + 4 x ornament + 32 x (sea pickles - 1))
+        int info = be.variant() + (shape == SmallTankBlock.BOWL ? 4 * be.ornament() + 32 * (be.pickles() - 1) : 0);
+        box(buffers.getBuffer(Types.TANK), poseStack.last().pose(), shape, face, g[3], g[4], lit, info, seed, EVENTS.slot(pos.asLong()));
     }
 
     /** A tank as an item: one block of it, drawn at once with this item's matrix. */

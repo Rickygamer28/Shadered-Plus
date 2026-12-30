@@ -24,6 +24,13 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class CatFlapRenderer implements BlockEntityRenderer<CatFlapBlockEntity> {
     private static final ResourceLocation DOOR = ResourceLocation.fromNamespaceAndPath("skyblocks", "block/cat_flap_door");
+    /** (Its door's texture, looked up once - again after a resource reload.) */
+    private static TextureAtlasSprite doorSprite;
+
+    public static void forgetSprites() {
+        doorSprite = null;
+        lockSprites = null;
+    }
     /** How far it swings out, pushed open (degrees). */
     private static final float OPEN = 70.0F;
     private static final float X0 = 4 / 16F, X1 = 12 / 16F, Y0 = 1.25F / 16, HINGE = 8.25F / 16;
@@ -56,7 +63,8 @@ public class CatFlapRenderer implements BlockEntityRenderer<CatFlapBlockEntity> 
         float a = angle(be, st.getValue(CatFlapBlock.OPEN));
         if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.5, 0, 0.5))) return;
         Direction facing = st.getValue(CatFlapBlock.FACING);
-        TextureAtlasSprite door = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(DOOR);
+        TextureAtlasSprite door = doorSprite;
+        if (door == null) doorSprite = door = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(DOOR);
         VertexConsumer v = buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         pose.pushPose();
         pose.translate(0.5F, 0, 0.5F);
@@ -66,7 +74,46 @@ public class CatFlapRenderer implements BlockEntityRenderer<CatFlapBlockEntity> 
         // side's door hanging flat meanwhile
         door(pose, v, door, -0.1F / 16, -0.25F / 16, Math.max(a, 0), LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(facing)));
         door(pose, v, door, 16.1F / 16, 16.25F / 16, Math.min(a, 0), LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(facing.getOpposite())));
+        if (st.getValue(CatFlapBlock.LOCKED)) { // (locked: an iron bolt shot across the foot of its door, both sides, a red tab on it)
+            TextureAtlasSprite[] lock = lockSprites;
+            if (lock == null) {
+                var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+                lockSprites = lock = new TextureAtlasSprite[] {atlas.getSprite(ResourceLocation.withDefaultNamespace("block/iron_block")),
+                        atlas.getSprite(ResourceLocation.withDefaultNamespace("block/redstone_block"))};
+            }
+            int front = LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(facing)),
+                    back = LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(facing.getOpposite()));
+            bolt(pose, v, lock, -0.5F / 16, -0.12F / 16, front);
+            bolt(pose, v, lock, 16.12F / 16, 16.5F / 16, back);
+        }
         pose.popPose();
+    }
+
+    private static TextureAtlasSprite[] lockSprites;
+
+    /** The bolt: a bar of iron across the door's foot, from z0 to z1 (its plate on the wall beside it), a red tab in its middle. */
+    private static void bolt(PoseStack pose, VertexConsumer v, TextureAtlasSprite[] s, float z0, float z1, int light) {
+        PoseStack.Pose p = pose.last();
+        float y0 = 3.1F / 16, y1 = 4.5F / 16, out = z0 < 0 ? -0.3F / 16 : 0.3F / 16; // (the tab standing proud of the bar)
+        cube(v, p, s[0], 2.4F / 16, y0, z0, 13.6F / 16, y1, z1, light, 0.6F);
+        cube(v, p, s[1], 7.0F / 16, y0 - 0.3F / 16, Math.min(z0, z0 + out), 9.0F / 16, y1 + 0.9F / 16, Math.max(z1, z1 + out), light, 1.0F);
+    }
+
+    private static void cube(VertexConsumer v, PoseStack.Pose p, TextureAtlasSprite s, float x0, float y0, float z0, float x1, float y1, float z1, int light,
+                             float shade) {
+        float u0 = s.getU(0.3F), u1 = s.getU(0.7F), va = s.getV(0.3F), vb = s.getV(0.7F);
+        float[][] f = {{x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, 0, 0, -1}, {x1, y0, z1, x0, y0, z1, x0, y1, z1, x1, y1, z1, 0, 0, 1},
+                {x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0, 1, 0}, {x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, 0, -1, 0},
+                {x0, y0, z1, x0, y0, z0, x0, y1, z0, x0, y1, z1, -1, 0, 0}, {x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0, 1, 0, 0}};
+        float[][] uv = {{u0, vb}, {u1, vb}, {u1, va}, {u0, va}};
+        for (float[] q : f) {
+            float k = shade * (q[13] > 0 ? 1.0F : q[13] < 0 ? 0.55F : q[14] != 0 ? 0.85F : 0.7F);
+            int c = 0xFF000000 | (int) (255 * k) << 16 | (int) (255 * k) << 8 | (int) (255 * k);
+            for (int i = 0; i < 4; i++) {
+                v.addVertex(p, q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).setColor(c).setUv(uv[i][0], uv[i][1]).setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(light).setNormal(p, q[12], q[13], q[14]);
+            }
+        }
     }
 
     /** A door flat at z (hinged along its top, at hingeZ), swung this far about it, both its faces. */

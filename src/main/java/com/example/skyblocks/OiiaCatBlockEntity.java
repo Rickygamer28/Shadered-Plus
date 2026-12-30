@@ -42,9 +42,44 @@ public class OiiaCatBlockEntity extends BlockEntity {
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
+    /** Its coat (OiiaCatCoat). */
+    private int coat;
+
+    public int coat() {
+        return coat;
+    }
+
+    public void setCoat(int coat) {
+        this.coat = OiiaCatCoat.clamp(coat);
+        clientModel = clientSpinModel = null; // (drawn again, in its new coat)
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    protected void applyImplicitComponents(net.minecraft.world.level.block.entity.BlockEntity.DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        coat = OiiaCatCoat.clamp(input.getOrDefault(ModComponents.COAT.get(), 0));
+    }
+
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        if (coat != 0) builder.set(ModComponents.COAT.get(), coat);
+    }
+
+    @Override
+    public void removeComponentsFromTag(net.minecraft.nbt.CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("coat");
+    }
+
     @Override
     protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        int was = coat;
+        coat = OiiaCatCoat.clamp(tag.getInt("coat"));
+        if (coat != was) clientModel = clientSpinModel = null;
         speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
         dance = tag.getBoolean("dance");
     }
@@ -54,6 +89,7 @@ public class OiiaCatBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         if (speed != 1) tag.putInt("speed", speed);
         if (dance) tag.putBoolean("dance", true);
+        if (coat != 0) tag.putInt("coat", coat);
     }
 
     @Override

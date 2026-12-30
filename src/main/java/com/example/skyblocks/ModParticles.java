@@ -27,5 +27,8 @@ public final class ModParticles {
     /** A scrap of confetti in a bright colour, fluttering down (client/ConfettiParticle): a trophy's celebration. */
     public static final Supplier<SimpleParticleType> CONFETTI = TYPES.register("confetti", () -> new SimpleParticleType(false));
 
+    /** A tuft of a cat's fur, brushed off, in its coat's colour (client/FurParticle; its speed x: the coat). */
+    public static final Supplier<SimpleParticleType> FUR = TYPES.register("fur", () -> new SimpleParticleType(false));
+
     private ModParticles() {}
 }

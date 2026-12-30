@@ -17,6 +17,11 @@ public final class ModComponents {
             () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
 
+    /** An OIIA cat block's coat (OiiaCatCoat: 0 tabby .. ), kept when it's picked up. */
+    public static final Supplier<DataComponentType<Integer>> COAT = COMPONENTS.register("coat",
+            () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
+
     /** A picture disc (paper on a blank, on the lathe): its cover printed across the whole record, under clear vinyl. */
     public static final Supplier<DataComponentType<Boolean>> PICTURE = COMPONENTS.register("picture_disc",
             () -> DataComponentType.<Boolean>builder().persistent(com.mojang.serialization.Codec.BOOL)

@@ -2,7 +2,8 @@
   "multipart": [
     {
       "when": {
-        "scene": "0"
+        "scene": "0",
+        "pair": "none"
       },
       "apply": {
         "model": "skyblocks:block/terrarium_desert"
@@ -10,7 +11,8 @@
     },
     {
       "when": {
-        "scene": "1"
+        "scene": "1",
+        "pair": "none"
       },
       "apply": {
         "model": "skyblocks:block/terrarium_jungle"
@@ -605,7 +607,8 @@
     },
     {
       "when": {
-        "scene": "2"
+        "scene": "2",
+        "pair": "none"
       },
       "apply": {
         "model": "skyblocks:block/terrarium_pond"
@@ -796,6 +799,264 @@
       },
       "apply": {
         "model": "skyblocks:block/terrarium_join_jungle_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "scene": "0",
+        "pair": "left",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_desert_left"
+      }
+    },
+    {
+      "when": {
+        "scene": "0",
+        "pair": "left",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_desert_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "scene": "0",
+        "pair": "left",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_desert_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "scene": "0",
+        "pair": "left",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_desert_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "scene": "0",
+        "pair": "right",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_desert_right"
+      }
+    },
+    {
+      "when": {
+        "scene": "0",
+        "pair": "right",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_desert_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "scene": "0",
+        "pair": "right",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_desert_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "scene": "0",
+        "pair": "right",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_desert_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "scene": "1",
+        "pair": "left",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_jungle_left"
+      }
+    },
+    {
+      "when": {
+        "scene": "1",
+        "pair": "left",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_jungle_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "scene": "1",
+        "pair": "left",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_jungle_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "scene": "1",
+        "pair": "left",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_jungle_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "scene": "1",
+        "pair": "right",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_jungle_right"
+      }
+    },
+    {
+      "when": {
+        "scene": "1",
+        "pair": "right",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_jungle_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "scene": "1",
+        "pair": "right",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_jungle_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "scene": "1",
+        "pair": "right",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_jungle_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "scene": "2",
+        "pair": "left",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_pond_left"
+      }
+    },
+    {
+      "when": {
+        "scene": "2",
+        "pair": "left",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_pond_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "scene": "2",
+        "pair": "left",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_pond_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "scene": "2",
+        "pair": "left",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_pond_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "scene": "2",
+        "pair": "right",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_pond_right"
+      }
+    },
+    {
+      "when": {
+        "scene": "2",
+        "pair": "right",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_pond_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "scene": "2",
+        "pair": "right",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_pond_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "scene": "2",
+        "pair": "right",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "skyblocks:block/terrarium_pair_pond_right",
         "y": 270
       }
     }

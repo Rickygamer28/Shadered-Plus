@@ -43,11 +43,13 @@ public class CatBowlBlock extends Block {
     public static final MapCodec<CatBowlBlock> CODEC = simpleCodec(CatBowlBlock::new);
     public static final IntegerProperty FOOD = IntegerProperty.create("food", 0, 4);
     public static final EnumProperty<DyeColor> COLOR = CatBedBlock.COLOR;
-    private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 3, 12);
+    private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 3, 12), DOUBLE = Block.box(0, 0, 4, 16, 3, 12);
+    /** Its water dish (beside the bowl, to the east): how much water's in it - 0 none (no dish), 1-3. */
+    public static final IntegerProperty WATER = IntegerProperty.create("water", 0, 3);
 
     public CatBowlBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FOOD, 0).setValue(COLOR, DyeColor.LIGHT_BLUE));
+        registerDefaultState(stateDefinition.any().setValue(FOOD, 0).setValue(COLOR, DyeColor.LIGHT_BLUE).setValue(WATER, 0));
     }
 
     @Override
@@ -57,12 +59,12 @@ public class CatBowlBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FOOD, COLOR);
+        builder.add(FOOD, COLOR, WATER);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return state.getValue(WATER) > 0 ? DOUBLE : SHAPE;
     }
 
     @Override
@@ -133,6 +135,24 @@ public class CatBowlBlock extends Block {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        // water (a bucket fills it, a bottle a third): its water dish beside the bowl
+        boolean bucket = stack.is(Items.WATER_BUCKET), bottle = stack.is(Items.POTION)
+                && stack.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY)
+                .is(net.minecraft.world.item.alchemy.Potions.WATER);
+        if (bucket || bottle) {
+            if (state.getValue(WATER) >= 3) {
+                return ItemInteractionResult.FAIL;
+            }
+            if (!level.isClientSide) {
+                level.setBlock(pos, state.setValue(WATER, bucket ? 3 : state.getValue(WATER) + 1), Block.UPDATE_ALL);
+                level.playSound(null, pos, bucket ? SoundEvents.BUCKET_EMPTY : SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F, 1.2F);
+                if (!player.getAbilities().instabuild) {
+                    player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(stack, player,
+                            new ItemStack(bucket ? Items.BUCKET : Items.GLASS_BOTTLE)));
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (food(stack)) {
             if (state.getValue(FOOD) >= 4) {
                 return ItemInteractionResult.FAIL;
@@ -153,6 +173,25 @@ public class CatBowlBlock extends Block {
         if (state.getBlock() instanceof CatBowlBlock && state.getValue(FOOD) > 0) {
             level.setBlock(pos, state.setValue(FOOD, state.getValue(FOOD) - 1), Block.UPDATE_ALL);
         }
+    }
+
+    /** A cat's had a drink: a little less water (the dish stays, empty, at 1 - its last drink leaves it at 0 and it's gone). */
+    static void drank(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof CatBowlBlock && state.getValue(WATER) > 0) {
+            level.setBlock(pos, state.setValue(WATER, state.getValue(WATER) - 1), Block.UPDATE_ALL);
+        }
+    }
+
+    /** Where its water is (the dish's middle, on the surface). */
+    static net.minecraft.world.phys.Vec3 water(BlockPos pos) {
+        return new net.minecraft.world.phys.Vec3(pos.getX() + 12.0 / 16, pos.getY() + 1.6 / 16, pos.getZ() + 0.5);
+    }
+
+    /** Ripples and drops as a cat laps at its water. */
+    static void lapping(ServerLevel level, BlockPos pos) {
+        var w = water(pos);
+        level.sendParticles(ParticleTypes.SPLASH, w.x, w.y + 0.02, w.z, 2, 0.06, 0.0, 0.06, 0.0);
     }
 
     /** Crumbs while a cat eats. */
