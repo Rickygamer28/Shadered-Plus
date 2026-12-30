@@ -27,11 +27,17 @@ def mix(a, b, w):
 def palate(u, v):  # pink, deeper red further in; soft ridges across it
     c = mix((0.88, 0.55, 0.57), (0.45, 0.14, 0.17), v ** 1.2)
     ridge = 0.5 + 0.5 * np.cos((v * 6.0 + 0.2 * np.cos((u - 0.5) * 3.0)) * 2 * np.pi)
-    return c * (0.9 + 0.12 * ridge[..., None])
+    return lining(c * (0.9 + 0.12 * ridge[..., None]), v)
 
 
 def floor_(u, v):
-    return mix((0.84, 0.48, 0.5), (0.4, 0.12, 0.14), v ** 1.1) * (1 - 0.12 * np.abs(u - 0.5)[..., None])
+    return lining(mix((0.84, 0.48, 0.5), (0.4, 0.12, 0.14), v ** 1.1) * (1 - 0.12 * np.abs(u - 0.5)[..., None]), v)
+
+
+def lining(c, v):  # the top of the palate's and floor's boxes: its lips' dark lining (their first two rows of the mesh)
+    w = 1 - np.clip((v - 0.1) / 0.24, 0, 1)
+    w = w * w * (3 - 2 * w)
+    return c * (1 - w[..., None]) + np.array((0.15, 0.09, 0.09)) * w[..., None]
 
 
 def throat(u, v):

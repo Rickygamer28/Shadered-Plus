@@ -18,7 +18,7 @@ OUT = "src/main/resources/assets/skyblocks/models/complex/oiia_cat_rigged.glb"
 
 d = np.load(CUT)
 P, N, T, I = d["P"].astype(np.float32), d["N"].astype(np.float32), d["T"].astype(np.float32), d["I"].astype(np.uint32)
-LOW, PART = d["low"], d["part"]
+LOW, PART, JW = d["low"], d["part"], d["jw"]
 FWD, RIGHT, UP, PT, PN = d["frame"]
 RC, FRONT_Y, FRONT_F, CORNER_F, HALF_W = d["params"]
 TONGUE = d["tongue"]
@@ -27,7 +27,7 @@ import cv2
 PNG = cv2.imencode(".png", cv2.resize(cv2.imread(TEX), (512, 512), interpolation=cv2.INTER_AREA))[1].tobytes()
 
 # the face looks a little to one side (its head's turned): its jaw hinges about the face's own across
-JAW_AT = UP * 21.2 + FWD * 20.4 + RIGHT * RC  # (at its mouth's corners: so the skin behind them barely moves)
+JAW_AT = UP * 21.6 + FWD * 20.4 + RIGHT * RC  # (behind its mouth's corners, under its cheeks: where a cat's jaw hinges)
 
 # the bones: name, parent, joint (model units). The body is the chest (the root); the back is in three (chest, the
 # middle of the back, the hips - which carry the back legs and the tail), so it arches and curls; a neck carries the
@@ -84,11 +84,41 @@ zy = np.stack([z, y], 1)
 head = smooth(-2.5, 2.5, (zy - NECK_C) @ NECK_N)
 neck = smooth(-2.5, 2.5, (zy - NECK2_C) @ NECK_N) * (y > 12.0) * smooth(12.0, 16.0, y)
 neck = np.maximum(neck - head, 0.0)
-# the jaw: its chin and lower lip - below the mouth line (the lower lip's own vertices, cut from the upper's), in from
-# the mouth's corners, closing to nothing at them (so the corners stay shut)
-side = (P - PT) @ PN
-below = ((side < -1e-4) | (LOW == 1)) & (LOW != 3)
-jaw = below * smooth(CORNER_F - 2.6, CORNER_F + 0.4, F) * (1.0 - smooth(HALF_W + 0.4, HALF_W + 2.4, np.abs(R))) * smooth(17.6, 19.6, y)
+# the jaw: its lower lip (the back edge of its mouth slot) and the underside of its head behind it. Which skin goes with
+# it is a smooth field over the skin round its mouth - one on its lower lip, nothing on its upper, settling between
+# (so round the corners it eases, no seams) - and, further off, by height: under its lips, with its jaw. Then it eases
+# shut at the corners, and out behind its hinge and down its neck.
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import spsolve
+LIPU, LIPL = d["lipu"], d["lipl"]
+LIPS = np.concatenate([LIPU, LIPL])
+dcorner = np.minimum(np.linalg.norm(P - LIPL[0], axis=1), np.linalg.norm(P - LIPL[-1], axis=1))
+near = np.sqrt(((P[:, None, :] - LIPS[None, :, :]) ** 2).sum(-1))
+dslot, ylip = near.min(1), LIPS[near.argmin(1), 1]
+prior = smooth(ylip + 0.4, ylip - 0.5, y)          # (far off: by height)
+reg = skin & (dslot < 3.0)
+fixed = skin & ((LOW == 1) | (LOW == 3) | (dcorner < 0.05) | (reg & (dslot > 2.6)))
+val = np.where(LOW == 1, 1.0, np.where((LOW == 3) | (dcorner < 0.05), 0.0, prior))
+E = I.reshape(-1, 3)
+ea = np.concatenate([E[:, 0], E[:, 1], E[:, 2]]); eb = np.concatenate([E[:, 1], E[:, 2], E[:, 0]])
+m = reg[ea] & reg[eb]
+ea, eb = np.concatenate([ea[m], eb[m]]), np.concatenate([eb[m], ea[m]])
+free = np.where(reg & ~fixed)[0]
+idx = -np.ones(len(P), int); idx[free] = np.arange(len(free))
+deg = np.bincount(ea, minlength=len(P)).astype(float)
+rows, cols, vals = [idx[free]], [idx[free]], [deg[free]]
+rhs = np.zeros(len(free))
+fa = idx[ea] >= 0
+ff = fa & (idx[eb] >= 0)
+rows.append(idx[ea[ff]]); cols.append(idx[eb[ff]]); vals.append(-np.ones(ff.sum()))
+fx = fa & (idx[eb] < 0)
+np.add.at(rhs, idx[ea[fx]], val[eb[fx]])
+A = coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(len(free), len(free))).tocsr()
+field = prior.copy()
+field[fixed] = val[fixed]
+field[free] = np.clip(spsolve(A, rhs), 0, 1)
+taper = smooth(0.25, 1.6, dcorner)
+jaw = field * taper * smooth(18.0, 21.0, F) * smooth(17.6, 19.6, y) * skin
 jaw = jaw * head
 ears = smooth(32.6, 34.6, y) * smooth(13.0, 15.5, z) * head * smooth(2.0, 3.6, np.abs(x - 0.7))  # (the ears only: not the top of its head between them)
 W[:, col("ear_l")] = ears * smooth(0.6, 1.8, x)
@@ -125,11 +155,9 @@ W[:, col("body")] = np.clip(1.0 - W.sum(1), 0.0, 1.0)
 # stretched between; its tongue its own (its root on the jaw)
 inner = ~skin
 W[inner] = 0
-W[(PART == 1) | (PART == 4), col("head")] = 1
-W[(PART == 2) | (PART == 5), col("jaw")] = 1
-th = PART == 3
-W[th & (LOW == 0), col("head")] = 1
-W[th & (LOW == 1), col("jaw")] = 1
+bag = (PART >= 1) & (PART <= 5)   # (its jaw's share of each row of it, as cut.py made it, easing to its corners)
+W[bag, col("jaw")] = taper[bag] * JW[bag]
+W[bag, col("head")] = 1 - W[bag, col("jaw")]
 tg = PART == 6
 along = np.clip(((P - TONGUE[0]) @ (TONGUE[1] - TONGUE[0])) / np.sum((TONGUE[1] - TONGUE[0]) ** 2), 0, 1)
 W[tg, col("tongue")] = smooth(0.0, 0.35, along[tg])

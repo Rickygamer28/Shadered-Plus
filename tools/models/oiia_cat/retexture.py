@@ -72,11 +72,14 @@ side = np.clip(np.abs(P[:, 0]) / 10.0, 0, 1)[:, None] * (np.array(names)[J4[:, 0
 vflow = vflow + side * np.array([0, -0.45, 0]) * (vflow[:, 2:3] < -0.3)
 headw = np.einsum("vk->v", W4 * np.isin(np.array(names)[J4], ["head", "jaw"]))
 earw = np.einsum("vk->v", W4 * np.isin(np.array(names)[J4], ["ear_l", "ear_r"]))
+NJ = np.array(names)[J4]
+legw = np.einsum("vk->v", W4 * (np.char.startswith(NJ, "leg") | np.char.startswith(NJ, "paw") | np.char.startswith(NJ, "toe")))
+tailw = np.einsum("vk->v", W4 * np.char.startswith(np.array(names)[J4], "tail"))
 ao = AO if AO is not None and len(AO) == len(P) else np.ones(len(P), np.float32)
 
 # ---- texel by texel: where it is, its normal, its fur's way (in the texture), the face ----
 pos = np.zeros((S, S, 3), np.float32); nor = np.zeros((S, S, 3), np.float32); flow = np.zeros((S, S, 2), np.float32)
-hw = np.zeros((S, S), np.float32); cov = np.zeros((S, S), np.uint8); aot = np.ones((S, S), np.float32); ew = np.zeros((S, S), np.float32)
+hw = np.zeros((S, S), np.float32); cov = np.zeros((S, S), np.uint8); aot = np.ones((S, S), np.float32); ew = np.zeros((S, S), np.float32); lw = np.zeros((S, S), np.float32); tw = np.zeros((S, S), np.float32)
 for t in I:
     uv = T[t] * S
     x0, y0 = np.floor(uv.min(0)).astype(int); x1, y1 = np.ceil(uv.max(0)).astype(int)
@@ -108,14 +111,14 @@ for t in I:
     f2 = ab[0][:, None] * d1 + ab[1][:, None] * d2
     f2 /= np.maximum(np.linalg.norm(f2, axis=1, keepdims=True), 1e-6)
     Y, X = ys + y0, xs + x0
-    pos[Y, X] = w @ P[t]; nor[Y, X] = nrm; flow[Y, X] = f2; hw[Y, X] = w @ headw[t]; cov[Y, X] = 1; aot[Y, X] = w @ ao[t]; ew[Y, X] = w @ earw[t]
+    pos[Y, X] = w @ P[t]; nor[Y, X] = nrm; flow[Y, X] = f2; hw[Y, X] = w @ headw[t]; cov[Y, X] = 1; aot[Y, X] = w @ ao[t]; ew[Y, X] = w @ earw[t]; lw[Y, X] = w @ legw[t]; tw[Y, X] = w @ tailw[t]
 # (outside the pieces: their nearest texel's, so nothing tears at their edges)
 dist, lab = cv2.distanceTransformWithLabels((1 - cov).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
 ys, xs = np.nonzero(cov)
 src = np.zeros((lab.max() + 1, 2), int)
 src[lab[ys, xs]] = np.stack([ys, xs], 1)
 near = src[lab]
-for arr in (pos, nor, flow, hw, aot, ew):
+for arr in (pos, nor, flow, hw, aot, ew, lw, tw):
     arr[...] = arr[near[..., 0], near[..., 1]]
 edge = cv2.distanceTransform(cov, cv2.DIST_L2, 5)
 # (the flow smoothed: no sudden turns from triangle to triangle)
@@ -204,5 +207,8 @@ for (cu, cv), r in (((175.7, 495.4), 11.0), ((163.6, 547.9), 10.5)):
 m4[..., 0] = (np.maximum(eyes, m4[..., 0] / 255.0 * (1 - near)) * 255 + 0.5).astype(np.uint8)
 cv2.imwrite(MASKS, m4)
 cv2.imwrite(OUT, (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8))
+half = lambda a: cv2.resize(a, (1024, 1024), interpolation=cv2.INTER_AREA)
+np.savez("/tmp/coatmaps.npz", pos=half(pos), nor=half(nor), aot=half(aot), ew=half(ew), hw=half(hw), lw=half(lw), tw=half(tw), cov=half(cov.astype(np.float32)),
+         lum=half(base.mean(2)))
 cv2.imwrite("/tmp/retex_flow.png", (np.dstack([cov, flow[..., 1] * 0.5 + 0.5, flow[..., 0] * 0.5 + 0.5]) * 255).astype(np.uint8))
 print("done", OUT)

@@ -14,20 +14,23 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The OIIA cat's coats, drawn (OiiaCatCoat): its tabby (textures/entity/oiia_cat_tabby.png, 2048: the model's photo
  * texture remade with real fur - tools/models/oiia_cat/retexture.py) and each other coat made from it once, when first
- * needed, off the render thread: its brightness split into its tone (the big shapes: light and shade), its pattern (its
- * stripes) and its fur (the fine strands), and each coat its own mix of them - a ginger tabby keeps its stripes, a black or
- * white cat barely any, all of them their fur and shading - mapped onto the coat's own colours; a Siamese's points and a
- * tuxedo's white through their masks (textures/entity/oiia_cat_coat_masks.png - red: the points, green: the white, blue:
- * kept as it is (eyes, nose, the inside of its mouth), alpha: the pink insides of its ears). Drawn mipmapped, so it
- * stays smooth far off.
+ * needed, off the render thread: the coat's own colour, its back a little darker, its light patches (muzzle, chest, paws)
+ * and its underside lighter, as much of the tabby's stripes as it keeps (a ginger all of them, a black cat none), shaded
+ * (tucked-away fur darker), then the tabby's own fine fur over it; a Siamese's points and a tuxedo's white blended in,
+ * the insides of its ears pink, its eyes, nose and the inside of its mouth kept as they are. Its masks
+ * (tools/models/oiia_cat/coat_masks.py, which previews every coat the same way): textures/entity/oiia_cat_coat_masks.png
+ * (red: the points, green: the white, blue: kept as it is, alpha: the insides of its ears) and oiia_cat_coat_masks2.png
+ * (red: its shading, green: its underside above a half / its back below, blue: its stripes, alpha: how much fur shows).
+ * Drawn mipmapped, so it stays smooth far off.
  */
 public final class OiiaCatCoats {
     private OiiaCatCoats() {}
 
     private static final ResourceLocation TABBY = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/oiia_cat_tabby.png"),
             MASKS = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/oiia_cat_coat_masks.png"),
+            MASKS2 = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/oiia_cat_coat_masks2.png"),
             ICON = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/item/oiia_cat.png");
-    /** Each coat's colours, dark to light (RGB, six); a Siamese's body then its points, a tuxedo's black then its white. */
+    /** Each coat's shades, dark to light (RGB, six: its icon's); a Siamese's body then its points, a tuxedo's black then its white. */
     private static final int[][] STOPS = {
             null,
             {0x4A2109, 0x86400F, 0xC2661F, 0xE59C50, 0xF6D2A0, 0xFFF1DC}, // ginger
@@ -39,18 +42,25 @@ public final class OiiaCatCoats {
             {0x8A7764, 0xB9A68E, 0xDCCDB8, 0xECE2D3, 0xF6EFE5, 0xFFFAF2, 0x120B07, 0x24170F, 0x3A271B, 0x54392A, 0x71513E, 0x8D6C56}, // siamese
             {0x050506, 0x0E0E10, 0x1B1B1F, 0x2C2C31, 0x45454B, 0x6A6A70, 0x8F8A84, 0xBDB8B2, 0xDCD8D2, 0xEEEBE6, 0xF8F6F3, 0xFFFFFF}, // tuxedo
     };
-    /** Each coat's mix (its tone kept, its stripes kept, its fur kept), its brightness shifted, its contrast - and its second colours'. */
-    private static final float[][] MIX = {
+    /**
+     * Each coat (as coat_masks.py's COATS): its colour, its light patches', its underside's (RGB); how much it takes of its
+     * light patches, its underside, the tabby's stripes and its fur; a sheen along its back; its back darker. A Siamese's
+     * points and a tuxedo's white are coats of their own (POINTS, the white cat's), blended in.
+     */
+    private record Look(int body, int patch, int under, float patchK, float underK, float stripeK, float furK, float sheen, float back) {}
+    private static final Look[] LOOKS = {
             null,
-            {1.0F, 1.0F, 1.0F, 0.04F, 1.0F},
-            {1.0F, 0.75F, 1.0F, 0.03F, 1.0F},
-            {0.55F, 0.12F, 1.15F, -0.12F, 0.9F},
-            {0.55F, 0.1F, 0.7F, 0.3F, 0.7F},
-            {0.9F, 0.55F, 0.9F, 0.12F, 0.95F},
-            {0.8F, 0.28F, 1.05F, -0.02F, 0.95F},
-            {0.55F, 0.15F, 0.85F, 0.22F, 0.8F, 0.8F, 0.25F, 1.0F, -0.05F, 0.9F},
-            {0.55F, 0.12F, 1.15F, -0.12F, 0.9F, 0.55F, 0.1F, 0.7F, 0.3F, 0.7F},
+            new Look(0xD07C3A, 0xF4D4A8, 0xF0CC9C, 0.85F, 0.35F, 0.8F, 0.85F, 0.0F, 0.12F), // ginger
+            new Look(0x6F7781, 0xACB3BC, 0x98A0AA, 0.1F, 0.3F, 0.22F, 0.95F, 1.0F, 0.12F), // grey
+            new Look(0x141416, 0x1C1C20, 0x19191C, 0.05F, 0.05F, 0.05F, 0.9F, 2.2F, 0.0F), // black
+            new Look(0xF4F1EA, 0xFCFBF8, 0xFAF8F4, 0.2F, 0.2F, 0.02F, 0.6F, 0.0F, 0.05F), // white
+            new Look(0xE6C294, 0xF7E8D2, 0xF4E0C4, 0.4F, 0.35F, 0.4F, 0.8F, 0.0F, 0.12F), // cream
+            new Look(0x5A3B2A, 0x7D5A45, 0x6C4C3A, 0.1F, 0.25F, 0.1F, 0.95F, 1.2F, 0.16F), // chocolate
+            new Look(0xEFE3CE, 0xF8F1E5, 0xF6EFE3, 0.3F, 0.3F, 0.03F, 0.6F, 0.0F, 0.06F), // siamese
+            null, // tuxedo: the black cat's, its white the white cat's
     };
+    private static final Look POINTS = new Look(0x3A271C, 0x4A3426, 0x44301F, 0.0F, 0.0F, 0.05F, 0.85F, 0.5F, 0.0F);
+    private static final int BLACK = 3, WHITE = 4, SIAMESE = 7, TUXEDO = 8;
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[OiiaCatCoat.COUNT], ICONS = new ResourceLocation[OiiaCatCoat.COUNT];
 
     /** This coat's texture for the model (made the first time it's asked for: off the render thread, its colour meanwhile). */
@@ -71,8 +81,8 @@ public final class OiiaCatCoats {
                     if (c == 0) {
                         out.copyFrom(tabby);
                     } else {
-                        try (NativeImage masks = read(MASKS)) {
-                            recolour(tabby, masks, out, c);
+                        try (NativeImage masks = read(MASKS); NativeImage masks2 = read(MASKS2)) {
+                            recolour(tabby, masks, masks2, out, c);
                         }
                     }
                     NativeImage[] levels = net.minecraft.client.renderer.texture.MipmapGenerator.generateMipLevels(new NativeImage[] {out}, 4);
@@ -137,52 +147,75 @@ public final class OiiaCatCoats {
         return ICONS[coat];
     }
 
-    private static void recolour(NativeImage tabby, NativeImage masks, NativeImage out, int coat) {
-        int w = tabby.getWidth(), h = tabby.getHeight(), mw = masks.getWidth(), mh = masks.getHeight();
+    private static void recolour(NativeImage tabby, NativeImage masks, NativeImage masks2, NativeImage out, int coat) {
+        int w = tabby.getWidth(), h = tabby.getHeight(), mw = masks.getWidth(), mh = masks.getHeight(), nw = masks2.getWidth(), nh = masks2.getHeight();
         float[] lum = new float[w * h];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) lum[y * w + x] = lum(tabby.getPixelRGBA(x, y));
-        // its tone: the big shapes (an eighth the size, blurred, back up); its pattern and its fur: what's left, split at a few pixels
+        // its fur: what's left of its brightness past a few pixels; its light patches: its brightness an eighth the size, blurred, back up
+        float[] mid = lum.clone();
+        blur(mid, w, h, 3);
         int sw = Math.max(1, w / 8), sh = Math.max(1, h / 8);
         float[] small = new float[sw * sh];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) small[Math.min(sh - 1, y / 8) * sw + Math.min(sw - 1, x / 8)] += lum[y * w + x] / 64.0F;
-        blur(small, sw, sh, 3);
-        float[] mid = lum.clone();
-        blur(mid, w, h, 2);
-        int[] s = STOPS[coat];
-        float[] k = MIX[coat];
-        boolean two = s.length == 12;
+        blur(small, sw, sh, 1);
+        float[] c = new float[3], d = new float[3], m = new float[4], n = new float[4];
         for (int y = 0; y < h; y++) {
-            float my = (y + 0.5F) * mh / h - 0.5F, sy = (y + 0.5F) / 8 - 0.5F;
+            float my = (y + 0.5F) * mh / h - 0.5F, ny = (y + 0.5F) * nh / h - 0.5F, sy = (y + 0.5F) / 8 - 0.5F;
             for (int x = 0; x < w; x++) {
-                float mx = (x + 0.5F) * mw / w - 0.5F, sx = (x + 0.5F) / 8 - 0.5F;
+                float mx = (x + 0.5F) * mw / w - 0.5F, nx = (x + 0.5F) * nw / w - 0.5F, sx = (x + 0.5F) / 8 - 0.5F;
                 int i = y * w + x;
-                float tone = bilinear(small, sw, sh, sx, sy), pattern = mid[i] - tone, fur = lum[i] - mid[i];
-                int c = ramp(s, 0, level(tone, pattern, fur, k, 0));
-                if (two) { // (a Siamese's points; a tuxedo's white)
-                    float m = sample(masks, mx, my, coat == 7 ? 0 : 8);
-                    if (coat == 7) m = smoothstep(0.12F, 0.85F, m);
-                    if (m > 0) c = mix(c, ramp(s, 6, level(tone, pattern, fur, k, 5)), m);
+                sampleAll(masks, mx, my, m);
+                sampleAll(masks2, nx, ny, n);
+                float shade = n[0] * 0.7F + 0.4F, side = n[1], stripes = (n[2] - 0.5F) / 2.0F, fur = (lum[i] - mid[i]) * n[3];
+                float under = Math.max(0.0F, side * 2 - 1), back = Math.max(0.0F, 1 - side * 2);
+                float patch = smoothstep(0.5F, 0.74F, bilinear(small, sw, sh, sx, sy));
+                if (coat == TUXEDO) {
+                    look(LOOKS[BLACK], shade, under, back, stripes, fur, patch, c);
+                    look(LOOKS[WHITE], shade, under, back, stripes, fur, patch, d);
+                    blend(c, d, smoothstep(0.25F, 0.75F, m[1]));
+                } else {
+                    look(LOOKS[coat], shade, under, back, stripes, fur, patch, c);
+                    if (coat == SIAMESE) {
+                        look(POINTS, shade, under, back, stripes, fur, patch, d);
+                        blend(c, d, m[0]);
+                    }
                 }
                 // the pink insides of its ears
-                float ear = sample(masks, mx, my, 24);
+                float ear = m[3] * (coat == SIAMESE ? 0.35F : 0.75F);
                 if (ear > 0) {
-                    float l = level(tone, pattern, fur, EAR, 0), g = 0.55F + 0.5F * l;
-                    c = mix(c, rgb(0.86F * g, 0.6F * g, 0.62F * g), ear * 0.7F);
+                    float g = (0.55F + 0.45F * mid[i]) * shade;
+                    d[0] = 0.92F * g; d[1] = 0.66F * g; d[2] = 0.66F * g;
+                    blend(c, d, ear);
                 }
                 int p = tabby.getPixelRGBA(x, y);
-                float keep = smoothstep(0.55F, 0.95F, sample(masks, mx, my, 16)); // (its eyes and nose: as they are)
-                if (keep > 0) c = mix(c, (p & 0xFF) << 16 | (p >> 8 & 0xFF) << 8 | (p >> 16 & 0xFF), keep);
-                out.setPixelRGBA(x, y, 0xFF000000 | abgr(c)); // (as packed: ABGR - red lowest)
+                float keep = smoothstep(0.55F, 0.95F, m[2]); // (its eyes and nose: as they are)
+                if (keep > 0) {
+                    d[0] = (p & 0xFF) / 255.0F; d[1] = (p >> 8 & 0xFF) / 255.0F; d[2] = (p >> 16 & 0xFF) / 255.0F;
+                    blend(c, d, keep);
+                }
+                out.setPixelRGBA(x, y, 0xFF000000 | abgr(rgb(c[0], c[1], c[2]))); // (as packed: ABGR - red lowest)
             }
         }
     }
 
-    private static final float[] EAR = {0.9F, 0.3F, 0.8F, 0.15F, 0.9F};
+    /** One coat's colour here (into c, RGB 0-1), as coat_masks.py's preview makes it. */
+    private static void look(Look k, float shade, float under, float back, float stripes, float fur, float patch, float[] c) {
+        float dark = 1 - k.back() * back, st = 1 + stripes * k.stripeK() * 3.0F, fk = 1 + fur * k.furK() * 2.6F, lift = Math.max(0.0F, fur) * k.furK() * 0.5F;
+        float sheen = k.sheen() * 0.08F * back * shade * shade * shade;
+        for (int j = 0; j < 3; j++) {
+            int sh = 16 - 8 * j;
+            float v = (k.body() >> sh & 255) / 255.0F * dark;
+            v += ((k.patch() >> sh & 255) / 255.0F - v) * patch * k.patchK();
+            v *= st;
+            v += ((k.under() >> sh & 255) / 255.0F - v) * under * k.underK();
+            v *= shade * fk;
+            v += lift * (1 - v) + sheen;
+            c[j] = v;
+        }
+    }
 
-    /** A coat's brightness (0 .. 1, along its colours): its tone (pulled towards a middle), its stripes and its fur, as much as it keeps of each. */
-    private static float level(float tone, float pattern, float fur, float[] k, int at) {
-        float l = 0.42F + (tone - 0.42F) * k[at] + pattern * k[at + 1] + fur * k[at + 2];
-        return Math.max(0.0F, Math.min(1.0F, ((l - LO) / (HI - LO) - 0.5F) * k[at + 4] + 0.5F + k[at + 3]));
+    private static void blend(float[] c, float[] d, float k) {
+        for (int j = 0; j < 3; j++) c[j] += (d[j] - c[j]) * k;
     }
 
     /** Along six colours (from stops[from]). */
@@ -241,18 +274,19 @@ public final class OiiaCatCoats {
         }
     }
 
-    /** A mask's channel (shift: 0 red, 8 green, 16 blue) at (x, y), between its pixels: 0-1. */
-    private static float sample(NativeImage m, float x, float y, int shift) {
+    /** All four of a mask's channels (red, green, blue, alpha: 0-1) at (x, y), between its pixels, into out. */
+    private static void sampleAll(NativeImage m, float x, float y, float[] out) {
         int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
         float fx = x - x0, fy = y - y0;
-        float a = ch(m, x0, y0, shift), b = ch(m, x0 + 1, y0, shift), c = ch(m, x0, y0 + 1, shift), d = ch(m, x0 + 1, y0 + 1, shift);
-        return ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy) / 255.0F;
+        int a = px(m, x0, y0), b = px(m, x0 + 1, y0), c = px(m, x0, y0 + 1), d = px(m, x0 + 1, y0 + 1);
+        for (int j = 0; j < 4; j++) {
+            int sh = 8 * j;
+            out[j] = (((a >>> sh & 255) * (1 - fx) + (b >>> sh & 255) * fx) * (1 - fy) + ((c >>> sh & 255) * (1 - fx) + (d >>> sh & 255) * fx) * fy) / 255.0F;
+        }
     }
 
-    private static float ch(NativeImage m, int x, int y, int shift) {
-        x = Math.max(0, Math.min(m.getWidth() - 1, x));
-        y = Math.max(0, Math.min(m.getHeight() - 1, y));
-        return m.getPixelRGBA(x, y) >> shift & 0xFF;
+    private static int px(NativeImage m, int x, int y) {
+        return m.getPixelRGBA(Math.max(0, Math.min(m.getWidth() - 1, x)), Math.max(0, Math.min(m.getHeight() - 1, y)));
     }
 
     /** Brightness (0-1) of a packed pixel (ABGR). */
