@@ -2,7 +2,7 @@
 
 // Shadered+'s phase block (client/PhaseBlockRenderer). UV0: its picture in the block atlas. Color: rgb its tint times
 // how lit, a how far gone (0 whole .. 1 gone). Normal: xy where on the face (-1 .. 1), z one number: how it goes
-// (x40), whether it's its own panel (+20), which block and face (0 .. 19).
+// (x20), whether it's its own panel (+10), which block and face (0 .. 9).
 
 in vec3 Position;
 in vec2 UV0;
@@ -25,7 +25,7 @@ void main() {
     face = Normal.xy * 0.5 + 0.5;
     info = Color;
     int code = int(floor(Normal.z * 127.0 + 127.5));
-    mode = code / 40;
-    own = (code % 40) / 20;
-    seed = float(code % 20);
+    mode = code / 20;
+    own = (code % 20) / 10;
+    seed = float(code % 10);
 }

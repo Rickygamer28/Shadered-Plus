@@ -271,6 +271,7 @@ public class ElevatorCabinEntity extends Entity {
             }
             if (moving()) {
                 com.example.skyblocks.client.ElevatorHum.moving(this); // (its hum, if its elevator's set to)
+                com.example.skyblocks.client.ElevatorMusic.moving(this); // (and its tune)
             }
             return;
         }

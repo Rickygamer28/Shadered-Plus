@@ -37,6 +37,9 @@ public class TeleportPadBlockEntity extends BlockEntity {
     private UUID owner;
     private boolean priv;
     private long target = Long.MIN_VALUE;
+    /** Whether it reaches pads of its colour in other dimensions (that do too), and the dimension of where crouching sends you ("" this one). */
+    private boolean far;
+    private String targetDim = "";
     private final Set<UUID> arrived = new HashSet<>();
     /** Client: how charged it looks (0-1), a tick ago, and the flash (ticks left). */
     public float glow, oGlow;
@@ -56,7 +59,7 @@ public class TeleportPadBlockEntity extends BlockEntity {
     }
 
     public TeleportPads.Pad pad() {
-        return new TeleportPads.Pad(getBlockState().getValue(TeleportPadBlock.COLOR), name, owner, priv);
+        return new TeleportPads.Pad(getBlockState().getValue(TeleportPadBlock.COLOR), name, owner, priv, far);
     }
 
     public boolean canEdit(Player p) {
@@ -80,6 +83,7 @@ public class TeleportPadBlockEntity extends BlockEntity {
         if (level == null) return;
         level.setBlock(worldPosition, getBlockState().setValue(TeleportPadBlock.COLOR, c), net.minecraft.world.level.block.Block.UPDATE_ALL);
         target = Long.MIN_VALUE; // (a new network: wherever it sent you is likely not on it)
+        targetDim = "";
         changed();
     }
 
@@ -98,10 +102,16 @@ public class TeleportPadBlockEntity extends BlockEntity {
         List<TeleportPadPayloads.Entry> list = new java.util.ArrayList<>();
         for (Map.Entry<BlockPos, TeleportPads.Pad> e : TeleportPads.get(server).network(server, worldPosition, colour, p)) {
             if (list.size() >= 64) break;
-            list.add(new TeleportPadPayloads.Entry(e.getKey(), e.getValue().name()));
+            list.add(new TeleportPadPayloads.Entry(e.getKey(), e.getValue().name(), ""));
+        }
+        if (far) { // (and those in other dimensions reaching here too)
+            for (TeleportPads.Place e : TeleportPads.elsewhere(server, colour, p)) {
+                if (list.size() >= 96) break;
+                list.add(new TeleportPadPayloads.Entry(e.pos(), e.pad().name(), e.level().dimension().location().toString()));
+            }
         }
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new TeleportPadPayloads.Menu(worldPosition, name, colour, priv, canEdit(p),
-                target, list));
+                target, list, far, targetDim));
     }
 
     /** Something chosen in the menu. */
@@ -124,9 +134,16 @@ public class TeleportPadBlockEntity extends BlockEntity {
                     changed();
                 }
             }
+            case TeleportPadPayloads.FAR -> {
+                if (edit) {
+                    far = value != 0;
+                    changed();
+                }
+            }
             case TeleportPadPayloads.TARGET -> {
                 if (edit) {
                     target = to;
+                    targetDim = text.length() > 120 ? "" : text;
                     changed();
                 }
             }
@@ -136,8 +153,10 @@ public class TeleportPadBlockEntity extends BlockEntity {
                     return;
                 }
                 BlockPos dest = BlockPos.of(to);
-                if (TeleportPads.get(server).reachable(server, dest, getBlockState().getValue(TeleportPadBlock.COLOR), p)) {
-                    send(server, p, dest);
+                ServerLevel there = other(server, text);
+                if (there == server ? TeleportPads.get(server).reachable(server, dest, getBlockState().getValue(TeleportPadBlock.COLOR), p)
+                        : there != null && far && TeleportPads.reachableElsewhere(there, dest, getBlockState().getValue(TeleportPadBlock.COLOR), p)) {
+                    send(server, p, dest, there);
                 }
                 return;
             }
@@ -153,6 +172,11 @@ public class TeleportPadBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, TeleportPadBlockEntity be) {
         if (!(level instanceof ServerLevel server)) return;
         List<Entity> on = level.getEntities((Entity) null, be.top(), e -> e.isAlive() && !e.isVehicle());
+        if (on.isEmpty()) { // (nothing on it: nothing to keep count of)
+            if (!be.arrived.isEmpty()) be.arrived.clear();
+            if (!be.charge.isEmpty()) be.charge.clear();
+            return;
+        }
         Set<UUID> here = new HashSet<>();
         for (Entity e : on) here.add(e.getUUID());
         be.arrived.retainAll(here);
@@ -198,12 +222,27 @@ public class TeleportPadBlockEntity extends BlockEntity {
         }
     }
 
-    /** Off to where crouching on it sends you: the pad it's set to, or the next in line. */
+    /** A dimension by its id ("": this one; null: not one there is). */
+    @org.jetbrains.annotations.Nullable
+    private static ServerLevel other(ServerLevel here, String dim) {
+        if (dim == null || dim.isEmpty() || dim.equals(here.dimension().location().toString())) return here;
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(dim);
+        return id == null ? null : here.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, id));
+    }
+
+    /** Off to where crouching on it sends you: the pad it's set to (here, or in another dimension), or the next in line. */
     private void send(ServerLevel level, Entity e) {
         int colour = getBlockState().getValue(TeleportPadBlock.COLOR);
         Player who = e instanceof Player p ? p : null;
         TeleportPads pads = TeleportPads.get(level);
-        BlockPos to = target != Long.MIN_VALUE && pads.reachable(level, BlockPos.of(target), colour, who) ? BlockPos.of(target)
+        if (target != Long.MIN_VALUE && !targetDim.isEmpty()) {
+            ServerLevel there = other(level, targetDim);
+            if (there != null && there != level && far && TeleportPads.reachableElsewhere(there, BlockPos.of(target), colour, who)) {
+                send(level, e, BlockPos.of(target), there);
+                return;
+            }
+        }
+        BlockPos to = target != Long.MIN_VALUE && targetDim.isEmpty() && pads.reachable(level, BlockPos.of(target), colour, who) ? BlockPos.of(target)
                 : pads.next(level, worldPosition, colour, who);
         if (to == null) {
             level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.5F, 1.6F);
@@ -212,33 +251,45 @@ public class TeleportPadBlockEntity extends BlockEntity {
             }
             return;
         }
-        send(level, e, to);
+        send(level, e, to, level);
     }
 
-    private void send(ServerLevel level, Entity e, BlockPos to) {
+    /** Sends e to the pad at {@code to} in {@code dest} (this dimension, or another). */
+    private void send(ServerLevel level, Entity e, BlockPos to, ServerLevel dest) {
         double x = to.getX() + 0.5, y = to.getY() + 3.0 / 16, z = to.getZ() + 0.5;
-        if (level.getBlockEntity(to) instanceof TeleportPadBlockEntity there) {
+        if (dest.getBlockEntity(to) instanceof TeleportPadBlockEntity there) {
             there.arrived.add(e.getUUID());
         }
         level.blockEvent(worldPosition, getBlockState().getBlock(), 1, 0);
-        level.blockEvent(to, level.getBlockState(to).getBlock(), 1, 0);
+        dest.blockEvent(to, dest.getBlockState(to).getBlock(), 1, 0);
         level.playSound(null, worldPosition, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.8F, 1.3F);
+        Entity moved = e;
         if (e instanceof ServerPlayer p) {
-            p.teleportTo(level, x, y, z, p.getYRot(), p.getXRot());
-        } else {
+            p.teleportTo(dest, x, y, z, p.getYRot(), p.getXRot());
+        } else if (dest == level) {
             e.teleportTo(x, y, z);
+        } else {
+            moved = e.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(dest, new Vec3(x, y, z), Vec3.ZERO, e.getYRot(), e.getXRot(),
+                    net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+            if (moved == null) return;
+            if (dest.getBlockEntity(to) instanceof TeleportPadBlockEntity there) {
+                there.arrived.add(moved.getUUID()); // (a new copy of it there)
+            }
         }
-        e.setDeltaMovement(Vec3.ZERO);
-        e.resetFallDistance();
-        level.playSound(null, to, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.8F, 1.5F);
-        level.sendParticles(ParticleTypes.END_ROD, x, y + 0.6, z, 20, 0.25, 0.6, 0.25, 0.05);
+        moved.setDeltaMovement(Vec3.ZERO);
+        moved.resetFallDistance();
+        dest.playSound(null, to, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.8F, 1.5F);
+        dest.sendParticles(ParticleTypes.END_ROD, x, y + 0.6, z, 20, 0.25, 0.6, 0.25, 0.05);
     }
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, TeleportPadBlockEntity be) {
         be.oGlow = be.glow;
         boolean charging = false;
-        for (Entity e : level.getEntities((Entity) null, be.top(), Entity::isAlive)) {
-            if (ready(e)) charging = true;
+        Player me = com.example.skyblocks.client.ClientAccess.player();
+        if (me != null && me.distanceToSqr(pos.getCenter()) < 32 * 32) { // (far off: just fading, as nothing's seen there)
+            for (Entity e : level.getEntities((Entity) null, be.top(), Entity::isAlive)) {
+                if (ready(e)) charging = true;
+            }
         }
         be.glow = charging ? Math.min(1.0F, be.glow + 0.05F) : Math.max(0.0F, be.glow - 0.08F);
         if (be.flash > 0) be.flash--;
@@ -269,6 +320,8 @@ public class TeleportPadBlockEntity extends BlockEntity {
 tag.putBoolean("powered", powered);
                 tag.putBoolean("private", priv);
         tag.putLong("target", target);
+        if (far) tag.putBoolean("far", true);
+        if (!targetDim.isEmpty()) tag.putString("target_dim", targetDim);
     }
 
     @Override
@@ -279,6 +332,11 @@ tag.putBoolean("powered", powered);
         priv = tag.getBoolean("private");
         powered = tag.getBoolean("powered");
         target = tag.contains("target") ? tag.getLong("target") : Long.MIN_VALUE;
+        far = tag.getBoolean("far");
+        targetDim = tag.getString("target_dim");
+        if (level instanceof ServerLevel server) { // (changed in place - by a command, say: the network knows it as it is now)
+            TeleportPads.get(server).put(worldPosition, pad());
+        }
     }
 
     @Override

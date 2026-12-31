@@ -7,6 +7,8 @@
 // 2 scan    - a green scan line wiping down it, a grid glowing just behind the line
 // 3 hologram- turning to a flickering blue hologram, scan lines rolling up it, fading out
 // 4 ripple  - a hole opening from its middle in rings, a magenta wave at its edge
+// 5 shatter - cracks run across it, then it falls apart shard by shard, each glowing at its edges as it goes
+// 6 melt    - it runs down from the top like hot glass, glowing amber where it's melting, drips running down it
 
 uniform sampler2D Sampler0;
 uniform float GameTime;
@@ -85,6 +87,38 @@ void main() {
             col = mix(col, holo * 1.4, smoothstep(0.0, 0.35, gone));
             // (fading: fewer and fewer of its pixels on screen)
             if (bayer(gl_FragCoord.xy) < smoothstep(0.3, 1.0, gone) * (0.85 + 0.15 * lines)) discard;
+        } else if (mode == 5) {
+            // (its shards: cells round scattered points; each its own moment to go, the ones near its middle first)
+            vec2 g = face * 4.0;
+            vec2 ci = floor(g);
+            float d1 = 9.0, d2 = 9.0;
+            vec2 nearest = vec2(0.0);
+            for (int y = -1; y <= 1; y++) {
+                for (int x = -1; x <= 1; x++) {
+                    vec2 c = ci + vec2(x, y);
+                    vec2 p = c + vec2(hash(c + s), hash(c + s + 5.3)) * 0.8 + 0.1;
+                    float d = length(g - p);
+                    if (d < d1) { d2 = d1; d1 = d; nearest = c; }
+                    else if (d < d2) { d2 = d; }
+                }
+            }
+            float crack = 1.0 - smoothstep(0.0, 0.06, d2 - d1);
+            float when = 0.25 + hash(nearest + s + 2.1) * 0.6 + length(face - 0.5) * 0.2;
+            float e = when - gone;
+            if (e < 0.0) discard;
+            col = mix(col, col * 0.55, crack * smoothstep(0.0, 0.25, gone)); // (the cracks spreading)
+            col = mix(col, vec3(0.85, 0.95, 1.0) * 1.6, crack * smoothstep(0.08, 0.0, e) + (1.0 - smoothstep(0.0, 0.05, e)) * 0.6);
+        } else if (mode == 6) {
+            // (from the top down: its edge ragged with drips, hot just above it, cooling further down)
+            float x = face.x;
+            float drip = (noise(vec2(x * 9.0, s.x)) * 0.6 + noise(vec2(x * 23.0, s.y)) * 0.4) * 0.35 * smoothstep(0.0, 0.3, gone);
+            float level = 1.08 - gone * 1.25;
+            float e = level - face.y + drip;
+            if (e < 0.0) discard;
+            float hot = 1.0 - smoothstep(0.0, 0.18, e);
+            vec3 glow = mix(vec3(0.9, 0.25, 0.05), vec3(1.0, 0.8, 0.35), hot * hot);
+            col = mix(col, col * vec3(1.1, 0.75, 0.5) + glow * 0.3, smoothstep(0.35, 0.0, e) * smoothstep(0.0, 0.15, gone));
+            col = mix(col, glow * 1.5, hot * 0.85);
         } else if (mode == 4) {
             float r = length(face - 0.5) * 1.42;
             float wob = 0.04 * sin(atan(face.y - 0.5, face.x - 0.5) * 6.0 + t * 3.0);

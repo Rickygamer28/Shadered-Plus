@@ -12,13 +12,15 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The way a light bridge goes: from one emitter's front, along straight runs, round the corners its benders make (each
  * a rounded curve of its own radius), to the other emitter's front - up or down between any of them at different heights
- * (a smooth ramp), and in an arch over the middle if it's set to. Worked out the same on the server (which puts its
+ * (a smooth ramp - or, as stairs, steps of light), and in an arch over the middle if it's set to. Worked out the same on the server (which puts its
  * blocks down) and the client (which draws it and carries players along it) from its nodes.
  */
 public final class LightBridgePath {
-    /** What the bridge is: a walkway, an arch, a moving walkway, a wall of light, a tunnel that carries you through. */
-    public static final int BRIDGE = 0, ARCH = 1, SPEED = 2, WALL = 3, TUNNEL = 4, MODES = 5;
-    public static final String[] MODE_NAMES = {"bridge", "arch", "speed", "wall", "tunnel"};
+    /** What the bridge is: a walkway, an arch, a moving walkway, a wall of light, a tunnel that carries you through, stairs. */
+    public static final int BRIDGE = 0, ARCH = 1, SPEED = 2, WALL = 3, TUNNEL = 4, STAIRS = 5, MODES = 6;
+    public static final String[] MODE_NAMES = {"bridge", "arch", "speed", "wall", "tunnel", "stairs"};
+    /** Stairs: the highest step there may be (blocks; you step up it). */
+    public static final float MAX_STEP = 0.55F;
     public static final int MAX_CELLS = 64, MAX_BENDS = 8, MAX_RISE = 16;
     /** How steep it may get (blocks up per block along) at its steepest: you're held to its surface as you walk it. */
     public static final float MAX_SLOPE = 1.25F;
@@ -157,6 +159,10 @@ public final class LightBridgePath {
         double ux = Math.signum(px[n - 1] - px[n - 2]), uz = Math.signum(pz[n - 1] - pz[n - 2]);
         add(px[n - 1], pz[n - 1], (float) ux, (float) uz, s, sig[n - 1]);
         length = s;
+        if (mode == STAIRS) {
+            steps(sig);
+            return;
+        }
         // heights: from node to node, a smooth ramp; then the arch on top, as high as stays walkable
         for (int i = 0; i < samples.size(); i++) {
             Sample a = samples.get(i);
@@ -181,6 +187,62 @@ public final class LightBridgePath {
         if (total < 0.5F) {
             walkable = false;
         }
+    }
+
+    /**
+     * Stairs: each block it passes over one flat tread, a riser straight up (or down) to the next - all the steps even,
+     * from one emitter up to the other (through the benders' heights on the way), to a sixteenth. Walkable if no step's
+     * higher than you step up. (Its samples' y hold their distance along the corners' line, for now.)
+     */
+    private void steps(double[] sig) {
+        List<int[]> runs = new ArrayList<>(); // (the samples over each block, in order)
+        int n = samples.size();
+        for (int i = 0; i < n; ) {
+            int cx = Mth.floor(samples.get(i).x()), cz = Mth.floor(samples.get(i).z());
+            int j = i;
+            while (j + 1 < n && Mth.floor(samples.get(j + 1).x()) == cx && Mth.floor(samples.get(j + 1).z()) == cz) j++;
+            runs.add(new int[] {i, j});
+            i = j + 1;
+        }
+        List<Sample> out = new ArrayList<>();
+        Node end = nodes.get(nodes.size() - 1);
+        Sample tail = samples.get(n - 1);
+        boolean onEnd = Mth.floor(tail.x()) == end.x() && Mth.floor(tail.z()) == end.z(); // (its very end: the far emitter's own face)
+        int count = runs.size() - (onEnd ? 1 : 0);
+        float worst = 0;
+        double last = nodes.get(0).y(), total = sig[sig.length - 1];
+        for (int r = 0; r < runs.size(); r++) {
+            int i = runs.get(r)[0], j = runs.get(r)[1];
+            double h = r >= count ? end.y() // (level with the far emitter, on it)
+                    : Math.round(straight((r + 1.0) / (count + 1.0) * total, sig) * 16) / 16.0; // (evenly up, tread by tread)
+            worst = Math.max(worst, (float) Math.abs(h - last));
+            if (r > 0 && r < count && Math.abs(h - last) > 1e-4) { // (none onto the far emitter: it is the top step)
+                Sample a = samples.get(i);
+                out.add(new Sample(a.x(), a.z(), a.dx(), a.dz(), a.s(), last)); // (the riser: up from the last tread, here)
+            }
+            for (int k = i; k <= j; k++) {
+                Sample a = samples.get(k);
+                out.add(new Sample(a.x(), a.z(), a.dx(), a.dz(), a.s(), h));
+            }
+            last = h;
+        }
+        worst = Math.max(worst, (float) Math.abs(nodes.get(nodes.size() - 1).y() - last)); // (and the last step, onto the far end)
+        samples.clear();
+        samples.addAll(out);
+        arch = 0;
+        walkable = worst <= MAX_STEP && length >= 0.5F;
+    }
+
+    /** The height at {@code sigma} along the line through the nodes: straight from one node's height to the next's. */
+    private double straight(double sigma, double[] sig) {
+        int n = nodes.size();
+        for (int i = 0; i < n - 1; i++) {
+            if (sigma <= sig[i + 1] || i == n - 2) {
+                double t = Mth.clamp((sigma - sig[i]) / Math.max(sig[i + 1] - sig[i], 1e-4), 0, 1);
+                return Mth.lerp(t, nodes.get(i).y(), nodes.get(i + 1).y());
+            }
+        }
+        return nodes.get(0).y();
     }
 
     /** Moves end {@code i} half a block towards {@code j} (an emitter's front edge). */

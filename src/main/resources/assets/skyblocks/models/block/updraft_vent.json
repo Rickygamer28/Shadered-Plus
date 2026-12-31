@@ -1,0 +1,153 @@
+{
+ "parent": "block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "skyblocks:block/updraft_vent_side",
+  "top": "skyblocks:block/updraft_vent_top",
+  "side": "skyblocks:block/updraft_vent_side",
+  "inside": "skyblocks:block/updraft_vent_inside",
+  "bottom": "minecraft:block/iron_block"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "down": {
+     "texture": "#bottom",
+     "cullface": "down"
+    },
+    "north": {
+     "texture": "#side",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#side",
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#side",
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#side",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    15.9,
+    0
+   ],
+   "to": [
+    16,
+    15.9,
+    16
+   ],
+   "faces": {
+    "up": {
+     "texture": "#top",
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    0.01,
+    2,
+    0.01
+   ],
+   "to": [
+    15.99,
+    2,
+    15.99
+   ],
+   "faces": {
+    "up": {
+     "texture": "#inside"
+    }
+   }
+  },
+  {
+   "from": [
+    0.01,
+    2,
+    0.01
+   ],
+   "to": [
+    15.99,
+    15.9,
+    0.01
+   ],
+   "faces": {
+    "south": {
+     "texture": "#inside"
+    }
+   }
+  },
+  {
+   "from": [
+    0.01,
+    2,
+    15.99
+   ],
+   "to": [
+    15.99,
+    15.9,
+    15.99
+   ],
+   "faces": {
+    "north": {
+     "texture": "#inside"
+    }
+   }
+  },
+  {
+   "from": [
+    0.01,
+    2,
+    0.01
+   ],
+   "to": [
+    0.01,
+    15.9,
+    15.99
+   ],
+   "faces": {
+    "east": {
+     "texture": "#inside"
+    }
+   }
+  },
+  {
+   "from": [
+    15.99,
+    2,
+    0.01
+   ],
+   "to": [
+    15.99,
+    15.9,
+    15.99
+   ],
+   "faces": {
+    "west": {
+     "texture": "#inside"
+    }
+   }
+  }
+ ]
+}

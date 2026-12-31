@@ -77,6 +77,12 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
         BlockState of;
         final float[][] uv = new float[6][];
         final int[] tint = new int[6];
+        /** Each face's light (-1: hidden by what's beside it), worked out once a tick (when, and whether open then). */
+        final int[] lit = new int[6];
+        long litAt = Long.MIN_VALUE;
+        boolean litOpen;
+        /** (Melting: how many phase blocks going the same way are stacked above it, and below - the wall melts from its top.) */
+        int above, below;
     }
 
     private static final Map<PhaseBlockEntity, Look> LOOKS = new WeakHashMap<>();
@@ -104,7 +110,8 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
         }
         float t = Mth.clamp((now - be.clientB) / TAKES, 0.0F, 1.0F);
         float gone = open ? t : 1.0F - t;
-        if (gone >= 0.999F) {
+        int mode = be.mode();
+        if (gone >= 0.999F && mode != 6) {
             return;
         }
         if (!EntitySightCulling.inView(new net.minecraft.world.phys.AABB(be.getBlockPos()))) return; // (hidden behind walls)
@@ -118,7 +125,10 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
         Matrix4f m = new Matrix4f(poseStack.last().pose());
         int seed = (int) ((pos.asLong() * 0x9E3779B97F4A7C15L) >>> 59) & 15;
         float day = Math.max(0.0F, (level.getSkyDarken(partialTick) - 0.2F) / 0.8F);
-        int[] lit = new int[6];
+        int[] lit = look.lit;
+        if (look.litAt != level.getGameTime() || look.litOpen != open) { // (its neighbours and light: once a tick, not every frame)
+            look.litAt = level.getGameTime();
+            look.litOpen = open;
         for (Direction d : Direction.values()) {
             BlockPos q = pos.relative(d);
             BlockState next = level.getBlockState(q);
@@ -133,14 +143,23 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
             float shade = d == Direction.UP ? 1.0F : d == Direction.DOWN ? 0.5F : d.getAxis() == Direction.Axis.Z ? 0.8F : 0.6F;
             lit[d.ordinal()] = Mth.clamp(Math.round((0.12F + 0.88F * l) * shade * 255), 0, 255);
         }
+        if (mode == 6) {
+            look.above = stacked(level, pos, Direction.UP, open);
+            look.below = stacked(level, pos, Direction.DOWN, open);
+        }
+        }
+        if (mode == 6) { // (the whole wall melting from its top down: each block in its turn, a little overlapping the one above)
+            int h = look.above + look.below + 1;
+            gone = Mth.clamp((gone * (h + 0.25F) - look.above) / 1.25F, 0.0F, 1.0F);
+            if (gone >= 0.999F) return;
+        }
         int a = Mth.clamp(Math.round(gone * 255), 0, 255);
-        int mode = be.mode();
         Runnable draw = () -> ElevatorRenderer.drawNow(Types.PANEL, vc -> {
             for (Direction d : Direction.values()) {
                 int f = d.ordinal();
                 if (lit[f] >= 0) {
                     // (which way it goes, which block and face (its own pattern), whether it's its own panel - one number)
-                    int code = mode * 40 + (own ? 20 : 0) + (seed + f * 3) % 20;
+                    int code = mode * 20 + (own ? 10 : 0) + (seed + f * 3) % 10;
                     face(vc, m, d, look.uv[f], look.tint[f], lit[f], a, code);
                 }
             }
@@ -148,6 +167,18 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
         if (!LatePass.later(src -> draw.run())) {
             draw.run();
         }
+    }
+
+    /** How many phase blocks going the same way (open or shut) are stacked on from pos, that way (up to 8). */
+    private static int stacked(ClientLevel level, BlockPos pos, Direction d, boolean open) {
+        BlockPos.MutableBlockPos q = pos.mutable();
+        int n = 0;
+        while (n < 8) {
+            BlockState s = level.getBlockState(q.move(d));
+            if (!(s.getBlock() instanceof PhaseBlock) || s.getValue(PhaseBlock.OPEN) != open) break;
+            n++;
+        }
+        return n;
     }
 
     /** Each face's picture of a block (its model's quad that way, else any, else its particle picture) and tint. */

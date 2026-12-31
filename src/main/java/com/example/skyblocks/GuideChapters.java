@@ -69,7 +69,7 @@ public final class GuideChapters {
                 ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.STAR_FORGE, ModItems.FORGE_FRAME, ModItems.STAR_GOLD_INGOT, ModItems.NEBULA_STEEL_INGOT,
                 ModItems.PARTICLE_ACCELERATOR, ModItems.ACCELERATOR_FRAME, ModItems.WEATHER_MACHINE, ModItems.WEATHER_MAST));
         out.add(of("mirrors", ModItems.MIRROR, ModItems.ROUND_MIRROR, ModItems.CRACKED_MIRROR, ModItems.VANITY_MIRROR,
-                ModItems.INFINITY_MIRROR, ModItems.INFINITY_CUBE, ModItems.PORTAL_MIRROR, ModItems.LIGHT_BRIDGE_EMITTER, ModItems.LIGHT_BRIDGE_BENDER, ModItems.TELEPORT_PAD));
+                ModItems.INFINITY_MIRROR, ModItems.INFINITY_CUBE, ModItems.PORTAL_MIRROR, ModItems.LIGHT_BRIDGE_EMITTER, ModItems.LIGHT_BRIDGE_BENDER, ModItems.TELEPORT_PAD, ModItems.JUMP_PAD, ModItems.UPDRAFT_VENT));
         List<ItemStack> toys = new ArrayList<>();
         for (var p : ModItems.PLUSHIES) {
             toys.add(new ItemStack(p.get()));

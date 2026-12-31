@@ -12,14 +12,18 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** A teleport pad's menu: what the server shows (Menu), and what's chosen in it (Action). */
 public final class TeleportPadPayloads {
-    public static final int RENAME = 0, COLOUR = 1, PRIVATE = 2, TARGET = 3, GO = 4;
+    public static final int RENAME = 0, COLOUR = 1, PRIVATE = 2, TARGET = 3, GO = 4, FAR = 5;
 
     private TeleportPadPayloads() {}
 
-    public record Entry(BlockPos pos, String name) {}
+    /** A pad to go to: where, its name, and its dimension ("": this one). */
+    public record Entry(BlockPos pos, String name, String dim) {}
 
-    /** Server -> client: a pad's settings, whether you may change them, where crouching sends you, and where you can go. */
-    public record Menu(BlockPos pos, String name, int colour, boolean priv, boolean canEdit, long target, List<Entry> pads)
+    /**
+     * Server -> client: a pad's settings (and whether it reaches other dimensions), whether you may change them, where
+     * crouching sends you (and in which dimension: "" this one), and where you can go.
+     */
+    public record Menu(BlockPos pos, String name, int colour, boolean priv, boolean canEdit, long target, List<Entry> pads, boolean far, String targetDim)
             implements CustomPacketPayload {
         public static final Type<Menu> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "teleport_pad_menu"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Menu> STREAM_CODEC = StreamCodec.of((buf, p) -> {
@@ -33,7 +37,10 @@ public final class TeleportPadPayloads {
             for (Entry e : p.pads()) {
                 buf.writeBlockPos(e.pos());
                 buf.writeUtf(e.name(), 64);
+                buf.writeUtf(e.dim(), 128);
             }
+            buf.writeBoolean(p.far());
+            buf.writeUtf(p.targetDim(), 128);
         }, buf -> {
             BlockPos pos = buf.readBlockPos();
             String name = buf.readUtf(64);
@@ -43,9 +50,10 @@ public final class TeleportPadPayloads {
             int n = Math.min(buf.readVarInt(), 256);
             List<Entry> list = new ArrayList<>(n);
             for (int i = 0; i < n; i++) {
-                list.add(new Entry(buf.readBlockPos(), buf.readUtf(64)));
+                list.add(new Entry(buf.readBlockPos(), buf.readUtf(64), buf.readUtf(128)));
             }
-            return new Menu(pos, name, colour, priv, edit, target, list);
+            boolean far = buf.readBoolean();
+            return new Menu(pos, name, colour, priv, edit, target, list, far, buf.readUtf(128));
         });
 
         @Override
@@ -58,7 +66,10 @@ public final class TeleportPadPayloads {
         }
     }
 
-    /** Client -> server: rename it, its colour, keep it private, where crouching sends you, or go somewhere now. */
+    /**
+     * Client -> server: rename it, its colour, keep it private, reach other dimensions, where crouching sends you, or go
+     * somewhere now (for those two: text, the dimension - "" this one).
+     */
     public record Action(BlockPos pos, int action, String text, long target, int value) implements CustomPacketPayload {
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "teleport_pad_action"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Action> STREAM_CODEC = StreamCodec.of((buf, p) -> {

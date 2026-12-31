@@ -45,7 +45,7 @@ public class PhaseScreen extends Screen {
     }
 
     private int top() {
-        return height / 2 - 80;
+        return height / 2 - 92;
     }
 
     @Override
@@ -67,17 +67,17 @@ public class PhaseScreen extends Screen {
             typed = "";
             input.setValue("");
         }).bounds(x + 122, y + 52, 118, 18).build());
-        int w = (240 - 4 * 4) / 5;
+        int w = (240 - 3 * 4) / 4; // (two rows: four, then the rest)
         for (int i = 0; i < modes.length; i++) {
             int k = i;
             modes[i] = addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.phase.mode." + PhaseBlockEntity.MODES[i]), b -> mode = k)
-                    .bounds(x + i * (w + 4), y + 96, w, 18).build());
+                    .bounds(x + (i % 4) * (w + 4), y + 96 + (i / 4) * 20, w, 18).build());
         }
         sensorButton = addRenderableWidget(Button.builder(opens(), b -> {
             sensor = !sensor;
             b.setMessage(opens());
-        }).bounds(x, y + 120, 240, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.phase.sensor.tip"))).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(width / 2 - 50, y + 146, 100, 18).build());
+        }).bounds(x, y + 142, 240, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.phase.sensor.tip"))).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(width / 2 - 50, y + 166, 100, 18).build());
     }
 
     private Component opens() {

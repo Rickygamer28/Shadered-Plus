@@ -189,7 +189,7 @@ public class LightBridgeEmitterBlockEntity extends BlockEntity {
         BlockState base = ModBlocks.LIGHT_BRIDGE.get().defaultBlockState();
         for (int si = 0; si < p.samples.size(); si++) {
             LightBridgePath.Sample a = p.samples.get(si);
-            boolean steep = p.slopeAt(si) > LightBridgePath.RAMP_SLOPE;
+            boolean steep = p.mode != LightBridgePath.STAIRS && p.slopeAt(si) > LightBridgePath.RAMP_SLOPE; // (stairs: every tread flat)
             float half = p.width / 2.0F - 0.05F;
             for (float across = -half; across <= half + 0.01F; across += Math.min(0.45F, half)) {
                 double x = a.x() - a.dz() * across, z = a.z() + a.dx() * across;

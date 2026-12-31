@@ -63,6 +63,9 @@ public class TeleportPadScreen extends Screen {
             swatchY = y + 40;
             addRenderableWidget(Button.builder(Component.translatable(menu.priv() ? "screen.skyblocks.teleport_pad.only_me" : "screen.skyblocks.teleport_pad.everyone"),
                     b -> act(TeleportPadPayloads.PRIVATE, "", 0, menu.priv() ? 0 : 1)).bounds(x + W - 92, y + 36, 92, 18).build());
+            addRenderableWidget(Button.builder(Component.translatable(menu.far() ? "screen.skyblocks.teleport_pad.far_on" : "screen.skyblocks.teleport_pad.far_off"),
+                    b -> act(TeleportPadPayloads.FAR, "", 0, menu.far() ? 0 : 1)).bounds(x + W - 92, y + 56, 92, 18)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.teleport_pad.far_tip"))).build());
         } else {
             nameBox = null;
         }
@@ -77,8 +80,9 @@ public class TeleportPadScreen extends Screen {
             Row r = rows.get(scroll + i);
             int ry = listY + i * ROW_H;
             long t = r.entry == null ? Long.MIN_VALUE : r.entry.pos().asLong();
-            boolean star = t == menu.target();
-            Button fav = Button.builder(Component.literal(star ? "★" : "☆"), b -> act(TeleportPadPayloads.TARGET, "", t, 0))
+            String dim = r.entry == null ? "" : r.entry.dim();
+            boolean star = t == menu.target() && dim.equals(menu.targetDim());
+            Button fav = Button.builder(Component.literal(star ? "★" : "☆"), b -> act(TeleportPadPayloads.TARGET, dim, t, 0))
                     .bounds(x + W - 20, ry, 20, 20)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.teleport_pad.star")))
                     .build();
@@ -86,7 +90,7 @@ public class TeleportPadScreen extends Screen {
             addRenderableWidget(fav);
             if (r.entry != null) {
                 addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.teleport_pad.go"), b -> {
-                    act(TeleportPadPayloads.GO, "", t, 0);
+                    act(TeleportPadPayloads.GO, dim, t, 0);
                     onClose();
                 }).bounds(x + W - 64, ry, 42, 20).build());
             }
@@ -99,6 +103,12 @@ public class TeleportPadScreen extends Screen {
     private Component label(TeleportPadPayloads.Entry e) {
         BlockPos p = e.pos();
         String n = e.name().isEmpty() ? p.getX() + " " + p.getY() + " " + p.getZ() : e.name();
+        if (!e.dim().isEmpty()) { // (in another dimension: which)
+            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(e.dim());
+            String key = id == null ? e.dim() : "dimension." + id.getNamespace() + "." + id.getPath();
+            Component where = net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key) : Component.literal(id == null ? e.dim() : id.getPath());
+            return Component.literal(n).append(Component.literal("  ").append(where).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+        }
         int d = minecraft != null && minecraft.player != null ? (int) Math.sqrt(minecraft.player.distanceToSqr(p.getCenter())) : 0;
         return Component.literal(n).append(Component.literal("  " + d + "m").withStyle(net.minecraft.ChatFormatting.GRAY));
     }

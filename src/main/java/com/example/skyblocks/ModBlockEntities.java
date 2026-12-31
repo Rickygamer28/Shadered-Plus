@@ -127,6 +127,10 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(LightBridgeEmitterBlockEntity::new, ModBlocks.LIGHT_BRIDGE_EMITTER.get()).build(null));
     public static final Supplier<BlockEntityType<TeleportPadBlockEntity>> TELEPORT_PAD = TYPES.register("teleport_pad",
             () -> BlockEntityType.Builder.of(TeleportPadBlockEntity::new, ModBlocks.TELEPORT_PAD.get()).build(null));
+    public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> JUMP_PAD = TYPES.register("jump_pad",
+            () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.JUMP_PAD.get(), p, st), ModBlocks.JUMP_PAD.get()).build(null));
+    public static final Supplier<BlockEntityType<UpdraftVentBlockEntity>> UPDRAFT_VENT = TYPES.register("updraft_vent",
+            () -> BlockEntityType.Builder.of(UpdraftVentBlockEntity::new, ModBlocks.UPDRAFT_VENT.get()).build(null));
     public static final Supplier<BlockEntityType<NeonTubeBlockEntity>> NEON_TUBE = TYPES.register("neon_tube",
             () -> BlockEntityType.Builder.of(NeonTubeBlockEntity::new, ModBlocks.NEON_TUBE.get()).build(null));
     public static final Supplier<BlockEntityType<ClawMachineBlockEntity>> CLAW_MACHINE = TYPES.register("claw_machine",

@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class PhaseBlockEntity extends SimpleRenderedBlockEntity {
     /** burn, pixels, scan, hologram, ripple */
-    public static final String[] MODES = {"burn", "pixels", "scan", "hologram", "ripple"};
+    public static final String[] MODES = {"burn", "pixels", "scan", "hologram", "ripple", "shatter", "melt"};
     private BlockState disguise = Blocks.AIR.defaultBlockState();
     private int mode;
     /** Whether it opens by itself as a player comes near (else only by redstone); whether one was near last it looked. */

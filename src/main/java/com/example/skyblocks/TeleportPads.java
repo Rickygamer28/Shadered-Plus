@@ -16,11 +16,13 @@ import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Every teleport pad in a dimension: its colour (its network), its name, who placed it and whether only they may use it
- * - to list where one can send you without loading the places they are. Kept with the dimension's data.
+ * Every teleport pad in a dimension: its colour (its network), its name, who placed it, whether only they may use it and
+ * whether it reaches other dimensions - to list where one can send you without loading the places they are. Kept with the
+ * dimension's data. A pad set to reach other dimensions has on its network every pad of its colour in any dimension that
+ * also is.
  */
 public class TeleportPads extends SavedData {
-    public record Pad(int colour, String name, @Nullable UUID owner, boolean priv) {
+    public record Pad(int colour, String name, @Nullable UUID owner, boolean priv, boolean far) {
         public boolean usableBy(@Nullable Player p) {
             return !priv || owner == null || p != null && (owner.equals(p.getUUID()) || p.hasPermissions(2));
         }
@@ -38,7 +40,7 @@ public class TeleportPads extends SavedData {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag c = list.getCompound(i);
             t.pads.put(c.getLong("pos"), new Pad(c.getInt("colour"), c.getString("name"), c.hasUUID("owner") ? c.getUUID("owner") : null,
-                    c.getBoolean("private")));
+                    c.getBoolean("private"), c.getBoolean("far")));
         }
         return t;
     }
@@ -53,6 +55,7 @@ public class TeleportPads extends SavedData {
             c.putString("name", e.getValue().name());
             if (e.getValue().owner() != null) c.putUUID("owner", e.getValue().owner());
             c.putBoolean("private", e.getValue().priv());
+            if (e.getValue().far()) c.putBoolean("far", true);
             list.add(c);
         }
         tag.put("pads", list);
@@ -92,6 +95,35 @@ public class TeleportPads extends SavedData {
         }
         out.sort((a, b) -> Double.compare(a.getKey().distSqr(from), b.getKey().distSqr(from)));
         return out;
+    }
+
+    /** A pad somewhere: where, in which dimension, and what it is. */
+    public record Place(BlockPos pos, ServerLevel level, Pad pad) {}
+
+    /**
+     * The pads of this colour reaching other dimensions, in the other dimensions, that {@code who} may go to (by name) -
+     * for a pad that reaches them too.
+     */
+    public static List<Place> elsewhere(ServerLevel here, int colour, @Nullable Player who) {
+        List<Place> out = new ArrayList<>();
+        for (ServerLevel l : here.getServer().getAllLevels()) {
+            if (l == here) continue;
+            for (Map.Entry<Long, Pad> e : get(l).pads.entrySet()) {
+                Pad p = e.getValue();
+                if (p.far() && p.colour() == colour && p.usableBy(who)) out.add(new Place(BlockPos.of(e.getKey()), l, p));
+            }
+        }
+        out.sort((a, b) -> a.pad().name().compareToIgnoreCase(b.pad().name()));
+        return out;
+    }
+
+    /** Whether {@code to} in {@code there} is a pad reaching other dimensions on that network that {@code who} may go to. */
+    public static boolean reachableElsewhere(ServerLevel there, BlockPos to, int colour, @Nullable Player who) {
+        TeleportPads t = get(there);
+        Pad p = t.pads.get(to.asLong());
+        if (p == null || !p.far() || !p.usableBy(who) || !t.valid(there, to.asLong(), colour)) return false;
+        Pad now = t.pads.get(to.asLong());
+        return now != null && now.far();
     }
 
     /** Whether {@code to} is a pad on that network that {@code who} may go to. */

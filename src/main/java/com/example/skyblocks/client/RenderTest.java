@@ -921,8 +921,12 @@ public final class RenderTest {
             "c2anim 3300.5 -59.45 12.6 0 6", "c2anim 3303.5 -59.45 12.6 0 12", "c2anim 3309.5 -59.4 12.7 0 22",
             "c2anim 3312.5 -60.08 13.85 0 16", "c2anim 3315.5 -60.08 13.85 0 16", "c2anim 3324.5 -60.08 13.85 0 16",
             // the second round's mirrors, windows and filters (MirrorsTwoTest)
-            "mw2prism night 2729.5 -59.0 9.6 180 18", "mw2prism night 2731.5 -59.7 6.7 160 12", "mw2frames 2743.5 -59.6 2.2 0 4",
-            "mw2filters 2753.5 -59.4 1.2 0 6", "mw2win rain 2763.5 -59.7 4.6 0 2", "mw2win night 2772.5 -59.7 4.6 0 2", "mw2ripple 2781.5 -59.6 3.2 0 2"
+            "mw2prism night 3391.5 -59.0 9.6 180 18", "mw2prism night 3393.5 -59.7 6.7 160 12", "mw2frames 3405.5 -59.6 2.2 0 4",
+            "mw2filters 3415.5 -59.4 1.2 0 6", "mw2win rain 3425.5 -59.7 4.6 0 2", "mw2win night 3434.5 -59.7 4.6 0 2", "mw2ripple 3443.5 -59.6 3.2 0 2",
+            // the second round's movement and travel (MoveTwoTest)
+            "mv2pads night 3466.5 -59.3 2.6 0 28", "mv2launch 3474.5 -60 0.5 0 -20", "mv2vent night 3486 -60 -4 0 -22",
+            "mv2stairs 3502.5 -59 0.5 0 8", "mv2stairs 3496 -56.5 3 -60 25", "mv2phase 3515.5 -60 2.6 0 5", "mv2phase 3523.5 -60 2.6 0 5",
+            "mv2far 3534 -59.5 2 0 15", "mv2farmenu 3534 -59.5 2 0 15"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1155,6 +1159,9 @@ public final class RenderTest {
                                 for (String c : MirrorsTwoTest.SCENE) { // (the second round's mirrors, windows and filters')
                                     run(server, c);
                                 }
+                                for (String c : MoveTwoTest.SCENE) { // (the second round's movement and travel')
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1341,6 +1348,7 @@ public final class RenderTest {
                             where = ScreensTwoTest.setup(mc, where);
                             where = CatsTwoTest.setup(mc, where);
                             where = MirrorsTwoTest.setup(mc, where);
+                            where = MoveTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1843,6 +1851,7 @@ public final class RenderTest {
                         ScreensTwoTest.tick(mc, ticks, spot);
                         CatsTwoTest.tick(mc, ticks, spot);
                         MirrorsTwoTest.tick(mc, ticks, spot);
+                        MoveTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

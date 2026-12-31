@@ -196,6 +196,14 @@ public final class ModBlocks {
     public static final DeferredBlock<TeleportPadBlock> TELEPORT_PAD = BLOCKS.registerBlock("teleport_pad", TeleportPadBlock::new,
             BlockBehaviour.Properties.of().strength(2.0F, 6.0F).sound(SoundType.METAL).lightLevel(state -> 7).noOcclusion()
                     .mapColor(net.minecraft.world.level.material.MapColor.METAL));
+    /** A jump pad (JumpPadBlock): throws you up into the air. */
+    public static final DeferredBlock<JumpPadBlock> JUMP_PAD = BLOCKS.registerBlock("jump_pad", JumpPadBlock::new,
+            BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(JumpPadBlock.POWERED) ? 0 : 5)
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL));
+    /** An updraft vent (UpdraftVentBlock): a column of air you float up. */
+    public static final DeferredBlock<UpdraftVentBlock> UPDRAFT_VENT = BLOCKS.registerBlock("updraft_vent", UpdraftVentBlock::new,
+            BlockBehaviour.Properties.of().strength(2.0F, 6.0F).sound(SoundType.METAL).noOcclusion()
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL));
     /** Turns a light bridge round a corner (LightBridgeBenderBlock). */
     public static final DeferredBlock<LightBridgeBenderBlock> LIGHT_BRIDGE_BENDER = BLOCKS.registerBlock("light_bridge_bender", LightBridgeBenderBlock::new,
             BlockBehaviour.Properties.of().strength(2.0F, 6.0F).sound(SoundType.METAL).lightLevel(state -> 6).noOcclusion()

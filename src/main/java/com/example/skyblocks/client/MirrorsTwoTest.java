@@ -14,34 +14,34 @@ final class MirrorsTwoTest {
     private static final String[] MODES = {"mw2prism", "mw2frames", "mw2filters", "mw2win", "mw2ripple"};
     private static String mode = "";
     /** Where the test's ripple is (a portal mirror's face). */
-    private static final Vec3 RIPPLE_AT = new Vec3(2781.5, -59.0, 6.0);
+    private static final Vec3 RIPPLE_AT = new Vec3(3443.5, -59.0, 6.0);
 
     static final String[] SCENE = {
-            "forceload add 2718 -10 2790 16",
-            "fill 2718 -61 -10 2790 -61 16 minecraft:smooth_stone", "fill 2718 -60 -10 2790 -45 16 minecraft:air",
+            "forceload add 3380 -10 3452 16",
+            "fill 3380 -61 -10 3452 -61 16 minecraft:smooth_stone", "fill 3380 -60 -10 3452 -45 16 minecraft:air",
             // a dark room: three prisms (a column, a diamond, a crystal ball), a lamp behind each
-            "fill 2721 -61 0 2737 -55 11 minecraft:smooth_stone hollow", "fill 2722 -60 1 2736 -56 10 minecraft:air",
-            "setblock 2725 -60 5 skyblocks:prism[cut=0]", "setblock 2729 -60 5 skyblocks:prism[cut=1]", "setblock 2733 -60 5 skyblocks:prism[cut=2]",
-            "setblock 2723 -60 8 minecraft:glowstone", "setblock 2727 -60 8 minecraft:glowstone", "setblock 2731 -60 8 minecraft:glowstone",
+            "fill 3383 -61 0 3399 -55 11 minecraft:smooth_stone hollow", "fill 3384 -60 1 3398 -56 10 minecraft:air",
+            "setblock 3387 -60 5 skyblocks:prism[cut=0]", "setblock 3391 -60 5 skyblocks:prism[cut=1]", "setblock 3395 -60 5 skyblocks:prism[cut=2]",
+            "setblock 3385 -60 8 minecraft:glowstone", "setblock 3389 -60 8 minecraft:glowstone", "setblock 3393 -60 8 minecraft:glowstone",
             // the round mirror's frames on a wall
-            "fill 2739 -61 8 2747 -56 8 minecraft:white_concrete",
-            "setblock 2740 -59 7 skyblocks:round_mirror[facing=north,frame=0]", "setblock 2742 -59 7 skyblocks:round_mirror[facing=north,frame=1]",
-            "setblock 2744 -59 7 skyblocks:round_mirror[facing=north,frame=2]", "setblock 2746 -59 7 skyblocks:round_mirror[facing=north,frame=3]",
-            "setblock 2743 -57 7 skyblocks:round_mirror[facing=north,frame=4]",
-            "setblock 2743 -60 4 minecraft:red_wool", "setblock 2741 -60 3 minecraft:lime_wool", "setblock 2745 -60 3 minecraft:light_blue_wool",
+            "fill 3401 -61 8 3409 -56 8 minecraft:white_concrete",
+            "setblock 3402 -59 7 skyblocks:round_mirror[facing=north,frame=0]", "setblock 3404 -59 7 skyblocks:round_mirror[facing=north,frame=1]",
+            "setblock 3406 -59 7 skyblocks:round_mirror[facing=north,frame=2]", "setblock 3408 -59 7 skyblocks:round_mirror[facing=north,frame=3]",
+            "setblock 3405 -57 7 skyblocks:round_mirror[facing=north,frame=4]",
+            "setblock 3405 -60 4 minecraft:red_wool", "setblock 3403 -60 3 minecraft:lime_wool", "setblock 3407 -60 3 minecraft:light_blue_wool",
             // the four new filters, in front of a bright wall with a fire
-            "fill 2749 -61 8 2758 -56 8 minecraft:white_concrete", "fill 2749 -60 7 2750 -58 7 minecraft:red_concrete", "fill 2753 -60 7 2754 -58 7 minecraft:blue_concrete",
-            "setblock 2756 -60 7 minecraft:netherrack", "setblock 2756 -59 7 minecraft:fire", "setblock 2757 -60 7 minecraft:lime_concrete",
-            "fill 2750 -60 4 2750 -59 4 skyblocks:pencil_filter", "fill 2752 -60 4 2752 -59 4 skyblocks:oil_paint_filter",
-            "fill 2754 -60 4 2754 -59 4 skyblocks:ascii_filter", "fill 2756 -60 4 2756 -59 4 skyblocks:vhs_filter",
+            "fill 3411 -61 8 3420 -56 8 minecraft:white_concrete", "fill 3411 -60 7 3412 -58 7 minecraft:red_concrete", "fill 3415 -60 7 3416 -58 7 minecraft:blue_concrete",
+            "setblock 3418 -60 7 minecraft:netherrack", "setblock 3418 -59 7 minecraft:fire", "setblock 3419 -60 7 minecraft:lime_concrete",
+            "fill 3412 -60 4 3412 -59 4 skyblocks:pencil_filter", "fill 3414 -60 4 3414 -59 4 skyblocks:oil_paint_filter",
+            "fill 3416 -60 4 3416 -59 4 skyblocks:ascii_filter", "fill 3418 -60 4 3418 -59 4 skyblocks:vhs_filter",
             // room windows in a brick wall (plains: rain on them, fogged on a cool night) and in a freezing biome (frost)
-            "fill 2760 -61 8 2766 -56 8 minecraft:bricks", "fill 2761 -60 8 2765 -59 8 skyblocks:room_window[facing=north,lights=1]",
-            "fillbiome 2768 -64 -2 2776 -40 12 minecraft:snowy_plains",
-            "fill 2768 -61 8 2776 -56 8 minecraft:bricks", "fill 2769 -60 8 2775 -59 8 skyblocks:room_window[facing=north,lights=1]",
+            "fill 3422 -61 8 3428 -56 8 minecraft:bricks", "fill 3423 -60 8 3427 -59 8 skyblocks:room_window[facing=north,lights=1]",
+            "fillbiome 3430 -64 -2 3438 -40 12 minecraft:snowy_plains",
+            "fill 3430 -61 8 3438 -56 8 minecraft:bricks", "fill 3431 -60 8 3437 -59 8 skyblocks:room_window[facing=north,lights=1]",
             // two portal mirrors, linked
-            "setblock 2781 -60 6 skyblocks:portal_mirror[facing=north,color=magenta]", "setblock 2781 -59 6 skyblocks:portal_mirror[facing=north,color=magenta]",
-            "setblock 2787 -60 6 skyblocks:portal_mirror[facing=north,color=magenta]", "setblock 2787 -59 6 skyblocks:portal_mirror[facing=north,color=magenta]",
-            "fill 2779 -61 7 2789 -56 7 minecraft:stone_bricks",
+            "setblock 3443 -60 6 skyblocks:portal_mirror[facing=north,color=magenta]", "setblock 3443 -59 6 skyblocks:portal_mirror[facing=north,color=magenta]",
+            "setblock 3449 -60 6 skyblocks:portal_mirror[facing=north,color=magenta]", "setblock 3449 -59 6 skyblocks:portal_mirror[facing=north,color=magenta]",
+            "fill 3441 -61 7 3451 -56 7 minecraft:stone_bricks",
     };
 
     static String setup(Minecraft mc, String where) {
@@ -54,7 +54,7 @@ final class MirrorsTwoTest {
         net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
         if (server != null) { // (no wandering mobs in the way)
             server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
-                    "kill @e[type=!player,x=2718,y=-64,z=-10,dx=72,dy=30,dz=26]"));
+                    "kill @e[type=!player,x=3380,y=-64,z=-10,dx=72,dy=30,dz=26]"));
         }
         return String.join(" ", java.util.Arrays.copyOfRange(w, 1, w.length));
     }

@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A light bridge emitter: a slim deck, flush with its bridge. Two whose light meets (straight across, round benders,
  * up to 8 blocks higher or lower) make a bridge between them, 64 blocks of it at most. Right-click: what kind - a
- * walkway, an arch, a moving walkway, a wall of light, a tunnel that carries you through; sneak-right-click: which way it
+ * walkway, an arch, a moving walkway, a wall of light, a tunnel that carries you through, stairs of light; sneak-right-click: which way it
  * carries. A dye: its colour (deck and bridge); glowstone dust: rainbow. A redstone signal on either turns it off.
  */
 public class LightBridgeEmitterBlock extends BaseEntityBlock {

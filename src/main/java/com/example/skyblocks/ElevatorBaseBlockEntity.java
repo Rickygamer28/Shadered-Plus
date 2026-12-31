@@ -64,6 +64,8 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
     private final java.util.Map<Integer, Lock> locks = new java.util.TreeMap<>();
     /** Whether it hums as its cabin moves, and chimes as it gets to a floor. */
     private boolean sounds = true;
+    /** Whether a soft tune plays in its cabin as it goes (client/ElevatorMusic). */
+    private boolean music;
     /** (Its chime's second note: when, and at which floor.) */
     private long chimeAt = Long.MIN_VALUE;
     private int chimeY;
@@ -277,6 +279,15 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
 
     public void toggleSounds() {
         sounds = !sounds;
+        changed();
+    }
+
+    public boolean music() {
+        return music;
+    }
+
+    public void toggleMusic() {
+        music = !music;
         changed();
     }
 
@@ -834,6 +845,7 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         tag.putInt("powered_landing", poweredLanding);
         tag.putBoolean("floor_list", floorList);
         tag.putBoolean("no_sounds", !sounds);
+        tag.putBoolean("music", music);
         tag.putLongArray("panels", panels);
         CompoundTag n = new CompoundTag();
         names.forEach((y, name) -> n.putString(Integer.toString(y), name));
@@ -871,6 +883,7 @@ public class ElevatorBaseBlockEntity extends BlockEntity {
         poweredLanding = tag.contains("powered_landing") ? tag.getInt("powered_landing") : Integer.MIN_VALUE;
         floorList = tag.getBoolean("floor_list");
         sounds = !tag.getBoolean("no_sounds");
+        music = tag.getBoolean("music");
         panels = tag.getLongArray("panels");
         names.clear();
         CompoundTag n = tag.getCompound("names");

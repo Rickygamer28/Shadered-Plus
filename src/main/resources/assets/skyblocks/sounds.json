@@ -622,5 +622,13 @@
         "stream": false
       }
     ]
+  },
+  "elevator.music": {
+    "sounds": [
+      {
+        "name": "skyblocks:elevator/music",
+        "stream": true
+      }
+    ]
   }
 }
