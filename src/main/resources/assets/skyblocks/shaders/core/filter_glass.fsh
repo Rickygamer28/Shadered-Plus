@@ -5,11 +5,13 @@
 // of in a pass over the whole screen: this pixel's filter is the face's own (mode), the world behind it the copy's.
 // 1 inverted, 2 posterize, 3 grayscale, 4 chromatic aberration, 5 blueprint (21: dyed), 6 Game Boy, 7 pixelation,
 // 8 cross stitch, 9 red, 14 screen, 20 tint (dyed); Shadered+'s own: 30 .. 32 lens glass (33, 34: frosted and
-// rippled, dyed), 40 sepia, 41 thermal, 42 night vision, 43 halftone.
+// rippled, dyed), 40 sepia, 41 thermal, 42 night vision, 43 halftone, 44 pencil sketch, 45 oil painting, 46 ASCII text,
+// 47 VHS tape.
 
 uniform sampler2D Sampler0; // the picture so far
 uniform sampler2D Sampler1; // the Screen's light pattern (Shadered's pixel.png, by noodlegamer76)
 uniform vec2 ScreenSize;
+uniform float GameTime;     // (the VHS tape's rolling)
 uniform vec3 CamPos;        // the camera's place in the world (kept under 1024 blocks: only its grid matters)
 
 in vec3 point;
@@ -263,6 +265,123 @@ vec3 nightVision(vec3 c) {
     return g * (1.0 - smoothstep(0.75, 1.3, fromMiddle()));
 }
 
+vec3 pencil() {
+    // a pencil sketch on paper: the outlines drawn, the shadows hatched - one way where it's dim, crossed where it's dark
+    vec2 px = gl_FragCoord.xy;
+    float s = max(1.0, PixelSize * 0.35);
+    float l = lumaAt(texCoord);
+    float gx = lumaAt(texCoord + vec2(oneTexel.x * s, 0.0)) - lumaAt(texCoord - vec2(oneTexel.x * s, 0.0));
+    float gy = lumaAt(texCoord + vec2(0.0, oneTexel.y * s)) - lumaAt(texCoord - vec2(0.0, oneTexel.y * s));
+    float edge = smoothstep(0.06, 0.3, length(vec2(gx, gy)));
+    float w = max(3.0, PixelSize * 1.1);
+    float h1 = smoothstep(0.35, 0.0, abs(fract((px.x + px.y) / w) - 0.5) * 2.0 - 0.45);
+    float h2 = smoothstep(0.35, 0.0, abs(fract((px.x - px.y) / w) - 0.5) * 2.0 - 0.45);
+    float hatch = h1 * smoothstep(0.62, 0.42, l) + h2 * smoothstep(0.34, 0.16, l) * 0.9;
+    float wobble = lensHash(floor(px / max(2.0, PixelSize * 0.6))) * 0.25;
+    float ink = clamp(max(edge, hatch * (0.75 + wobble)), 0.0, 1.0);
+    vec3 paper = vec3(0.96, 0.95, 0.9) * (0.96 + 0.04 * lensHash(floor(px / 2.0)));
+    return mix(paper, vec3(0.22, 0.22, 0.25), ink * 0.85);
+}
+
+vec3 oilPaint() {
+    // an oil painting: the colours laid on in daubs (each spot the calmest of the four patches round it - Kuwahara),
+    // the brush's ridges catching the light
+    int r = int(clamp(floor(PixelSize * 1.2), 3.0, 5.0));
+    vec3 bestMean = vec3(0.0);
+    float bestVar = 1e9;
+    for (int q = 0; q < 4; q++) {
+        vec2 dir = vec2(q == 0 || q == 2 ? -1.0 : 1.0, q < 2 ? -1.0 : 1.0);
+        vec3 sum = vec3(0.0), sum2 = vec3(0.0);
+        float n = 0.0;
+        for (int j = 0; j <= 5; j++) {
+            for (int i = 0; i <= 5; i++) {
+                if (i > r || j > r) continue;
+                vec3 c = texture(DiffuseSampler, texCoord + dir * vec2(float(i), float(j)) * oneTexel * 1.8).rgb;
+                sum += c;
+                sum2 += c * c;
+                n += 1.0;
+            }
+        }
+        vec3 m = sum / n;
+        vec3 v = sum2 / n - m * m;
+        float var = v.r + v.g + v.b;
+        if (var < bestVar) {
+            bestVar = var;
+            bestMean = m;
+        }
+    }
+    vec2 px = gl_FragCoord.xy / max(2.0, PixelSize * 0.7);
+    // (the brush's strokes: short ridges, each patch of them turned its own way)
+    vec2 patch_ = floor(px / 9.0);
+    float ang = lensHash(patch_) * 3.14159;
+    vec2 along = vec2(cos(ang), sin(ang));
+    float ridge = sin(dot(px, vec2(-along.y, along.x)) * 1.1 + lensHash(patch_ + 7.0) * 6.0) * 0.5 + 0.5;
+    vec3 c = pow(bestMean, vec3(0.9)) * 1.06;
+    c = mix(vec3(luma(c)), c, 1.3); // (richer colours, as paint is)
+    c = floor(c * 10.0 + 0.5) / 10.0 * 0.35 + c * 0.65;
+    return clamp(c * (0.95 + 0.08 * ridge), 0.0, 1.0);
+}
+
+// one character of the ASCII picture, by how much ink it has (0 .. 9: " .:-=+*#%@"), as a 5 x 5 bitmap; on at (x, y)
+float glyph(int k, ivec2 at) {
+    int rows[50] = int[50](
+        0, 0, 0, 0, 0,          // ' '
+        0, 0, 0, 0, 4,          // '.'
+        0, 4, 0, 4, 0,          // ':'
+        0, 0, 14, 0, 0,         // '-'
+        0, 14, 0, 14, 0,        // '='
+        0, 4, 14, 4, 0,         // '+'
+        21, 14, 31, 14, 21,     // '*'
+        10, 31, 10, 31, 10,     // '#'
+        25, 26, 4, 11, 19,      // '%'
+        14, 17, 23, 22, 15);    // '@'
+    if (at.x < 0 || at.y < 0 || at.x > 4 || at.y > 4) return 0.0;
+    int row = rows[k * 5 + (4 - at.y)];
+    return float((row >> (4 - at.x)) & 1);
+}
+
+vec3 asciiText() {
+    // the world as text on a dark screen: each little cell one character, heavier where it's brighter, in its colour
+    float size = max(6.0, PixelSize * 1.75);
+    vec2 cell = floor(gl_FragCoord.xy / size);
+    vec2 centre = (cell + 0.5) * size;
+    vec3 c = texture(DiffuseSampler, clamp(centre, vec2(0.5), InSize - 0.5) / InSize).rgb;
+    float l = luma(c);
+    int k = int(clamp(floor(pow(l, 0.85) * 10.0), 0.0, 9.0));
+    vec2 in_ = (gl_FragCoord.xy - cell * size) / size; // (0 .. 1 in the cell)
+    ivec2 at = ivec2(floor((in_ - 0.1) / 0.8 * 5.0));
+    float on = glyph(k, at);
+    vec3 ink = normalize(c + 0.02) * 1.2 * (0.55 + 0.45 * l);
+    return mix(vec3(0.02, 0.025, 0.03), ink, on);
+}
+
+vec3 vhs() {
+    // an old video tape: the colours bleeding sideways and a little blurred, scan lines, snow, and now and then a band
+    // of tracking trouble rolling up the picture, the lines in it jerked sideways
+    float t = GameTime * 24000.0 / 20.0; // (seconds)
+    vec2 uv = texCoord;
+    float y = uv.y;
+    float band = fract(t * 0.07);
+    float inBand = smoothstep(0.06, 0.0, abs(y - band)) * step(0.5, fract(t * 0.031 + 0.2));
+    float line = floor(gl_FragCoord.y / max(1.0, PixelSize * 0.5));
+    uv.x += (lensHash(vec2(line, floor(t * 12.0))) - 0.5) * 0.02 * inBand;
+    uv.x += sin(y * 40.0 + t * 3.0) * 0.0007;
+    float bleed = oneTexel.x * max(4.0, PixelSize * 2.2);
+    vec3 c = vec3(0.0);
+    for (int i = -3; i <= 3; i++) {
+        c += texture(DiffuseSampler, uv + vec2(float(i) * oneTexel.x * max(1.0, PixelSize * 0.4), 0.0)).rgb;
+    }
+    c /= 7.0;
+    c.r = mix(c.r, texture(DiffuseSampler, uv + vec2(bleed, 0.0)).r, 0.75);
+    c.b = mix(c.b, texture(DiffuseSampler, uv - vec2(bleed, 0.0)).b, 0.75);
+    c = mix(vec3(luma(c)), c, 0.75) * vec3(1.05, 0.95, 1.1) + vec3(0.03, 0.0, 0.04); // (washed out, a magenta cast)
+    float scan = 0.78 + 0.22 * step(0.5, fract(gl_FragCoord.y / max(2.0, PixelSize * 0.5)));
+    float snow = lensHash(gl_FragCoord.xy + vec2(floor(t * 24.0) * 13.0, 0.0));
+    c = c * scan + (snow - 0.5) * (0.09 + 0.5 * inBand);
+    c += vec3(0.18) * inBand * step(0.93, lensHash(vec2(line * 0.37, floor(t * 30.0)))); // (white streaks in the band)
+    return clamp(c, 0.0, 1.0);
+}
+
 vec3 halftone() {
     // a comic-book print: the picture in flat, bright colours, its shadows as dots of ink on a slanted grid
     float size = PixelSize * 1.6;
@@ -330,6 +449,14 @@ void main() {
         result = nightVision(color);
     } else if (mode == 43) {
         result = halftone();
+    } else if (mode == 44) {
+        result = pencil();
+    } else if (mode == 45) {
+        result = oilPaint();
+    } else if (mode == 46) {
+        result = asciiText();
+    } else if (mode == 47) {
+        result = vhs();
     } else if (mode == 31) {
         result = magnifying(fract(onFace / 4.0) * 4.0);
     }

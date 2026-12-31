@@ -1,7 +1,9 @@
 #version 150
 
 // The prism's light (prism_light.vsh): the colours of the spectrum, red through orange, yellow, green, cyan and blue
-// to violet, soft across a strip; or the white light going in. Added onto what's there (blended ONE, ONE).
+// to violet, soft across a strip; or the white light going in; or (UV0.x 1.5 .. 3.5) a little round spot of light of
+// its own colour (Color), twinkling to a star - a diamond's sparkles, the bright spot of a crystal ball. Added onto
+// what's there (blended ONE, ONE).
 
 in vec2 uv;
 in vec4 tint;
@@ -15,6 +17,16 @@ vec3 spectrum(float h) {
 }
 
 void main() {
+    if (uv.x > 1.4) {
+        // (a spot: round and soft, a faint cross of rays through it)
+        vec2 q = vec2(uv.x - 2.5, uv.y);
+        float r2 = dot(q, q);
+        float spot = exp(-r2 * 7.0) + 0.35 * exp(-abs(q.x * q.y) * 60.0 - r2 * 2.5);
+        float sa = clamp(spot * (1.0 - smoothstep(0.8, 1.0, sqrt(r2))) * tint.a, 0.0, 1.0);
+        if (sa < 0.002) discard;
+        fragColor = vec4(tint.rgb * sa, 1.0 / 255.0);
+        return;
+    }
     vec3 c = uv.x < -0.5 ? vec3(1.0) : spectrum(uv.x);
     // (a coloured light: its rainbow leans to its colour)
     c = mix(c, c * tint.rgb * 1.6, 1.0 - step(2.95, tint.r + tint.g + tint.b));

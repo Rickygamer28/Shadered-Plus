@@ -58,6 +58,14 @@
       ]
     },
     {
+      "name": "RainLevel",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
       "name": "TestWalk",
       "type": "float",
       "count": 1,

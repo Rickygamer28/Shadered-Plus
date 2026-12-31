@@ -276,6 +276,7 @@ public final class MirrorRenderer {
         LavaPillarRenderer.blockChanged(oldState, newState);
         AquariumRenderer.blockChanged(oldState, newState);
         KaleidoscopeRenderer.blockChanged(oldState, newState);
+        PrismRenderer.blockChanged(pos);
         KoiPondRenderer.blockChanged(oldState, newState);
         boolean mirror = isMirror(oldState) || isMirror(newState)
                 || com.example.skyblocks.PortalMirrors.isPortal(oldState) || com.example.skyblocks.PortalMirrors.isPortal(newState);
@@ -2177,6 +2178,7 @@ public final class MirrorRenderer {
         shader.safeGetUniform("MirrorTexMax").set(shot.maxU, shot.maxV);
         shader.safeGetUniform("Sharpen").set(shot.sharpen);
         shader.safeGetUniform("Looks").set((float) ((MirrorSettings.glass() ? 1 : 0) | (MirrorSettings.glow() ? 2 : 0)));
+        PortalRipples.apply(shader, cx, cy, cz); // (a portal's ripples)
         RenderSystem.setShader(() -> shader);
         RenderSystem.setShaderTexture(0, texture);
         RenderSystem.enableDepthTest();
@@ -2234,6 +2236,8 @@ public final class MirrorRenderer {
                 }
                 int seed = kind == PORTAL_KIND && level != null
                         ? level.getBlockState(pos).getOptionalValue(com.example.skyblocks.PortalMirrorBlock.COLOR).map(c -> c.getId()).orElse(0) // (a portal: its colour)
+                        : kind == 1 && level != null
+                        ? level.getBlockState(pos).getOptionalValue(com.example.skyblocks.RoundMirrorBlock.FRAME).orElse(0) // (a round mirror: its frame)
                         : (int) ((pos.asLong() * 0x9E3779B97F4A7C15L) >>> 60) & 15;
                 faceU = 4.0F * (kind + 8 * seed);
                 faceV = 4.0F * edges;
@@ -2716,6 +2720,7 @@ public final class MirrorRenderer {
         shader.safeGetUniform("PortalMat").set(portalMat);
         shader.safeGetUniform("EyeQ").set((float) t.x, (float) t.y, (float) t.z);
         shader.safeGetUniform("Front").set((float) link.dest().nx(), 0.0F, (float) link.dest().nz());
+        PortalRipples.apply(shader, cam.x, cam.y, cam.z);
         RenderSystem.setShader(() -> shader);
         for (int k = 0; k < 5; k++) {
             RenderSystem.setShaderTexture(k, snap.texture(k));

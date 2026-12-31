@@ -115,6 +115,50 @@
             "values": [
                 0.0
             ]
+        },
+        {
+            "name": "Ripple0",
+            "type": "float",
+            "count": 4,
+            "values": [
+                0.0,
+                0.0,
+                0.0,
+                -1.0
+            ]
+        },
+        {
+            "name": "Ripple1",
+            "type": "float",
+            "count": 4,
+            "values": [
+                0.0,
+                0.0,
+                0.0,
+                -1.0
+            ]
+        },
+        {
+            "name": "Ripple2",
+            "type": "float",
+            "count": 4,
+            "values": [
+                0.0,
+                0.0,
+                0.0,
+                -1.0
+            ]
+        },
+        {
+            "name": "Ripple3",
+            "type": "float",
+            "count": 4,
+            "values": [
+                0.0,
+                0.0,
+                0.0,
+                -1.0
+            ]
         }
     ]
 }

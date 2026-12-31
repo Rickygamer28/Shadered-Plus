@@ -34,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * is one block deep, the room drawn behind its glass by a shader (client/RoomWindowRenderer), seen properly from any
  * angle. FACING: the way it looks out. ROOM: which room (0: chosen by where it is; right-click for the next). LIGHTS:
  * 0 on at night (as people do), 1 always on, 2 always off (sneak + right-click).
+ * The weather on its glass: rain running down it, fogged on cool nights, frost round its edges where it's freezing.
  */
 public class RoomWindowBlock extends BaseEntityBlock {
     public static final MapCodec<RoomWindowBlock> CODEC = simpleCodec(RoomWindowBlock::new);

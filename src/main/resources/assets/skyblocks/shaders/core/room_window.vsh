@@ -3,7 +3,8 @@
 // Shadered+'s room window: a window with a room behind it that isn't there. Position: from the camera, the world's way
 // round; UV0: where on the window (0 .. 1, across from the left as you look at it, up); Color: red the room's own
 // number (its colours, its things), green which room (1 .. 8), blue the way the window looks out (0 south, 1 west,
-// 2 north, 3 east) + 4 if its lights are on, alpha how light it is outside.
+// 2 north, 3 east) + 4 if its lights are on + 8 x how cold it is there (0 warm .. 3 freezing) + 32 if rain falls on it,
+// alpha how light it is outside.
 
 in vec3 Position;
 in vec4 Color;
@@ -18,6 +19,8 @@ flat out float seed;
 flat out int kind;
 flat out float lights;
 flat out float day;
+flat out float cold;
+flat out float wet;
 
 // where the eye really is, view bobbing included (Minecraft puts the bob in ProjMat): from the camera, the world's way
 // round - rays through the surface start there, or what's seen behind it sways with each step
@@ -40,4 +43,6 @@ void main() {
     kind = int(Color.g * 255.0 + 0.5);
     lights = (b & 4) != 0 ? 1.0 : 0.0;
     day = Color.a;
+    cold = float((b >> 3) & 3);
+    wet = (b & 32) != 0 ? 1.0 : 0.0;
 }

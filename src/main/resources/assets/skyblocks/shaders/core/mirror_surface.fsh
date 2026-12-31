@@ -2,7 +2,8 @@
 
 // A mirror's face: shows its wall's reflection, looked up where this point was in the picture when it was taken (so
 // a picture from a few frames ago still lines up with the mirror). The variants (our own code):
-//   round   - a round mirror in a gold ring (the block's wood showing in the corners);
+//   round   - a round mirror in its frame (seed): a gold ring, a silver one, dark wood, a gold sunburst, or a bathroom
+//             oval with little warm bulbs round it (the wall showing round it);
 //   cracked - split into shards round where it was hit, each a little askew, bright cracks between;
 //   vanity  - a white lacquered frame round the outside of the whole mirror, warm bulbs along its sides and top;
 //   portal  - the world past the linked portal (client/MirrorRenderer), its edge glowing in its colour, shimmering.
@@ -14,6 +15,24 @@ uniform float GameTime;
 // sharpening (drawn smaller: the Medium and Low modes)
 uniform float Sharpen;
 uniform float Looks; // 1: real glass, 2: glow in the reflection (MirrorSettings)
+// where something went through the portal lately (from the camera; w: how long ago in seconds - below 0, none): a ring
+// of ripples spreading from there over its face
+uniform vec4 Ripple0;
+uniform vec4 Ripple1;
+uniform vec4 Ripple2;
+uniform vec4 Ripple3;
+
+float rippleOne(vec3 at, vec4 r) {
+    if (r.w < 0.0 || r.w > 2.4) return 0.0;
+    float d = length(at - r.xyz), front = 0.15 + r.w * 1.5;
+    float fade = (1.0 - r.w / 2.4);
+    return sin((d - front) * 16.0) * exp(-(d - front) * (d - front) * 5.0) * fade * fade;
+}
+
+// the ripples here (-1 .. 1: a trough to a crest)
+float ripples(vec3 at) {
+    return rippleOne(at, Ripple0) + rippleOne(at, Ripple1) + rippleOne(at, Ripple2) + rippleOne(at, Ripple3);
+}
 
 in vec4 pictureClip;
 in vec2 faceUv;
@@ -107,30 +126,93 @@ void main() {
         float rim = exp(-m * 9.0);
         // the world through it ripples a little near the edge
         vec2 wob = vec2(sin(p.y * 23.0 + t * 2.1 + p.x * 7.0), cos(p.x * 19.0 - t * 1.7 + p.y * 5.0)) * 0.006 * rim;
+        float rip = ripples(viewPos); // (and where something went through it lately, rings spreading)
+        wob += vec2(rip * 0.014, rip * 0.011);
         vec3 c = reflection(wob);
         float spark = pow(max(0.0, sin(p.x * 40.0 + t * 3.0) * sin(p.y * 37.0 - t * 2.3)), 12.0);
         float glow = rim * (0.75 + 0.25 * sin(t * 2.0 + (p.x + p.y) * 9.0));
         c = mix(c, tint * 1.2, clamp(glow * 0.8, 0.0, 1.0)) + tint * (pow(rim, 4.0) * 0.8 + spark * rim * 0.6);
         c += tint * 0.04; // (a faint tint over all of it)
+        c += tint * max(rip, 0.0) * 0.5; // (the ripples' crests catching its colour)
+        // (a gleam running slowly round its edge)
+        c += tint * pow(0.5 + 0.5 * sin((p.x - p.y) * 2.5 + (p.x + p.y) * 0.7 - t * 1.3), 24.0) * rim * 0.9;
         fragColor = vec4(min(c, vec3(1.0)), 1.0);
         return;
     }
 
-    if (kind == 1) { // round
-        float r = length(p - 0.5);
-        if (r > 0.5) {
-            discard;
+    if (kind == 1) { // round: its frame (seed: 0 gold, 1 silver, 2 dark wood, 3 sunburst, 4 bathroom oval with bulbs)
+        int frame = int(seed + 0.5);
+        vec2 q = p - 0.5;
+        float a = atan(q.y, q.x);
+        vec2 dir = normalize(q + vec2(1e-5));
+        if (frame == 4) {
+            // an oval, chrome round it, eight warm bulbs set in the chrome
+            vec2 e = q / vec2(0.36, 0.47);
+            float r = length(e) * 0.5;
+            if (r > 0.5) discard;
+            if (r > 0.44) {
+                float k = (r - 0.44) / 0.06;
+                float bevel = 0.55 + 0.45 * dot(dir * (k < 0.5 ? -1.0 : 1.0), normalize(vec2(-0.6, 0.8)));
+                vec3 c = mix(vec3(0.5, 0.52, 0.55), vec3(0.97, 0.98, 1.0), bevel) * (0.8 + 0.2 * sin(k * 3.14159));
+                float bulbs = 1e3;
+                for (int i = 0; i < 8; i++) {
+                    float t = (float(i) + 0.5) * 0.7853982;
+                    vec2 b = vec2(cos(t) * 0.36, sin(t) * 0.47) * 0.94;
+                    bulbs = min(bulbs, length(q - b));
+                }
+                vec3 warm = vec3(1.0, 0.86, 0.6);
+                c = mix(c, warm * 1.25, smoothstep(0.03, 0.018, bulbs));
+                c += warm * 0.35 * smoothstep(0.07, 0.0, bulbs);
+                fragColor = vec4(min(c, vec3(1.0)), 1.0);
+                return;
+            }
+            vec3 c = glass(glow(reflection(vec2(0.0))), p, 15);
+            c *= 1.0 - 0.2 * smoothstep(0.38, 0.44, r);
+            fragColor = vec4(c, 1.0);
+            return;
         }
-        if (r > 0.43) {
-            float k = (r - 0.43) / 0.07;
-            vec2 dir = normalize(p - 0.5);
-            float bevel = 0.55 + 0.45 * dot(dir * (k < 0.5 ? -1.0 : 1.0), normalize(vec2(-0.6, 0.8)));
-            vec3 gold = mix(vec3(0.55, 0.38, 0.1), vec3(1.0, 0.85, 0.4), bevel) * (0.8 + 0.2 * sin(k * 3.14159));
+        float r = length(q);
+        if (frame == 3) {
+            // a sunburst: a little round glass in a gold ring, gold rays out from it, long and short in turn
+            if (r < 0.27) {
+                vec3 c = glass(glow(reflection(vec2(0.0))), p, 15);
+                c *= 1.0 - 0.25 * smoothstep(0.22, 0.27, r);
+                fragColor = vec4(c, 1.0);
+                return;
+            }
+            float u = a / 6.2831853 * 24.0;
+            float i = floor(u + 0.5);
+            float off = abs(u - i); // (from the ray's middle, in rays)
+            float len = mod(i, 2.0) < 0.5 ? 0.5 : 0.42;
+            float width = mix(0.3, 0.06, clamp((r - 0.31) / (len - 0.31), 0.0, 1.0));
+            bool ring = r < 0.315;
+            if (!ring && (r > len || off > width)) discard;
+            float bevel = ring ? 0.55 + 0.45 * dot(-dir, normalize(vec2(-0.6, 0.8))) : 0.5 + 0.5 * sign(u - i) * dot(vec2(-dir.y, dir.x), normalize(vec2(-0.6, 0.8)));
+            vec3 gold = mix(vec3(0.55, 0.38, 0.1), vec3(1.0, 0.85, 0.4), clamp(bevel, 0.0, 1.0)) * (ring ? 1.0 : 0.85 + 0.15 * (1.0 - off / max(width, 1e-3)));
             fragColor = vec4(gold, 1.0);
             return;
         }
+        if (r > 0.5) {
+            discard;
+        }
+        float inner = frame == 2 ? 0.39 : 0.43;
+        if (r > inner) {
+            float k = (r - inner) / (0.5 - inner);
+            float bevel = 0.55 + 0.45 * dot(dir * (k < 0.5 ? -1.0 : 1.0), normalize(vec2(-0.6, 0.8)));
+            vec3 c;
+            if (frame == 2) { // dark wood, its grain round the ring
+                float grain = 0.5 + 0.5 * sin(r * 170.0 + sin(a * 5.0) * 1.6 + hash11(floor(a * 3.0)) * 4.0);
+                c = mix(vec3(0.2, 0.11, 0.06), vec3(0.36, 0.22, 0.12), grain) * (0.75 + 0.35 * bevel) * (0.85 + 0.15 * sin(k * 3.14159));
+            } else if (frame == 1) { // silver
+                c = mix(vec3(0.5, 0.52, 0.56), vec3(0.97, 0.98, 1.0), bevel) * (0.8 + 0.2 * sin(k * 3.14159));
+            } else { // gold
+                c = mix(vec3(0.55, 0.38, 0.1), vec3(1.0, 0.85, 0.4), bevel) * (0.8 + 0.2 * sin(k * 3.14159));
+            }
+            fragColor = vec4(c, 1.0);
+            return;
+        }
         vec3 c = glass(glow(reflection(vec2(0.0))), p, 15); // (the round mirror's own ring is its edge)
-        c *= 1.0 - 0.25 * smoothstep(0.36, 0.43, r); // (a soft edge to the glass)
+        c *= 1.0 - 0.25 * smoothstep(inner - 0.07, inner, r); // (a soft edge to the glass)
         fragColor = vec4(c, 1.0);
         return;
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "skyblocks:block/oil_paint_filter_preview"
+  }
+}

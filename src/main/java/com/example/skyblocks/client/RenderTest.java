@@ -919,7 +919,10 @@ public final class RenderTest {
             "c2anim 3305 -59.15 10.6 0 14", "c2anim 3316 -59.15 10.6 0 14", "c2anim 3325.5 -59.15 10.6 0 14", "c2anim 3312.5 -60.08 13.25 0 0",
             "c2anim 3315.5 -60.08 13.25 0 0", "c2anim 3324.5 -60.08 13.25 0 0", "c2anim 3327.5 -60.08 13.25 0 0", "c2anim night 3312.5 -60.08 13.25 0 0",
             "c2anim 3300.5 -59.45 12.6 0 6", "c2anim 3303.5 -59.45 12.6 0 12", "c2anim 3309.5 -59.4 12.7 0 22",
-            "c2anim 3312.5 -60.08 13.85 0 16", "c2anim 3315.5 -60.08 13.85 0 16", "c2anim 3324.5 -60.08 13.85 0 16"
+            "c2anim 3312.5 -60.08 13.85 0 16", "c2anim 3315.5 -60.08 13.85 0 16", "c2anim 3324.5 -60.08 13.85 0 16",
+            // the second round's mirrors, windows and filters (MirrorsTwoTest)
+            "mw2prism night 2729.5 -59.0 9.6 180 18", "mw2prism night 2731.5 -59.7 6.7 160 12", "mw2frames 2743.5 -59.6 2.2 0 4",
+            "mw2filters 2753.5 -59.4 1.2 0 6", "mw2win rain 2763.5 -59.7 4.6 0 2", "mw2win night 2772.5 -59.7 4.6 0 2", "mw2ripple 2781.5 -59.6 3.2 0 2"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1149,6 +1152,9 @@ public final class RenderTest {
                                 for (String c : CatsTwoTest.SCENE) { // (the second round's cats and cosy corner's)
                                     run(server, c);
                                 }
+                                for (String c : MirrorsTwoTest.SCENE) { // (the second round's mirrors, windows and filters')
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1334,6 +1340,7 @@ public final class RenderTest {
                             where = MusicTwoTest.setup(mc, where);
                             where = ScreensTwoTest.setup(mc, where);
                             where = CatsTwoTest.setup(mc, where);
+                            where = MirrorsTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1835,6 +1842,7 @@ public final class RenderTest {
                         MusicTwoTest.tick(mc, ticks, spot);
                         ScreensTwoTest.tick(mc, ticks, spot);
                         CatsTwoTest.tick(mc, ticks, spot);
+                        MirrorsTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

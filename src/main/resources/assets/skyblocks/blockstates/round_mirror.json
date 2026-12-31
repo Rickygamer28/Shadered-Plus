@@ -1,18 +1,78 @@
 {
   "variants": {
-    "facing=south": {
+    "facing=south,frame=0": {
       "model": "skyblocks:block/round_mirror"
     },
-    "facing=west": {
+    "facing=south,frame=1": {
+      "model": "skyblocks:block/round_mirror_silver"
+    },
+    "facing=south,frame=2": {
+      "model": "skyblocks:block/round_mirror_wood"
+    },
+    "facing=south,frame=3": {
+      "model": "skyblocks:block/round_mirror_sunburst"
+    },
+    "facing=south,frame=4": {
+      "model": "skyblocks:block/round_mirror_oval"
+    },
+    "facing=west,frame=0": {
       "model": "skyblocks:block/round_mirror",
       "y": 90
     },
-    "facing=north": {
+    "facing=west,frame=1": {
+      "model": "skyblocks:block/round_mirror_silver",
+      "y": 90
+    },
+    "facing=west,frame=2": {
+      "model": "skyblocks:block/round_mirror_wood",
+      "y": 90
+    },
+    "facing=west,frame=3": {
+      "model": "skyblocks:block/round_mirror_sunburst",
+      "y": 90
+    },
+    "facing=west,frame=4": {
+      "model": "skyblocks:block/round_mirror_oval",
+      "y": 90
+    },
+    "facing=north,frame=0": {
       "model": "skyblocks:block/round_mirror",
       "y": 180
     },
-    "facing=east": {
+    "facing=north,frame=1": {
+      "model": "skyblocks:block/round_mirror_silver",
+      "y": 180
+    },
+    "facing=north,frame=2": {
+      "model": "skyblocks:block/round_mirror_wood",
+      "y": 180
+    },
+    "facing=north,frame=3": {
+      "model": "skyblocks:block/round_mirror_sunburst",
+      "y": 180
+    },
+    "facing=north,frame=4": {
+      "model": "skyblocks:block/round_mirror_oval",
+      "y": 180
+    },
+    "facing=east,frame=0": {
       "model": "skyblocks:block/round_mirror",
+      "y": 270
+    },
+    "facing=east,frame=1": {
+      "model": "skyblocks:block/round_mirror_silver",
+      "y": 270
+    },
+    "facing=east,frame=2": {
+      "model": "skyblocks:block/round_mirror_wood",
+      "y": 270
+    },
+    "facing=east,frame=3": {
+      "model": "skyblocks:block/round_mirror_sunburst",
+      "y": 270
+    },
+    "facing=east,frame=4": {
+      "model": "skyblocks:block/round_mirror_oval",
       "y": 270
     }
   }

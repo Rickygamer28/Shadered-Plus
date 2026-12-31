@@ -6,6 +6,7 @@
 // curtains or blinds just inside the glass; the glass reflecting the sky a little, more at a slant; the frame round it.
 
 uniform float GameTime;
+uniform float RainLevel; // (how hard it's raining, 0 .. 1)
 uniform float TestWalk; // (the render test: how far across its walk someone is, in every window; -1: as it happens)
 
 in vec3 viewDir;
@@ -14,11 +15,69 @@ flat in float seed;
 flat in int kind;
 flat in float lights;
 flat in float day;
+flat in float cold; // (0 warm, 1 cool, 2 cold, 3 freezing)
+flat in float wet;  // (rain falls on it)
 
 out vec4 fragColor;
 
 const vec3 RMIN = vec3(-0.7, -0.35, 0.0);
 const vec3 RMAX = vec3(1.7, 1.25, 2.0);
+
+float h2(vec2 p);
+
+float n2(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// raindrops on the glass (0 .. 1: how much of a drop is here), and which way its light's bent (for its shading): some
+// clinging, others running down now and then, a wet trail behind them
+float drops(vec2 p, float t, float k, out vec2 bend) {
+    bend = vec2(0.0);
+    float m = 0.0;
+    // (clinging: one or none in each little cell)
+    vec2 g = p * vec2(22.0, 16.0);
+    vec2 c = floor(g);
+    float r = h2(c + k);
+    if (r < 0.55) {
+        vec2 at = c + vec2(0.25, 0.25) + vec2(h2(c + 3.1), h2(c + 7.7)) * 0.5;
+        vec2 q = (g - at) * vec2(1.0, 0.8);
+        float size = 0.12 + 0.16 * h2(c + 9.3);
+        float d = length(q) / size;
+        float here = smoothstep(1.0, 0.7, d);
+        m = max(m, here);
+        bend += q / size * here;
+    }
+    // (running: in each of a few lanes, now and then a drop slides down, wobbling)
+    float lanes = 9.0;
+    float lane = floor(p.x * lanes);
+    float lx = fract(p.x * lanes);
+    float speed = 0.25 + 0.3 * h2(vec2(lane, k));
+    float phase = fract(t * speed * 0.02 + h2(vec2(lane, k + 1.0)));
+    float y = 1.15 - phase * 1.4;
+    float cx = 0.5 + 0.18 * sin(p.y * 9.0 + lane * 3.0);
+    vec2 q = vec2((lx - cx) * 3.2, (p.y - y) * 9.0);
+    float d = length(q);
+    float run = smoothstep(0.6, 0.35, d);
+    m = max(m, run);
+    bend += q * run * 0.6;
+    // (its trail: above it, thin and fading)
+    float trail = smoothstep(0.09, 0.02, abs(lx - cx)) * step(y, p.y) * smoothstep(0.45, 0.0, p.y - y) * 0.45;
+    m = max(m, trail);
+    return m;
+}
+
+// frost creeping in from the edges, in feathery crystals (0 .. 1)
+float frost(vec2 p, float k, float amount) {
+    float edge = min(min(p.x, 1.0 - p.x), min(p.y, 1.0 - p.y) * 1.3);
+    float corner = min(length(p), min(length(p - vec2(1.0, 0.0)), min(length(p - vec2(0.0, 1.0)), length(p - vec2(1.0)))));
+    float reach = min(edge * 1.6, corner) - (n2(p * 9.0 + k) * 0.14 + n2(p * 23.0 - k) * 0.07);
+    float f = smoothstep(amount, amount * 0.35, reach);
+    // (its crystals: fine feathery lines)
+    float fern = abs(sin((p.x * 1.3 + p.y) * 60.0 + n2(p * 14.0) * 6.0)) * abs(sin((p.x - p.y * 1.2) * 52.0 + n2(p * 11.0 + 5.0) * 6.0));
+    return f * (0.65 + 0.35 * smoothstep(0.2, 0.9, fern));
+}
 
 float h1(float n) {
     return fract(sin(n * 12.9898 + 4.1) * 43758.5453);
@@ -360,5 +419,31 @@ void main() {
     vec3 reflection = sky * (0.7 + 0.3 * smoothstep(-0.3, 0.6, -d.y));
     col = mix(col, reflection, fresnel);
     col += vec3(0.06) * outside * smoothstep(0.08, 0.0, abs(uv.x + uv.y * 0.6 - 0.75 - 0.25 * h1(k)));
+
+    // ---- the weather on the glass: fogged on cold nights, frost round the edges where it's freezing, rain running down ----
+    float night = 1.0 - smoothstep(0.25, 0.6, outside);
+    float fog = cold >= 0.5 ? night * (cold >= 1.5 ? 0.45 : 0.35) : 0.0;
+    if (fog > 0.0) {
+        float f = fog * (0.45 + 0.55 * smoothstep(0.85, 0.1, uv.y)) * (0.75 + 0.25 * n2(uv * 6.0 + k));
+        vec3 haze = vec3(0.7, 0.74, 0.78) * (0.2 + 0.5 * outside) + lampCol * lit * 0.45;
+        col = mix(col, vec3(dot(col, vec3(0.333))) * 0.45 + haze, f * 0.6);
+    }
+    float frosty = cold >= 2.5 ? 0.3 : cold >= 1.5 ? 0.2 * night : 0.0;
+    if (frosty > 0.0) {
+        float fr = frost(uv, k, frosty);
+        vec3 ice = vec3(0.82, 0.9, 1.0) * (0.62 + 0.35 * outside) + lampCol * lit * 0.2;
+        ice += vec3(0.5) * step(0.985, h2(floor(uv * 90.0) + k)) * fr; // (a glint here and there in it)
+        col = mix(col, ice, fr * 0.88);
+    }
+    if (wet > 0.5 && RainLevel > 0.01) {
+        vec2 bend;
+        float m = drops(uv, ticks, k, bend) * smoothstep(0.0, 0.4, RainLevel);
+        // (the glass darker wet, the sky more in it; each drop the world through it bent, lit at its top edge)
+        col = mix(col, col * 0.8 + reflection * 0.12, RainLevel * 0.6);
+        vec3 through = mix(reflection, col, 0.4) * (0.7 + 0.3 * bend.y);
+        col = mix(col, through * 0.8, m * 0.85);
+        col += vec3(0.45) * m * smoothstep(0.2, 0.9, -bend.y - bend.x * 0.3) * (0.35 + 0.65 * outside);
+        col *= 1.0 - 0.25 * m * smoothstep(0.3, 1.0, bend.y); // (each drop's shaded lower edge)
+    }
     fragColor = vec4(col, 1.0);
 }

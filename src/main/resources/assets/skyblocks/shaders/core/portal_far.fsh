@@ -14,9 +14,28 @@ uniform sampler2D Sampler4; // down
 uniform vec3 EyeQ;  // the eye, carried through the portal (relative to where the pictures were taken)
 uniform vec3 Front; // the other end's facing
 uniform float GameTime;
+// where something went through the portal lately (from the camera; w: how long ago in seconds - below 0, none): a ring
+// of ripples spreading from there over its face
+uniform vec4 Ripple0;
+uniform vec4 Ripple1;
+uniform vec4 Ripple2;
+uniform vec4 Ripple3;
+
+float rippleOne(vec3 at, vec4 r) {
+    if (r.w < 0.0 || r.w > 2.4) return 0.0;
+    float d = length(at - r.xyz), front = 0.15 + r.w * 1.5;
+    float fade = (1.0 - r.w / 2.4);
+    return sin((d - front) * 16.0) * exp(-(d - front) * (d - front) * 5.0) * fade * fade;
+}
+
+// the ripples here (-1 .. 1: a trough to a crest)
+float ripples(vec3 at) {
+    return rippleOne(at, Ripple0) + rippleOne(at, Ripple1) + rippleOne(at, Ripple2) + rippleOne(at, Ripple3);
+}
 
 in vec3 q;
 in vec2 faceUv;
+in vec3 viewPos;
 flat in vec3 faceCode;
 
 out vec4 fragColor;
@@ -104,5 +123,8 @@ void main() {
     float glow = rim * (0.75 + 0.25 * sin(tt * 2.0 + (p.x + p.y) * 9.0));
     col = mix(col, tint * 1.2, clamp(glow * 0.8, 0.0, 1.0)) + tint * (pow(rim, 4.0) * 0.8 + spark * rim * 0.6);
     col += tint * 0.04;
+    float rip = ripples(viewPos); // (where something went through it lately: rings spreading)
+    col = col * (1.0 + rip * 0.12) + tint * max(rip, 0.0) * 0.5;
+    col += tint * pow(0.5 + 0.5 * sin((p.x - p.y) * 2.5 + (p.x + p.y) * 0.7 - tt * 1.3), 24.0) * rim * 0.9; // (a gleam running round its edge)
     fragColor = vec4(min(col, vec3(1.0)), 1.0);
 }

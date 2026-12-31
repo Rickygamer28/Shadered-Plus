@@ -71,6 +71,9 @@ public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         if (level.getBlockState(front).isSolidRender(level, front)) {
             return; // (bricked up)
         }
+        if (behind(pos, out)) {
+            return; // (seen from behind its glass: nothing of the room to see)
+        }
         int hash = (int) (Mth.getSeed(pos) >>> 7);
         int seed = Math.floorMod(hash, 251);
         int room = state.getValue(RoomWindowBlock.ROOM);
@@ -93,7 +96,12 @@ public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlo
             }
         };
         int facing = out.get2DDataValue() & 3;
-        int b = facing | (lights ? 4 : 0);
+        // the weather on its glass: how cold it is out there (fogged at night when cool, frost round its edges when freezing), rain on it
+        net.minecraft.world.level.biome.Biome biome = level.getBiome(front).value();
+        float temp = biome.getBaseTemperature();
+        int cold = biome.coldEnoughToSnow(front) ? 3 : temp < 0.3F ? 2 : temp < 0.5F ? 1 : 0; // (plains and warmer: none)
+        boolean wet = level.isRainingAt(front);
+        int b = facing | (lights ? 4 : 0) | cold << 3 | (wet ? 32 : 0);
         int a = Math.round(day * 255);
         // the window's face: its corners, across from the left as you look at it
         float nx = out.getStepX(), nz = out.getStepZ();
@@ -102,11 +110,26 @@ public class RoomWindowRenderer implements BlockEntityRenderer<SimpleRenderedBlo
         float x0 = cx - ax * 0.5F, z0 = cz - az * 0.5F;
         Matrix4f m = pose.last().pose();
         shader.safeGetUniform("TestWalk").set(GroupNineTest.walk()); // (-1 but in the render test)
+        shader.safeGetUniform("RainLevel").set(level.getRainLevel(partialTick));
         VertexConsumer vc = buffers.getBuffer(Types.GLASS);
         corner(vc, m, x0, z0, ax, az, nx, nz, 0, 0, seed, room, b, a);
         corner(vc, m, x0, z0, ax, az, nx, nz, 1, 0, seed, room, b, a);
         corner(vc, m, x0, z0, ax, az, nx, nz, 1, 1, seed, room, b, a);
         corner(vc, m, x0, z0, ax, az, nx, nz, 0, 1, seed, room, b, a);
+    }
+
+    /**
+     * Whether the eye is behind the window's glass (inside the wall, or beyond it) - in the world's own view only: a
+     * mirror's, a portal's or an island's view sees it from elsewhere.
+     */
+    private static boolean behind(BlockPos pos, Direction out) {
+        if (MirrorRenderer.isRenderingReflection() || com.example.skyblocks.client.island.IslandRendering.inIsland
+                || com.example.skyblocks.client.island.IslandRendering.inWindow) {
+            return false;
+        }
+        net.minecraft.world.phys.Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double side = (cam.x - (pos.getX() + 0.5 + out.getStepX() * 0.5)) * out.getStepX() + (cam.z - (pos.getZ() + 0.5 + out.getStepZ() * 0.5)) * out.getStepZ();
+        return side < -0.01;
     }
 
     private static void corner(VertexConsumer vc, Matrix4f m, float x0, float z0, float ax, float az, float nx, float nz, float u, float v, int seed,

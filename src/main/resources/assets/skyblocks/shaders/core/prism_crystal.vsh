@@ -2,7 +2,7 @@
 
 // Shadered+'s prism crystal (client/PrismRenderer): a box round it, traced through in the fragment shader.
 // UV0.x: which corner (0 .. 7) plus how bright it is round it (the fraction, 0 .. 0.9); UV0.y: how far it's turned
-// (radians). Color: rgb the way to the light shining on it (0.5 + 0.5 * dir), alpha how strong that light is.
+// (radians), plus 100 for each step of its cut (0 column, 1 diamond, 2 crystal ball). Color: rgb the way to the light shining on it (0.5 + 0.5 * dir), alpha how strong that light is.
 
 in vec3 Position;
 in vec4 Color;
@@ -18,6 +18,7 @@ flat out vec3 toLight;
 flat out float strength;
 flat out float bright;
 flat out float turn;
+flat out float shape;
 
 const vec3 HALF = vec3(0.22, 0.29, 0.22);
 
@@ -34,5 +35,6 @@ void main() {
     vec3 l = Color.rgb * 2.0 - 1.0;
     toLight = length(l) > 0.01 ? normalize(l) : vec3(0.0, 1.0, 0.0);
     strength = Color.a;
-    turn = UV0.y;
+    shape = floor(UV0.y / 100.0 + 0.001);
+    turn = UV0.y - shape * 100.0;
 }

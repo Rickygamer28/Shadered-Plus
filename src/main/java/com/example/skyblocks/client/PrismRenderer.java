@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
@@ -44,7 +45,14 @@ import org.joml.Vector3f;
  * air and a rainbow where it lands on the floor or a wall (shaders/core/prism_light). Which way it goes follows where
  * the light comes from: a spotlight or beam light shone on it (SpotlightRenderer tells it), a lamp near it (anything
  * giving off light, in sight of it), or the sun - by day, not in rain, where it can reach it (through glass too);
- * whichever's strongest. As the crystal turns, the fan goes slowly round the light's way.
+ * whichever's strongest. As the crystal turns, the fan goes slowly round the light's way. Cut as a diamond instead, it
+ * throws sparkles of colour all round, twinkling as it turns; as a crystal ball, a bright spot with a rainbow ring round
+ * it (PrismBlock.CUT).
+ * <p>
+ * Kept cheap: the lamp near it looked for again only when a block near it changes (and every five seconds, to be sure),
+ * skipping the parts of the world round it with nothing that gives off light; where its light lands traced at most once
+ * a tick, and only when the crystal's turned, the light's moved or a block near it changed; the sun on it checked twice
+ * a second.
  */
 public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEntity> {
     static ShaderInstance crystalShader, lightShader;
@@ -101,13 +109,54 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
         }
     }
 
-    /** Per prism: the lamp it last found near it (looked for once a second), how it was turned when it stopped turning. */
+    /**
+     * Per prism: the lamp it last found near it (and when, and the blocks changed by then), how it was turned when it
+     * stopped turning, the sun on it (when checked), and where its light last landed (each ray's way, its end, the face
+     * it landed on - null: nothing in reach - traced for which light, turn and cut, when).
+     */
     private static final class State {
         long lookedAt = -1000L; // (not looked yet; not Long.MIN_VALUE - now minus that overflows)
+        long lampChanges;
         Vec3 lamp;
         float lampStrength;
         boolean wasTurning = true;
         float stoppedAt = Float.NaN;
+        long sunAt = -1000L;
+        boolean sunOn;
+        Vec3 sunFrom;
+        float sunAngle = Float.NaN;
+        long tracedAt = -1000L, rayChanges;
+        Vec3 tracedIn;
+        float tracedTurn = Float.NaN;
+        int tracedCut = -1;
+        Vec3[] way, end;
+        Direction[] face;
+    }
+
+    // ---- blocks changed lately (client), so prisms know when to look again ----
+    private static final int CHANGES = 256;
+    private static final long[] CHANGED = new long[CHANGES];
+    private static long changes;
+
+    /** A block changed on the client (MirrorRenderer passes them all on). */
+    public static void blockChanged(BlockPos pos) {
+        CHANGED[(int) (changes % CHANGES)] = pos.asLong();
+        changes++;
+    }
+
+    /** Whether a block within r of pos (sideways; down 5, up 6 more) changed after the count since. */
+    private static boolean changedNear(BlockPos pos, long since, int r) {
+        if (changes - since > CHANGES) {
+            return true;
+        }
+        for (long i = since; i < changes; i++) {
+            long p = CHANGED[(int) (i % CHANGES)];
+            if (Math.abs(BlockPos.getX(p) - pos.getX()) <= r && Math.abs(BlockPos.getZ(p) - pos.getZ()) <= r
+                    && BlockPos.getY(p) - pos.getY() >= -r - 5 && BlockPos.getY(p) - pos.getY() <= r + 6) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static final Map<SimpleRenderedBlockEntity, State> STATES = new WeakHashMap<>();
@@ -150,10 +199,11 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             strength = 1.0F;
             tint = beam.colour();
         }
-        if (now - s.lookedAt >= 20 || now < s.lookedAt) {
+        if (now - s.lookedAt >= 100 || now < s.lookedAt || changedNear(pos, s.lampChanges, 8)) {
             findLamp(level, pos, middle, s);
             s.lookedAt = now;
         }
+        s.lampChanges = changes; // (none near it since: nothing to look at again for)
         // (where the light comes from, for its beam in: a spotlight draws its own)
         Vec3 source = null;
         boolean sunIn = false;
@@ -163,16 +213,24 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
             tint = 0xFFFFFF;
             source = s.lamp;
         }
-        float sun = sunlit(level, pos, partialTick) ? 0.8F * (1.0F - level.getRainLevel(partialTick)) : 0.0F;
+        if (now - s.sunAt >= 10 || now < s.sunAt) { // (the sun moves slowly: twice a second's enough)
+            s.sunOn = sunlit(level, pos, partialTick);
+            s.sunAt = now;
+            s.sunFrom = null;
+        }
+        float sun = s.sunOn ? 0.8F * (1.0F - level.getRainLevel(partialTick)) : 0.0F;
         if (sun > strength) {
             in = sunDirection(level, partialTick).scale(-1);
             strength = sun;
             tint = 0xFFFFFF;
             // (the sunbeam in: from as far up towards the sun as there's open air, at most 6 blocks)
-            Vec3 up = middle.subtract(in.scale(6));
-            BlockHitResult roof = level.clip(new ClipContext(middle.subtract(in.scale(0.4)), up, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                    CollisionContext.empty()));
-            source = roof.getType() == HitResult.Type.BLOCK ? roof.getLocation() : up;
+            if (s.sunFrom == null) {
+                Vec3 up = middle.subtract(in.scale(6));
+                BlockHitResult roof = level.clip(new ClipContext(middle.subtract(in.scale(0.4)), up, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
+                        CollisionContext.empty()));
+                s.sunFrom = (roof.getType() == HitResult.Type.BLOCK ? roof.getLocation() : up).subtract(middle);
+            }
+            source = middle.add(s.sunFrom);
             sunIn = true; // (a sunbeam: faint)
         }
         if (strength <= 0.02F) {
@@ -185,12 +243,20 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
         float bright = Math.max(LightTexture.block(packed), LightTexture.sky(packed) * Math.max(0.0F, ((level instanceof net.minecraft.client.multiplayer.ClientLevel cl ? cl.getSkyDarken(partialTick) : 1.0F) - 0.2F) / 0.8F)) / 15.0F;
         Vec3 toLight = in == null ? new Vec3(0.3, 0.9, 0.3).normalize() : in.scale(-1);
         Matrix4f m = new Matrix4f(poseStack.last().pose());
-        float fb = bob, fs = strength, fbright = bright, fturn = turn;
+        int cut = state.hasProperty(PrismBlock.CUT) ? state.getValue(PrismBlock.CUT) : 0;
+        float fb = bob, fs = strength, fbright = bright, fturn = turn + cut * 100.0F; // (its cut, for the shader)
         Vec3 fl = toLight;
         // the light thrown out, worked out now (where each rainbow lands)
         List<float[]> verts = new ArrayList<>();
         if (in != null && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(middle) < 64 * 64) {
-            cast(level, pos, middle, in, source, sunIn ? 0.3F : 1.0F, turn, strength, tint, time, verts);
+            trace(level, pos, middle, in, turn, cut, now, s);
+            if (cut == 1) {
+                sparkle(pos, middle, in, source, sunIn ? 0.3F : 1.0F, turn, strength, tint, time, seed, s, verts);
+            } else if (cut == 2) {
+                ring(pos, middle, in, source, sunIn ? 0.3F : 1.0F, strength, tint, s, verts);
+            } else {
+                cast(pos, middle, in, source, sunIn ? 0.3F : 1.0F, turn, strength, tint, time, s, verts);
+            }
         }
         Runnable draw = () -> {
             ElevatorRenderer.drawNow(Types.CRYSTAL, vc -> box(vc, m, fb, fl, fs, fbright, fturn));
@@ -231,56 +297,119 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
     private static final float BEND = 0.6F, FAN = 0.30F, THICK = 0.035F;
     private static final int BANDS = 16;
 
+    /** How many rays a diamond throws (its sparkles), and round a crystal ball's ring; how wide the ring opens (radians). */
+    private static final int SPARKS = 28, RING = 32;
+    private static final float CONE = 0.3F;
+
+    /**
+     * Where its light lands: each ray followed from the crystal to what it reaches - for its cut, the light's way and how
+     * it's turned - kept in s. Traced again at most once a tick, and only when the crystal's turned, the light's moved, its
+     * cut's changed or a block near it has (and once a second, to be sure).
+     */
+    private static void trace(Level level, BlockPos pos, Vec3 middle, Vec3 in, float turn, int cut, long now, State s) {
+        boolean same = s.tracedCut == cut && s.tracedIn != null && s.tracedIn.dot(in) > 0.999999 && now - s.tracedAt < 20 && now >= s.tracedAt
+                && (cut == 2 || Math.abs(s.tracedTurn - turn) < 1e-5F); // (a crystal ball's ring the same however it's turned)
+        if (same && !changedNear(pos, s.rayChanges, REACH + 1) || now == s.tracedAt && s.tracedCut == cut && s.tracedIn != null) {
+            s.rayChanges = changes;
+            return;
+        }
+        Vec3[] ways = new Vec3[cut == 1 ? SPARKS : cut == 2 ? RING + 1 : BANDS + 1];
+        Vec3 from;
+        if (cut == 1) {
+            // (a diamond: its rays every way out of it - set for this prism - going round as it turns, leaning away from the light)
+            long seed = pos.asLong() * 0x9E3779B97F4A7C15L;
+            float spin = turn * 3.0F;
+            for (int k = 0; k < SPARKS; k++) {
+                long h = seed ^ (k * 0xBF58476D1CE4E5B9L);
+                h = (h ^ (h >>> 31)) * 0x94D049BB133111EBL;
+                double y = ((h >>> 11) & 0xFFFF) / 65535.0 * 1.6 - 0.8, a = ((h >>> 30) & 0xFFFF) / 65535.0 * Math.PI * 2 + spin, r = Math.sqrt(1 - y * y);
+                ways[k] = new Vec3(Math.cos(a) * r, y, Math.sin(a) * r).add(in.scale(0.7)).normalize();
+            }
+            from = middle;
+        } else if (cut == 2) {
+            // (a crystal ball: straight through, and a cone of rays round that - its ring)
+            Vec3 e1 = Math.abs(in.y) < 0.9 ? in.cross(new Vec3(0, 1, 0)).normalize() : in.cross(new Vec3(1, 0, 0)).normalize();
+            ways[RING] = in;
+            for (int k = 0; k < RING; k++) {
+                ways[k] = rotate(rotate(in, e1, CONE), in, (float) (k * Math.PI * 2 / RING));
+            }
+            from = middle.add(in.scale(0.17));
+        } else {
+            Vec3 axis = axis(in, turn);
+            for (int k = 0; k <= BANDS; k++) {
+                ways[k] = rotate(in, axis, BEND + ((float) k / BANDS - 0.5F) * FAN);
+            }
+            from = middle.add(rotate(in, axis, BEND).scale(0.16));
+        }
+        Vec3[] ends = new Vec3[ways.length];
+        Direction[] faces = new Direction[ways.length];
+        for (int k = 0; k < ways.length; k++) {
+            Vec3 start = from.add(ways[k].scale(cut == 1 ? 0.2 : 0.05));
+            BlockHitResult hit = level.clip(new ClipContext(start, start.add(ways[k].scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
+                    CollisionContext.empty()));
+            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos)) {
+                // (its own stand in the way: on past it)
+                Vec3 past = hit.getLocation().add(ways[k].scale(0.02));
+                hit = level.clip(new ClipContext(past, start.add(ways[k].scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
+                        CollisionContext.empty()));
+            }
+            boolean landed = hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(pos);
+            faces[k] = landed ? hit.getDirection() : null;
+            ends[k] = landed ? hit.getLocation() : start.add(ways[k].scale(REACH));
+        }
+        s.way = ways;
+        s.end = ends;
+        s.face = faces;
+        s.tracedIn = in;
+        s.tracedTurn = turn;
+        s.tracedCut = cut;
+        s.tracedAt = now;
+        s.rayChanges = changes;
+    }
+
+    /** The axis a column's light is turned round: across the light's way, going round as the crystal turns. */
+    private static Vec3 axis(Vec3 in, float turn) {
+        Vec3 e1 = Math.abs(in.y) < 0.9 ? in.cross(new Vec3(0, 1, 0)).normalize() : in.cross(new Vec3(1, 0, 0)).normalize();
+        Vec3 e2 = in.cross(e1).normalize();
+        return e1.scale(Math.cos(turn)).add(e2.scale(Math.sin(turn)));
+    }
+
+    /** The white beam in, to the crystal's near side (from a lamp or the sun - a spotlight draws its own). */
+    private static void beamIn(BlockPos pos, Vec3 middle, Vec3 in, Vec3 source, float beamIn, float strength, int tint, Vec3 cam, List<float[]> out) {
+        if (source == null) {
+            return;
+        }
+        int cr = tint >> 16 & 255, cg = tint >> 8 & 255, cb = tint & 255;
+        Vec3 into = middle.subtract(in.scale(0.16));
+        Vec3 side = in.cross(cam.subtract(into));
+        if (side.lengthSqr() > 1e-8) {
+            side = side.normalize();
+            float a = strength * 0.55F * beamIn;
+            put(out, pos, source.subtract(side.scale(0.045)), -1, -1, cr, cg, cb, a * 0.3F);
+            put(out, pos, source.add(side.scale(0.045)), -1, 1, cr, cg, cb, a * 0.3F);
+            put(out, pos, into.add(side.scale(0.035)), -1, 1, cr, cg, cb, a);
+            put(out, pos, into.subtract(side.scale(0.035)), -1, -1, cr, cg, cb, a);
+        }
+    }
+
     /**
      * Light through the crystal as a prism splits it: a white beam in (from a lamp or the sun - a spotlight draws its
      * own), and out the far side one fan of colours, turned from the light's way (red the least, violet the most) and
      * spreading as it goes: a sheet of colours in the air, a soft glow round each band, and a rainbow where it lands.
      * Which way it's turned goes round the light's way as the crystal turns. Each band's own way followed to where it
-     * lands, so the rainbow lies on whatever it reaches - the floor, a wall, round a corner, part on each.
+     * lands (trace), so the rainbow lies on whatever it reaches - the floor, a wall, round a corner, part on each.
      */
-    private static void cast(Level level, BlockPos pos, Vec3 middle, Vec3 in, Vec3 source, float beamIn, float turn, float strength, int tint,
-                             float time, List<float[]> out) {
-        Vec3 e1 = Math.abs(in.y) < 0.9 ? in.cross(new Vec3(0, 1, 0)).normalize() : in.cross(new Vec3(1, 0, 0)).normalize();
-        Vec3 e2 = in.cross(e1).normalize();
-        // (the axis it's turned round: across the light's way, going round as the crystal turns)
-        Vec3 axis = e1.scale(Math.cos(turn)).add(e2.scale(Math.sin(turn)));
+    private static void cast(BlockPos pos, Vec3 middle, Vec3 in, Vec3 source, float beamIn, float turn, float strength, int tint,
+                             float time, State s, List<float[]> out) {
+        Vec3 axis = axis(in, s.tracedTurn);
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         int cr = tint >> 16 & 255, cg = tint >> 8 & 255, cb = tint & 255;
         float shimmer = 0.94F + 0.06F * Mth.sin(time * 0.15F);
+        beamIn(pos, middle, in, source, beamIn, strength, tint, cam, out);
 
-        // the white beam in, to the crystal's near side
-        Vec3 into = middle.subtract(in.scale(0.16));
-        if (source != null) {
-            Vec3 side = in.cross(cam.subtract(into));
-            if (side.lengthSqr() > 1e-8) {
-                side = side.normalize();
-                float a = strength * 0.55F * beamIn;
-                put(out, pos, source.subtract(side.scale(0.045)), -1, -1, cr, cg, cb, a * 0.3F);
-                put(out, pos, source.add(side.scale(0.045)), -1, 1, cr, cg, cb, a * 0.3F);
-                put(out, pos, into.add(side.scale(0.035)), -1, 1, cr, cg, cb, a);
-                put(out, pos, into.subtract(side.scale(0.035)), -1, -1, cr, cg, cb, a);
-            }
-        }
-
-        // each band's edges: their ways, where they land (or how far they go)
         Vec3 exit = middle.add(rotate(in, axis, BEND).scale(0.16));
-        Vec3[] way = new Vec3[BANDS + 1], end = new Vec3[BANDS + 1];
-        BlockHitResult[] hits = new BlockHitResult[BANDS + 1];
-        for (int k = 0; k <= BANDS; k++) {
-            way[k] = rotate(in, axis, BEND + ((float) k / BANDS - 0.5F) * FAN);
-            Vec3 from = exit.add(way[k].scale(0.05));
-            BlockHitResult hit = level.clip(new ClipContext(from, from.add(way[k].scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                    CollisionContext.empty()));
-            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos)) {
-                // (its own stand in the way: on past it)
-                Vec3 past = hit.getLocation().add(way[k].scale(0.02));
-                hit = level.clip(new ClipContext(past, from.add(way[k].scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                        CollisionContext.empty()));
-            }
-            boolean landed = hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(pos);
-            hits[k] = landed ? hit : null;
-            end[k] = landed ? hit.getLocation() : from.add(way[k].scale(REACH));
-        }
+        Vec3[] end = s.end;
+        Direction[] face = s.face;
         // (the beam's width as it leaves: the colours start out together)
         float start = 0.05F;
         for (int k = 0; k < BANDS; k++) {
@@ -310,9 +439,8 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
                 put(out, pos, mid.subtract(side.scale(w)), hm, -1, cr, cg, cb, glow * 0.25F);
             }
             // where it lands: the band's stretch of the rainbow on what it reached (both edges on the same flat face)
-            if (hits[k] != null && hits[k + 1] != null && hits[k].getDirection() == hits[k + 1].getDirection()
-                    && end[k].distanceTo(end[k + 1]) < 2.0) {
-                Vec3 n = Vec3.atLowerCornerOf(hits[k].getDirection().getNormal());
+            if (face[k] != null && face[k + 1] != null && face[k] == face[k + 1] && end[k].distanceTo(end[k + 1]) < 2.0) {
+                Vec3 n = Vec3.atLowerCornerOf(face[k].getNormal());
                 Vec3 v = axis.subtract(n.scale(axis.dot(n)));
                 if (v.lengthSqr() < 1e-6) {
                     v = n.cross(end[k + 1].subtract(end[k]));
@@ -331,21 +459,167 @@ public class PrismRenderer implements BlockEntityRenderer<SimpleRenderedBlockEnt
         }
     }
 
+    /**
+     * A diamond's light: sparkles of colour scattered over everything round it - each a little star of its own colour
+     * where its ray lands, twinkling as the diamond turns, a faint thread of colour through the air to it.
+     */
+    private static void sparkle(BlockPos pos, Vec3 middle, Vec3 in, Vec3 source, float beamIn, float turn, float strength, int tint,
+                                float time, long seed, State s, List<float[]> out) {
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        beamIn(pos, middle, in, source, beamIn, strength, tint, cam, out);
+        float[] c = new float[3];
+        for (int k = 0; k < SPARKS; k++) {
+            float hue = ((seed >>> (k % 40)) & 255) / 255.0F * 0.35F + (k * 0.618034F % 1.0F) * 0.65F;
+            float tw = Mth.sin(time * 0.21F + k * 2.4F + turn * 28.0F) * 0.5F + 0.5F;
+            tw = 0.25F + 0.75F * tw * tw * tw;
+            Vec3 end = s.end[k];
+            float d = (float) end.distanceTo(middle);
+            float bright = strength * tw / (1.0F + d * 0.08F);
+            spectrum(hue, tint, c);
+            int r = Math.round(c[0] * 255), g = Math.round(c[1] * 255), b = Math.round(c[2] * 255);
+            // (its thread through the air)
+            Vec3 side = s.way[k].cross(cam.subtract(middle));
+            if (side.lengthSqr() > 1e-8) {
+                side = side.normalize();
+                float w = 0.008F + d * 0.004F;
+                put(out, pos, middle.subtract(side.scale(0.006)), hue, -1, tint >> 16 & 255, tint >> 8 & 255, tint & 255, bright * 0.22F);
+                put(out, pos, middle.add(side.scale(0.006)), hue, 1, tint >> 16 & 255, tint >> 8 & 255, tint & 255, bright * 0.22F);
+                put(out, pos, end.add(side.scale(w)), hue, 1, tint >> 16 & 255, tint >> 8 & 255, tint & 255, bright * 0.05F);
+                put(out, pos, end.subtract(side.scale(w)), hue, -1, tint >> 16 & 255, tint >> 8 & 255, tint & 255, bright * 0.05F);
+            }
+            // (where it lands: a little star)
+            if (s.face[k] != null) {
+                spot(out, pos, end, s.face[k], 0.09F + d * 0.012F, r, g, b, Mth.clamp(bright * 2.4F, 0.0F, 1.0F));
+            }
+        }
+    }
+
+    /** A crystal ball's light: a bright spot straight through it, and round it a rainbow ring - red outside, violet in. */
+    private static void ring(BlockPos pos, Vec3 middle, Vec3 in, Vec3 source, float beamIn, float strength, int tint, State s, List<float[]> out) {
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        beamIn(pos, middle, in, source, beamIn, strength, tint, cam, out);
+        int cr = tint >> 16 & 255, cg = tint >> 8 & 255, cb = tint & 255;
+        Vec3 exit = middle.add(in.scale(0.17));
+        Vec3 centre = s.end[RING];
+        float dc = (float) centre.distanceTo(exit);
+        // (a faint cone of light out to the ring)
+        Vec3 side = in.cross(cam.subtract(exit));
+        if (side.lengthSqr() > 1e-8) {
+            side = side.normalize();
+            float w = dc * (float) Math.tan(CONE);
+            put(out, pos, exit.subtract(side.scale(0.03)), -1, -1, cr, cg, cb, strength * 0.12F);
+            put(out, pos, exit.add(side.scale(0.03)), -1, 1, cr, cg, cb, strength * 0.12F);
+            put(out, pos, centre.add(side.scale(w)), -1, 1, cr, cg, cb, strength * 0.03F);
+            put(out, pos, centre.subtract(side.scale(w)), -1, -1, cr, cg, cb, strength * 0.03F);
+        }
+        if (s.face[RING] != null) {
+            spot(out, pos, centre, s.face[RING], 0.07F + dc * 0.01F, cr, cg, cb, Mth.clamp(strength * 1.1F / (1.0F + dc * 0.05F), 0.0F, 1.0F));
+        }
+        for (int k = 0; k < RING; k++) {
+            int j = (k + 1) % RING;
+            Direction f = s.face[k];
+            if (f == null || f != s.face[j] || s.end[k].distanceTo(s.end[j]) > 2.0) {
+                continue;
+            }
+            Vec3 n = Vec3.atLowerCornerOf(f.getNormal());
+            float d0 = (float) s.end[k].distanceTo(exit), d1 = (float) s.end[j].distanceTo(exit);
+            float land = Mth.clamp(strength * 1.2F / (1.0F + (d0 + d1) * 0.04F), 0.0F, 1.0F);
+            Vec3 p0 = s.end[k].add(n.scale(0.012)), p1 = s.end[j].add(n.scale(0.012));
+            Vec3 o0 = outward(p0, centre, n), o1 = outward(p1, centre, n);
+            float t0 = 0.05F + d0 * 0.022F, t1 = 0.05F + d1 * 0.022F;
+            put(out, pos, p0.subtract(o0.scale(t0)), 1, -1, cr, cg, cb, land);
+            put(out, pos, p0.add(o0.scale(t0)), 0, 1, cr, cg, cb, land);
+            put(out, pos, p1.add(o1.scale(t1)), 0, 1, cr, cg, cb, land);
+            put(out, pos, p1.subtract(o1.scale(t1)), 1, -1, cr, cg, cb, land);
+        }
+    }
+
+    /** Out from the ring's middle along the face it lies on (unit). */
+    private static Vec3 outward(Vec3 p, Vec3 centre, Vec3 n) {
+        Vec3 o = p.subtract(centre);
+        o = o.subtract(n.scale(o.dot(n)));
+        return o.lengthSqr() > 1e-8 ? o.normalize() : n.cross(new Vec3(0, 1, 0)).lengthSqr() > 1e-6 ? n.cross(new Vec3(0, 1, 0)).normalize() : new Vec3(1, 0, 0);
+    }
+
+    /** A little round spot of light (its colour, its size) lying on a face. */
+    private static void spot(List<float[]> out, BlockPos pos, Vec3 at, Direction face, float size, int r, int g, int b, float a) {
+        Vec3 n = Vec3.atLowerCornerOf(face.getNormal());
+        Vec3 u = Math.abs(n.y) > 0.5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 v = n.cross(u);
+        Vec3 c = at.add(n.scale(0.013));
+        put(out, pos, c.subtract(u.scale(size)).subtract(v.scale(size)), 1.5F, -1, r, g, b, a);
+        put(out, pos, c.add(u.scale(size)).subtract(v.scale(size)), 3.5F, -1, r, g, b, a);
+        put(out, pos, c.add(u.scale(size)).add(v.scale(size)), 3.5F, 1, r, g, b, a);
+        put(out, pos, c.subtract(u.scale(size)).add(v.scale(size)), 1.5F, 1, r, g, b, a);
+    }
+
+    /** A colour of the spectrum (0 red .. 1 violet) as prism_light.fsh makes it, leaning to a coloured light's colour (into c). */
+    private static void spectrum(float h, int tint, float[] c) {
+        h = Mth.clamp(h, 0.0F, 1.0F) * 0.83F;
+        c[0] = Mth.clamp(Math.abs(h * 6.0F - 3.0F) - 1.0F, 0.0F, 1.0F);
+        c[1] = Mth.clamp(2.0F - Math.abs(h * 6.0F - 2.0F), 0.0F, 1.0F);
+        c[2] = Mth.clamp(2.0F - Math.abs(h * 6.0F - 4.0F), 0.0F, 1.0F);
+        float dim = 1.0F - 0.3F * Mth.clamp((h - 0.7F) / 0.13F, 0.0F, 1.0F);
+        int r = tint >> 16 & 255, g = tint >> 8 & 255, b = tint & 255;
+        boolean white = r + g + b >= 3 * 251;
+        for (int j = 0; j < 3; j++) {
+            float t = (j == 0 ? r : j == 1 ? g : b) / 255.0F;
+            c[j] = Math.min(1.0F, c[j] * dim * (white ? 1.0F : t * 1.6F));
+        }
+    }
+
     private static void put(List<float[]> out, BlockPos pos, Vec3 p, float u, float v, int r, int g, int b, float a) {
         out.add(new float[] {(float) (p.x - pos.getX()), (float) (p.y - pos.getY()), (float) (p.z - pos.getZ()), u, v, r, g, b,
                 Mth.clamp(a, 0.0F, 1.0F) * 255});
     }
 
-    /** The brightest lamp in sight within 7 blocks (anything giving off light 8 or more), and how strong it is here. */
+    /** Whether a block could give off light (its usual light, or its own way of working it out where it is). */
+    private static boolean mayGlow(BlockState st) {
+        return st.getLightEmission() > 0 || OWN_LIGHT.computeIfAbsent(st.getBlock(), PrismRenderer::ownLight);
+    }
+
+    private static final Map<net.minecraft.world.level.block.Block, Boolean> OWN_LIGHT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean ownLight(net.minecraft.world.level.block.Block block) {
+        try {
+            return !block.getClass().getMethod("getLightEmission", BlockState.class, net.minecraft.world.level.BlockGetter.class, BlockPos.class)
+                    .getDeclaringClass().isInterface();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return true; // (can't tell: it might)
+        }
+    }
+
+    /**
+     * The brightest lamp in sight within 7 blocks (anything giving off light 8 or more), and how strong it is here. The
+     * parts of the world round it (16-block chunk sections) with nothing in them that gives off light skipped.
+     */
     private static void findLamp(Level level, BlockPos pos, Vec3 middle, State s) {
         s.lamp = null;
         s.lampStrength = 0.0F;
+        int x0 = (pos.getX() - 7) >> 4, y0 = (pos.getY() - 4) >> 4, z0 = (pos.getZ() - 7) >> 4;
+        boolean[] skip = new boolean[2 * 2 * 2];
+        for (int i = 0; i < 8; i++) {
+            int sx = x0 + (i & 1), sy = y0 + (i >> 1 & 1), sz = z0 + (i >> 2 & 1);
+            net.minecraft.world.level.chunk.ChunkAccess chunk = level.getChunk(sx, sz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
+            int index = level.getSectionIndexFromSectionY(sy);
+            if (chunk == null) {
+                skip[i] = true; // (not there: nothing there to see)
+            } else if (index >= 0 && index < chunk.getSections().length) {
+                net.minecraft.world.level.chunk.LevelChunkSection section = chunk.getSections()[index];
+                skip[i] = section == null || section.hasOnlyAir() || !section.maybeHas(PrismRenderer::mayGlow);
+            } else {
+                skip[i] = true;
+            }
+        }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dy = -4; dy <= 5; dy++) {
             for (int dx = -7; dx <= 7; dx++) {
                 for (int dz = -7; dz <= 7; dz++) {
                     p.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz);
                     if (dx == 0 && dy == 0 && dz == 0) {
+                        continue;
+                    }
+                    if (skip[((p.getX() >> 4) - x0) | ((p.getY() >> 4) - y0) << 1 | ((p.getZ() >> 4) - z0) << 2]) {
                         continue;
                     }
                     BlockState st = level.getBlockState(p);

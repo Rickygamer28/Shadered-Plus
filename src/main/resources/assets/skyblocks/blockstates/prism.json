@@ -1,9 +1,6 @@
 {
   "variants": {
-    "turning=true": {
-      "model": "skyblocks:block/prism"
-    },
-    "turning=false": {
+    "": {
       "model": "skyblocks:block/prism"
     }
   }
