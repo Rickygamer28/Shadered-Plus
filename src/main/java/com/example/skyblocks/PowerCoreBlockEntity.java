@@ -394,7 +394,11 @@ public class PowerCoreBlockEntity extends BlockEntity {
 
     public void relinkSoon() {
         relink = true;
+        chamberSoon = true;
     }
+
+    /** (Its chamber looked at again at the next second, not waiting: a frame by it came or went.) */
+    private boolean chamberSoon = true;
 
     /** What the client sees sent soon (its network or who charges from it changed). */
     public void syncSoon() {
@@ -590,6 +594,52 @@ public class PowerCoreBlockEntity extends BlockEntity {
 
     private static final int CHUNK = 1_000_000, MOST = 1 << 30;
 
+    /**
+     * A linked block's energy, for moving it each tick: the side it was found on remembered (the game's own cache, kept up
+     * to date as the block changes) - looked for again all round only when that's gone, and then not more than once a
+     * second for a block with none.
+     */
+    @Nullable
+    private IEnergyStorage linkEnergy(BlockPos p) {
+        LinkCap c = caps.get(p);
+        if (c != null && c.cache != null) {
+            IEnergyStorage e = c.cache.getCapability();
+            if (e != null) return e;
+        }
+        long now = level.getGameTime();
+        if (c != null && c.cache == null && now - c.missAt < 20 && now >= c.missAt) return null;
+        IEnergyStorage e = null;
+        Direction found = null;
+        if ((e = level.getCapability(Capabilities.EnergyStorage.BLOCK, p, null)) == null) {
+            Direction toward = Direction.getNearest(worldPosition.getX() - p.getX(), worldPosition.getY() - p.getY(), worldPosition.getZ() - p.getZ());
+            if ((e = level.getCapability(Capabilities.EnergyStorage.BLOCK, p, toward)) != null) {
+                found = toward;
+            } else {
+                for (Direction d : Direction.values()) {
+                    if ((e = level.getCapability(Capabilities.EnergyStorage.BLOCK, p, d)) != null) {
+                        found = d;
+                        break;
+                    }
+                }
+            }
+        }
+        LinkCap next = new LinkCap();
+        if (e != null && level instanceof net.minecraft.server.level.ServerLevel sl) {
+            next.cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, sl, p.immutable(), found);
+        } else {
+            next.missAt = now;
+        }
+        caps.put(p.immutable(), next);
+        return e;
+    }
+
+    private static final class LinkCap {
+        net.neoforged.neoforge.capabilities.BlockCapabilityCache<IEnergyStorage, Direction> cache;
+        long missAt;
+    }
+
+    private final java.util.Map<BlockPos, LinkCap> caps = new java.util.HashMap<>();
+
     /** A block's energy, from whichever side shows it (inside first, then the side towards it, then any). */
     @Nullable
     private IEnergyStorage energyAt(BlockPos p) {
@@ -704,6 +754,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
             setChanged();
         }
         links = found;
+        caps.keySet().retainAll(there); // (only the links it has now remembered)
         syncPending = true;
     }
 
@@ -713,7 +764,7 @@ public class PowerCoreBlockEntity extends BlockEntity {
             if (l.mode == OFF || !level.isLoaded(l.pos)) {
                 continue;
             }
-            IEnergyStorage e = energyAt(l.pos);
+            IEnergyStorage e = linkEnergy(l.pos);
             if (e == null) {
                 continue;
             }
@@ -752,8 +803,11 @@ public class PowerCoreBlockEntity extends BlockEntity {
         if (time % 10 == 0) {
             be.balance((net.minecraft.server.level.ServerLevel) level);
         }
-        if (time % 20 == 0) {
+        if (time % 20 == 0 && (be.chamberSoon || be.chamber == 0 || time % 100 == 0)) { // (in a chamber: every 5 s, or when told)
+            be.chamberSoon = false;
             be.checkChamber();
+        }
+        if (time % 20 == 0) {
             be.historySecond(be.inCount, be.outCount);
             if (time % 100 == 0) {
                 be.syncPending = true; // (its network, as it is now - the others' energy changes too)

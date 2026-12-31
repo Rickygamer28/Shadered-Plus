@@ -22,13 +22,14 @@ import net.minecraft.world.item.ItemStack;
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final String[] SIZES = {"none", "small", "medium", "large"};
     private final Button[] modes = new Button[4];
-    private Button forgeMode, forgePower;
+    private Button forgeMode, forgePower, planButton;
+    private final Button[] slotButtons = new Button[4];
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         boolean weather = menu.machine() instanceof WeatherMachineBlockEntity;
         imageWidth = weather ? 220 : 176;
-        imageHeight = weather ? 128 : MachineMenu.INVENTORY_Y + 82;
+        imageHeight = weather ? 170 : MachineMenu.INVENTORY_Y + 82;
         inventoryLabelY = MachineMenu.INVENTORY_Y - 10;
     }
 
@@ -50,6 +51,13 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 final int id = i;
                 modes[i] = addRenderableWidget(MachineUi.button(leftPos + 8 + i * (bw + 4), topPos + 24, bw, 14,
                         Component.translatable("screen.skyblocks.weather_machine.mode." + WeatherMachineBlockEntity.MODES[i]), b -> press(id), this::accent));
+            }
+            // its daily plan: on / off, and the weather for each quarter of the day
+            planButton = addRenderableWidget(MachineUi.button(leftPos + imageWidth - 8 - 52, topPos + 129, 52, 13, Component.empty(), b -> press(30), this::accent));
+            planButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.weather_machine.plan.tip")));
+            for (int i = 0; i < 4; i++) {
+                final int id = 40 + i;
+                slotButtons[i] = addRenderableWidget(MachineUi.button(leftPos + 8 + i * (bw + 4), topPos + 153, bw, 13, Component.empty(), b -> press(id), this::accent));
             }
         } else if (m instanceof StarForgeBlockEntity) {
             forgePower = addRenderableWidget(MachineUi.button(leftPos + imageWidth - 110, topPos + 2, 48, 14, Component.empty(), b -> press(11), this::accent));
@@ -77,7 +85,17 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (m instanceof WeatherMachineBlockEntity w) {
             for (int i = 0; i < 4; i++) {
                 if (modes[i] != null) {
-                    modes[i].active = w.mode() != i;
+                    modes[i].active = w.mode() != i && !w.plan(); // (its plan sets them, while it's on)
+                }
+            }
+            if (planButton != null) {
+                planButton.setMessage(Component.translatable(w.plan() ? "options.on" : "options.off"));
+                int now = w.getLevel() == null ? -1 : WeatherMachineBlockEntity.slotNow(w.getLevel());
+                for (int i = 0; i < 4; i++) {
+                    Component mode = Component.translatable("screen.skyblocks.weather_machine.mode." + WeatherMachineBlockEntity.MODES[w.slot(i)]);
+                    slotButtons[i].setMessage(i == now && w.plan() ? Component.literal("\u25B6 ").append(mode) : mode);
+                    slotButtons[i].setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.weather_machine.plan.slot",
+                            Component.translatable("screen.skyblocks.weather_machine.plan." + WeatherMachineBlockEntity.SLOTS[i]), mode)));
                 }
             }
         }
@@ -226,6 +244,13 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         g.drawString(font, Component.translatable("screen.skyblocks.weather_machine.reach", w.reach()), 8, 106, MachineUi.DIM, false);
         g.drawString(font, MachineUi.fit(font, Component.translatable("screen.skyblocks.weather_machine.hint").getString(), imageWidth - 16), 8, 116,
                 MachineUi.FAINT, false);
+        MachineUi.divider(g, 8, 126, imageWidth - 16);
+        g.drawString(font, Component.translatable("screen.skyblocks.weather_machine.plan"), 8, 132, MachineUi.TEXT, false);
+        int bw = (imageWidth - 16 - 3 * 4) / 4;
+        for (int i = 0; i < 4; i++) {
+            Component name = Component.translatable("screen.skyblocks.weather_machine.plan." + WeatherMachineBlockEntity.SLOTS[i]);
+            g.drawString(font, name, 8 + i * (bw + 4) + (bw - font.width(name)) / 2, 144, w.plan() ? 0xFFB8DCFF : MachineUi.DIM, false);
+        }
     }
 
     private void forge(GuiGraphics g, StarForgeBlockEntity f) {

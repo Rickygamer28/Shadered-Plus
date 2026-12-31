@@ -32,7 +32,7 @@ import org.joml.Matrix4f;
 public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEntity> {
     /** Where the bolts start: the ring's middle (block units) and its radius. */
     static final double TOP_Y = 13.25 / 16.0, RING = 0.46;
-    private static final double PLAYER_REACH = 5.0, MOB_REACH = 4.0, COIL_REACH = 8.0;
+    private static final double PLAYER_REACH = 5.0, MOB_REACH = 4.0, CHARGED_MOB_REACH = 7.5, COIL_REACH = 8.0;
     /** Bolts to lightning rods: coil -> (rod, when). */
     private static final Map<BlockPos, long[]> STRIKES = new HashMap<>();
 
@@ -79,6 +79,7 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
         COILS.put(pos.immutable(), now);
         MusicReactor.tick();
         float boost = Math.min(MusicReactor.bass() * 1.6F, 1.0F);
+        boolean charged = be.getBlockState().hasProperty(TeslaCoilBlock.CHARGED) && be.getBlockState().getValue(TeslaCoilBlock.CHARGED); // (fed energy: bigger, wilder)
         int colour = GlowColourBlockEntity.shown(be, LavaLampRenderer.seconds());
         Vec3 origin = Vec3.atLowerCornerOf(pos);
         Vec3 top = new Vec3(0.5, TOP_Y, 0.5);
@@ -88,7 +89,7 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
         float t = LavaLampRenderer.seconds();
         long seed = pos.asLong() * 0x9E3779B97F4A7C15L;
         List<Arc> arcs = new ArrayList<>();
-        int free = 4 + Math.round(boost * 5.0F);
+        int free = 4 + Math.round(boost * 5.0F) + (charged ? 5 : 0);
         for (int i = 0; i < free; i++) {
             double hi = h(seed, i, 1);
             double period = 0.8 + 0.7 * hi;
@@ -100,7 +101,7 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
             double y = -0.25 + 1.1 * h(seed + cycle * 7919L, i, 4) + 0.15 * noise(t * 0.5 + i * 5.1 + 20.0);
             double hr = Math.sqrt(Math.max(0.05, 1.0 - Math.min(y * y, 0.95)));
             Vec3 dir = new Vec3(Math.cos(a) * hr, y, Math.sin(a) * hr).normalize();
-            double len = (0.6 + 0.9 * h(seed + cycle * 7919L, i, 5) + boost * 0.9) * (0.9 + 0.1 * noise(t * 1.3 + i));
+            double len = (0.6 + 0.9 * h(seed + cycle * 7919L, i, 5) + boost * 0.9) * (0.9 + 0.1 * noise(t * 1.3 + i)) * (charged ? 1.7 : 1.0);
             arcs.add(new Arc(start(top, dir), top.add(dir.scale(len + RING)), i * 31.0 + cycle * 0.0, fade));
         }
         // to the players near (a hand's height), and the mobs near
@@ -116,7 +117,7 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
         for (LivingEntity e : mobsNear(be.getLevel(), pos, gameTime)) {
             if (!e.isAlive() || e.isRemoved()) continue;
             Vec3 at = e.getPosition(partialTick).add(0.0, e.getBbHeight() * 0.6, 0.0).subtract(origin);
-            if (at.distanceTo(top) < MOB_REACH && mobs++ < 3) {
+            if (at.distanceTo(top) < (charged ? CHARGED_MOB_REACH : MOB_REACH) && mobs++ < (charged ? 5 : 3)) {
                 arcs.add(new Arc(start(top, at.subtract(top)), at, 900.0 + e.getId() * 17.0, 1.0));
             }
         }
@@ -210,7 +211,7 @@ public class TeslaCoilRenderer implements BlockEntityRenderer<GlowColourBlockEnt
             MOBS.clear();
             MOBS_AT.clear();
         }
-        found = level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(MOB_REACH), e -> !(e instanceof Player) && e.isAlive());
+        found = level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(CHARGED_MOB_REACH), e -> !(e instanceof Player) && e.isAlive());
         MOBS.put(pos.immutable(), found);
         MOBS_AT.put(pos.immutable(), gameTime);
         return found;

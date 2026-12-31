@@ -45,6 +45,9 @@ public class TimeCrystalBlockEntity extends BlockEntity {
 
     private int speed = 1, radius = 1;
     private boolean on = true, dome = true;
+    /** Slowing time instead of hurrying it (SlowFields): what's in its area moves at a half to an eighth of its speed. */
+    private boolean slow;
+    public static final int[] SLOWS = {2, 4, 6, 8};
     /** Growth sparkles shown (each crop or sapling that grows a stage: client/TimeSparkleParticle). */
     private boolean sparkles = true;
     /** With a focus shard: what it hurries - 0 plants (crops, saplings, what grows), 1 machines. */
@@ -202,6 +205,20 @@ public class TimeCrystalBlockEntity extends BlockEntity {
         changed();
     }
 
+    public boolean slow() {
+        return slow;
+    }
+
+    /** How many times slower things in its area go (slowing time). */
+    public int slowBy() {
+        return SLOWS[speed];
+    }
+
+    public void toggleSlow() {
+        slow = !slow;
+        changed();
+    }
+
     public void toggleDome() {
         dome = !dome;
         changed();
@@ -240,13 +257,19 @@ public class TimeCrystalBlockEntity extends BlockEntity {
             be.running = be.on;
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
-        if (be.on) {
+        if (be.on && !be.slow) {
             be.hurry((ServerLevel) level);
+        }
+        if (be.on && be.slow) {
+            SlowFields.keep(level, pos, be.radius(), be.down(), be.up(), be.slowBy());
         }
     }
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, TimeCrystalBlockEntity be) {
-        float want = be.running ? 0.06F + 0.05F * be.speed : 0.0F;
+        float want = be.running ? (be.slow ? -0.015F : 0.06F + 0.05F * be.speed) : 0.0F; // (slowing time: turning back, slowly)
+        if (be.running && be.slow) {
+            SlowFields.keep(level, pos, be.radius(), be.down(), be.up(), be.slowBy());
+        }
         be.spinSpeed += (want - be.spinSpeed) * 0.05F;
         be.spin += be.spinSpeed;
         be.shownOn += ((be.running ? 1.0F : 0.0F) - be.shownOn) * 0.06F;
@@ -540,6 +563,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
         tag.putInt("radius", radius);
         tag.putBoolean("off", !on);
         tag.putBoolean("no_dome", !dome);
+        tag.putBoolean("slow", slow);
         tag.putBoolean("no_sparkles", !sparkles);
         tag.putInt("focus", focus);
         tag.putInt("range_shards", rangeShards);
@@ -555,6 +579,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
         radius = tag.contains("radius") ? Math.floorMod(tag.getInt("radius"), RADII.length) : 1;
         on = !tag.getBoolean("off");
         dome = !tag.getBoolean("no_dome");
+        slow = tag.getBoolean("slow");
         running = tag.getBoolean("running");
         powered = tag.getBoolean("powered");
         sparkles = !tag.getBoolean("no_sparkles");

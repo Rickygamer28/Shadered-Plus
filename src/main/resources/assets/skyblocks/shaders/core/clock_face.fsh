@@ -21,6 +21,7 @@ float hash1(float n) {
 }
 
 float daysPerDay(float s) {
+    if (s > 3.5) return -(s < 4.5 ? 0.5 : s < 5.5 ? 0.25 : s < 6.5 ? 0.1667 : 0.125); // (slowing time: its hands go backwards, slowly)
     return s < 0.5 ? 10.0 : s < 1.5 ? 20.0 : s < 2.5 ? 40.0 : 80.0;
 }
 
@@ -62,7 +63,9 @@ void main() {
     float a = atan(p.x, -p.y);                // 0 north, clockwise
     float u = fract(a / TAU);
     float R = radius;
-    vec3 teal = vec3(0.3, 1.0, 0.88), violet = vec3(0.78, 0.45, 1.0), gold = vec3(1.0, 0.72, 0.3);
+    bool slow = speed > 3.5; // (slowing time: ice blue, not gold)
+    vec3 teal = slow ? vec3(0.45, 0.8, 1.0) : vec3(0.3, 1.0, 0.88), violet = slow ? vec3(0.55, 0.6, 1.0) : vec3(0.78, 0.45, 1.0);
+    vec3 gold = slow ? vec3(0.8, 0.95, 1.0) : vec3(1.0, 0.72, 0.3);
     vec3 col = vec3(0.0);
     // rings
     col += teal * line(r - (R - 0.12), 0.12);
@@ -90,7 +93,7 @@ void main() {
     float bandR = R * 0.42 - 0.45;
     if (bandR > 0.9 && abs(r - bandR) < 0.22) {
         float n = floor(TAU * bandR / 0.5);
-        float turn = fract(GameTime * 12.0 * (speed + 1.0));
+        float turn = fract(slow ? -GameTime * 3.0 : GameTime * 12.0 * (speed + 1.0)); // (slowing: the other way, slowly)
         float bu = fract(u + turn) * n;
         vec2 bq = vec2(fract(bu) - 0.5, (r - bandR) / 0.44);
         col += teal * 0.75 * rune(bq * vec2(1.0, 1.0), floor(bu) + 40.0);

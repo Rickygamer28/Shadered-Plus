@@ -196,6 +196,13 @@ public final class ModBlocks {
     public static final DeferredBlock<TeleportPadBlock> TELEPORT_PAD = BLOCKS.registerBlock("teleport_pad", TeleportPadBlock::new,
             BlockBehaviour.Properties.of().strength(2.0F, 6.0F).sound(SoundType.METAL).lightLevel(state -> 7).noOcclusion()
                     .mapColor(net.minecraft.world.level.material.MapColor.METAL));
+    /** A solar collector (SolarCollectorBlock): a sun-following panel making energy. */
+    public static final DeferredBlock<SolarCollectorBlock> SOLAR_COLLECTOR = BLOCKS.registerBlock("solar_collector", SolarCollectorBlock::new,
+            BlockBehaviour.Properties.of().strength(2.0F, 6.0F).sound(SoundType.METAL).noOcclusion().mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLUE));
+    /** An energy cell (EnergyCellBlock): a battery, its energy a glowing liquid. */
+    public static final DeferredBlock<EnergyCellBlock> ENERGY_CELL = BLOCKS.registerBlock("energy_cell", EnergyCellBlock::new,
+            BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6)
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL));
     /** A jump pad (JumpPadBlock): throws you up into the air. */
     public static final DeferredBlock<JumpPadBlock> JUMP_PAD = BLOCKS.registerBlock("jump_pad", JumpPadBlock::new,
             BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(JumpPadBlock.POWERED) ? 0 : 5)

@@ -604,46 +604,83 @@ public class StarForgeBlockEntity extends MachineBlockEntity {
         return false;
     }
 
-    /** A singularity beside its frames: what it makes goes into it; with nothing to work, it takes a stack it can work. */
+    /** (Where the singularity beside it was found, and which side of it faces the forge; when to look all round again.) */
+    @Nullable
+    private BlockPos singAt;
+    private Direction singSide;
+    private int lookIn;
+
+    @Override
+    protected void formedChanged() {
+        super.formedChanged();
+        singAt = null;
+        lookIn = 0; // (its outside changed: looked all round again at once)
+    }
+
+    private static boolean feeds(net.minecraft.world.level.block.Block block) {
+        return block instanceof SingularityBlock || block instanceof ContainmentFrameBlock || block instanceof SpecialFrameBlock;
+    }
+
+    /**
+     * A singularity beside its frames: what it makes goes into it; with nothing to work, it takes a stack it can work. (The
+     * one it found remembered: all round it looked again only every 10 s, or when it's gone or the forge changed.)
+     */
     private void singularity(ServerLevel level) {
+        if (singAt != null && feeds(level.getBlockState(singAt).getBlock())) {
+            IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, singAt, singSide);
+            if (h != null) {
+                feed(level, h);
+                return;
+            }
+        }
+        singAt = null;
+        if (--lookIn > 0) {
+            return;
+        }
+        lookIn = 10;
         List<Direction> sides = new ArrayList<>();
         List<BlockPos> at = outlets(sides);
         for (int i = 0; i < at.size(); i++) {
             BlockPos q = at.get(i);
-            var block = level.getBlockState(q).getBlock();
-            if (!(block instanceof SingularityBlock) && !(block instanceof ContainmentFrameBlock) && !(block instanceof SpecialFrameBlock)) {
+            if (!feeds(level.getBlockState(q).getBlock())) {
                 continue;
             }
             IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, q, sides.get(i));
             if (h == null) {
                 continue;
             }
-            for (int k = OUT; k < OUT + SLOTS; k++) {
-                ItemStack s = items.getStackInSlot(k);
-                if (s.isEmpty()) {
-                    continue;
-                }
-                ItemStack left = s.copy();
-                for (int j = 0; j < h.getSlots() && !left.isEmpty(); j++) {
-                    left = h.insertItem(j, left, false);
-                }
-                items.setStackInSlot(k, left);
-            }
-            boolean empty = true;
-            for (int k = IN; k < IN + SLOTS; k++) {
-                empty &= items.getStackInSlot(k).isEmpty();
-            }
-            if (empty && lit()) {
-                for (int j = 0; j < Math.min(h.getSlots(), 128); j++) {
-                    ItemStack s = h.getStackInSlot(j);
-                    if (!s.isEmpty() && workable(level, s)) {
-                        ItemStack got = h.extractItem(j, 64, false);
-                        items.setStackInSlot(IN, got);
-                        break;
-                    }
-                }
-            }
+            singAt = q.immutable();
+            singSide = sides.get(i);
+            feed(level, h);
             return;
+        }
+    }
+
+    private void feed(ServerLevel level, IItemHandler h) {
+        for (int k = OUT; k < OUT + SLOTS; k++) {
+            ItemStack s = items.getStackInSlot(k);
+            if (s.isEmpty()) {
+                continue;
+            }
+            ItemStack left = s.copy();
+            for (int j = 0; j < h.getSlots() && !left.isEmpty(); j++) {
+                left = h.insertItem(j, left, false);
+            }
+            items.setStackInSlot(k, left);
+        }
+        boolean empty = true;
+        for (int k = IN; k < IN + SLOTS; k++) {
+            empty &= items.getStackInSlot(k).isEmpty();
+        }
+        if (empty && lit()) {
+            for (int j = 0; j < Math.min(h.getSlots(), 128); j++) {
+                ItemStack s = h.getStackInSlot(j);
+                if (!s.isEmpty() && workable(level, s)) {
+                    ItemStack got = h.extractItem(j, 64, false);
+                    items.setStackInSlot(IN, got);
+                    break;
+                }
+            }
         }
     }
 

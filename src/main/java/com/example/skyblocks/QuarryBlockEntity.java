@@ -261,6 +261,15 @@ public class QuarryBlockEntity extends BlockEntity {
         return mined;
     }
 
+    /** Where in its layer it's got to: the row (along, away from it) and the block across it. */
+    public int row() {
+        return ci;
+    }
+
+    public int across() {
+        return cj;
+    }
+
     public int layer() {
         return cy == Integer.MIN_VALUE ? worldPosition.getY() : cy;
     }

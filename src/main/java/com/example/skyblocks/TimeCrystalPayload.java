@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** The time crystal's screen: its speed or radius chosen (value: which), on / off, its dome shown or not. */
 public record TimeCrystalPayload(BlockPos pos, int action, int value) implements CustomPacketPayload {
-    public static final int SPEED = 0, RADIUS = 1, ON = 2, DOME = 3, SPARKLES = 4, FOCUS = 5;
+    public static final int SPEED = 0, RADIUS = 1, ON = 2, DOME = 3, SPARKLES = 4, FOCUS = 5, SLOW = 6;
     public static final Type<TimeCrystalPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "time_crystal_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TimeCrystalPayload> STREAM_CODEC = StreamCodec.of((buf, p) -> {
         buf.writeBlockPos(p.pos);
@@ -37,6 +37,7 @@ public record TimeCrystalPayload(BlockPos pos, int action, int value) implements
                 case DOME -> be.toggleDome();
                 case SPARKLES -> be.toggleSparkles();
                 case FOCUS -> be.toggleFocus();
+                case SLOW -> be.toggleSlow();
                 default -> {}
             }
         });

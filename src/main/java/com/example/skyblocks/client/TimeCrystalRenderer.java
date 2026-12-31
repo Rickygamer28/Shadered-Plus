@@ -105,7 +105,7 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
         }
         Matrix4f m = new Matrix4f(pose.last().pose());
         float spin = be.spin + be.spinSpeed * partialTick;
-        int speed = be.speedIndex();
+        int speed = be.speedIndex() + (be.slow() ? 4 : 0); // (4 .. 7: slowing time - its dome and clock icy, running backwards)
         float radius = be.radius() + 0.5F;
         boolean dome = be.dome() && !be.quiet() && on > 0.01F;
         boolean face = !be.quiet(); // (a quiet shard: no dome, no clock face - the crystal alone)
@@ -117,12 +117,12 @@ public class TimeCrystalRenderer implements BlockEntityRenderer<TimeCrystalBlock
             if (dome) {
                 drawNow(Types.DOME_IN, vc -> dome(vc, m, radius, speed, 0, on));
             }
-            drawNow(Types.CRYSTAL, vc -> crystal(vc, m, spin, on, speed, pack ? 0 : 1));
+            drawNow(Types.CRYSTAL, vc -> crystal(vc, m, spin, on, be.speedIndex(), pack ? 0 : 1));
             if (on > 0.01F && face) {
                 drawNow(Types.FACE, vc -> face(vc, m, radius, speed, on));
             }
             if (!pack) {
-                drawNow(Types.GLOW, vc -> crystal(vc, m, spin, on, speed, 2));
+                drawNow(Types.GLOW, vc -> crystal(vc, m, spin, on, be.speedIndex(), 2));
             }
             if (dome) {
                 drawNow(Types.DOME_OUT, vc -> dome(vc, m, radius, speed, 255, on));

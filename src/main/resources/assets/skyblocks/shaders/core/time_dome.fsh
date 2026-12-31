@@ -3,7 +3,8 @@
 // The time crystal's dome. Inside (its far side, from outside; all of it, from in it): a sky running through day and
 // night as fast as the crystal is set (a day every 2 minutes at x4 ... every 15 seconds at x256) - the sun and the moon
 // leaving bright trails along their path, the stars drawing circles round the pole at night, the light going from blue
-// to sunset orange to deep night - with faint hour lines (twelve, like a clock's) up it. Outside (its near side): only a
+// to sunset orange to deep night - with faint hour lines (twelve, like a clock's) up it. Slowing time (speed 4 .. 7): its day
+// runs backwards, slowly (half a day a game day at /2 ... an eighth at /8), the whole sky icy blue. Outside (its near side): only a
 // glassy rim, brighter at its edges. Its day goes with the clock face on the ground (shaders/core/clock_face).
 
 uniform float GameTime;
@@ -25,6 +26,7 @@ float hash1(float n) {
 
 // how many days a game day, at each speed (its day: 2400, 1200, 600, 300 ticks)
 float daysPerDay(float s) {
+    if (s > 3.5) return -(s < 4.5 ? 0.5 : s < 5.5 ? 0.25 : s < 6.5 ? 0.1667 : 0.125); // (slowing: backwards, slowly)
     return s < 0.5 ? 10.0 : s < 1.5 ? 20.0 : s < 2.5 ? 40.0 : 80.0;
 }
 
@@ -96,5 +98,10 @@ void main() {
     float hourLine = smoothstep(0.012, 0.0, abs(fract(at.x / TAU * 12.0 + 0.5) - 0.5) / 12.0 * TAU * cos(at.y));
     col += vec3(0.35, 1.0, 0.9) * hourLine * 0.18 * (1.0 - el * 0.6);
     col += vec3(0.4, 0.9, 1.0) * exp(-el * 40.0) * 0.5;
+    if (speed > 3.5) { // (slowing time: all of it icy, and a faint frost creeping up from its foot)
+        col = mix(col, col * vec3(0.5, 0.78, 1.3) + vec3(0.02, 0.05, 0.1), 0.65);
+        float frost = exp(-el * 6.0) * (0.6 + 0.4 * hash1(floor(at.x * 60.0) + floor(at.y * 60.0) * 7.0));
+        col += vec3(0.6, 0.85, 1.0) * frost * 0.25;
+    }
     fragColor = vec4(col, 0.92 * strength);
 }

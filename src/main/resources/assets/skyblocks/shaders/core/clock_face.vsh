@@ -1,7 +1,7 @@
 #version 150
 
 // Shadered+'s time crystal's clock face on the ground (client/TimeCrystalRenderer). UV0: where on it (-1 .. 1 across).
-// Color: red its speed (0 .. 3), green its radius (blocks), alpha how
+// Color: red its speed (0 .. 3; 4 .. 7 slowing time), green its radius (blocks), alpha how
 // strongly it shows.
 
 in vec3 Position;

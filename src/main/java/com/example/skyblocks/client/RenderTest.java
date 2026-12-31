@@ -926,7 +926,10 @@ public final class RenderTest {
             // the second round's movement and travel (MoveTwoTest)
             "mv2pads night 3466.5 -59.3 2.6 0 28", "mv2launch 3474.5 -60 0.5 0 -20", "mv2vent night 3486 -60 -4 0 -22",
             "mv2stairs 3502.5 -59 0.5 0 8", "mv2stairs 3496 -56.5 3 -60 25", "mv2phase 3515.5 -60 2.6 0 5", "mv2phase 3523.5 -60 2.6 0 5",
-            "mv2far 3534 -59.5 2 0 15", "mv2farmenu 3534 -59.5 2 0 15"
+            "mv2far 3534 -59.5 2 0 15", "mv2farmenu 3534 -59.5 2 0 15",
+            // the second round's machines and energy (EnergyTwoTest)
+            "en2solar 3558.5 -59.5 2.5 0 25", "en2solar night 3558.5 -59.5 2.5 0 25", "en2cells 3569.5 -59.6 3.2 0 12", "en2tesla night 3583 -59 0.5 0 15",
+            "en2slow 3600.5 -59 0.5 0 5", "en2tracks 3620.5 -56 3.5 0 55", "en2quarry 3640.5 -59.4 3.8 0 2", "en2plan 3652.5 -60 3.8 0 20"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1162,6 +1165,9 @@ public final class RenderTest {
                                 for (String c : MoveTwoTest.SCENE) { // (the second round's movement and travel')
                                     run(server, c);
                                 }
+                                for (String c : EnergyTwoTest.SCENE) { // (the second round's machines and energy)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1349,6 +1355,7 @@ public final class RenderTest {
                             where = CatsTwoTest.setup(mc, where);
                             where = MirrorsTwoTest.setup(mc, where);
                             where = MoveTwoTest.setup(mc, where);
+                            where = EnergyTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1852,6 +1859,7 @@ public final class RenderTest {
                         CatsTwoTest.tick(mc, ticks, spot);
                         MirrorsTwoTest.tick(mc, ticks, spot);
                         MoveTwoTest.tick(mc, ticks, spot);
+                        EnergyTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

@@ -44,13 +44,16 @@ import org.jetbrains.annotations.Nullable;
 public class TeslaCoilBlock extends BaseEntityBlock {
     public static final MapCodec<TeslaCoilBlock> CODEC = simpleCodec(TeslaCoilBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** Fed energy (TeslaCoilBlockEntity): bigger arcs, zaps reaching further and harder. */
+    public static final BooleanProperty CHARGED = BooleanProperty.create("charged");
+    public static final double CHARGED_RANGE = 8.0;
     /** How far it zaps hostile mobs when powered (blocks). */
     public static final double ZAP_RANGE = 4.5;
     private static final VoxelShape SHAPE = Shapes.or(Block.box(1.5, 0, 1.5, 14.5, 2.5, 14.5), Block.box(6, 2.5, 6, 10, 11.5, 10), Block.box(0.5, 11.5, 0.5, 15.5, 15, 15.5));
 
     public TeslaCoilBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(LIT, true));
+        registerDefaultState(stateDefinition.any().setValue(LIT, true).setValue(CHARGED, false));
     }
 
     @Override
@@ -60,7 +63,7 @@ public class TeslaCoilBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LIT);
+        builder.add(LIT, CHARGED);
     }
 
     @Override
@@ -117,19 +120,32 @@ public class TeslaCoilBlock extends BaseEntityBlock {
         }
     }
 
-    /** Powered by redstone: a jolt now and then for each hostile mob within reach. */
-    private static void serverTick(Level level, BlockPos pos, BlockState state, GlowColourBlockEntity be) {
-        if (state.getValue(LIT) && level.getGameTime() % 40L == (pos.asLong() & 31L)) {
+    /**
+     * Powered by redstone - or charged with energy - a jolt now and then for each hostile mob within reach (charged: out to
+     * 8 blocks, twice as hard, each zap a burst of its energy). Lit and fed, it's charged, drawing a little all the while.
+     */
+    private static void serverTick(Level level, BlockPos pos, BlockState state, TeslaCoilBlockEntity be) {
+        boolean lit = state.getValue(LIT);
+        boolean charged = lit && be.use(TeslaCoilBlockEntity.DRAW);
+        if (charged != state.getValue(CHARGED) && (charged || level.getGameTime() % 10L == 0)) { // (going flat: not flickering)
+            level.setBlock(pos, state = state.setValue(CHARGED, charged), Block.UPDATE_CLIENTS);
+        }
+        charged = state.getValue(CHARGED);
+        if (lit && level.getGameTime() % 40L == (pos.asLong() & 31L)) {
             strikeRod(level, pos);
         }
-        if (!state.getValue(LIT) || level.getGameTime() % 25L != (pos.asLong() & 15L) || !level.hasNeighborSignal(pos)) {
+        if (!lit || level.getGameTime() % 25L != (pos.asLong() & 15L) || !(charged || level.hasNeighborSignal(pos))) {
             return;
         }
-        AABB box = new AABB(pos).inflate(ZAP_RANGE);
+        double range = charged ? CHARGED_RANGE : ZAP_RANGE;
+        AABB box = new AABB(pos).inflate(range);
         double cx = pos.getX() + 0.5, cy = pos.getY() + 0.85, cz = pos.getZ() + 0.5;
         boolean zapped = false;
-        for (Monster m : level.getEntitiesOfClass(Monster.class, box, m -> m.isAlive() && m.distanceToSqr(cx, cy, cz) < ZAP_RANGE * ZAP_RANGE)) {
-            m.hurt(level.damageSources().lightningBolt(), 3.0F);
+        boolean redstone = level.hasNeighborSignal(pos);
+        for (Monster m : level.getEntitiesOfClass(Monster.class, box, m -> m.isAlive() && m.distanceToSqr(cx, cy, cz) < range * range)) {
+            boolean strong = charged && be.use(TeslaCoilBlockEntity.PER_ZAP); // (out of energy part way: the rest as redstone has it)
+            if (!strong && (!redstone || m.distanceToSqr(cx, cy, cz) >= ZAP_RANGE * ZAP_RANGE)) continue;
+            m.hurt(level.damageSources().lightningBolt(), strong ? 6.0F : 3.0F);
             zapped = true;
         }
         if (zapped) {
@@ -189,7 +205,7 @@ public class TeslaCoilBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new GlowColourBlockEntity(ModBlockEntities.TESLA_COIL.get(), pos, state, 0x9FD8FF);
+        return new TeslaCoilBlockEntity(pos, state);
     }
 
     @Override

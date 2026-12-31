@@ -48,6 +48,13 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     private static final Map<ResourceKey<Level>, Set<BlockPos>> ACTIVE = new HashMap<>();
 
     private int mode, masts;
+    /**
+     * Its daily plan (when on): the weather it's set to through each quarter of the day - morning (sunrise to noon),
+     * midday (noon to sunset), evening (sunset to midnight), night (midnight to sunrise) - as its modes (0: off).
+     */
+    private boolean plan;
+    private final int[] slots = {2, 1, 1, 1};
+    public static final String[] SLOTS = {"morning", "midday", "evening", "night"};
     private int charged;
     private boolean holding;
     private long harvested;
@@ -156,6 +163,38 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
         return worldPosition.above(masts + 1);
     }
 
+    public boolean plan() {
+        return plan;
+    }
+
+    public int slot(int i) {
+        return slots[i];
+    }
+
+    /** Which quarter of the day it is now (SLOTS). */
+    public static int slotNow(Level level) {
+        return (int) (Math.floorMod(level.getDayTime(), 24000L) / 6000L);
+    }
+
+    public void togglePlan() {
+        plan = !plan;
+        setChanged();
+        sync();
+    }
+
+    public void cycleSlot(int i) {
+        if (i < 0 || i >= 4) return;
+        slots[i] = (slots[i] + 1) % MODES.length;
+        setChanged();
+        sync();
+    }
+
+    /** What a comparator reads: 0 not working (unformed), 1 clear, 8 rain, 15 a thunderstorm. */
+    public int signal() {
+        if (size <= 0 || level == null) return 0;
+        return level.isThundering() ? 15 : level.isRaining() ? 8 : 1;
+    }
+
     public void setMode(int mode) {
         mode = Math.floorMod(mode, MODES.length);
         if (mode != this.mode) {
@@ -228,6 +267,10 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     protected void work(ServerLevel level) {
         ACTIVE.computeIfAbsent(level.dimension(), k -> new HashSet<>()).add(worldPosition.immutable());
         forecast(level);
+        if (plan && (level.getGameTime() + worldPosition.hashCode()) % 20 == 0) { // (its plan: the weather for this part of the day)
+            int want = slots[slotNow(level)];
+            if (want != mode) setMode(want);
+        }
         // the weather: turning it (a burst of energy, drawn in over a few seconds), then holding it
         if (mode != 0) {
             if (holding) {
@@ -367,6 +410,7 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
     private void forecast(ServerLevel level) {
         boolean raining = level.isRaining(), thundering = level.isThundering();
         if (raining != lastRaining || thundering != lastThundering || ++forecastTick >= 600) {
+            if (raining != lastRaining || thundering != lastThundering) level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             lastRaining = raining;
             lastThundering = thundering;
             forecastTick = 0;
@@ -424,6 +468,8 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
         tag.putBoolean("holding", holding);
         tag.putLong("harvested", harvested);
         tag.putInt("caught", caught.getEnergyStored());
+        tag.putBoolean("plan", plan);
+        tag.putIntArray("plan_slots", slots);
     }
 
     @Override
@@ -434,6 +480,9 @@ public class WeatherMachineBlockEntity extends MachineBlockEntity {
         holding = tag.getBoolean("holding");
         harvested = tag.getLong("harvested");
         caught.set(tag.getInt("caught"));
+        plan = tag.getBoolean("plan");
+        int[] got = tag.getIntArray("plan_slots");
+        for (int i = 0; i < 4 && i < got.length; i++) slots[i] = Math.floorMod(got[i], MODES.length);
         if (tag.contains("fc_at")) { // (its forecast: sent to its screen only)
             fcRain = tag.getInt("fc_rain");
             fcThunder = tag.getInt("fc_thunder");

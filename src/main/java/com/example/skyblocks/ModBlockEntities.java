@@ -86,8 +86,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<SmallTankBlockEntity>> SMALL_TANK = TYPES.register("small_tank",
             () -> BlockEntityType.Builder.of(SmallTankBlockEntity::new, ModBlocks.FISHBOWL.get(), ModBlocks.TALL_TANK.get(), ModBlocks.SLIM_TANK.get()).build(null));
 
-    public static final Supplier<BlockEntityType<GlowColourBlockEntity>> TESLA_COIL = TYPES.register("tesla_coil",
-            () -> BlockEntityType.Builder.of((pos, state) -> new GlowColourBlockEntity(ModBlockEntities.TESLA_COIL.get(), pos, state, 0x9FD8FF), ModBlocks.TESLA_COIL.get()).build(null));
+    public static final Supplier<BlockEntityType<TeslaCoilBlockEntity>> TESLA_COIL = TYPES.register("tesla_coil",
+            () -> BlockEntityType.Builder.of(TeslaCoilBlockEntity::new, ModBlocks.TESLA_COIL.get()).build(null));
     public static final Supplier<BlockEntityType<GalaxyProjectorBlockEntity>> GALAXY_PROJECTOR = TYPES.register("galaxy_projector",
             () -> BlockEntityType.Builder.of(GalaxyProjectorBlockEntity::new, ModBlocks.GALAXY_PROJECTOR.get()).build(null));
 
@@ -129,6 +129,10 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(TeleportPadBlockEntity::new, ModBlocks.TELEPORT_PAD.get()).build(null));
     public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> JUMP_PAD = TYPES.register("jump_pad",
             () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.JUMP_PAD.get(), p, st), ModBlocks.JUMP_PAD.get()).build(null));
+    public static final Supplier<BlockEntityType<SolarCollectorBlockEntity>> SOLAR_COLLECTOR = TYPES.register("solar_collector",
+            () -> BlockEntityType.Builder.of(SolarCollectorBlockEntity::new, ModBlocks.SOLAR_COLLECTOR.get()).build(null));
+    public static final Supplier<BlockEntityType<EnergyCellBlockEntity>> ENERGY_CELL = TYPES.register("energy_cell",
+            () -> BlockEntityType.Builder.of(EnergyCellBlockEntity::new, ModBlocks.ENERGY_CELL.get()).build(null));
     public static final Supplier<BlockEntityType<UpdraftVentBlockEntity>> UPDRAFT_VENT = TYPES.register("updraft_vent",
             () -> BlockEntityType.Builder.of(UpdraftVentBlockEntity::new, ModBlocks.UPDRAFT_VENT.get()).build(null));
     public static final Supplier<BlockEntityType<NeonTubeBlockEntity>> NEON_TUBE = TYPES.register("neon_tube",

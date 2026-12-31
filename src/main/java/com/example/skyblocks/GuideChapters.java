@@ -67,7 +67,8 @@ public final class GuideChapters {
                 ModItems.WHIRLPOOL, ModItems.TANK_FRAME, ModItems.TANK_GLASS, ModItems.POWER_CORE, ModItems.CORE_FRAME, ModItems.CORE_TUNER, ModItems.CORE_MONITOR, ModItems.PLANET_GLOBE));
         out.add(of("machines", ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH, ModItems.QUARRY_CHUNK_LOADER,
                 ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.STAR_FORGE, ModItems.FORGE_FRAME, ModItems.STAR_GOLD_INGOT, ModItems.NEBULA_STEEL_INGOT,
-                ModItems.PARTICLE_ACCELERATOR, ModItems.ACCELERATOR_FRAME, ModItems.WEATHER_MACHINE, ModItems.WEATHER_MAST));
+                ModItems.PARTICLE_ACCELERATOR, ModItems.ACCELERATOR_FRAME, ModItems.WEATHER_MACHINE, ModItems.WEATHER_MAST,
+                ModItems.SOLAR_COLLECTOR, ModItems.ENERGY_CELL));
         out.add(of("mirrors", ModItems.MIRROR, ModItems.ROUND_MIRROR, ModItems.CRACKED_MIRROR, ModItems.VANITY_MIRROR,
                 ModItems.INFINITY_MIRROR, ModItems.INFINITY_CUBE, ModItems.PORTAL_MIRROR, ModItems.LIGHT_BRIDGE_EMITTER, ModItems.LIGHT_BRIDGE_BENDER, ModItems.TELEPORT_PAD, ModItems.JUMP_PAD, ModItems.UPDRAFT_VENT));
         List<ItemStack> toys = new ArrayList<>();

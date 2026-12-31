@@ -122,6 +122,10 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(o.getX(), o.getY(), o.getZ());
         VertexConsumer glow = buffers.getBuffer(Types.GLOW);
         Matrix4f m = pose.last().pose();
+        if (q.showArea()) {
+            QuarryMap.render(q, partialTick, pose, buffers); // (its progress map, over it)
+            glow = buffers.getBuffer(Types.GLOW); // (fetched again: the map's batches came between)
+        }
         if (q.showArea() || !q.working()) {
             float[] c = {0.4F, 1.0F, 0.75F};
             rect(glow, m, eye, x0, z0, x1, z1, top + 0.02F, OUTLINE, c, 0.9F, 0.12F);
@@ -813,7 +817,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity> {
         return (h & 0xFFFFFF) / (float) 0x1000000;
     }
 
-    private static void v(VertexConsumer vc, Matrix4f m, float x, float y, float z, float u, float w, float[] c, float a, int mode) {
+    static void v(VertexConsumer vc, Matrix4f m, float x, float y, float z, float u, float w, float[] c, float a, int mode) {
         vc.addVertex(m, x, y, z).setColor(c[0], c[1], c[2], Math.min(1.0F, a)).setUv(u, w).setUv1(mode, 0).setUv2(240, 240).setNormal(0, 1, 0);
     }
 

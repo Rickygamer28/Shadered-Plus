@@ -195,7 +195,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
             return;
         }
         if (relink || --checkIn <= 0) {
-            checkIn = 20;
+            checkIn = size > 0 ? 100 : 20; // (formed: its frames tell it at once when one goes or comes - the rest looked at less often)
             relink = false;
             check();
         }

@@ -96,6 +96,14 @@ public class MachineMenu extends AbstractContainerMenu {
             w.setMode(id);
             return true;
         }
+        if (m instanceof WeatherMachineBlockEntity w && id == 30) {
+            w.togglePlan();
+            return true;
+        }
+        if (m instanceof WeatherMachineBlockEntity w && id >= 40 && id < 44) {
+            w.cycleSlot(id - 40);
+            return true;
+        }
         if (m != null && id == 20) {
             m.togglePlainFrames();
             return true;

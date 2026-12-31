@@ -1,7 +1,7 @@
 #version 150
 
 // Shadered+'s time crystal's dome (client/TimeCrystalRenderer): a half ball over what it hurries. UV0: where on it this
-// is (x round it, y up it: radians). Color: red its speed (0 .. 3), green which side is drawn (0 its inside - the sky -,
+// is (x round it, y up it: radians). Color: red its speed (0 .. 3; 4 .. 7 slowing time), green which side is drawn (0 its inside - the sky -,
 // 1 its outside - a glassy rim), alpha how strongly it shows (fading in and out).
 // Position: from the camera, the world's way round.
 

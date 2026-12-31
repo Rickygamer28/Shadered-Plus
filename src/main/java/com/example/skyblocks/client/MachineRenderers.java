@@ -165,6 +165,9 @@ public final class MachineRenderers {
                 riding(be, pose, buffers, in, at(per - be.clientTrack + r, r), t + 1.3F, s);
             }
             float age = testAge >= 0 ? testAge : (now - be.flashAt) / 1000.0F;
+            if (be.flashAt > 0 && be.flashKind == 1 && age > 0.4F && age < 0.4F + TRACKS_LAST) {
+                tracks(be, glows(buffers), m, r, age - 0.4F); // (what flew out of the collision, left traced on the floor)
+            }
             if (be.flashAt > 0 && age < 2.0F) {
                 if (be.flashKind == 1) {
                     collision(be, pose, buffers, cam, r, age);
@@ -173,6 +176,84 @@ public final class MachineRenderers {
                     glow(glows(buffers), m, cam[0], cam[1], 0.5F, 1.3F, 0.5F, 1.5F + 5.0F * (1.0F - k), 1.0F, 0.25F, 0.15F, k);
                 }
             }
+        }
+
+        /** How long a collision's tracks stay on the floor (seconds). */
+        private static final float TRACKS_LAST = 8.0F;
+        private static final float[] TRACK = new float[12];
+
+        /**
+         * A collision's tracks, like a bubble chamber's: what flew out of it drawn on the floor inside the ring - curling
+         * as they go, tighter and tighter as they slow (spirals), some in pairs curling opposite ways from one point, a
+         * few tiny curls knocked off them - in the colours of what was smashed, shooting out in a moment, fading slowly.
+         */
+        private static void tracks(ParticleAcceleratorBlockEntity be, VertexConsumer v, Matrix4f m, int r, float since) {
+            float[] c = BeamColours.of(be.clientSmashed);
+            java.util.Random rnd = new java.util.Random(be.flashAt * 31 + 7);
+            float grow = Math.min(1.0F, since / 0.35F); // (shooting out)
+            float fade = since < TRACKS_LAST - 3.0F ? 1.0F : Math.max(0.0F, (TRACKS_LAST - since) / 3.0F);
+            fade *= 0.75F + 0.25F * Math.max(0.0F, 1.0F - since / 1.5F); // (brightest at first)
+            float reach = r - 0.55F, y = 0.03F;
+            int n = 8 + r;
+            for (int i = 0; i < n; i++) {
+                float a0 = rnd.nextFloat() * Mth.TWO_PI;
+                boolean pair = i % 3 == 2;
+                float sx = 0.5F, sz = 0.5F;
+                if (pair) { // (a pair born a little way out, curling apart)
+                    float d = 0.4F + rnd.nextFloat() * (reach * 0.5F);
+                    sx += Mth.cos(a0) * d;
+                    sz += Mth.sin(a0) * d;
+                }
+                float k0 = 0.15F + rnd.nextFloat() * 0.8F, len = reach * (0.7F + rnd.nextFloat() * 0.9F), width = 0.018F + rnd.nextFloat() * 0.02F;
+                int colour = rnd.nextInt(3); // (its two beam colours, or white)
+                float cr = colour == 2 ? 0.85F : c[colour * 3], cg = colour == 2 ? 0.9F : c[colour * 3 + 1], cb = colour == 2 ? 1.0F : c[colour * 3 + 2];
+                for (int side = 0; side < (pair ? 2 : 1); side++) {
+                    float sign = (pair ? (side == 0 ? 1 : -1) : (rnd.nextBoolean() ? 1 : -1));
+                    float x = sx, z = sz, h = a0 + (pair ? sign * 0.5F : 0), k = k0;
+                    float px = x, pz = z;
+                    float drawn = len * grow, s = 0, step = 0.05F;
+                    int curlAt = 10 + rnd.nextInt(20);
+                    for (int j = 0; s < drawn && j < 400; j++, s += step) {
+                        h += sign * k * step;
+                        k *= 1.0F + 2.2F * step / len; // (slowing: curling tighter)
+                        x += Mth.cos(h) * step;
+                        z += Mth.sin(h) * step;
+                        float dx = x - 0.5F, dz = z - 0.5F;
+                        if (dx * dx + dz * dz > reach * reach) break; // (stopped at the ring)
+                        float b = fade * (0.6F + 0.4F * (1.0F - s / len));
+                        segment(v, m, px, pz, x, z, y, width * (1.0F - 0.5F * s / len), cr * b, cg * b, cb * b);
+                        if (j == curlAt && grow >= 1.0F) { // (a tiny curl knocked off it)
+                            curl(v, m, x, z, y, h + sign * 1.4F, -sign, fade * 0.7F);
+                        }
+                        px = x;
+                        pz = z;
+                    }
+                }
+            }
+        }
+
+        /** A tiny tight spiral (a knock-on electron), white. */
+        private static void curl(VertexConsumer v, Matrix4f m, float x, float z, float y, float h, float sign, float b) {
+            float k = 9.0F, px = x, pz = z;
+            for (int j = 0; j < 28; j++) {
+                h += sign * k * 0.02F;
+                k *= 1.06F;
+                x += Mth.cos(h) * 0.02F;
+                z += Mth.sin(h) * 0.02F;
+                segment(v, m, px, pz, x, z, y, 0.008F, 0.8F * b, 0.85F * b, 0.9F * b);
+                px = x;
+                pz = z;
+            }
+        }
+
+        /** A flat glowing stroke on the floor from (ax, az) to (bx, bz). */
+        private static void segment(VertexConsumer v, Matrix4f m, float ax, float az, float bx, float bz, float y, float w, float r, float g, float b) {
+            float dx = bx - ax, dz = bz - az, l = Mth.sqrt(dx * dx + dz * dz);
+            if (l < 1e-4F) return;
+            float nx = -dz / l * w, nz = dx / l * w;
+            float[] p = TRACK;
+            set(p, ax - nx, y, az - nz, ax + nx, y, az + nz, bx + nx, y, bz + nz, bx - nx, y, bz - nz);
+            flat(v, m, p, r, g, b);
         }
 
         /** (The render test: a collision held at this many seconds in, to be seen; -1 normally.) */

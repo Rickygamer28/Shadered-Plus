@@ -22,7 +22,7 @@ public class TimeCrystalScreen extends AbstractContainerScreen<TimeCrystalMenu> 
     private static final int ACCENT = 0xFFB070FF, TEAL = 0xFF5CF0DC;
     private final Button[] speedButtons = new Button[TimeCrystalBlockEntity.SPEEDS.length];
     private final Button[] radiusButtons = new Button[TimeCrystalBlockEntity.RADII.length];
-    private Button onButton, domeButton, sparkleButton, focusButton;
+    private Button onButton, domeButton, sparkleButton, focusButton, slowButton;
     /** (For its renderer: the crystal whose screen is open - its area outlined.) */
     private static BlockPos openAt;
 
@@ -62,6 +62,8 @@ public class TimeCrystalScreen extends AbstractContainerScreen<TimeCrystalMenu> 
             speedButtons[i] = addRenderableWidget(Button.builder(Component.literal("x" + TimeCrystalBlockEntity.SPEEDS[i]), b -> send(TimeCrystalPayload.SPEED, k))
                     .bounds(left + 8 + i * (bw + 4), top + 40, bw, 16).build());
         }
+        slowButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(TimeCrystalPayload.SLOW, 0)).bounds(left + w - 8 - 96, top + 26, 96, 13).build());
+        slowButton.setTooltip(Tooltip.create(Component.translatable("screen.skyblocks.time_crystal.slow.tip")));
         int rw = (w - 16 - 2 * 4) / 3;
         for (int i = 0; i < radiusButtons.length; i++) {
             final int k = i;
@@ -92,7 +94,9 @@ public class TimeCrystalScreen extends AbstractContainerScreen<TimeCrystalMenu> 
         if (be == null) {
             return;
         }
+        slowButton.setMessage(Component.translatable(be.slow() ? "screen.skyblocks.time_crystal.slowing" : "screen.skyblocks.time_crystal.hurrying"));
         for (int i = 0; i < speedButtons.length; i++) {
+            speedButtons[i].setMessage(Component.literal(be.slow() ? "\u00F7" + TimeCrystalBlockEntity.SLOWS[i] : "x" + TimeCrystalBlockEntity.SPEEDS[i]));
             speedButtons[i].active = be.speedIndex() != i;
         }
         for (int i = 0; i < radiusButtons.length; i++) {
@@ -150,7 +154,7 @@ public class TimeCrystalScreen extends AbstractContainerScreen<TimeCrystalMenu> 
         // a little clock in the corner, its hand going round as fast as it's set
         int cx = w - 18, cy = 12;
         long ms = System.currentTimeMillis();
-        double a = be.running() ? (ms / 1000.0) * (1 + be.speedIndex()) * 1.5 : 0.0;
+        double a = be.running() ? (ms / 1000.0) * (be.slow() ? -0.3 : (1 + be.speedIndex()) * 1.5) : 0.0; // (slowing time: backwards, slowly)
         for (int i = 0; i < 12; i++) {
             double t = i / 12.0 * Math.PI * 2;
             int px = cx + (int) Math.round(Math.sin(t) * 8), py = cy - (int) Math.round(Math.cos(t) * 8);
@@ -160,7 +164,8 @@ public class TimeCrystalScreen extends AbstractContainerScreen<TimeCrystalMenu> 
             int px = cx + (int) Math.round(Math.sin(a) * s), py = cy - (int) Math.round(Math.cos(a) * s);
             g.fill(px, py, px + 1, py + 1, 0xFFFFC060);
         }
-        Component status = be.on() ? Component.translatable("screen.skyblocks.time_crystal.status_running", be.speed(), be.radius())
+        Component status = be.on() ? be.slow() ? Component.translatable("screen.skyblocks.time_crystal.status_slowing", be.slowBy(), be.radius())
+                : Component.translatable("screen.skyblocks.time_crystal.status_running", be.speed(), be.radius())
                 : Component.translatable("screen.skyblocks.time_crystal.status_off");
         g.drawString(font, status, 8, 17, be.on() ? TEAL : 0xFF8F8A99, false);
         g.drawString(font, Component.translatable("screen.skyblocks.time_crystal.speed"), 8, 30, 0xFFB8B0C8, false);
