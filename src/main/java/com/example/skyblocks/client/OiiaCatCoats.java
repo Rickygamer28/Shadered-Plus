@@ -61,6 +61,8 @@ public final class OiiaCatCoats {
     };
     private static final Look POINTS = new Look(0x3A271C, 0x4A3426, 0x44301F, 0.0F, 0.0F, 0.05F, 0.85F, 0.5F, 0.0F);
     private static final int BLACK = 3, WHITE = 4, SIAMESE = 7, TUXEDO = 8;
+    /** Its eyes in the texture (as coat_masks.py's EYES, of a 1024 one): centre x, y, radius. */
+    private static final float[] EYES = {175.7F, 495.4F, 11.0F, 163.6F, 547.9F, 10.5F};
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[OiiaCatCoat.COUNT], ICONS = new ResourceLocation[OiiaCatCoat.COUNT];
 
     /** This coat's texture for the model (made the first time it's asked for: off the render thread, its colour meanwhile). */
@@ -189,6 +191,15 @@ public final class OiiaCatCoats {
                 }
                 int p = tabby.getPixelRGBA(x, y);
                 float keep = smoothstep(0.55F, 0.95F, m[2]); // (its eyes and nose: as they are)
+                for (int e = 0; e < EYES.length; e += 3) { // (its eyes: the tabby's own - its iris kept, the shading round it on the coat's colour)
+                    float k = w / 1024.0F, de = (float) Math.hypot(x + 0.5F - EYES[e] * k, y + 0.5F - EYES[e + 1] * k) / (EYES[e + 2] * k);
+                    if (de < 1.7F) {
+                        float rec = Math.max(0.15F, Math.min(1.15F, lum[i] / Math.max(0.05F, bilinear(small, sw, sh, sx, sy))));
+                        float g = 1 + (rec - 1) * (1 - smoothstep(1.25F, 1.7F, de));
+                        for (int j = 0; j < 3; j++) c[j] *= g;
+                        keep = 1 - smoothstep(0.94F, 1.02F, de);
+                    }
+                }
                 if (keep > 0) {
                     d[0] = (p & 0xFF) / 255.0F; d[1] = (p >> 8 & 0xFF) / 255.0F; d[2] = (p >> 16 & 0xFF) / 255.0F;
                     blend(c, d, keep);

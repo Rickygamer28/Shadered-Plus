@@ -918,7 +918,8 @@ public final class RenderTest {
             // the upgraded cat (CatsTwoTest): its new poses, and its face close up (day: slit pupils; night: wide)
             "c2anim 3305 -59.15 10.6 0 14", "c2anim 3316 -59.15 10.6 0 14", "c2anim 3325.5 -59.15 10.6 0 14", "c2anim 3312.5 -60.08 13.25 0 0",
             "c2anim 3315.5 -60.08 13.25 0 0", "c2anim 3324.5 -60.08 13.25 0 0", "c2anim 3327.5 -60.08 13.25 0 0", "c2anim night 3312.5 -60.08 13.25 0 0",
-            "c2anim 3300.5 -59.45 12.6 0 6", "c2anim 3303.5 -59.45 12.6 0 12", "c2anim 3309.5 -59.4 12.7 0 22"
+            "c2anim 3300.5 -59.45 12.6 0 6", "c2anim 3303.5 -59.45 12.6 0 12", "c2anim 3309.5 -59.4 12.7 0 22",
+            "c2anim 3312.5 -60.08 13.85 0 16", "c2anim 3315.5 -60.08 13.85 0 16", "c2anim 3324.5 -60.08 13.85 0 16"
     };
 
     private static boolean burst, moving, burstOn;

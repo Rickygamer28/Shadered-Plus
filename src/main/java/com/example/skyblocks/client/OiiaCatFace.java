@@ -162,6 +162,8 @@ final class OiiaCatFace {
     }
 
     private static final int LID_COLS = 13, LID_ROWS = 6, SECTORS = 24, RINGS = 3;
+    /** Its lids' fur darkened into their edge (a multiply). */
+    private static final int RIM = 0x2E2824;
     private final float[][] gp = new float[(LID_ROWS + 1) * LID_COLS][6];
     private final float[] gu = new float[gp.length], gv = new float[gp.length];
     private final int[] gc = new int[gp.length];
@@ -180,34 +182,35 @@ final class OiiaCatFace {
         this.light = light;
         this.overlay = overlay;
         for (Eye e : eyes) {
-            iris(e, Mth.clamp(pupil, 0, 1));
+            if (lid < 0.92F) iris(e, Mth.clamp(pupil, 0, 1), lid > 0.02F ? Mth.clamp(lid, 0, 1) : 0); // (shut: nothing of it to show)
             if (lid > 0.02F) lids(e, Mth.clamp(lid, 0, 1));
         }
         whiskers(Mth.clamp(whisk, -1, 1), twitch, age);
     }
 
     /** Its pupil (dark, an upright ellipse: a slit .. round) and its iris round it, from the painted iris's ring; a catchlight. */
-    private void iris(Eye e, float open) {
+    private void iris(Eye e, float open, float shut) {
+        this.shut = shut;
         float a = Mth.lerp(open, 0.12F, 0.7F), b = Mth.lerp(open, 0.86F, 0.7F), outer = 0.94F;
         float[] centre = new float[6], p0 = new float[6], p1 = new float[6], q0 = new float[6], q1 = new float[6];
-        on(e, 0, 0, 0.03F, centre);
+        at(e, 0, 0, 0.03F, centre);
         for (int k = 0; k < SECTORS; k++) {
             float t0 = k * Mth.TWO_PI / SECTORS, t1 = (k + 1) * Mth.TWO_PI / SECTORS;
             float c0 = Mth.cos(t0), s0 = Mth.sin(t0), c1 = Mth.cos(t1), s1 = Mth.sin(t1);
             float r0 = edge(c0, s0, a, b), r1 = edge(c1, s1, a, b);
             // (the pupil: a fan of dark)
-            on(e, r0 * c0, r0 * s0, 0.03F, p0);
-            on(e, r1 * c1, r1 * s1, 0.03F, p1);
+            at(e, r0 * c0, r0 * s0, 0.03F, p0);
+            at(e, r1 * c1, r1 * s1, 0.03F, p1);
             tri(centre, darkU, darkV, 0xFFFFFF, p0, darkU, darkV, 0xFFFFFF, p1, darkU, darkV, 0xFFFFFF);
             // (the iris: rings out from it, its colour taken from the painted iris, ring for ring)
             for (int ring = 0; ring < RINGS; ring++) {
                 float f0 = (float) ring / RINGS, f1 = (float) (ring + 1) / RINGS;
                 float ra0 = Mth.lerp(f0, r0, outer), ra1 = Mth.lerp(f1, r0, outer), rb0 = Mth.lerp(f0, r1, outer), rb1 = Mth.lerp(f1, r1, outer);
                 float ua0 = Mth.lerp(f0, e.iris0, e.iris1), ua1 = Mth.lerp(f1, e.iris0, e.iris1);
-                on(e, ra0 * c0, ra0 * s0, 0.03F, p0);
-                on(e, ra1 * c0, ra1 * s0, 0.03F, q0);
-                on(e, rb0 * c1, rb0 * s1, 0.03F, p1);
-                on(e, rb1 * c1, rb1 * s1, 0.03F, q1);
+                at(e, ra0 * c0, ra0 * s0, 0.03F, p0);
+                at(e, ra1 * c0, ra1 * s0, 0.03F, q0);
+                at(e, rb0 * c1, rb0 * s1, 0.03F, p1);
+                at(e, rb1 * c1, rb1 * s1, 0.03F, q1);
                 tri(p0, e.u(ua0 * c0, ua0 * s0), e.v(ua0 * c0, ua0 * s0), 0xFFFFFF, q0, e.u(ua1 * c0, ua1 * s0), e.v(ua1 * c0, ua1 * s0), 0xFFFFFF,
                         q1, e.u(ua1 * c1, ua1 * s1), e.v(ua1 * c1, ua1 * s1), 0xFFFFFF);
                 tri(p0, e.u(ua0 * c0, ua0 * s0), e.v(ua0 * c0, ua0 * s0), 0xFFFFFF, q1, e.u(ua1 * c1, ua1 * s1), e.v(ua1 * c1, ua1 * s1), 0xFFFFFF,
@@ -216,11 +219,11 @@ final class OiiaCatFace {
         }
         // (its catchlight, where the painted one is)
         float cx = -0.38F, cy = -0.2F, r = 0.1F;
-        on(e, cx, cy, 0.034F, centre);
+        at(e, cx, cy, 0.034F, centre);
         for (int k = 0; k < 8; k++) {
             float t0 = k * Mth.TWO_PI / 8, t1 = (k + 1) * Mth.TWO_PI / 8;
-            on(e, cx + r * Mth.cos(t0), cy + r * Mth.sin(t0), 0.034F, p0);
-            on(e, cx + r * Mth.cos(t1), cy + r * Mth.sin(t1), 0.034F, p1);
+            at(e, cx + r * Mth.cos(t0), cy + r * Mth.sin(t0), 0.034F, p0);
+            at(e, cx + r * Mth.cos(t1), cy + r * Mth.sin(t1), 0.034F, p1);
             tri(centre, whiteU, whiteV, 0xFFFFFF, p0, whiteU, whiteV, 0xFFFFFF, p1, whiteU, whiteV, 0xFFFFFF);
         }
     }
@@ -236,6 +239,17 @@ final class OiiaCatFace {
         return Mth.sqrt(Math.max(0.0F, 1.0F - k * k)) * 1.02F;
     }
 
+    private float shut;
+
+    /** A point of its iris or pupil, kept within its eye's opening between its lids (never under them, to show through). */
+    private void at(Eye e, float x, float y, float off, float[] out) {
+        if (shut > 0) {
+            float h = open(x);
+            y = Mth.clamp(y, -h * (1.0F - 0.18F * shut), h * (1.0F - 1.88F * shut));
+        }
+        on(e, x, y, off, out);
+    }
+
     /** Its lids: the upper one down over it (the fur above it sliding down, stretched; its edge dark), the lower a little up. */
     private void lids(Eye e, float shut) {
         // the upper lid
@@ -244,10 +258,10 @@ final class OiiaCatFace {
             for (int c = 0; c < LID_COLS; c++, n++) {
                 float eu = Mth.lerp(c / (LID_COLS - 1.0F), -1.08F, 1.08F), h = open(eu);
                 // (its fur: from just above the eye's dark outline up - stretched down over it as it closes)
-                float top = h + 0.85F, fur = h + 0.28F * Math.min(1.0F, h * 2.5F), edgeAt = h - shut * 1.88F * h;
+                float top = h + 0.85F, fur = h + 0.38F * Math.min(1.0F, h * 2.5F), edgeAt = h - shut * 1.88F * h;
                 float ev = Mth.lerp(r / (float) LID_ROWS, top, edgeAt);
                 float from = top - edgeAt > 1e-4F ? top - (top - ev) * (top - Mth.lerp(Math.min(1.0F, shut * 4.0F), h, fur)) / (top - edgeAt) : ev;
-                on(e, eu, ev, 0.05F, gp[n]);
+                on(e, eu, ev, 0.075F, gp[n]);
                 gu[n] = e.u(eu, from);
                 gv[n] = e.v(eu, from);
                 float k = r / (float) LID_ROWS;
@@ -256,18 +270,24 @@ final class OiiaCatFace {
             }
         }
         grid(gp, gu, gv, gc, LID_ROWS + 1, LID_COLS);
-        // its edge: a dark rim
-        float[] a0 = new float[6], a1 = new float[6], b0 = new float[6], b1 = new float[6];
+        // its edge: a dark rim - its fur darkening into it (soft: no hairline breaking up far off), dark under
+        float[] a0 = new float[6], a1 = new float[6], b0 = new float[6], b1 = new float[6], am = new float[6], bm = new float[6];
+        int edge = LID_ROWS * LID_COLS; // (the lid's last row: its fur's at its edge)
         for (int c = 0; c + 1 < LID_COLS; c++) {
             float ea = Mth.lerp(c / (LID_COLS - 1.0F), -1.08F, 1.08F), eb = Mth.lerp((c + 1) / (LID_COLS - 1.0F), -1.08F, 1.08F);
             float ha = open(ea), hb = open(eb), xa = ha - shut * 1.88F * ha, xb = hb - shut * 1.88F * hb;
-            float wa = 0.075F * Math.min(1.0F, ha * 3.0F), wb = 0.075F * Math.min(1.0F, hb * 3.0F);
-            on(e, ea, xa + wa * 0.3F, 0.052F, a0);
-            on(e, ea, xa - wa, 0.052F, a1);
-            on(e, eb, xb + wb * 0.3F, 0.052F, b0);
-            on(e, eb, xb - wb, 0.052F, b1);
-            tri(a0, darkU, darkV, 0xFFFFFF, a1, darkU, darkV, 0xFFFFFF, b1, darkU, darkV, 0xFFFFFF);
-            tri(a0, darkU, darkV, 0xFFFFFF, b1, darkU, darkV, 0xFFFFFF, b0, darkU, darkV, 0xFFFFFF);
+            float wa = 0.12F * Math.min(1.0F, ha * 3.0F), wb = 0.12F * Math.min(1.0F, hb * 3.0F);
+            on(e, ea, xa + wa, 0.077F, a0);
+            on(e, ea, xa, 0.077F, am);
+            on(e, ea, xa - wa * 0.55F, 0.077F, a1);
+            on(e, eb, xb + wb, 0.077F, b0);
+            on(e, eb, xb, 0.077F, bm);
+            on(e, eb, xb - wb * 0.55F, 0.077F, b1);
+            float ua = gu[edge + c], va = gv[edge + c], ub = gu[edge + c + 1], vb = gv[edge + c + 1];
+            tri(a0, ua, va, 0xFFFFFF, am, ua, va, RIM, bm, ub, vb, RIM);
+            tri(a0, ua, va, 0xFFFFFF, bm, ub, vb, RIM, b0, ub, vb, 0xFFFFFF);
+            tri(am, darkU, darkV, 0xFFFFFF, a1, darkU, darkV, 0xFFFFFF, b1, darkU, darkV, 0xFFFFFF);
+            tri(am, darkU, darkV, 0xFFFFFF, b1, darkU, darkV, 0xFFFFFF, bm, darkU, darkV, 0xFFFFFF);
         }
         // the lower lid, a little up to meet it
         n = 0;
@@ -275,10 +295,10 @@ final class OiiaCatFace {
         for (int r = 0; r <= rows; r++) {
             for (int c = 0; c < LID_COLS; c++, n++) {
                 float eu = Mth.lerp(c / (LID_COLS - 1.0F), -1.08F, 1.08F), h = open(eu);
-                float bottom = -h - 0.6F, fur = -h - 0.25F * Math.min(1.0F, h * 2.5F), edgeAt = -h + shut * 0.18F * h;
+                float bottom = -h - 0.6F, fur = -h - 0.33F * Math.min(1.0F, h * 2.5F), edgeAt = -h + shut * 0.18F * h;
                 float ev = Mth.lerp(r / (float) rows, bottom, edgeAt);
                 float from = edgeAt - bottom > 1e-4F ? bottom + (ev - bottom) * (Mth.lerp(Math.min(1.0F, shut * 4.0F), -h, fur) - bottom) / (edgeAt - bottom) : ev;
-                on(e, eu, ev, 0.048F, gp[n]);
+                on(e, eu, ev, 0.072F, gp[n]);
                 gu[n] = e.u(eu, from);
                 gv[n] = e.v(eu, from);
                 gc[n] = 0xFFFFFF;

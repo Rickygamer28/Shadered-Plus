@@ -71,7 +71,7 @@ shade = (0.5 + 0.5 * np.clip(blur(aot, 2), 0, 1) ** 0.9) * (1 + 0.035 * np.clip(
 und = ss(0.0, 0.75, -n[..., 1]) * (1 - hw) * 0.8 + hw * ss(21.8, 20.4, y)
 dorsal = ss(0.35, 0.9, n[..., 1]) * (1 - hw)
 pat = blur(L, 1.6) - blur(L, 14)
-fs = (1 - 0.55 * head) * (1 - 0.7 * blur(ss(0.55, 0.95, keep), 4))   # (its fur softer on its face, none at its eyes)
+fs = (1 - 0.55 * head) * (1 - 0.7 * blur(ss(0.55, 0.95, keep), 1.5))   # (its fur softer on its face, none at its eyes)
 
 
 def u8(a):
@@ -95,6 +95,9 @@ COATS = {  # body, its light patches, its underside, how much of each it takes (
     "siamese": ("efe3ce", "f8f1e5", "f6efe3", 0.3, 0.3, 0.03, 0.6, 0.0, 0.06),
     "points": ("3a271c", "4a3426", "44301f", 0.0, 0.0, 0.05, 0.85, 0.5, 0.0),
 }
+# its eyes (in a 1024 texture: centre, radius - as retexture.py's): the tabby's own, in every coat - its iris kept, the shading round it
+# (its outline, its lids' crease) carried over onto the coat's colour
+EYES = (((175.7, 495.4), 11.0), ((163.6, 547.9), 10.5))
 ORDER = ["ginger", "grey", "black", "white", "cream", "chocolate", "siamese", "tuxedo"]
 
 
@@ -148,8 +151,17 @@ def preview(outdir):
             c, pink = coat(name), 0.75
         p = np.array([0.66, 0.66, 0.92], np.float32) * (0.55 + 0.45 * mid)[..., None] * sh[..., None]
         c = c + (p - c) * (ear_ * pink)[..., None]
-        kk = ss(0.55, 0.95, keep_)[..., None]
-        c = c + (tab - c) * kk
+        kk = ss(0.55, 0.95, keep_)
+        yy, xx = np.mgrid[0:T, 0:T].astype(np.float32) + 0.5
+        tone = cv2.resize(box3(sm, 1), (T, T), interpolation=cv2.INTER_LINEAR)
+        rec = np.clip(Lt / np.maximum(tone, 0.05), 0.15, 1.15)   # (the tabby's own light and dark round its eyes, as a shade)
+        for (cu, cv), r in EYES:
+            d = np.hypot(xx - cu * T / 1024, yy - cv * T / 1024) / (r * T / 1024)
+            near = d < 1.7
+            wgt = ss(1.7, 1.25, d[near])
+            c[near] = c[near] * (1 + (rec[near] - 1) * wgt)[:, None]
+            kk[near] = ss(1.02, 0.94, d[near])
+        c = c + (tab - c) * kk[..., None]
         cv2.imwrite("%s/%s.png" % (outdir, name), u8(c))
 
 
