@@ -222,6 +222,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.GEODE_LAMP.get(), p, st), ModBlocks.GEODE_LAMP.get()).build(null));
     public static final Supplier<BlockEntityType<PhotoBoothBlockEntity>> PHOTO_BOOTH = TYPES.register("photo_booth",
             () -> BlockEntityType.Builder.of(PhotoBoothBlockEntity::new, ModBlocks.PHOTO_BOOTH.get()).build(null));
+    public static final Supplier<BlockEntityType<SkyBottleBlockEntity>> SKY_BOTTLE = TYPES.register("sky_bottle",
+            () -> BlockEntityType.Builder.of(SkyBottleBlockEntity::new, ModBlocks.SKY_BOTTLE.get()).build(null));
     public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> GARDEN_LANTERN = TYPES.register("garden_lantern",
             () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.GARDEN_LANTERN.get(), p, st), ModBlocks.GARDEN_LANTERN.get()).build(null));
     public static final Supplier<BlockEntityType<TripodBlockEntity>> TRIPOD = TYPES.register("tripod",

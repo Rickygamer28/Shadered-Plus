@@ -2054,10 +2054,16 @@ public class OiiaCatEntity extends TamableAnimal {
         }
     }
 
+    /** (How many times cats have batted a yarn ball across to each other - the render test looks.) */
+    public static int passes;
+
     /** A yarn ball nearby: after it, and batting it about. */
     final class YarnGoal extends Goal {
         private YarnBallEntity ball;
         private int played, length, batWait;
+        /** Passed to another cat: which, and how long it's been (waiting for it to come back, not chasing it meanwhile). */
+        private OiiaCatEntity passTo;
+        private int passWait;
 
         YarnGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
@@ -2096,12 +2102,39 @@ public class OiiaCatEntity extends TamableAnimal {
             setMood(PLAYING);
             getLookControl().setLookAt(ball, 30.0F, 30.0F);
             if (batWait > 0) batWait--;
+            if (passTo != null) {
+                // (passed to the other cat: waiting, watching, till it comes back - or it's stopped away from them both)
+                // (over: the other cat gone, a long wait, or it's stopped nearer here than there - then it's this cat's to fetch)
+                boolean over = !passTo.isAlive() || ++passWait > 200 || ball.still() && ball.distanceToSqr(OiiaCatEntity.this) < ball.distanceToSqr(passTo);
+                if (!over && distanceToSqr(ball) > 1.8 * 1.8) {
+                    getNavigation().stop();
+                    return;
+                }
+                passTo = null;
+            }
             if (distanceToSqr(ball) > 0.9 * 0.9) {
                 walkTo(ball.position(), 1.3, 5);
                 return;
             }
             getNavigation().stop();
             if (batWait == 0 && onGround()) {
+                // (another cat playing near: mostly batted across to it, to bat back)
+                OiiaCatEntity mate = playmate();
+                if (mate != null && random.nextInt(10) < 7) {
+                    Vec3 to = mate.position().subtract(ball.position()).multiply(1, 0, 1);
+                    double d = to.length();
+                    if (d > 2.0) {
+                        Vec3 dir = to.scale(1.0 / d);
+                        // (hard enough to roll about that far: on the ground it keeps some 84% of its speed a tick - it goes about 6 times it)
+                        double p = Math.min(0.8, d / 6.0), wob = (random.nextDouble() - 0.5) * 0.05;
+                        ball.bat(dir.x * p - dir.z * wob, 0.02, dir.z * p + dir.x * wob);
+                        passTo = mate;
+                        passWait = 0;
+                        passes++;
+                        batWait = 16 + random.nextInt(12);
+                        return;
+                    }
+                }
                 // (a swipe: away from it, a bit to one side)
                 Vec3 away = ball.position().subtract(position()).multiply(1, 0, 1);
                 away = away.lengthSqr() < 1.0E-4 ? new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5) : away.normalize();
@@ -2114,8 +2147,19 @@ public class OiiaCatEntity extends TamableAnimal {
             }
         }
 
+        /** Another cat near, free to play (not told to sit), to bat the ball across to - the nearest. */
+        private OiiaCatEntity playmate() {
+            OiiaCatEntity best = null;
+            for (OiiaCatEntity c : level().getEntitiesOfClass(OiiaCatEntity.class, getBoundingBox().inflate(9, 3, 9),
+                    c -> c != OiiaCatEntity.this && c.isAlive() && !c.isOrderedToSit())) {
+                if (best == null || c.distanceToSqr(OiiaCatEntity.this) < best.distanceToSqr(OiiaCatEntity.this)) best = c;
+            }
+            return best;
+        }
+
         @Override
         public void stop() {
+            passTo = null;
             setMood(AWAKE);
             yarnCooldown = 400 + random.nextInt(800);
             if (played > 100) {

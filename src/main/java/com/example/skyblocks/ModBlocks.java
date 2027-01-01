@@ -541,6 +541,9 @@ public final class ModBlocks {
     public static final DeferredBlock<GardenLanternBlock> GARDEN_LANTERN = BLOCKS.registerBlock("garden_lantern", GardenLanternBlock::new,
             BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops()
                     .lightLevel(s -> s.getValue(GardenLanternBlock.LIT) ? 14 : 0).mapColor(net.minecraft.world.level.material.MapColor.STONE));
+    public static final DeferredBlock<SkyBottleBlock> SKY_BOTTLE = BLOCKS.registerBlock("sky_bottle", SkyBottleBlock::new,
+            BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> 12)
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_BLUE));
     public static final DeferredBlock<TripodBlock> TRIPOD = BLOCKS.registerBlock("tripod", TripodBlock::new,
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.LANTERN).noOcclusion().pushReaction(PushReaction.DESTROY)
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY));

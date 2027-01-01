@@ -1,6 +1,6 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "skyblocks:item/yarn_ball"
+    "layer0": "skyblocks:item/yarn_ball_white"
   }
 }

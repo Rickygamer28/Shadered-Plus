@@ -87,7 +87,7 @@ public final class GuideChapters {
         out.add(of("cat", ModItems.OIIA_CAT_SPAWN_EGG, ModItems.OIIA_CAT, ModItems.CAT_BED, ModItems.CAT_BOWL, ModItems.SCRATCHING_POST, ModItems.CAT_TREE,
                 ModItems.CARDBOARD_BOX, ModItems.CAT_FLAP, ModItems.CAT_WINDOW_PERCH, ModItems.YARN_BALL, ModItems.FEATHER_WAND, ModItems.LASER_POINTER));
         out.add(of("islands", ModItems.ISLAND_SCANNER, ModItems.ISLAND_PAINTING));
-        out.add(of("sky_craft", ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON, ModItems.SKY_FOUNTAIN, ModItems.SKY_CRYSTAL));
+        out.add(of("sky_craft", ModItems.SKY_STUDIO, ModItems.SKY_BRUSH, ModItems.SKY_RIFT, ModItems.SKY_BEACON, ModItems.SKY_FOUNTAIN, ModItems.SKY_CRYSTAL, ModItems.SKY_BOTTLE));
         List<ItemStack> skies = SkyBlocksMod.skyStacks();
         out.add(new Chapter("skies", skies.isEmpty() ? new ItemStack(ModItems.GUIDE_BOOK.get()) : skies.get(0).copy(), skies));
         return out;

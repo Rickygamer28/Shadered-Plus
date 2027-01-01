@@ -87,6 +87,11 @@ public final class ModComponents {
             () -> DataComponentType.<String>builder().persistent(com.mojang.serialization.Codec.STRING)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8).build());
 
+    /** The sky in a bottle of sky (SkyBottleBlock): its name (Shadered's SkyblockType). */
+    public static final Supplier<DataComponentType<String>> SKY_BOTTLE = COMPONENTS.register("sky_bottle",
+            () -> DataComponentType.<String>builder().persistent(com.mojang.serialization.Codec.STRING)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8).build());
+
     /** The sky a Sky Brush (SkyBrushItem) is loaded with: its name (Shadered's SkyblockType). */
     public static final Supplier<DataComponentType<String>> SKY_BRUSH = COMPONENTS.register("sky_brush",
             () -> DataComponentType.<String>builder().persistent(com.mojang.serialization.Codec.STRING)

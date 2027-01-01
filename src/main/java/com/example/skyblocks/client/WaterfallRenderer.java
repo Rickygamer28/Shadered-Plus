@@ -64,7 +64,45 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         }
     }
 
-    public WaterfallRenderer(BlockEntityRendererProvider.Context context) {}
+    /** A salmon, now and then leaping up it (the game's own salmon model). */
+    private final net.minecraft.client.model.SalmonModel<?> salmon;
+    private static final ResourceLocation SALMON = ResourceLocation.withDefaultNamespace("textures/entity/fish/salmon.png");
+    /** How long a leap lasts (ticks); (the render test) cold or not whatever the biome - -1 as it is, 0 not, 1 frozen. */
+    private static final int LEAP = 26;
+    static int testFrozen = -1;
+    /** (the render test: every salmon this far through a leap, 0 .. 1 - below 0, as it goes) */
+    static float testLeap = -1.0F;
+
+    public WaterfallRenderer(BlockEntityRendererProvider.Context context) {
+        salmon = new net.minecraft.client.model.SalmonModel<>(context.bakeLayer(net.minecraft.client.model.geom.ModelLayers.SALMON));
+    }
+
+    /** Frozen: water, in a place cold enough to snow. */
+    static boolean frozen(ClientLevel level, BlockPos pos) {
+        if (testFrozen >= 0) return testFrozen == 1;
+        return level.getBiome(pos).value().coldEnoughToSnow(pos);
+    }
+
+    /** How far through a leap its salmon is (0 .. 1), or below 0: none now. */
+    private static float leap(BlockPos pos, long tick, float partialTick) {
+        if (testLeap >= 0.0F) return testLeap;
+        long period = 420 + Math.floorMod(pos.hashCode() * 31, 360);
+        long at = Math.floorMod(tick + Math.floorMod(pos.hashCode(), 997), period);
+        return at < LEAP ? (at + partialTick) / LEAP : -1.0F;
+    }
+
+    /** Each waterfall's fall (blocks) and when it was looked at: again each second, not every frame (up to MAX blocks each look). */
+    private static final java.util.Map<SimpleRenderedBlockEntity, long[]> FALLS = new java.util.WeakHashMap<>();
+
+    static int fallen(SimpleRenderedBlockEntity be, ClientLevel level, BlockPos pos) {
+        long now = level.getGameTime();
+        long[] f = FALLS.get(be);
+        if (f == null || now - f[0] >= 20 || now < f[0]) {
+            f = new long[] {now, fall(level, pos)};
+            FALLS.put(be, f);
+        }
+        return (int) f[1];
+    }
 
     /** How far it falls: down to the first thing below that stops water (or MAX). */
     private static int fall(ClientLevel level, BlockPos pos) {
@@ -84,17 +122,23 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         }
         BlockPos pos = be.getBlockPos();
         Direction facing = be.getBlockState().getValue(WaterfallBlock.FACING);
-        int blocks = fall(level, pos);
+        int blocks = fallen(be, level, pos);
         float top = 10.0F / 16, bottom = 1.0F - blocks; // (the top of the block it lands on)
         length = top - bottom;
         time = ((level.getGameTime() % 240000L) + partialTick) / 20.0F + (pos.asLong() & 63);
         // (its water not drawn when every chunk section it's in is hidden from you, behind walls - its splashes as ever)
         com.noodlegamer76.shadered.client.util.SkyblockType sky = be instanceof com.example.skyblocks.WaterfallBlockEntity w ? w.sky() : null;
         int width = be.getBlockState().hasProperty(WaterfallBlock.WIDTH) ? be.getBlockState().getValue(WaterfallBlock.WIDTH) : 1;
+        boolean frozen = sky == null && frozen(level, pos);
         if (EntitySightCulling.inView(getRenderBoundingBox(be))) {
-            draw(level, pos, facing, bottom, top, poseStack, buffers, width, sky, partialTick);
+            if (frozen) {
+                frozen(level, pos, facing, blocks, bottom, top, poseStack, buffers, width, overlay);
+            } else {
+                draw(level, pos, facing, bottom, top, poseStack, buffers, width, sky, partialTick);
+                if (sky == null && blocks >= 3) leapingSalmon(level, pos, facing, bottom, blocks, poseStack, buffers, partialTick, overlay);
+            }
         }
-        splashes(be, level, pos, facing, bottom, sky != null);
+        if (!frozen) splashes(be, level, pos, facing, bottom, sky != null, blocks);
     }
 
     /** Its sheet's half-width (blocks): narrow, as it always was, wide. */
@@ -200,7 +244,7 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
     /** (The render test: the rainbow shown, whatever the light.) */
     public static boolean testRainbow;
 
-    private static void splashes(SimpleRenderedBlockEntity be, ClientLevel level, BlockPos pos, Direction facing, float bottom, boolean sky) {
+    private static void splashes(SimpleRenderedBlockEntity be, ClientLevel level, BlockPos pos, Direction facing, float bottom, boolean sky, int blocks) {
         // splashes and a little mist where it lands (now and then, not every frame)
         long now = level.getGameTime();
         if (now != be.clientTick && !net.minecraft.client.Minecraft.getInstance().isPaused()) {
@@ -217,11 +261,101 @@ public class WaterfallRenderer implements BlockEntityRenderer<SimpleRenderedBloc
             if (level.random.nextInt(2) == 0) {
                 level.addParticle(ParticleTypes.SPLASH, bx + (level.random.nextDouble() - 0.5) * 0.6, by, bz + (level.random.nextDouble() - 0.5) * 0.6, 0, 0.1, 0);
             }
+            // (a salmon leaping out of the pool, and falling back in: a splash each time)
+            if (blocks >= 3) {
+                float k = leap(pos, now, 0.0F), kLast = leap(pos, now - 1, 0.0F);
+                boolean jumped = k >= 0.0F && kLast < 0.0F, landed = k < 0.0F && kLast >= 0.0F;
+                if (jumped || landed) {
+                    double sx = pos.getX() + 0.5 + out.getStepX() * 0.25, sz = pos.getZ() + 0.5 + out.getStepZ() * 0.25;
+                    for (int i = 0; i < 10; i++) {
+                        level.addParticle(ParticleTypes.SPLASH, sx + (level.random.nextDouble() - 0.5) * 0.5, by + 0.1, sz + (level.random.nextDouble() - 0.5) * 0.5,
+                                0, 0.15, 0);
+                    }
+                    level.playLocalSound(sx, by, sz, jumped ? net.minecraft.sounds.SoundEvents.SALMON_FLOP : net.minecraft.sounds.SoundEvents.GENERIC_SPLASH,
+                            net.minecraft.sounds.SoundSource.NEUTRAL, 0.5F, 1.2F, false);
+                }
+            }
             if (level.random.nextInt(6) == 0) {
                 level.addParticle(ParticleTypes.CLOUD, bx + (level.random.nextDouble() - 0.5) * 0.5, by + 0.1, bz + (level.random.nextDouble() - 0.5) * 0.5,
                         out.getStepX() * 0.01, 0.02, out.getStepZ() * 0.01);
             }
         }
+    }
+
+    /** Its salmon leaping: out of the pool up the front of the falling water, nose up, over at the top and back down in. */
+    private void leapingSalmon(ClientLevel level, BlockPos pos, Direction facing, float bottom, int blocks, PoseStack poseStack, MultiBufferSource buffers,
+                               float partialTick, int overlay) {
+        float k = leap(pos, level.getGameTime(), partialTick);
+        if (k < 0.0F) return;
+        float h = Math.min(2.6F, blocks - 1.2F);
+        float y = bottom + 0.15F + 4.0F * h * k * (1.0F - k);
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0.0F, 0.5F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(-(facing.toYRot() + 180.0F)));
+        // (in the falling water's frame: out in front of it is -z; the fish a little way out, further at the top of its leap)
+        poseStack.translate(0.0F, y, 9.5F / 16 - 0.5F - 0.22F - 0.12F * Mth.sin(Mth.PI * k));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-80.0F + 160.0F * k)); // (nose up, then over and down)
+        poseStack.translate(0.0F, -0.15F, 0.0F);
+        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        poseStack.translate(0.0F, -1.501F, 0.0F);
+        try { // (its tail flicking)
+            salmon.root().getChild("body_back").yRot = Mth.sin((level.getGameTime() + partialTick) * 1.6F) * 0.5F;
+        } catch (RuntimeException ignored) {
+        }
+        int lit = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos.below(Math.max(1, (int) Math.ceil(-y))));
+        salmon.renderToBuffer(poseStack, buffers.getBuffer(salmon.renderType(SALMON)), lit, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        poseStack.popPose();
+    }
+
+    private static final BlockState PACKED = net.minecraft.world.level.block.Blocks.PACKED_ICE.defaultBlockState(),
+            ICE = net.minecraft.world.level.block.Blocks.ICE.defaultBlockState(), SNOW = net.minecraft.world.level.block.Blocks.SNOW_BLOCK.defaultBlockState();
+
+    /**
+     * Frozen: a column of ice where the water fell, knobbly down its length, icicles hanging off the spout's lip and a
+     * mound of ice and snow where it would land - still, silent.
+     */
+    private static void frozen(ClientLevel level, BlockPos pos, Direction facing, int blocks, float bottom, float top, PoseStack poseStack,
+                               MultiBufferSource buffers, int width, int overlay) {
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0.0F, 0.5F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(-(facing.toYRot() + 180.0F)));
+        poseStack.translate(-0.5F, 0.0F, -0.5F);
+        float half = HALF[Math.max(0, Math.min(2, width))] * 16.0F, xa = 8.0F - half, xb = 8.0F + half;
+        float zs = 9.5F; // (the falling water's face, pixels)
+        long seed = pos.asLong();
+        // the column: a block's height at a time (its texture tiling down it), each a little wider or narrower
+        for (int k = 0; k < blocks; k++) {
+            float y1 = (top - k) * 16.0F, y0 = Math.max(bottom * 16.0F, y1 - 16.0F);
+            if (y1 <= y0) break;
+            float j = ((float) ((seed * 31 + k * 7919) & 7) / 7.0F - 0.5F) * 1.0F;
+            int lit = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos.below(k));
+            BlockSkin.box(PACKED, level, pos, poseStack, buffers, lit, overlay, xa - 0.4F - j, y0, zs - 1.6F - j * 0.5F, xb + 0.4F + j, y1, zs + 0.6F);
+            // (a bulge of ice part way down each block)
+            BlockSkin.box(PACKED, level, pos, poseStack, buffers, lit, overlay, xa + 0.6F, y0 + 4.0F, zs - 2.4F - j, xb - 0.6F, y0 + 10.0F, zs - 1.2F);
+        }
+        // icicles off the lip, hanging down in front of the spout
+        int top16 = (int) (top * 16.0F);
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos);
+        int n = 3 + width * 2;
+        for (int i = 0; i < n; i++) {
+            float x = xa - 1.0F + (xb - xa + 2.0F) * (i + 0.5F) / n;
+            float len = 2.5F + ((seed >> (i * 3)) & 7) * 0.6F;
+            float z = 11.6F;
+            float w = 0.7F;
+            for (int s = 0; s < 3; s++) {
+                float y1 = top16 + 1.4F - s * len / 3.0F, y0 = y1 - len / 3.0F;
+                BlockSkin.box(ICE, level, pos, poseStack, buffers, light, overlay, x - w, y0, z - w, x + w, y1, z + w);
+                w *= 0.62F;
+            }
+        }
+        // where it would land: a mound of ice, snow on it
+        float yb = bottom * 16.0F;
+        int litBottom = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos.below(blocks - 1));
+        BlockSkin.box(PACKED, level, pos, poseStack, buffers, litBottom, overlay, xa - 3.0F, yb, zs - 6.0F, xb + 3.0F, yb + 2.0F, zs + 0.8F);
+        BlockSkin.box(PACKED, level, pos, poseStack, buffers, litBottom, overlay, xa - 1.5F, yb + 2.0F, zs - 4.0F, xb + 1.5F, yb + 3.5F, zs + 0.6F);
+        BlockSkin.box(SNOW, level, pos, poseStack, buffers, litBottom, overlay, xa - 2.6F, yb + 2.0F, zs - 5.6F, xa + 1.0F, yb + 2.6F, zs - 3.0F);
+        BlockSkin.box(SNOW, level, pos, poseStack, buffers, litBottom, overlay, xb - 1.0F, yb + 2.0F, zs - 5.6F, xb + 2.6F, yb + 2.6F, zs - 3.0F);
+        poseStack.popPose();
     }
 
     private static float brightness(ClientLevel level, BlockPos pos, Direction facing) {

@@ -136,6 +136,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.TRIPOD.get(), TripodRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PHOTO_BOOTH.get(), PhotoBoothRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GARDEN_LANTERN.get(), GardenLanternRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SKY_BOTTLE.get(), SkyBottleRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CORE_MONITOR.get(), CoreMonitorRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.OIIA_CAT.get(), OiiaCatEntityRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.YARN_BALL.get(), YarnBallRenderer::new);
@@ -712,6 +713,13 @@ public final class ClientSetup {
             c = (r + (255 - r) * 3 / 5) << 16 | (g + (255 - g) * 3 / 5) << 8 | (b + (255 - b) * 3 / 5);
         }
         return 0xFF000000 | c;
+    }
+
+    /** A yarn ball: its wool's colour - dyed (in a crafting grid, as leather is), or red as ever. */
+    @SubscribeEvent
+    public static void yarnItemColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tint) -> tint == 0 ? 0xFF000000 | net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack,
+                com.example.skyblocks.YarnBallEntity.RED) : -1, com.example.skyblocks.ModItems.YARN_BALL.get());
     }
 
     @SubscribeEvent

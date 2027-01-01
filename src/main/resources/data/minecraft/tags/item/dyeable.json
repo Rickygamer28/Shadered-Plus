@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "skyblocks:pocket_player"
+    "skyblocks:pocket_player",
+    "skyblocks:yarn_ball"
   ]
 }

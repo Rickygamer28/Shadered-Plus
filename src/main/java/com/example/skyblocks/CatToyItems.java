@@ -44,6 +44,8 @@ public final class CatToyItems {
                 Vec3 look = player.getLookAngle();
                 ball.setPos(player.getX() + look.x * 0.4, player.getEyeY() - 0.2, player.getZ() + look.z * 0.4);
                 ball.setDeltaMovement(look.scale(0.55).add(player.getDeltaMovement().multiply(1, 0, 1)).add(0, 0.04, 0));
+                net.minecraft.world.item.component.DyedItemColor dyed = stack.get(net.minecraft.core.component.DataComponents.DYED_COLOR);
+                if (dyed != null) ball.setColour(dyed.rgb());
                 level.addFreshEntity(ball);
             }
             player.getCooldowns().addCooldown(this, 10);

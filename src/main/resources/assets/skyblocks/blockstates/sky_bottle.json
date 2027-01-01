@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "skyblocks:block/sky_bottle"
+    },
+    "hanging=true": {
+      "model": "skyblocks:block/sky_bottle_hanging"
+    }
+  }
+}

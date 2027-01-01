@@ -1,7 +1,7 @@
 #version 150
 
 // Shadered+'s weather globe. Pass 0 (the box's far sides): the sky inside the ball for the weather and time of day out
-// here, and - with no Sky Island in it - a little blocky world: grass (or snow), a house, a tree. Pass 1 (the near
+// here, and - with no Sky Island in it - a little blocky world: grass (or snow), a house, a tree, two lanterns. Pass 1 (the near
 // sides, see-through): the glass - its shine and reflections - and the rain or snow falling inside; shaken, a flurry.
 
 in vec3 lp;
@@ -80,7 +80,10 @@ vec3 skyColour(vec3 rd) {
     return c + vec3(0.8, 0.85, 1.0) * Flash * 0.6;
 }
 
-// the little world: id 1 ground, 2 walls, 3 roof, 4 trunk, 5 leaves, 6 the earth under the ground
+// two little lanterns on posts along the way to the house (lit at night)
+const vec3 LANTERN_A = vec3(0.49, FLOOR, 0.615), LANTERN_B = vec3(0.665, FLOOR, 0.455);
+
+// the little world: id 1 ground, 2 walls, 3 roof, 4 trunk, 5 leaves, 6 the earth under the ground, 7 a lantern's post, 8 its lantern
 float world(vec3 ro, vec3 rd, out float id, out vec3 n) {
     float best = 1e9;
     id = 0.0;
@@ -102,6 +105,13 @@ float world(vec3 ro, vec3 rd, out float id, out vec3 n) {
     if (h.x > 0.0 && h.x < h.y && h.x < best) { best = h.x; id = 4.0; n = nn; }
     h = boxHit(ro, rd, vec3(0.365, FLOOR + 0.055, 0.375), vec3(0.445, FLOOR + 0.12, 0.455), nn);
     if (h.x > 0.0 && h.x < h.y && h.x < best) { best = h.x; id = 5.0; n = nn; }
+    for (int i = 0; i < 2; i++) {
+        vec3 L = i == 0 ? LANTERN_A : LANTERN_B;
+        h = boxHit(ro, rd, L + vec3(-0.003, 0.0, -0.003), L + vec3(0.003, 0.045, 0.003), nn);
+        if (h.x > 0.0 && h.x < h.y && h.x < best) { best = h.x; id = 7.0; n = nn; }
+        h = boxHit(ro, rd, L + vec3(-0.007, 0.045, -0.007), L + vec3(0.007, 0.061, 0.007), nn);
+        if (h.x > 0.0 && h.x < h.y && h.x < best) { best = h.x; id = 8.0; n = nn; }
+    }
     return best;
 }
 
@@ -115,7 +125,14 @@ vec3 shadeWorld(vec3 p, float id, vec3 n) {
     else if (id < 2.5) base = vec3(0.72, 0.56, 0.36);      // planks
     else if (id < 3.5) base = snow ? vec3(0.95) : vec3(0.55, 0.22, 0.18); // roof
     else if (id < 4.5) base = vec3(0.4, 0.28, 0.16);       // trunk
-    else base = snow ? vec3(0.85, 0.92, 0.95) : vec3(0.2, 0.48, 0.18); // leaves
+    else if (id < 5.5) base = snow ? vec3(0.85, 0.92, 0.95) : vec3(0.2, 0.48, 0.18); // leaves
+    else if (id < 7.5) base = vec3(0.16, 0.15, 0.15);     // a lantern's post
+    else { // a lantern: dark glass by day, glowing warm at night, flickering a little
+        float flick = 0.9 + 0.1 * sin(Time * 9.0 + p.x * 40.0) * sin(Time * 5.3 + p.z * 30.0);
+        vec3 glass = vec3(0.35, 0.32, 0.25);
+        if (abs(p.y - (FLOOR + 0.053)) < 0.0065) return mix(glass * (0.4 + 0.6 * d), vec3(1.0, 0.78, 0.4) * 1.5 * flick, 1.0 - d);
+        base = vec3(0.12, 0.11, 0.1); // (its cap and base)
+    }
     base *= speck;
     // the house's windows, lit at night
     if (id > 1.5 && id < 2.5 && abs(n.y) < 0.5) {
@@ -126,7 +143,10 @@ vec3 shadeWorld(vec3 p, float id, vec3 n) {
     float sun = max(dot(n, sunDir()), 0.0);
     float light = mix(0.12, 1.0, d) * (1.0 - 0.45 * Rain);
     vec3 moonLight = vec3(0.35, 0.4, 0.6) * (1.0 - d) * 0.5;
-    return base * (0.35 * light + 0.75 * sun * light + moonLight) + base * Flash * 0.5;
+    // the lanterns' warm light round them at night
+    vec3 la = p - (LANTERN_A + vec3(0.0, 0.053, 0.0)), lb = p - (LANTERN_B + vec3(0.0, 0.053, 0.0));
+    vec3 warm = vec3(1.0, 0.7, 0.35) * (exp(-dot(la, la) * 700.0) + exp(-dot(lb, lb) * 700.0)) * (1.0 - d) * 1.4;
+    return base * (0.35 * light + 0.75 * sun * light + moonLight + warm) + base * Flash * 0.5;
 }
 
 // rain or snow falling inside (and the flurry when shaken): what the ray picks up from t0 to t1

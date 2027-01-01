@@ -21,13 +21,32 @@ import net.minecraft.world.phys.Vec3;
 public class YarnBallEntity extends Entity {
     /** Client: how far it's rolled, and about which axis (x, z). */
     public float roll, rollO, axisX = 1, axisZ;
+    /** Its wool's colour (dyed), or RED as ever (-1). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> COLOUR =
+            SynchedEntityData.defineId(YarnBallEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    public static final int RED = 0xC82E38;
+    /** Client: the thread it's left behind as it rolled - x, y, z and when (game time), oldest first. */
+    public final java.util.ArrayDeque<double[]> thread = new java.util.ArrayDeque<>();
+    /** How long its thread lies there (ticks), how much of it at most. */
+    public static final int THREAD_LIFE = 200, THREAD_MAX = 90;
+
+    public int colour() {
+        int c = entityData.get(COLOUR);
+        return c < 0 ? RED : c;
+    }
+
+    public void setColour(int c) {
+        entityData.set(COLOUR, c < 0 ? -1 : c & 0xFFFFFF);
+    }
 
     public YarnBallEntity(EntityType<? extends YarnBallEntity> type, Level level) {
         super(type, level);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(COLOUR, -1);
+    }
 
     @Override
     public void tick() {
@@ -40,6 +59,13 @@ public class YarnBallEntity extends Entity {
                 axisX = (float) (dz / d);
                 axisZ = (float) (-dx / d);
             }
+            // (its thread: unwinding behind it as it rolls along the ground, a point each little way; fading after a while)
+            long now = level().getGameTime();
+            double[] last = thread.peekLast();
+            if (onGround() && (last == null || Math.abs(last[0] - getX()) + Math.abs(last[2] - getZ()) > 0.12)) {
+                thread.addLast(new double[] {getX(), getY(), getZ(), now});
+            }
+            while (!thread.isEmpty() && (thread.size() > THREAD_MAX || now - thread.peekFirst()[3] > THREAD_LIFE)) thread.pollFirst();
             return;
         }
         Vec3 v = getDeltaMovement().add(0, -0.04, 0);
@@ -81,8 +107,18 @@ public class YarnBallEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() instanceof net.minecraft.world.item.DyeItem dye) {
+            // (a dye: its wool dyed that colour)
+            if (!level().isClientSide) {
+                setColour(dye.getDyeColor().getTextureDiffuseColor());
+                held.consume(1, player);
+                playSound(SoundEvents.DYE_USE, 0.8F, 1.0F);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!level().isClientSide) {
-            ItemStack ball = new ItemStack(ModItems.YARN_BALL.get());
+            ItemStack ball = stack();
             if (!player.getInventory().add(ball)) {
                 spawnAtLocation(ball);
             }
@@ -96,7 +132,7 @@ public class YarnBallEntity extends Entity {
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide && !isRemoved()) {
             if (!(source.getEntity() instanceof Player p && p.isCreative())) {
-                spawnAtLocation(new ItemStack(ModItems.YARN_BALL.get()));
+                spawnAtLocation(stack());
             }
             discard();
         }
@@ -108,9 +144,21 @@ public class YarnBallEntity extends Entity {
         return !isRemoved();
     }
 
-    @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    /** It, as an item again (its colour kept). */
+    private ItemStack stack() {
+        ItemStack ball = new ItemStack(ModItems.YARN_BALL.get());
+        int c = entityData.get(COLOUR);
+        if (c >= 0) ball.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(c, true));
+        return ball;
+    }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        setColour(tag.contains("colour") ? tag.getInt("colour") : -1);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        if (entityData.get(COLOUR) >= 0) tag.putInt("colour", entityData.get(COLOUR));
+    }
 }
