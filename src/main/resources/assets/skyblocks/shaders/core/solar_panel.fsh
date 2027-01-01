@@ -5,7 +5,9 @@
 // reflected in them (stars at night), a thin-film sheen sliding with the angle you see them at, the sun's glint - and
 // pulses of energy running in along the busbars to the core, as strongly as the sun shines on it. Their backs, edges and
 // the hub (uv 2 .. 3.5): brushed aluminium, a rib down each back. The core (uv 4 .. 5): a lens over a swirl of gathered
-// light, spokes turning in it, bright as it's working. The status light (uv 6 .. 7): green working, amber a little, dark.
+// light, spokes turning in it, bright as it's working - gold by day, silver by moonlight. The status light (uv 6 .. 7):
+// green working, amber a little, dark. A sun lens (uv 8 .. 9): a faceted crystal, each facet its own tint, the sky and the
+// sun flashing in it, the core's light inside. A prism's beam (uv 10 .. 11): a rainbow ribbon, sparks running along it.
 
 uniform float GameTime;
 uniform vec3 SunDir;
@@ -48,6 +50,27 @@ void main() {
     float ndv = max(dot(-v, n), 0.0);
     float toSun = max(dot(r, SunDir), 0.0);
     float glint = pow(toSun, 500.0) * 7.0 * day;
+    if (uv.x > 9.5) { // a prism's rainbow beam (added on)
+        float q = uv.x - 10.0;
+        vec3 rainbow = clamp(abs(fract(0.8 - q * 0.8 + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); // (red to violet across it)
+        float across = smoothstep(0.0, 0.12, q) * (1.0 - smoothstep(0.88, 1.0, q));
+        float spark = pow(fract(uv.y * 1.6 - t * 1.3), 6.0);
+        float k = across * (0.55 + 0.6 * spark);
+        if (k < 0.15) discard; // (no faint fringe: with a shader pack it would darken)
+        fragColor = vec4(mix(rainbow, vec3(1.0), spark * 0.4) * k, 1.0);
+        return;
+    }
+    if (uv.x > 7.5) { // a sun lens: a faceted crystal
+        float facet = floor((uv.x - 8.0) * 8.0);
+        vec3 tint = mix(vec3(1.0, 0.93, 0.7), vec3(0.85, 0.95, 1.0), hash(vec2(facet, 3.0)));
+        float fres = 0.15 + 0.85 * pow(1.0 - ndv, 3.0);
+        float inner = (0.25 + power * 0.9) * (1.0 - uv.y * 0.6); // (the core's light, inside it)
+        vec3 warm = mix(vec3(0.75, 0.8, 1.0), vec3(1.0, 0.75, 0.35), day);
+        float flash = pow(toSun, 60.0) * 3.0 * day + step(0.985, hash(vec2(facet, floor(t * 3.0)))) * 0.8 * power; // (glints, and sparkles now and then)
+        vec3 c = tint * warm * inner + sky(r, day) * fres * light * tint + vec3(flash) * light;
+        fragColor = vec4(c, 1.0);
+        return;
+    }
     if (uv.x > 5.5) { // the status light
         vec2 q = vec2(uv.x - 6.0, uv.y) - 0.5;
         float dome = 1.0 - smoothstep(0.32, 0.5, length(q));
@@ -69,6 +92,7 @@ void main() {
         float spokes = pow(0.5 + 0.5 * cos(ang * 8.0 - t * 1.8 + rr * 7.0), 5.0) * (1.0 - rr);
         float swirl = noise(vec2(ang * 3.0 + t * 0.6 - rr * 4.0, rr * 6.0 - t * 0.9));
         vec3 hot = mix(vec3(1.0, 0.62, 0.2), vec3(1.0, 0.97, 0.85), exp(-rr * 4.0));
+        hot = mix(mix(vec3(0.55, 0.65, 0.95), vec3(0.92, 0.95, 1.0), exp(-rr * 4.0)), hot, day); // (by moonlight: silver)
         vec3 c = hot * glow * (exp(-rr * 2.5) * 0.9 + spokes * 0.7 + swirl * 0.25 * (1.0 - rr));
         c += vec3(0.18, 0.12, 0.06) * light; // (its glass, dark amber when it's idle)
         c += sky(r, day) * (0.04 + 0.5 * pow(1.0 - ndv, 4.0)) * light + glint * light; // (the lens: the sky in it)

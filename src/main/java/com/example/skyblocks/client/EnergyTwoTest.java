@@ -59,8 +59,10 @@ final class EnergyTwoTest {
                 "forceload add 3550 -10 3660 24",
                 "fill 3550 -61 -10 3660 -61 24 minecraft:smooth_stone", "fill 3550 -60 -10 3660 -30 24 minecraft:air",
                 // three solar collectors, the last charging a tesla coil out of sight behind it
-                "setblock 3556 -60 6 skyblocks:solar_collector", "setblock 3558 -60 6 skyblocks:solar_collector", "setblock 3560 -60 6 skyblocks:solar_collector",
+                "setblock 3556 -60 6 skyblocks:solar_collector", "setblock 3558 -60 6 skyblocks:solar_collector{lens:1b}", "setblock 3560 -60 6 skyblocks:solar_collector",
                 "setblock 3560 -60 7 skyblocks:tesla_coil[lit=false]",
+                // a prism lit by a lamp beside it, shining into the last one
+                "setblock 3562 -60 4 skyblocks:prism", "setblock 3563 -60 4 minecraft:sea_lantern",
                 // a tesla coil charged with energy, a plain one; a tough zombie 6.5 blocks from the charged one
                 "setblock 3580 -60 6 skyblocks:tesla_coil{energy:100000}", "setblock 3586 -60 6 skyblocks:tesla_coil",
                 // a time crystal slowing time (/8, 4 blocks round)
@@ -142,7 +144,8 @@ final class EnergyTwoTest {
                     if (ticks == 99) {
                         StringBuilder b = new StringBuilder();
                         for (BlockPos p : SOLARS) {
-                            if (lvl.getBlockEntity(p) instanceof SolarCollectorBlockEntity sc) b.append(sc.rate()).append("/t ").append(sc.stored()).append(" ");
+                            if (lvl.getBlockEntity(p) instanceof SolarCollectorBlockEntity sc) b.append(sc.rate()).append("/t (field ").append(sc.neighbours).append(", prisms ")
+                                    .append(sc.litPrisms(lvl, 1.0F).size()).append(", lens ").append(sc.lens()).append(") ");
                         }
                         int coil = lvl.getBlockEntity(new BlockPos(3560, -60, 7)) instanceof com.example.skyblocks.TeslaCoilBlockEntity c ? c.handler.getEnergyStored() : -1;
                         SkyBlocksMod.LOGGER.info("Shadered+ render test: solar at {}: {}; tesla coil beside {}", spot, b, coil);

@@ -55,11 +55,43 @@ public class SolarCollectorBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(ModItems.SUN_LENS.get()) || !(level.getBlockEntity(pos) instanceof SolarCollectorBlockEntity be) || be.lens()) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) { // (a sun lens fitted over its core: twice the energy)
+            be.setLens(true);
+            stack.consume(1, player);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.2F);
+            player.displayClientMessage(Component.translatable("message.skyblocks.solar_collector.lens"), true);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SolarCollectorBlockEntity be) {
-            player.displayClientMessage(Component.translatable("message.skyblocks.solar_collector", be.rate(), be.stored()), true);
+            if (player.isShiftKeyDown() && be.lens()) { // (its lens taken out again)
+                be.setLens(false);
+                if (!player.getInventory().add(new ItemStack(ModItems.SUN_LENS.get()))) player.drop(new ItemStack(ModItems.SUN_LENS.get()), false);
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.9F);
+                return InteractionResult.SUCCESS;
+            }
+            int lit = be.litPrisms(level, 1.0F).size();
+            player.displayClientMessage(Component.translatable("message.skyblocks.solar_collector", be.rate(), String.format("%,d", be.stored()),
+                    Math.round(100 * SolarCollectorBlockEntity.PER_NEIGHBOUR * Math.min(be.neighbours, SolarCollectorBlockEntity.MOST_NEIGHBOURS)), lit,
+                    Component.translatable(be.lens() ? "options.on" : "options.off")), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SolarCollectorBlockEntity be && be.lens()) {
+            Block.popResource(level, pos, new ItemStack(ModItems.SUN_LENS.get())); // (its lens, back)
+        }
+        super.onRemove(state, level, pos, newState, moving);
     }
 
     @Nullable

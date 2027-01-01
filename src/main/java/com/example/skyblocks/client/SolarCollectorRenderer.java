@@ -54,6 +54,14 @@ public class SolarCollectorRenderer implements BlockEntityRenderer<SolarCollecto
                         .setShaderState(new ShaderStateShard(() -> shader))
                         .setCullState(NO_CULL)
                         .createCompositeState(false));
+        /** The prisms' rainbow beams into its core: added on, glowing. */
+        static final RenderType BEAM = create("skyblocks_solar_beam", DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, VertexFormat.Mode.QUADS, 256, false, true,
+                CompositeState.builder()
+                        .setShaderState(new ShaderStateShard(() -> shader))
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .createCompositeState(false));
 
         private Types() {
             super("", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 0, false, false, () -> {}, () -> {});
@@ -67,7 +75,7 @@ public class SolarCollectorRenderer implements BlockEntityRenderer<SolarCollecto
         if (!(be.getLevel() instanceof ClientLevel level) || shader == null) return;
         if (!EntitySightCulling.inView(new AABB(be.getBlockPos()).inflate(0.2))) return;
         float tilt = Mth.lerp(partialTick, be.oTilt, be.tilt), fold = Mth.lerp(partialTick, be.oFold, be.fold);
-        float power = SolarCollectorBlockEntity.sunPower(level, be.getBlockPos(), partialTick) * (1.0F - fold / SolarCollectorBlockEntity.CLOSED);
+        float power = Math.min(1.0F, be.power(level, partialTick)) * (1.0F - fold / SolarCollectorBlockEntity.CLOSED);
         float a = SolarCollectorBlockEntity.sunFromNoon(level, partialTick);
         shader.safeGetUniform("SunDir").set(-Mth.sin(a), Mth.cos(a), 0.0F);
         int packed = LevelRenderer.getLightColor(level, be.getBlockPos());
@@ -78,17 +86,73 @@ public class SolarCollectorRenderer implements BlockEntityRenderer<SolarCollecto
         Matrix4f m = new Matrix4f(poseStack.last().pose());
         Head h = new Head(Mth.cos(tilt), Mth.sin(tilt), lit, pw);
         float f = fold;
+        boolean lens = be.lens();
+        // the lit prisms' beams into its core (from each prism's crystal, facing you)
+        java.util.List<float[]> beams = new java.util.ArrayList<>();
+        var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        float coreX = 0.5F - HUB_H * h.sn(), coreY = PIVOT + HUB_H * h.cs();
+        for (net.minecraft.core.BlockPos p : be.litPrisms(level, partialTick)) {
+            float px = p.getX() - be.getBlockPos().getX() + 0.5F, py = p.getY() - be.getBlockPos().getY() + 0.62F, pz = p.getZ() - be.getBlockPos().getZ() + 0.5F;
+            beams.add(new float[] {px, py, pz, coreX, coreY, 0.5F, (float) (cam.x - be.getBlockPos().getX()), (float) (cam.y - be.getBlockPos().getY()),
+                    (float) (cam.z - be.getBlockPos().getZ())});
+        }
         Runnable draw = () -> ElevatorRenderer.drawNow(Types.PANEL, vc -> {
             for (int k = 0; k < PETALS; k++) {
                 float stagger = 0.88F + 0.24F * Mth.frac(k * 0.618F + 0.3F); // (each petal a little its own: blooming unevenly, like a flower)
                 petal(vc, m, h, k * Mth.TWO_PI / PETALS + Mth.PI / PETALS, Math.min(f * stagger, 1.4F));
             }
             hub(vc, m, h);
+            if (lens) lens(vc, m, h);
             led(vc, m, lit, pw, f);
+        });
+        Runnable glow = beams.isEmpty() ? null : () -> ElevatorRenderer.drawNow(Types.BEAM, vc -> {
+            for (float[] b : beams) beam(vc, m, b, lit);
         });
         if (!LatePass.later(src -> draw.run())) {
             draw.run();
         }
+        if (glow != null && !LatePass.later(src -> glow.run())) {
+            glow.run();
+        }
+    }
+
+    /** A sun lens over its core: a faceted crystal (an eight-sided double point), drawn with its own look (uv from 8). */
+    private static void lens(VertexConsumer vc, Matrix4f m, Head h) {
+        int n = 8;
+        float r = 0.085F, ring = HUB_H + 0.035F, top = HUB_H + 0.12F, foot = HUB_H + 0.004F;
+        for (int i = 0; i < n; i++) {
+            float a0 = i * Mth.TWO_PI / n, a1 = (i + 1) * Mth.TWO_PI / n, am = (a0 + a1) / 2;
+            float x0 = Mth.cos(a0) * r, z0 = Mth.sin(a0) * r, x1 = Mth.cos(a1) * r, z1 = Mth.sin(a1) * r;
+            float cx = Mth.cos(am), cz = Mth.sin(am), u = 8.0F + (i + 0.5F) / n;
+            float tn = 0.6F, ty = 0.8F; // (its upper facets' slope)
+            h.put(vc, m, 0, top, 0, cx * tn, ty, cz * tn, u, 1.0F);
+            h.put(vc, m, x0, ring, z0, cx * tn, ty, cz * tn, u, 0.5F);
+            h.put(vc, m, x1, ring, z1, cx * tn, ty, cz * tn, u, 0.5F);
+            h.put(vc, m, 0, top, 0, cx * tn, ty, cz * tn, u, 1.0F);
+            h.put(vc, m, 0, foot, 0, cx, -0.3F, cz, u, 0.0F);
+            h.put(vc, m, x1, ring, z1, cx, -0.3F, cz, u, 0.5F);
+            h.put(vc, m, x0, ring, z0, cx, -0.3F, cz, u, 0.5F);
+            h.put(vc, m, 0, foot, 0, cx, -0.3F, cz, u, 0.0F);
+        }
+    }
+
+    /** A prism's rainbow beam into its core: a ribbon facing you (uv from 10: across it 0 .. 1, along it in blocks). */
+    private static void beam(VertexConsumer vc, Matrix4f m, float[] b, int lit) {
+        float dx = b[3] - b[0], dy = b[4] - b[1], dz = b[5] - b[2];
+        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 0.05F) return;
+        float vx = b[0] - b[6], vy = b[1] - b[7], vz = b[2] - b[8]; // (from you to it)
+        float sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx;
+        float sl = Mth.sqrt(sx * sx + sy * sy + sz * sz);
+        if (sl < 1e-4F) return;
+        float w = 0.1F / sl;
+        sx *= w;
+        sy *= w;
+        sz *= w;
+        vc.addVertex(m, b[0] - sx, b[1] - sy, b[2] - sz).setUv(10.0F, 0).setColor(lit, lit, lit, 255).setNormal(0, 1, 0);
+        vc.addVertex(m, b[0] + sx, b[1] + sy, b[2] + sz).setUv(11.0F, 0).setColor(lit, lit, lit, 255).setNormal(0, 1, 0);
+        vc.addVertex(m, b[3] + sx * 0.5F, b[4] + sy * 0.5F, b[5] + sz * 0.5F).setUv(11.0F, len).setColor(lit, lit, lit, 255).setNormal(0, 1, 0);
+        vc.addVertex(m, b[3] - sx * 0.5F, b[4] - sy * 0.5F, b[5] - sz * 0.5F).setUv(10.0F, len).setColor(lit, lit, lit, 255).setNormal(0, 1, 0);
     }
 
     /** Its head's turn, and how it's lit and how strongly the sun shines on it (for the shader). */
@@ -179,6 +243,6 @@ public class SolarCollectorRenderer implements BlockEntityRenderer<SolarCollecto
 
     @Override
     public AABB getRenderBoundingBox(SolarCollectorBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(0.2);
+        return new AABB(be.getBlockPos()).inflate(be.prisms.isEmpty() ? 0.2 : 4.5); // (its prisms' beams reach in from up to 4 blocks)
     }
 }
