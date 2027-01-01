@@ -24,7 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * down, when it goes off and for whom. Going off, the one who started it is told to take the picture from the camera's
  * place (TripodPayloads.Shoot, client/CameraClient) - it's printed for them as from this tripod (PhotoPayloads).
  */
-public class TripodBlockEntity extends BlockEntity {
+public class TripodBlockEntity extends BlockEntity implements PhotoSource {
     /** How near the one who started it must be (blocks): their client draws the world from here. */
     public static final double REACH = 64.0;
     public static final int[] TIMERS = {3, 5, 10};
@@ -42,6 +42,16 @@ public class TripodBlockEntity extends BlockEntity {
     @Nullable
     private UUID firedFor;
     private long firedAt;
+
+    /** Time-lapse: a photo every so many minutes (LAPSES; 0 off) into the album in it, for whoever set it going. */
+    public static final int[] LAPSES = {0, 1, 2, 5, 10};
+    private int lapse;
+    private ItemStack album = ItemStack.EMPTY;
+    @Nullable
+    private UUID lapseFor;
+    private long nextLapse = -1;
+    /** Whether its last go was a time-lapse's (its print kept in the album). */
+    private boolean lapseShot;
 
     public TripodBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TRIPOD.get(), pos, state);
@@ -69,6 +79,48 @@ public class TripodBlockEntity extends BlockEntity {
 
     public boolean counting() {
         return fireAt >= 0;
+    }
+
+    public int lapse() {
+        return lapse;
+    }
+
+    public ItemStack album() {
+        return album;
+    }
+
+    /** The camera's photo shape. */
+    public int shape() {
+        return PhotoShapes.clamp(camera.getOrDefault(ModComponents.CAMERA_SHAPE.get(), 0));
+    }
+
+    /** The time-lapse's next setting (off, 1, 2, 5, 10 minutes), for this player. */
+    public void cycleLapse(ServerPlayer by) {
+        int i = 0;
+        while (i < LAPSES.length && LAPSES[i] != lapse) i++;
+        lapse = LAPSES[(i + 1) % LAPSES.length];
+        lapseFor = by.getUUID();
+        nextLapse = lapse > 0 ? level.getGameTime() + 40 : -1; // (its first a couple of seconds on)
+        changed();
+    }
+
+    public void putAlbum(ItemStack album) {
+        this.album = album;
+        changed();
+    }
+
+    public ItemStack takeAlbum() {
+        ItemStack out = album;
+        album = ItemStack.EMPTY;
+        changed();
+        return out;
+    }
+
+    @Override
+    public boolean keep(ItemStack photo) {
+        if (!lapseShot || album.isEmpty() || AlbumItem.insert(album, photo) != 1) return false;
+        changed();
+        return true;
     }
 
     public int filter() {
@@ -137,6 +189,9 @@ public class TripodBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TripodBlockEntity be) {
+        if (be.lapse > 0 && be.nextLapse >= 0 && level.getGameTime() >= be.nextLapse && be.fireAt < 0) {
+            be.lapseGo((ServerLevel) level);
+        }
         if (be.fireAt < 0) {
             return;
         }
@@ -152,6 +207,33 @@ public class TripodBlockEntity extends BlockEntity {
         }
     }
 
+    /**
+     * A time-lapse's go: its photo taken (by the one who set it going, if they're near and have paper: their client
+     * draws it) into its album; the next one so many minutes on. A full album (or none) stops it.
+     */
+    private void lapseGo(ServerLevel level) {
+        if (camera.isEmpty() || album.isEmpty() || AlbumItem.album(album).photos().size() >= ModComponents.Album.MAX) {
+            lapse = 0;
+            nextLapse = -1;
+            changed();
+            return;
+        }
+        ServerPlayer p = lapseFor == null ? null : level.getServer().getPlayerList().getPlayer(lapseFor);
+        if (p == null || p.level() != level || worldPosition.distToCenterSqr(p.position()) > REACH * REACH
+                || !p.getAbilities().instabuild && !p.getInventory().contains(new ItemStack(net.minecraft.world.item.Items.PAPER))) {
+            nextLapse = level.getGameTime() + 100; // (tried again in a few seconds)
+            return;
+        }
+        nextLapse = level.getGameTime() + lapse * 1200L;
+        lapseShot = true;
+        firedFor = p.getUUID();
+        firedAt = level.getGameTime();
+        level.playSound(null, worldPosition, SoundEvents.SPYGLASS_STOP_USING, SoundSource.BLOCKS, 0.6F, 2.0F);
+        Vec3 eye = eye();
+        PacketDistributor.sendToPlayer(p, new TripodPayloads.Shoot(worldPosition, eye.x, eye.y, eye.z, yaw, pitch, filter(), shape(), -2));
+        changed();
+    }
+
     private void fire(ServerLevel level) {
         fireAt = -1;
         level.playSound(null, worldPosition, SoundEvents.SPYGLASS_STOP_USING, SoundSource.BLOCKS, 1.0F, 1.8F);
@@ -159,8 +241,9 @@ public class TripodBlockEntity extends BlockEntity {
         if (p != null && p.level() == level && !camera.isEmpty() && worldPosition.distToCenterSqr(p.position()) <= REACH * REACH) {
             firedFor = p.getUUID();
             firedAt = level.getGameTime();
+            lapseShot = false;
             Vec3 eye = eye();
-            PacketDistributor.sendToPlayer(p, new TripodPayloads.Shoot(worldPosition, eye.x, eye.y, eye.z, yaw, pitch, filter()));
+            PacketDistributor.sendToPlayer(p, new TripodPayloads.Shoot(worldPosition, eye.x, eye.y, eye.z, yaw, pitch, filter(), shape(), -1));
         }
         changed();
     }
@@ -185,6 +268,14 @@ public class TripodBlockEntity extends BlockEntity {
         if (starter != null) {
             tag.putUUID("starter", starter);
         }
+        tag.putInt("lapse", lapse);
+        tag.putLong("next_lapse", nextLapse);
+        if (lapseFor != null) {
+            tag.putUUID("lapse_for", lapseFor);
+        }
+        if (!album.isEmpty()) {
+            tag.put("album", album.save(registries));
+        }
     }
 
     @Override
@@ -196,6 +287,10 @@ public class TripodBlockEntity extends BlockEntity {
         seconds = tag.contains("seconds") ? tag.getInt("seconds") : 5;
         fireAt = tag.contains("fireAt") ? tag.getLong("fireAt") : -1;
         starter = tag.hasUUID("starter") ? tag.getUUID("starter") : null;
+        lapse = tag.getInt("lapse");
+        nextLapse = tag.contains("next_lapse") ? tag.getLong("next_lapse") : -1;
+        lapseFor = tag.hasUUID("lapse_for") ? tag.getUUID("lapse_for") : null;
+        album = tag.contains("album") ? ItemStack.parseOptional(registries, tag.getCompound("album")) : ItemStack.EMPTY;
     }
 
     @Override

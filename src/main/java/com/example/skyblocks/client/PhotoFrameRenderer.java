@@ -39,10 +39,12 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
         if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls)
         ModComponents.Photo photo = be.photo();
         String caption = be.caption();
+        // (far off - a photo is a few pixels there - its picture isn't fetched, nor a slideshow's next: the frame alone)
+        boolean far = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(be.getBlockPos().getCenter()) > 64 * 64;
         // an album in it: its photos in turn, a few seconds each, the next fading in over the last moment
         next = null;
         fade = 0.0F;
-        if (!be.album().isEmpty() && be.getLevel() != null) {
+        if (!far && !be.album().isEmpty() && be.getLevel() != null) {
             java.util.List<net.minecraft.world.item.ItemStack> photos = com.example.skyblocks.AlbumItem.album(be.album()).photos();
             if (!photos.isEmpty()) {
                 float t = (be.getLevel().getGameTime() + partialTick) / SLIDE;
@@ -60,7 +62,12 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
                 }
             }
         }
-        ResourceLocation tex = photo == null ? null : PhotoCache.get(photo.id());
+        ResourceLocation tex = photo == null ? null : far ? PhotoCache.loaded(photo.id()) : PhotoCache.get(photo.id());
+        // its shape: the photo's (an album's slideshow: a classic frame, each photo fitted in it); developing, if just printed
+        boolean slideshow = !be.album().isEmpty();
+        float aspect = slideshow ? PhotoLook.aspect(null) : PhotoLook.aspect(photo);
+        picAspect = PhotoLook.aspect(photo);
+        develop = PhotoLook.developed(photo, partialTick);
         if (be.glow()) { // (glowing: full brightness)
             light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
         }
@@ -72,12 +79,17 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
         poseStack.translate(-0.5F, 0, -0.5F);
         // (as built facing north: the picture's front towards -z)
         if (size == PhotoFrameBlock.Size.SMALL) {
-            float x0 = (standing ? 4 : 2) / 16.0F, x1 = (standing ? 12 : 14) / 16.0F;
-            float y0 = (standing ? 2 : 3.5F) / 16.0F, y1 = (standing ? 8 : 12.5F) / 16.0F;
+            // (the picture in the room it has: on a wall 12 x 12 pixels round the block's middle, standing 8 x 8 on its foot)
+            float[] r = standing ? PhotoLook.fit(4 / 16.0F, 2 / 16.0F, 12 / 16.0F, 10 / 16.0F, aspect, true)
+                    : PhotoLook.fit(2 / 16.0F, 2 / 16.0F, 14 / 16.0F, 14 / 16.0F, aspect, false);
+            float x0 = r[0], x1 = r[2], y0 = r[1], y1 = r[3];
             float z = (standing ? 7.48F : 14.98F) / 16.0F;
             if (tex != null) {
-                picture(buffers.getBuffer(RenderType.entitySolid(tex)), poseStack.last(), x0, y0, x1, y1, z, light, overlay);
+                float[] p = slideshow ? PhotoLook.fit(x0, y0, x1, y1, picAspect, false) : r;
+                if (slideshow) picture(buffers.getBuffer(RenderType.entitySolid(WHITE)), poseStack.last(), x0, y0, x1, y1, z + 0.001F, light, overlay);
+                picture(buffers.getBuffer(RenderType.entitySolid(tex)), poseStack.last(), p[0], p[1], p[2], p[3], z, light, overlay);
                 fadeIn(buffers, poseStack.last(), x0, y0, x1, y1, z - 0.001F, light, overlay);
+                veil(buffers, poseStack.last(), p[0], p[1], p[2], p[3], z - 0.0015F, light, overlay);
             }
             if (!standing && !caption.isEmpty()) { // (its plate under it, on the wall)
                 TextureAtlasSprite wood = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(BIRCH);
@@ -92,8 +104,9 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
         float w, h, border = large ? 2.2F / 16 : 1.6F / 16, depth = large ? 2.0F / 16 : 1.5F / 16;
         if (standing) {
             // an easel: two front legs and a back one, a ledge; the picture resting on it, leaning back
-            w = large ? 1.5F : 1.0F;
-            h = w * 0.75F;
+            float side = large ? 1.5F : 1.0F;
+            w = aspect >= 1.0F ? side : side * aspect; // (its long side: across, or up for a tall one)
+            h = aspect >= 1.0F ? side / aspect : side;
             float base = large ? 0.55F : 0.5F, top = base + h + border * 2;
             TextureAtlasSprite leg = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(EASEL);
             poseStack.pushPose();
@@ -118,9 +131,12 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
             poseStack.popPose();
         } else {
             // on the wall: centred on its block, two (three) blocks wide
-            w = large ? 3.0F : 2.0F;
-            h = w * 0.75F;
-            frame(solid, buffers, poseStack.last(), wood, tex, 0.5F - w / 2 + border, 0.5F - h / 2 + border, 0.5F + w / 2 - border, 0.5F + h / 2 - border,
+            float side = large ? 3.0F : 2.0F;
+            float wi = aspect >= 1.0F ? side - 2 * border : (side - 2 * border) * aspect; // (the picture itself exactly its shape, the frame round it)
+            float hi = aspect >= 1.0F ? (side - 2 * border) / aspect : side - 2 * border;
+            w = wi + 2 * border;
+            h = hi + 2 * border;
+            frame(solid, buffers, poseStack.last(), wood, tex, 0.5F - wi / 2, 0.5F - hi / 2, 0.5F + wi / 2, 0.5F + hi / 2,
                     1.0F - depth, border, depth, light, overlay);
             if (!caption.isEmpty()) { // (its plate under it, on the wall)
                 float ph = large ? 3.0F / 16 : 2.2F / 16;
@@ -146,9 +162,26 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
         VertexConsumer white = buffers.getBuffer(RenderType.entitySolid(WHITE));
         picture(white, pose, x0, y0, x1, y1, back, light, overlay);
         if (tex != null) {
-            picture(buffers.getBuffer(RenderType.entitySolid(tex)), pose, x0, y0, x1, y1, back - 0.002F, light, overlay);
+            float[] p = PhotoLook.fit(x0, y0, x1, y1, picAspect, false); // (the whole of it, if it's its own frame; fitted in, in a slideshow)
+            picture(buffers.getBuffer(RenderType.entitySolid(tex)), pose, p[0], p[1], p[2], p[3], back - 0.002F, light, overlay);
             fadeIn(buffers, pose, x0, y0, x1, y1, back - 0.003F, light, overlay);
+            veil(buffers, pose, p[0], p[1], p[2], p[3], back - 0.0035F, light, overlay);
         }
+    }
+
+    /** (This frame's photo's shape, and how developed it is.) */
+    private static float picAspect = 4.0F / 3.0F, develop = 1.0F;
+
+    /** A just-printed photo's veil, clearing as it develops (PhotoLook). */
+    private static void veil(MultiBufferSource buffers, PoseStack.Pose pose, float x0, float y0, float x1, float y1, float z, int light, int overlay) {
+        int c = PhotoLook.veil(develop);
+        if (c == 0) return;
+        int a = c >>> 24, r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+        vc.addVertex(pose, x1, y1, z).setColor(r, g, b, a).setUv(0, 0).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
+        vc.addVertex(pose, x1, y0, z).setColor(r, g, b, a).setUv(0, 1).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
+        vc.addVertex(pose, x0, y0, z).setColor(r, g, b, a).setUv(1, 1).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
+        vc.addVertex(pose, x0, y1, z).setColor(r, g, b, a).setUv(1, 0).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
     }
 
     /** How long each of an album's photos is shown (ticks); the part of that the next one fades in over. */
@@ -231,6 +264,6 @@ public class PhotoFrameRenderer implements BlockEntityRenderer<PhotoFrameBlockEn
 
     @Override
     public AABB getRenderBoundingBox(PhotoFrameBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(1.6);
+        return new AABB(be.getBlockPos()).inflate(1.8); // (a tall photo on a large frame reaches a block and a half up and down)
     }
 }

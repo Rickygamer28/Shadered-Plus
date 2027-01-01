@@ -302,8 +302,7 @@ public class AlbumScreen extends Screen {
                 break;
             }
             int[] r = slot(k);
-            photo(g, photos.get(i), r[0], r[1], r[2], r[3], 3);
-            corners(g, r[0] - 3, r[1] - 3, r[2] + 6, r[3] + 6);
+            photo(g, photos.get(i), r[0], r[1], r[2], r[3], 3); // (with its paper corners, round it as it fits)
             String cap = PhotoItem.caption(photos.get(i));
             Component line = cap.isEmpty() ? dayLine(photos.get(i)) : Component.literal(cap);
             int room = W / 2 - 18;
@@ -349,14 +348,22 @@ public class AlbumScreen extends Screen {
 
     /** A photo with its white border (a soft shadow under it); grey while its picture's still coming. */
     private static void photo(GuiGraphics g, ItemStack photo, int x, int y, int w, int h, int border) {
-        g.fill(x - border + 2, y - border + 2, x + w + border + 2, y + h + border + 2, 0x40000000);
-        g.fill(x - border, y - border, x + w + border, y + h + border, 0xFFFBF8F0);
         ModComponents.Photo p = photo.get(ModComponents.PHOTO.get());
         ResourceLocation tex = p == null ? null : PhotoCache.get(p.id());
+        // (in its shape, in the middle of its place on the page; still developing, if it's only just printed)
+        float[] r = PhotoLook.fit(x, y, x + w, y + h, PhotoLook.aspect(p), false);
+        int fx0 = Math.round(r[0]), fy0 = Math.round(r[1]), fx1 = Math.round(r[2]), fy1 = Math.round(r[3]);
+        g.fill(fx0 - border + 2, fy0 - border + 2, fx1 + border + 2, fy1 + border + 2, 0x40000000);
+        g.fill(fx0 - border, fy0 - border, fx1 + border, fy1 + border, 0xFFFBF8F0);
         if (tex == null) {
-            g.fill(x, y, x + w, y + h, 0xFF8C9AAE);
+            g.fill(fx0, fy0, fx1, fy1, 0xFF8C9AAE);
         } else {
-            g.blit(tex, x, y, w, h, 0.0F, 0.0F, 1, 1, 1, 1);
+            g.blit(tex, fx0, fy0, fx1 - fx0, fy1 - fy0, 0.0F, 0.0F, 1, 1, 1, 1);
+            int veil = PhotoLook.veil(PhotoLook.developed(p, 0.0F));
+            if (veil != 0) g.fill(fx0, fy0, fx1, fy1, veil);
+        }
+        if (border == 3) {
+            corners(g, fx0 - 3, fy0 - 3, fx1 - fx0 + 6, fy1 - fy0 + 6);
         }
     }
 

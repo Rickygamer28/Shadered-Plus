@@ -220,6 +220,7 @@ public class SkyBlocksMod {
                 .playToServer(PhotoPayloads.Want.TYPE, PhotoPayloads.Want.STREAM_CODEC, PhotoPayloads.Want::handle)
                 .playToClient(PhotoPayloads.Picture.TYPE, PhotoPayloads.Picture.STREAM_CODEC, PhotoPayloads.Picture::handle)
                 .playToServer(PhotoPayloads.Filter.TYPE, PhotoPayloads.Filter.STREAM_CODEC, PhotoPayloads.Filter::handle)
+                .playToServer(PhotoPayloads.Focus.TYPE, PhotoPayloads.Focus.STREAM_CODEC, PhotoPayloads.Focus::handle)
                 .playToServer(AlbumPayloads.Edit.TYPE, AlbumPayloads.Edit.STREAM_CODEC, AlbumPayloads.Edit::handle)
                 .playToClient(AlbumPayloads.Open.TYPE, AlbumPayloads.Open.STREAM_CODEC, AlbumPayloads.Open::handle)
                 .playToServer(AlbumPayloads.TakeFromLectern.TYPE, AlbumPayloads.TakeFromLectern.STREAM_CODEC, AlbumPayloads.TakeFromLectern::handle)

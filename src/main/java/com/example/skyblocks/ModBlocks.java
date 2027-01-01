@@ -533,6 +533,10 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.TUFF).noOcclusion().lightLevel(state -> 6)
                     .mapColor(net.minecraft.world.level.material.MapColor.WATER).isValidSpawn((s, l, p, e) -> false));
     /** A camera tripod with a self-timer (TripodBlock, client/TripodRenderer). */
+    /** A photo booth (PhotoBoothBlock): four shots of you, printed as a strip. */
+    public static final DeferredBlock<PhotoBoothBlock> PHOTO_BOOTH = BLOCKS.registerBlock("photo_booth", PhotoBoothBlock::new,
+            BlockBehaviour.Properties.of().strength(2.0F, 4.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 4)
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED));
     public static final DeferredBlock<TripodBlock> TRIPOD = BLOCKS.registerBlock("tripod", TripodBlock::new,
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.LANTERN).noOcclusion().pushReaction(PushReaction.DESTROY)
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY));

@@ -57,6 +57,15 @@ public class TripodBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hit) {
+        if (stack.getItem() instanceof AlbumItem && level.getBlockEntity(pos) instanceof TripodBlockEntity tb && tb.album().isEmpty()) { // (an album: for its time-lapse)
+            if (!level.isClientSide) {
+                tb.putAlbum(stack.copyWithCount(1));
+                stack.consume(1, player);
+                level.playSound(null, pos, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1.0F, 1.0F);
+                player.displayClientMessage(TripodPayloads.message("album_in"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof CameraItem) || !(level.getBlockEntity(pos) instanceof TripodBlockEntity be)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -112,8 +121,9 @@ public class TripodBlock extends BaseEntityBlock {
     /** Its camera dropped with it. */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof TripodBlockEntity be && !be.camera().isEmpty()) {
-            Block.popResource(level, pos, be.unmount());
+        if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof TripodBlockEntity be) {
+            if (!be.camera().isEmpty()) Block.popResource(level, pos, be.unmount());
+            if (!be.album().isEmpty()) Block.popResource(level, pos, be.takeAlbum()); // (and its album)
         }
         super.onRemove(state, level, pos, newState, moved);
     }

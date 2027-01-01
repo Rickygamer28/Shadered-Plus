@@ -248,8 +248,22 @@ public class SkyIslandBlockEntity extends BlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, SkyIslandBlockEntity be) {
+        // (its tiny mobs only go on where someone can see them: on a client within 48 blocks of you, on the server with a
+        // player within 64 - nobody's missing their wandering further off, and they pick up where they were)
+        if (level.isClientSide) {
+            net.minecraft.world.entity.player.Player me = com.example.skyblocks.client.ClientAccess.player();
+            if (me == null || me.distanceToSqr(pos.getCenter()) > 48 * 48) return;
+        } else {
+            if (level.getGameTime() % 20 == (pos.asLong() & 15)) {
+                be.watched = level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 64);
+            }
+            if (!be.watched) return;
+        }
         be.tickMobs(level);
     }
+
+    /** (Server) Whether a player was within 64 blocks when last looked (once a second). */
+    private boolean watched = true;
 
     /**
      * Both sides: moves the mobs one tick. The server also hands mobs that walked onto a neighbouring Sky Island over

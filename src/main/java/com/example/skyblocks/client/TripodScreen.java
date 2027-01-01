@@ -12,9 +12,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** A tripod's settings (TripodBlock: sneak + empty hand): its timer, turning and tilting its camera, taking it back. */
 public class TripodScreen extends Screen {
-    private static final int W = 196, H = 150;
+    private static final int W = 196, H = 174;
     private final BlockPos pos;
-    private Button timer, start, take;
+    private Button timer, start, take, lapse, album;
 
     public TripodScreen(BlockPos pos) {
         super(Component.translatable("screen.skyblocks.tripod"));
@@ -62,6 +62,11 @@ public class TripodScreen extends Screen {
             send(TripodPayloads.TAKE_CAMERA, 0);
             onClose();
         }).bounds(x + half + 4, y + 76, half, 20).build());
+        // time-lapse: a photo every so many minutes into the album in it
+        lapse = addRenderableWidget(Button.builder(Component.empty(), b -> send(TripodPayloads.LAPSE, 0)).bounds(x, y + 100, half, 20).build());
+        lapse.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.tripod.lapse.tip")));
+        album = addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.tripod.take_album"), b -> send(TripodPayloads.TAKE_ALBUM, 0))
+                .bounds(x + half + 4, y + 100, half, 20).build());
         refresh();
     }
 
@@ -72,6 +77,10 @@ public class TripodScreen extends Screen {
         start.setMessage(Component.translatable(be != null && be.counting() ? "screen.skyblocks.tripod.stop" : "screen.skyblocks.tripod.start"));
         start.active = camera;
         take.active = camera;
+        int every = be == null ? 0 : be.lapse();
+        lapse.setMessage(every == 0 ? Component.translatable("screen.skyblocks.tripod.lapse_off") : Component.translatable("screen.skyblocks.tripod.lapse", every));
+        lapse.active = camera;
+        album.active = be != null && !be.album().isEmpty();
     }
 
     @Override
@@ -92,7 +101,11 @@ public class TripodScreen extends Screen {
         if (be != null) {
             Component facing = be.camera().isEmpty() ? Component.translatable("screen.skyblocks.tripod.empty")
                     : Component.translatable("screen.skyblocks.tripod.facing", compass(be.yaw()), Math.round(-be.pitch()));
-            g.drawCenteredString(font, facing, width / 2, y + H - 26, 0xFFB8C4D0);
+            g.drawCenteredString(font, facing, width / 2, y + H - 24, 0xFFB8C4D0);
+            Component albumLine = be.album().isEmpty() ? Component.translatable("screen.skyblocks.tripod.no_album")
+                    : Component.translatable("screen.skyblocks.tripod.album", com.example.skyblocks.AlbumItem.album(be.album()).photos().size(),
+                    com.example.skyblocks.ModComponents.Album.MAX);
+            g.drawCenteredString(font, albumLine, width / 2, y + H - 12, 0xFF8894A0);
         }
     }
 

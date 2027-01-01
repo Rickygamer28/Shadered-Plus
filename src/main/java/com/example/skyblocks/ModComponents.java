@@ -84,11 +84,16 @@ public final class ModComponents {
 
     /**
      * A photo (CameraItem): which picture (PhotoStore), who took it, on which day, where (and in which dimension: "" for
-     * the first photos, from before it was noted) and through which filter (PhotoFilters).
+     * the first photos, from before it was noted), through which filter (PhotoFilters), its shape (PhotoShapes) and when
+     * it was printed (game time: it develops for a few seconds after; 0 - the first photos - developed long ago).
      */
-    public record Photo(int id, String by, long day, net.minecraft.core.BlockPos where, String dim, int filter) {
+    public record Photo(int id, String by, long day, net.minecraft.core.BlockPos where, String dim, int filter, int shape, long printed) {
         public Photo(int id, String by, long day) {
-            this(id, by, day, net.minecraft.core.BlockPos.ZERO, "", 0);
+            this(id, by, day, net.minecraft.core.BlockPos.ZERO, "", 0, 0, 0L);
+        }
+
+        public Photo(int id, String by, long day, net.minecraft.core.BlockPos where, String dim, int filter) {
+            this(id, by, day, where, dim, filter, 0, 0L);
         }
 
         public static final com.mojang.serialization.Codec<Photo> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
@@ -97,15 +102,24 @@ public final class ModComponents {
                 com.mojang.serialization.Codec.LONG.fieldOf("day").forGetter(Photo::day),
                 net.minecraft.core.BlockPos.CODEC.optionalFieldOf("where", net.minecraft.core.BlockPos.ZERO).forGetter(Photo::where),
                 com.mojang.serialization.Codec.STRING.optionalFieldOf("dim", "").forGetter(Photo::dim),
-                com.mojang.serialization.Codec.INT.optionalFieldOf("filter", 0).forGetter(Photo::filter)).apply(i, Photo::new));
-        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Photo> STREAM_CODEC =
-                net.minecraft.network.codec.StreamCodec.composite(
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Photo::id,
-                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Photo::by,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_LONG, Photo::day,
-                        net.minecraft.core.BlockPos.STREAM_CODEC, Photo::where,
-                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Photo::dim,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Photo::filter, Photo::new);
+                com.mojang.serialization.Codec.INT.optionalFieldOf("filter", 0).forGetter(Photo::filter),
+                com.mojang.serialization.Codec.INT.optionalFieldOf("shape", 0).forGetter(Photo::shape),
+                com.mojang.serialization.Codec.LONG.optionalFieldOf("printed", 0L).forGetter(Photo::printed)).apply(i, Photo::new));
+        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Photo> STREAM_CODEC = net.minecraft.network.codec.StreamCodec.of(
+                (buf, p) -> {
+                    net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, p.id());
+                    net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.encode(buf, p.by());
+                    net.minecraft.network.codec.ByteBufCodecs.VAR_LONG.encode(buf, p.day());
+                    net.minecraft.core.BlockPos.STREAM_CODEC.encode(buf, p.where());
+                    net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.encode(buf, p.dim());
+                    net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, p.filter());
+                    net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, p.shape());
+                    net.minecraft.network.codec.ByteBufCodecs.VAR_LONG.encode(buf, p.printed());
+                },
+                buf -> new Photo(net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf), net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.decode(buf),
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_LONG.decode(buf), net.minecraft.core.BlockPos.STREAM_CODEC.decode(buf),
+                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.decode(buf), net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf),
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf), net.minecraft.network.codec.ByteBufCodecs.VAR_LONG.decode(buf)));
     }
 
     public static final Supplier<DataComponentType<Photo>> PHOTO = COMPONENTS.register("photo",
@@ -148,6 +162,14 @@ public final class ModComponents {
     public static final Supplier<DataComponentType<Integer>> CAMERA_FILTER = COMPONENTS.register("camera_filter",
             () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
+    /** A camera's photo shape (PhotoShapes: classic, wide, tall). */
+    public static final Supplier<DataComponentType<Integer>> CAMERA_SHAPE = COMPONENTS.register("camera_shape",
+            () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
+    /** A camera's portrait focus (what it's pointed at sharp, the rest blurred by how far it is from it). */
+    public static final Supplier<DataComponentType<Boolean>> CAMERA_FOCUS = COMPONENTS.register("camera_focus",
+            () -> DataComponentType.<Boolean>builder().persistent(com.mojang.serialization.Codec.BOOL)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
 
     /**
      * Skies painted onto an item's texture at the infusion altar: for each pixel of its sprite (w x h, row by row from

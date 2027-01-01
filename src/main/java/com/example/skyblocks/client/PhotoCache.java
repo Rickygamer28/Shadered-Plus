@@ -36,6 +36,12 @@ public final class PhotoCache {
         return loc;
     }
 
+    /** Photo number id's texture if it's already here (not asked for if not), or null. */
+    @Nullable
+    public static ResourceLocation loaded(int id) {
+        return LOADED.get(id);
+    }
+
     /** Which world's photos these are (counted up on leaving one): a picture unpacked after leaving isn't kept. */
     private static int visit;
 

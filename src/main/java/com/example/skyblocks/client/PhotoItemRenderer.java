@@ -38,8 +38,11 @@ public class PhotoItemRenderer extends BlockEntityWithoutLevelRenderer {
         quad(card, pose, x0, y0, zf, x0, y0, zb, x1, y0, zb, x1, y0, zf, EDGE, 0, -1, 0, light, overlay);
         quad(card, pose, x0, y1, zb, x0, y0, zb, x0, y0, zf, x0, y1, zf, EDGE, -1, 0, 0, light, overlay);
         quad(card, pose, x1, y1, zf, x1, y0, zf, x1, y0, zb, x1, y1, zb, EDGE, 1, 0, 0, light, overlay);
-        // the picture (4:3), a little in front of the card
-        float px0 = 2.5F / 16, px1 = 13.5F / 16, py1 = 14.5F / 16, py0 = py1 - (px1 - px0) * 0.75F, z = zf + 0.002F;
+        // the picture in its shape (a classic one at the top, a wider margin under it, like an instant photo), a little in front of the card
+        float aspect = PhotoLook.aspect(photo);
+        float[] r = aspect > 1.2F && aspect < 1.5F ? new float[] {2.5F / 16, 14.5F / 16 - 11.0F / 16 * 0.75F, 13.5F / 16, 14.5F / 16}
+                : PhotoLook.fit(2.5F / 16, 2.0F / 16, 13.5F / 16, 14.5F / 16, aspect, false);
+        float px0 = r[0], px1 = r[2], py0 = r[1], py1 = r[3], z = zf + 0.002F;
         if (tex == null) {
             quad(card, pose, px0, py1, z, px0, py0, z, px1, py0, z, px1, py1, z, BLANK, 0, 0, 1, light, overlay);
             return;
@@ -49,6 +52,16 @@ public class PhotoItemRenderer extends BlockEntityWithoutLevelRenderer {
         v(pic, pose, px0, py0, z, 0, 1, light, overlay);
         v(pic, pose, px1, py0, z, 1, 1, light, overlay);
         v(pic, pose, px1, py1, z, 1, 0, light, overlay);
+        int veil = PhotoLook.veil(PhotoLook.developed(photo, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)));
+        if (veil != 0) { // (just printed: still developing)
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+            float zv = z + 0.001F;
+            int a = veil >>> 24, cr = veil >> 16 & 255, cg = veil >> 8 & 255, cb = veil & 255;
+            vc.addVertex(pose, px0, py1, zv).setColor(cr, cg, cb, a).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, 1);
+            vc.addVertex(pose, px0, py0, zv).setColor(cr, cg, cb, a).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, 1);
+            vc.addVertex(pose, px1, py0, zv).setColor(cr, cg, cb, a).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, 1);
+            vc.addVertex(pose, px1, py1, zv).setColor(cr, cg, cb, a).setUv(0.5F, 0.5F).setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, 1);
+        }
     }
 
     private static void quad(VertexConsumer vc, PoseStack.Pose pose, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy,

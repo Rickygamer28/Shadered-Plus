@@ -18,7 +18,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class TripodPayloads {
     private TripodPayloads() {}
 
-    public static final int TIMER = 0, START = 1, TURN = 2, TILT = 3, TAKE_CAMERA = 4;
+    public static final int TIMER = 0, START = 1, TURN = 2, TILT = 3, TAKE_CAMERA = 4, LAPSE = 5, TAKE_ALBUM = 6;
 
     /** Player -> server: one of the tripod screen's buttons (value: the timer's seconds, or degrees to turn or tilt). */
     public record Action(BlockPos pos, int action, int value) implements CustomPacketPayload {
@@ -42,6 +42,16 @@ public final class TripodPayloads {
                     case START -> TripodBlock.startOrCancel(be, p);
                     case TURN -> be.turn(Math.max(-90, Math.min(90, m.value)));
                     case TILT -> be.tilt(Math.max(-90, Math.min(90, m.value)));
+                    case LAPSE -> {
+                        be.cycleLapse(p);
+                        if (be.lapse() > 0 && be.album().isEmpty()) p.displayClientMessage(message("lapse_album"), true);
+                    }
+                    case TAKE_ALBUM -> {
+                        ItemStack album = be.takeAlbum();
+                        if (!album.isEmpty() && !p.getInventory().add(album)) {
+                            p.drop(album, false);
+                        }
+                    }
                     case TAKE_CAMERA -> {
                         ItemStack camera = be.unmount();
                         if (!camera.isEmpty()) {
@@ -59,7 +69,12 @@ public final class TripodPayloads {
     }
 
     /** Server -> the one who started it: the tripod at pos has gone off - its picture, from (x, y, z) facing yaw, pitch. */
-    public record Shoot(BlockPos pos, double x, double y, double z, float yaw, float pitch, int filter) implements CustomPacketPayload {
+    public record Shoot(BlockPos pos, double x, double y, double z, float yaw, float pitch, int filter, int shape, int part) implements CustomPacketPayload {
+        /** A tripod's ordinary picture (part), a time-lapse's. */
+        public Shoot(BlockPos pos, double x, double y, double z, float yaw, float pitch, int filter) {
+            this(pos, x, y, z, yaw, pitch, filter, 0, -1);
+        }
+
         public static final Type<Shoot> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "tripod_shoot"));
         public static final StreamCodec<ByteBuf, Shoot> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             BlockPos.STREAM_CODEC.encode(buf, m.pos);
@@ -69,8 +84,10 @@ public final class TripodPayloads {
             buf.writeFloat(m.yaw);
             buf.writeFloat(m.pitch);
             ByteBufCodecs.VAR_INT.encode(buf, m.filter);
+            ByteBufCodecs.VAR_INT.encode(buf, m.shape);
+            buf.writeInt(m.part);
         }, buf -> new Shoot(BlockPos.STREAM_CODEC.decode(buf), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readFloat(),
-                ByteBufCodecs.VAR_INT.decode(buf)));
+                ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), buf.readInt()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -78,7 +95,7 @@ public final class TripodPayloads {
         }
 
         public static void handle(Shoot m, IPayloadContext context) {
-            context.enqueueWork(() -> com.example.skyblocks.client.ClientAccess.tripodShoot(m.pos, m.x, m.y, m.z, m.yaw, m.pitch, m.filter)); // (client-only)
+            context.enqueueWork(() -> com.example.skyblocks.client.ClientAccess.tripodShoot(m.pos, m.x, m.y, m.z, m.yaw, m.pitch, m.filter, m.shape, m.part)); // (client-only)
         }
     }
 

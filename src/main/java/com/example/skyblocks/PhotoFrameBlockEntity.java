@@ -136,6 +136,12 @@ public class PhotoFrameBlockEntity extends BlockEntity {
             if (photo.filter() != 0) {
                 tag.putInt("filter", photo.filter());
             }
+            if (photo.shape() != 0) {
+                tag.putInt("shape", photo.shape());
+            }
+            if (photo.printed() != 0) {
+                tag.putLong("printed", photo.printed());
+            }
             if (!caption.isEmpty()) {
                 tag.putString("caption", caption);
             }
@@ -153,7 +159,7 @@ public class PhotoFrameBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         photo = tag.contains("photo") ? new ModComponents.Photo(tag.getInt("photo"), tag.getString("by"), tag.getLong("day"),
-                BlockPos.of(tag.getLong("where")), tag.getString("dim"), tag.getInt("filter")) : null;
+                BlockPos.of(tag.getLong("where")), tag.getString("dim"), tag.getInt("filter"), tag.getInt("shape"), tag.getLong("printed")) : null;
         caption = photo == null ? "" : tag.getString("caption");
         framed = tag.getBoolean("framed");
         album = tag.contains("album") ? ItemStack.parseOptional(registries, tag.getCompound("album")) : ItemStack.EMPTY;

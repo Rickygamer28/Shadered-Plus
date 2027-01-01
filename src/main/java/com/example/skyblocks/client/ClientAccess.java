@@ -306,8 +306,8 @@ public final class ClientAccess {
     }
 
     /** A tripod's gone off for us: its picture (TripodPayloads.Shoot). */
-    public static void tripodShoot(net.minecraft.core.BlockPos pos, double x, double y, double z, float yaw, float pitch, int filter) {
-        CameraClient.takeFromTripod(pos, new net.minecraft.world.phys.Vec3(x, y, z), yaw, pitch, filter);
+    public static void tripodShoot(net.minecraft.core.BlockPos pos, double x, double y, double z, float yaw, float pitch, int filter, int shape, int part) {
+        CameraClient.takeFromTripod(pos, new net.minecraft.world.phys.Vec3(x, y, z), yaw, pitch, filter, shape, part);
     }
 
     /** The camera's button: take a photo of the view on the next frame (CameraItem). */

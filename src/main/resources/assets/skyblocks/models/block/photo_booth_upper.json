@@ -1,0 +1,130 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "particle": "skyblocks:block/photo_booth_side",
+  "side": "skyblocks:block/photo_booth_side",
+  "front": "skyblocks:block/photo_booth_front_upper",
+  "top": "skyblocks:block/photo_booth_top",
+  "lens": "minecraft:block/black_concrete",
+  "glass": "minecraft:block/light_blue_stained_glass"
+ },
+ "elements": [
+  {
+   "from": [
+    1.5,
+    0,
+    1.5
+   ],
+   "to": [
+    14.5,
+    14,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#front",
+     "uv": [
+      0,
+      2,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#side",
+     "uv": [
+      0,
+      2,
+      16,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#side",
+     "uv": [
+      0,
+      2,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#side",
+     "uv": [
+      0,
+      2,
+      16,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#top"
+    },
+    "down": {
+     "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    14,
+    0.8
+   ],
+   "to": [
+    15.2,
+    15,
+    15.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#top"
+    },
+    "south": {
+     "texture": "#top"
+    },
+    "east": {
+     "texture": "#top"
+    },
+    "west": {
+     "texture": "#top"
+    },
+    "up": {
+     "texture": "#top"
+    },
+    "down": {
+     "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    6.6,
+    5.6,
+    0.7
+   ],
+   "to": [
+    9.4,
+    8.4,
+    1.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#glass"
+    },
+    "east": {
+     "texture": "#lens"
+    },
+    "west": {
+     "texture": "#lens"
+    },
+    "up": {
+     "texture": "#lens"
+    },
+    "down": {
+     "texture": "#lens"
+    }
+   }
+  }
+ ]
+}

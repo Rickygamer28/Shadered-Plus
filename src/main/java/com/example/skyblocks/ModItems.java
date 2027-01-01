@@ -210,6 +210,8 @@ public final class ModItems {
     public static final DeferredItem<PhotoItem> PHOTO = ITEMS.register("photo", () -> new PhotoItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<AlbumItem> PHOTO_ALBUM = ITEMS.register("photo_album", () -> new AlbumItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<BlockItem> TRIPOD = ITEMS.registerSimpleBlockItem("tripod", ModBlocks.TRIPOD);
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> PHOTO_BOOTH = ITEMS.registerItem("photo_booth",
+            p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.PHOTO_BOOTH.get(), p));
     public static final DeferredItem<PhotoFrameItem> SMALL_PHOTO_FRAME = ITEMS.register("small_photo_frame",
             () -> new PhotoFrameItem(PhotoFrameBlock.Size.SMALL, new Item.Properties()));
     public static final DeferredItem<PhotoFrameItem> MEDIUM_PHOTO_FRAME = ITEMS.register("medium_photo_frame",
