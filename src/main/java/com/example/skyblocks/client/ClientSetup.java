@@ -144,7 +144,6 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.BOTTOMLESS_PIT.get(), BottomlessPitRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.JUMP_PAD.get(), JumpPadRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SOLAR_COLLECTOR.get(), SolarCollectorRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntities.ENERGY_CELL.get(), EnergyCellRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.UPDRAFT_VENT.get(), UpdraftVentRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ROOM_WINDOW.get(), RoomWindowRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.MOON_JAR.get(), MoonJarRenderer::new);

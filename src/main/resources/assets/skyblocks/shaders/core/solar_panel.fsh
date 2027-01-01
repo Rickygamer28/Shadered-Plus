@@ -1,9 +1,11 @@
 #version 150
 
-// A solar collector's panel. Its face (uv 0..1): 4 x 4 deep blue cells with clipped corners on a white backsheet, fine
-// silver fingers across each and two busbars down it; glossy - the sky reflected in it (stars at night), a thin-film
-// sheen sliding with the angle you see it at, the sun's glint - and pulses of energy running down the busbars as strongly
-// as the sun shines on it. Its back and edges (uv from 2): brushed aluminium.
+// A solar collector's bloom. Its petals' faces (uv 0..1: across, out along): deep blue cells, 3 across and 4 along, with
+// clipped corners on a white backsheet in a silver frame, fine fingers across each and busbars along it; glossy - the sky
+// reflected in them (stars at night), a thin-film sheen sliding with the angle you see them at, the sun's glint - and
+// pulses of energy running in along the busbars to the core, as strongly as the sun shines on it. Their backs, edges and
+// the hub (uv 2 .. 3.5): brushed aluminium, a rib down each back. The core (uv 4 .. 5): a lens over a swirl of gathered
+// light, spokes turning in it, bright as it's working. The status light (uv 6 .. 7): green working, amber a little, dark.
 
 uniform float GameTime;
 uniform vec3 SunDir;
@@ -45,33 +47,64 @@ void main() {
     vec3 r = reflect(v, n);
     float ndv = max(dot(-v, n), 0.0);
     float toSun = max(dot(r, SunDir), 0.0);
+    float glint = pow(toSun, 500.0) * 7.0 * day;
+    if (uv.x > 5.5) { // the status light
+        vec2 q = vec2(uv.x - 6.0, uv.y) - 0.5;
+        float dome = 1.0 - smoothstep(0.32, 0.5, length(q));
+        vec3 lamp = power < 0.002 ? vec3(0.06, 0.07, 0.06) * light : power < 0.3 ? vec3(1.0, 0.6, 0.12) : vec3(0.3, 1.0, 0.4);
+        float pulse = power < 0.002 ? 1.0 : 0.85 + 0.15 * sin(t * 4.0);
+        vec3 c = mix(vec3(0.2) * light, lamp * pulse * (1.0 + dome * 0.6), dome) + vec3(0.5) * pow(max(1.0 - length(q - vec2(-0.12, 0.14)) * 6.0, 0.0), 2.0) * light;
+        fragColor = vec4(c, 1.0);
+        return;
+    }
+    if (uv.x > 3.5) { // the core: a lens over gathered light
+        vec2 q = (vec2(uv.x - 4.0, uv.y) - 0.5) * 2.0;
+        float rr = length(q), ang = atan(q.y, q.x);
+        if (rr > 0.8) { // (its brass rim)
+            vec3 brass = vec3(0.78, 0.6, 0.3) * (0.75 + 0.25 * noise(vec2(ang * 12.0, rr * 30.0)));
+            fragColor = vec4(brass * light * (0.6 + 0.4 * max(dot(n, SunDir), 0.0) * day) + vec3(pow(toSun, 16.0) * 0.4 * day) * light, 1.0);
+            return;
+        }
+        float glow = 0.12 + power * 1.5;
+        float spokes = pow(0.5 + 0.5 * cos(ang * 8.0 - t * 1.8 + rr * 7.0), 5.0) * (1.0 - rr);
+        float swirl = noise(vec2(ang * 3.0 + t * 0.6 - rr * 4.0, rr * 6.0 - t * 0.9));
+        vec3 hot = mix(vec3(1.0, 0.62, 0.2), vec3(1.0, 0.97, 0.85), exp(-rr * 4.0));
+        vec3 c = hot * glow * (exp(-rr * 2.5) * 0.9 + spokes * 0.7 + swirl * 0.25 * (1.0 - rr));
+        c += vec3(0.18, 0.12, 0.06) * light; // (its glass, dark amber when it's idle)
+        c += sky(r, day) * (0.04 + 0.5 * pow(1.0 - ndv, 4.0)) * light + glint * light; // (the lens: the sky in it)
+        fragColor = vec4(c, 1.0);
+        return;
+    }
     if (uv.x > 1.5) {
         vec2 q = uv - 2.0;
         float brush = noise(vec2(q.x * 3.0, q.y * 160.0)) * 0.6 + noise(vec2(q.x * 7.0, q.y * 420.0)) * 0.4;
         vec3 base = vec3(0.6, 0.62, 0.66) * (0.82 + 0.18 * brush);
+        base *= 1.0 + 0.18 * (1.0 - smoothstep(0.02, 0.05, abs(q.x - 0.5))) - 0.12 * (1.0 - smoothstep(0.05, 0.08, abs(q.x - 0.5))); // (a rib down the back)
         float lambert = 0.5 + 0.5 * max(dot(n, SunDir), 0.0) * day;
         vec3 c = base * light * lambert + vec3(pow(toSun, 20.0) * 0.5 * day) * light + sky(r, day) * 0.1 * light;
         fragColor = vec4(c, 1.0);
         return;
     }
-    vec2 g = uv * 4.0;
+    vec2 g = uv * vec2(3.0, 4.0);
     vec2 c = fract(g), id = floor(g);
     float edge = min(min(c.x, 1.0 - c.x), min(c.y, 1.0 - c.y));
     float corner = abs(c.x - 0.5) + abs(c.y - 0.5);
     float back = max(1.0 - smoothstep(0.022, 0.032, edge), smoothstep(0.9, 0.92, corner)); // (white between the cells)
     vec3 cell = vec3(0.03, 0.055, 0.16) * (0.82 + 0.36 * noise(g * 5.0 + id * 13.0)); // (its crystal, faintly)
-    float finger = smoothstep(0.86, 0.97, abs(fract(c.y * 18.0) * 2.0 - 1.0));
+    float finger = smoothstep(0.86, 0.97, abs(fract(c.y * 9.0) * 2.0 - 1.0));
     float bus = 1.0 - smoothstep(0.008, 0.016, min(abs(c.x - 0.33), abs(c.x - 0.67)));
     vec3 base = mix(mix(cell, vec3(0.62, 0.65, 0.7), max(finger * 0.28, bus)), vec3(0.8, 0.82, 0.84), back);
+    float frame = 1.0 - smoothstep(0.035, 0.05, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y) * 1.6)); // (its silver frame)
+    base = mix(base, vec3(0.72, 0.74, 0.78), frame);
+    back = max(back, frame * 0.7);
     float fres = 0.05 + 0.95 * pow(1.0 - ndv, 5.0);
     float gloss = mix(1.0, 0.25, back);
     vec3 refl = sky(r, day) * mix(0.18, 1.0, fres) * gloss;
     vec3 film = (0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + ndv * 1.7 + 0.15))) * pow(1.0 - ndv, 1.5) * 0.12 * (1.0 - back);
-    float glint = pow(toSun, 500.0) * 7.0 * day;
     float sheen = pow(toSun, 24.0) * 0.22 * day * gloss;
-    // energy: bright pulses running down each busbar to the panel's bottom edge, faint along the fingers they gather from
-    float run = fract(uv.y * 2.0 - t * 0.8 + hash(vec2(id.x, 0.0)) * 0.5);
-    float pulse = smoothstep(0.75, 1.0, run) * (1.0 - smoothstep(0.98, 1.0, run));
+    // energy: bright pulses running in along each busbar to the core, faint along the fingers they gather from
+    float run = fract(uv.y * 2.0 + t * 0.8 + hash(vec2(id.x, 0.0)) * 0.5);
+    float pulse = smoothstep(0.0, 0.02, run) * (1.0 - smoothstep(0.0, 0.25, run));
     vec3 flow = vec3(0.35, 0.85, 1.0) * (bus * (0.25 + 1.6 * pulse) + finger * 0.12 * pulse) * power * (1.0 - back);
     float lambert = 0.35 + 0.65 * max(dot(n, SunDir), 0.0) * day;
     vec3 colour = base * light * lambert + (refl + film + sheen) * light + glint * light + flow;

@@ -26,14 +26,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A solar collector: a panel on a post that follows the sun across the sky (client/SolarCollectorRenderer, drawn by
- * shaders/core/solar_panel - its cells, their sky reflection and the sun's glint, energy running along its busbars),
+ * A solar collector: a bloom of eight solar petals round a glowing core on a post - opening at sunrise, following the sun
+ * across the sky, folding up into a bud at night (client/SolarCollectorRenderer, drawn by shaders/core/solar_panel),
  * making energy from sunlight (SolarCollectorBlockEntity): the most at noon, less in rain, none at night or under a roof.
  * It gives it to what's beside it; power cores can draw from it. Right-click: what it's making now.
  */
 public class SolarCollectorBlock extends BaseEntityBlock {
     public static final MapCodec<SolarCollectorBlock> CODEC = simpleCodec(SolarCollectorBlock::new);
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(2, 0, 2, 14, 2, 14), Block.box(6.5, 2, 6.5, 9.5, 12, 9.5), Block.box(0, 12, 0, 16, 15, 16));
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(3, 0, 3, 13, 2.5, 13), Block.box(6, 2.5, 6, 10, 13.5, 10), Block.box(1, 13.5, 1, 15, 16, 15));
 
     public SolarCollectorBlock(Properties props) {
         super(props);

@@ -131,8 +131,6 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.JUMP_PAD.get(), p, st), ModBlocks.JUMP_PAD.get()).build(null));
     public static final Supplier<BlockEntityType<SolarCollectorBlockEntity>> SOLAR_COLLECTOR = TYPES.register("solar_collector",
             () -> BlockEntityType.Builder.of(SolarCollectorBlockEntity::new, ModBlocks.SOLAR_COLLECTOR.get()).build(null));
-    public static final Supplier<BlockEntityType<EnergyCellBlockEntity>> ENERGY_CELL = TYPES.register("energy_cell",
-            () -> BlockEntityType.Builder.of(EnergyCellBlockEntity::new, ModBlocks.ENERGY_CELL.get()).build(null));
     public static final Supplier<BlockEntityType<UpdraftVentBlockEntity>> UPDRAFT_VENT = TYPES.register("updraft_vent",
             () -> BlockEntityType.Builder.of(UpdraftVentBlockEntity::new, ModBlocks.UPDRAFT_VENT.get()).build(null));
     public static final Supplier<BlockEntityType<NeonTubeBlockEntity>> NEON_TUBE = TYPES.register("neon_tube",

@@ -20,7 +20,10 @@ public class SolarCollectorBlockEntity extends BlockEntity {
     public static final int PEAK = 100, CAPACITY = 20_000, OUT = 400;
     private int energy, rate;
     private final EnergyPush push = new EnergyPush();
-    public float tilt = -1.2F, oTilt = -1.2F;
+    public float tilt, oTilt;
+    /** Client: how folded its petals are (0 open flat .. CLOSED a bud), a tick ago and now. */
+    public float fold = CLOSED, oFold = CLOSED;
+    public static final float CLOSED = 1.3F, MAX_TILT = 0.95F;
 
     public final IEnergyStorage handler = new IEnergyStorage() {
         @Override
@@ -109,21 +112,30 @@ public class SolarCollectorBlockEntity extends BlockEntity {
         if (be.energy != was) be.setChanged();
     }
 
+    /** Where its head would turn to and how folded its petals would be now: facing the sun while it's up, open (half shut in rain); at night a bud, upright. */
+    private static float[] wanted(Level level, BlockPos pos) {
+        float a = sunFromNoon(level, 1.0F);
+        boolean up = Math.abs(a) < Math.PI / 2 + 0.1 && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
+        float tilt = up ? Mth.clamp(a, -MAX_TILT, MAX_TILT) : 0.0F;
+        float fold = !up || !level.canSeeSky(pos.above()) ? CLOSED : level.getRainLevel(1.0F) > 0.5F ? 0.55F : 0.0F;
+        return new float[] {tilt, fold};
+    }
+
     public static void clientTick(Level level, BlockPos pos, BlockState state, SolarCollectorBlockEntity be) {
         be.oTilt = be.tilt;
-        float a = sunFromNoon(level, 1.0F);
-        // facing the sun while it's up (as far as it tilts); after sunset turning back east, ready for the morning
-        float want = Math.abs(a) < Math.PI / 2 + 0.15 ? Mth.clamp(a, -1.2F, 1.2F) : -1.2F;
-        float step = Math.abs(a) < Math.PI / 2 + 0.15 ? 0.08F : 0.01F;
-        be.tilt += Mth.clamp(want - be.tilt, -step, step);
+        be.oFold = be.fold;
+        float[] w = wanted(level, pos);
+        be.tilt += Mth.clamp(w[0] - be.tilt, -0.03F, 0.03F);
+        be.fold += Mth.clamp(w[1] - be.fold, -0.02F, 0.02F); // (blooming open at dawn, closing at dusk, slowly)
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && level.isClientSide) { // (straight at the sun from the start)
-            float a = sunFromNoon(level, 1.0F);
-            tilt = oTilt = Math.abs(a) < Math.PI / 2 + 0.15 ? Mth.clamp(a, -1.2F, 1.2F) : -1.2F;
+        if (level != null && level.isClientSide) { // (as it would be now, from the start)
+            float[] w = wanted(level, worldPosition);
+            tilt = oTilt = w[0];
+            fold = oFold = w[1];
         }
     }
 

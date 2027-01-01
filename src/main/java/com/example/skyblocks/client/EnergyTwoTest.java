@@ -1,6 +1,5 @@
 package com.example.skyblocks.client;
 
-import com.example.skyblocks.EnergyCellBlockEntity;
 import com.example.skyblocks.ParticleAcceleratorBlockEntity;
 import com.example.skyblocks.QuarryBlockEntity;
 import com.example.skyblocks.SkyBlocksMod;
@@ -20,20 +19,18 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The render test's second round of machines and energy (RenderTest): solar collectors by day and night, energy cells
- * from empty to full, a charged tesla coil beside a plain one, a time crystal slowing falling sand, an accelerator's
+ * The render test's second round of machines and energy (RenderTest): solar collectors by day and night (opening at
+ * dawn), a charged tesla coil beside a plain one, a time crystal slowing falling sand, an accelerator's
  * collision tracks, a quarry's progress map with its ores, and a weather machine's daily plan.
  */
 final class EnergyTwoTest {
     private EnergyTwoTest() {}
 
-    private static final String[] MODES = {"en2solar", "en2cells", "en2tesla", "en2slow", "en2tracks", "en2quarry", "en2plan"};
+    private static final String[] MODES = {"en2solar", "en2tesla", "en2slow", "en2tracks", "en2quarry", "en2plan"};
     private static String mode = "";
     static final BlockPos ACCEL = new BlockPos(3620, -60, 6), QUARRY = new BlockPos(3640, -60, 6), WEATHER = new BlockPos(3652, -60, 6),
             TESLA = new BlockPos(3580, -60, 6);
     private static final BlockPos[] SOLARS = {new BlockPos(3556, -60, 6), new BlockPos(3558, -60, 6), new BlockPos(3560, -60, 6)};
-    private static final BlockPos[] CELLS = {new BlockPos(3561, -60, 6), new BlockPos(3566, -60, 6), new BlockPos(3568, -60, 6), new BlockPos(3570, -60, 6),
-            new BlockPos(3572, -60, 6)};
     private static final AABB AREA = new AABB(3550, -64, -10, 3660, -30, 24);
 
     private static String[] ring(BlockPos c, String nbt) {
@@ -61,12 +58,9 @@ final class EnergyTwoTest {
         java.util.List<String> s = new java.util.ArrayList<>(java.util.List.of(
                 "forceload add 3550 -10 3660 24",
                 "fill 3550 -61 -10 3660 -61 24 minecraft:smooth_stone", "fill 3550 -60 -10 3660 -30 24 minecraft:air",
-                // three solar collectors, the last charging an energy cell beside it
+                // three solar collectors, the last charging a tesla coil out of sight behind it
                 "setblock 3556 -60 6 skyblocks:solar_collector", "setblock 3558 -60 6 skyblocks:solar_collector", "setblock 3560 -60 6 skyblocks:solar_collector",
-                "setblock 3561 -60 6 skyblocks:energy_cell",
-                // energy cells: empty, under a third, two thirds, full (giving out of its top and east side)
-                "setblock 3566 -60 6 skyblocks:energy_cell", "setblock 3568 -60 6 skyblocks:energy_cell{energy:150000}",
-                "setblock 3570 -60 6 skyblocks:energy_cell{energy:350000}", "setblock 3572 -60 6 skyblocks:energy_cell[out_up=true,out_east=true]{energy:500000}",
+                "setblock 3560 -60 7 skyblocks:tesla_coil[lit=false]",
                 // a tesla coil charged with energy, a plain one; a tough zombie 6.5 blocks from the charged one
                 "setblock 3580 -60 6 skyblocks:tesla_coil{energy:100000}", "setblock 3586 -60 6 skyblocks:tesla_coil",
                 // a time crystal slowing time (/8, 4 blocks round)
@@ -150,18 +144,8 @@ final class EnergyTwoTest {
                         for (BlockPos p : SOLARS) {
                             if (lvl.getBlockEntity(p) instanceof SolarCollectorBlockEntity sc) b.append(sc.rate()).append("/t ").append(sc.stored()).append(" ");
                         }
-                        int cell = lvl.getBlockEntity(CELLS[0]) instanceof EnergyCellBlockEntity c ? c.stored() : -1;
-                        SkyBlocksMod.LOGGER.info("Shadered+ render test: solar at {}: {}; cell beside {}", spot, b, cell);
-                    }
-                }
-                case "en2cells" -> {
-                    if (ticks == 99) {
-                        StringBuilder b = new StringBuilder();
-                        for (BlockPos p : CELLS) {
-                            b.append(lvl.getBlockEntity(p) instanceof EnergyCellBlockEntity c ? c.stored() : -1).append("(")
-                                    .append(lvl.getBlockState(p).getAnalogOutputSignal(lvl, p)).append(") ");
-                        }
-                        SkyBlocksMod.LOGGER.info("Shadered+ render test: energy cells at {}: {}", spot, b);
+                        int coil = lvl.getBlockEntity(new BlockPos(3560, -60, 7)) instanceof com.example.skyblocks.TeslaCoilBlockEntity c ? c.handler.getEnergyStored() : -1;
+                        SkyBlocksMod.LOGGER.info("Shadered+ render test: solar at {}: {}; tesla coil beside {}", spot, b, coil);
                     }
                 }
                 case "en2tesla" -> {

@@ -146,7 +146,6 @@ public class SkyBlocksMod {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.QUARRY.get(), (be, side) -> be.battery);
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.SOLAR_COLLECTOR.get(), (be, side) -> be.handler);
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.TESLA_COIL.get(), (be, side) -> be.handler);
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ModBlockEntities.ENERGY_CELL.get(), (be, side) -> be.handler(side));
         // (the quarry: what it's dug taken out by hoppers and pipes)
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ModBlockEntities.QUARRY.get(),
                 (be, side) -> be.output);
