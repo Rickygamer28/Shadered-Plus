@@ -296,13 +296,15 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
             t[HOOK] = 30.0F;
             t[WHISK] = -0.5F;
         } else if (mood == OiiaCatEntity.LOUNGING) {
-            // flopped down after its zoomies: sprawled, rolled half on its side, legs out, head down on the ground, puffing
-            t[LIFT] = -5.4F;
-            t[ROLL] = 24.0F;
-            t[FL] = t[FR] = -40.0F;
-            t[PAW_FL] = t[PAW_FR] = 30.0F;
-            t[BL] = t[BR] = 30.0F;
-            t[PAW_BL] = t[PAW_BR] = 20.0F;
+            // flopped down on its side (after its zoomies, in the sun): rolled right over onto it, legs stretched out, head
+            // down, puffing
+            t[BELLY] = 0.56F; // (turned about its own middle: on its side, not sunk into the ground)
+            t[LIFT] = -3.6F;
+            t[ROLL] = 0.0F;
+            t[FL] = t[FR] = -45.0F;
+            t[PAW_FL] = t[PAW_FR] = 20.0F;
+            t[BL] = t[BR] = 35.0F;
+            t[PAW_BL] = t[PAW_BR] = 15.0F;
             t[HIPS] = -6.0F;
             t[HEAD_YAW] = 18.0F;
             t[HEAD_PITCH] = 20.0F;
@@ -589,22 +591,45 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
             t[TAIL_CURL] = 10.0F;
             t[HOOK] = 34.0F;
         }
+        if (test != null && test.length >= 3 && test[1].equals("pose")) { // (the render test's: a pose's numbers changed, "anim:pose:HIPS=-50;SIT=-9")
+            for (String kv : test[2].split(";")) {
+                String[] e = kv.split("=");
+                if (e.length != 2) continue;
+                try {
+                    java.lang.reflect.Field field = OiiaCatEntityRenderer.class.getDeclaredField(e[0]);
+                    int i = field.getInt(null);
+                    float v = Float.parseFloat(e[1]);
+                    if (e[0].equals("FL") || e[0].equals("BL") || e[0].startsWith("PAW_")) {
+                        t[i] = v;
+                        if (e[0].equals("FL") || e[0].equals("BL")) t[i + 1] = v; // (both sides)
+                        else if (e[0].endsWith("L")) t[i + 1] = v;
+                    } else {
+                        t[i] = v;
+                    }
+                } catch (ReflectiveOperationException | NumberFormatException ignored) {
+                    // (not a pose's number)
+                }
+            }
+        }
         return t;
     }
 
     /** Sat down: rump down on the ground (its hips tipped down), chest up, front legs straight and together, back legs tucked, tail curled round its feet. */
     private static void sit(float[] t) {
-        t[SIT] = -7.0F;
-        t[HIPS] = -42.0F;
-        t[LIFT] = -0.5F;
-        t[PITCH] = -2.0F;
-        t[FL] = t[FR] = 7.0F;
-        t[PAW_FL] = t[PAW_FR] = -4.0F;
-        t[BL] = t[BR] = -14.0F;
-        t[PAW_BL] = t[PAW_BR] = 44.0F;
-        t[TAIL_YAW] = 62.0F;
-        t[TAIL_CURL] = 40.0F;
-        t[TAIL_LIFT] = 26.0F;
+        // (sat up: its rump right down on the ground, haunches folded under it, its chest up over straight front legs,
+        // head held up)
+        t[SIT] = -11.0F;
+        t[HIPS] = -64.0F;
+        t[LIFT] = 1.2F;
+        t[PITCH] = -5.0F;
+        t[FL] = t[FR] = 12.0F;
+        t[PAW_FL] = t[PAW_FR] = -6.0F;
+        t[BL] = t[BR] = -24.0F;
+        t[PAW_BL] = t[PAW_BR] = 52.0F;
+        t[NECK] = -12.0F;
+        t[TAIL_YAW] = 88.0F;
+        t[TAIL_CURL] = 30.0F;
+        t[TAIL_LIFT] = 94.0F; // (its rump right down: the tail lifted as much, so it lies along the ground beside it - not through it)
         t[GAIT] = 0.0F;
     }
 
