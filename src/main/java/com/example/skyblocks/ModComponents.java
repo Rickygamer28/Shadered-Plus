@@ -57,16 +57,26 @@ public final class ModComponents {
             () -> DataComponentType.<TabletState>builder().persistent(TabletState.CODEC).networkSynchronized(TabletState.STREAM_CODEC).build());
 
     /** A trophy's engraving: who, at which arcade game, what score. */
-    public record Trophy(String name, String game, int score) {
+    /** A trophy's engraving: who, which game, what score; its place (1 gold, 2 silver, 3 bronze), and the winner (their face on the plaque). */
+    public record Trophy(String name, String game, int score, int place, java.util.Optional<net.minecraft.world.item.component.ResolvableProfile> profile) {
+        public Trophy(String name, String game, int score) {
+            this(name, game, score, 1, java.util.Optional.empty());
+        }
+
         public static final com.mojang.serialization.Codec<Trophy> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
                 com.mojang.serialization.Codec.STRING.fieldOf("name").forGetter(Trophy::name),
                 com.mojang.serialization.Codec.STRING.fieldOf("game").forGetter(Trophy::game),
-                com.mojang.serialization.Codec.INT.fieldOf("score").forGetter(Trophy::score)).apply(i, Trophy::new));
+                com.mojang.serialization.Codec.INT.fieldOf("score").forGetter(Trophy::score),
+                com.mojang.serialization.Codec.intRange(1, 3).optionalFieldOf("place", 1).forGetter(Trophy::place),
+                net.minecraft.world.item.component.ResolvableProfile.CODEC.optionalFieldOf("profile").forGetter(Trophy::profile)).apply(i, Trophy::new));
         public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Trophy> STREAM_CODEC =
                 net.minecraft.network.codec.StreamCodec.composite(
                         net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Trophy::name,
                         net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Trophy::game,
-                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Trophy::score, Trophy::new);
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Trophy::score,
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Trophy::place,
+                        net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.world.item.component.ResolvableProfile.STREAM_CODEC), Trophy::profile,
+                        Trophy::new);
     }
 
     public static final Supplier<DataComponentType<Trophy>> TROPHY = COMPONENTS.register("trophy",
@@ -291,6 +301,68 @@ public final class ModComponents {
 
     public static final Supplier<DataComponentType<ItemTexture>> ITEM_TEXTURE = COMPONENTS.register("item_texture",
             () -> DataComponentType.<ItemTexture>builder().persistent(ItemTexture.CODEC).networkSynchronized(ItemTexture.STREAM_CODEC).build());
+
+    /**
+     * Glow paint, at the infusion altar: which of an item's redrawn pixels (its ItemTexture, w x h) stay bright in the dark -
+     * a bit each, row by row from the top.
+     */
+    public record PaintGlow(int w, int h, byte[] bits) {
+        public static final com.mojang.serialization.Codec<PaintGlow> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                com.mojang.serialization.Codec.INT.fieldOf("w").forGetter(PaintGlow::w),
+                com.mojang.serialization.Codec.INT.fieldOf("h").forGetter(PaintGlow::h),
+                com.mojang.serialization.Codec.BYTE_BUFFER.xmap(b -> {
+                    byte[] a = new byte[b.remaining()];
+                    b.duplicate().get(a);
+                    return a;
+                }, java.nio.ByteBuffer::wrap).fieldOf("bits").forGetter(PaintGlow::bits)).apply(i, PaintGlow::new));
+        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, PaintGlow> STREAM_CODEC =
+                net.minecraft.network.codec.StreamCodec.composite(
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, PaintGlow::w,
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, PaintGlow::h,
+                        net.minecraft.network.codec.ByteBufCodecs.byteArray(64 * 64 / 8), PaintGlow::bits, PaintGlow::new);
+
+        /** (None glowing: null.) */
+        @org.jetbrains.annotations.Nullable
+        public static PaintGlow of(int w, int h, boolean[] on) {
+            byte[] b = new byte[(w * h + 7) / 8];
+            boolean any = false;
+            for (int i = 0; i < w * h && i < on.length; i++) {
+                if (on[i]) {
+                    b[i >> 3] |= (byte) (1 << (i & 7));
+                    any = true;
+                }
+            }
+            return any ? new PaintGlow(w, h, b) : null;
+        }
+
+        public boolean at(int x, int y) {
+            int i = y * w + x;
+            return x >= 0 && y >= 0 && x < w && y < h && (i >> 3) < bits.length && (bits[i >> 3] >> (i & 7) & 1) != 0;
+        }
+
+        public boolean[] on() {
+            boolean[] out = new boolean[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) out[y * w + x] = at(x, y);
+            return out;
+        }
+
+        public boolean valid() {
+            return w >= 1 && h >= 1 && w <= 64 && h <= 64 && bits.length == (w * h + 7) / 8;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof PaintGlow p && p.w == w && p.h == h && java.util.Arrays.equals(p.bits, bits);
+        }
+
+        @Override
+        public int hashCode() {
+            return (w * 31 + h) * 31 + java.util.Arrays.hashCode(bits);
+        }
+    }
+
+    public static final Supplier<DataComponentType<PaintGlow>> PAINT_GLOW = COMPONENTS.register("paint_glow",
+            () -> DataComponentType.<PaintGlow>builder().persistent(PaintGlow.CODEC).networkSynchronized(PaintGlow.STREAM_CODEC).build());
 
     /**
      * A piece of armour painted as it's worn, at the infusion altar: over its armour texture (the sheet the worn model

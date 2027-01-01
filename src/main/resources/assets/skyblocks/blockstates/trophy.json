@@ -1,18 +1,93 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,place=1,spinning=false": {
       "model": "skyblocks:block/trophy"
     },
-    "facing=east": {
+    "facing=north,place=1,spinning=true": {
+      "model": "skyblocks:block/trophy_base"
+    },
+    "facing=north,place=2,spinning=false": {
+      "model": "skyblocks:block/trophy_silver"
+    },
+    "facing=north,place=2,spinning=true": {
+      "model": "skyblocks:block/trophy_base"
+    },
+    "facing=north,place=3,spinning=false": {
+      "model": "skyblocks:block/trophy_bronze"
+    },
+    "facing=north,place=3,spinning=true": {
+      "model": "skyblocks:block/trophy_base"
+    },
+    "facing=east,place=1,spinning=false": {
       "model": "skyblocks:block/trophy",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,place=1,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
+      "y": 90
+    },
+    "facing=east,place=2,spinning=false": {
+      "model": "skyblocks:block/trophy_silver",
+      "y": 90
+    },
+    "facing=east,place=2,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
+      "y": 90
+    },
+    "facing=east,place=3,spinning=false": {
+      "model": "skyblocks:block/trophy_bronze",
+      "y": 90
+    },
+    "facing=east,place=3,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
+      "y": 90
+    },
+    "facing=south,place=1,spinning=false": {
       "model": "skyblocks:block/trophy",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,place=1,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
+      "y": 180
+    },
+    "facing=south,place=2,spinning=false": {
+      "model": "skyblocks:block/trophy_silver",
+      "y": 180
+    },
+    "facing=south,place=2,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
+      "y": 180
+    },
+    "facing=south,place=3,spinning=false": {
+      "model": "skyblocks:block/trophy_bronze",
+      "y": 180
+    },
+    "facing=south,place=3,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
+      "y": 180
+    },
+    "facing=west,place=1,spinning=false": {
       "model": "skyblocks:block/trophy",
+      "y": 270
+    },
+    "facing=west,place=1,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
+      "y": 270
+    },
+    "facing=west,place=2,spinning=false": {
+      "model": "skyblocks:block/trophy_silver",
+      "y": 270
+    },
+    "facing=west,place=2,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
+      "y": 270
+    },
+    "facing=west,place=3,spinning=false": {
+      "model": "skyblocks:block/trophy_bronze",
+      "y": 270
+    },
+    "facing=west,place=3,spinning=true": {
+      "model": "skyblocks:block/trophy_base",
       "y": 270
     }
   }

@@ -90,6 +90,17 @@ public class ShaderPaintScreen extends Screen {
     private int startX = -1, startY = -1, hoverX = -1, hoverY = -1;
     private final Button[] toolButtons = new Button[Tool.values().length];
     private Component problem;
+    /** Which pixels glow (glow paint; the icon only - worn: null); painting with glow; drawing mirrored (left to right). */
+    @Nullable
+    private boolean[] glow;
+    private boolean glowPaint, mirror;
+    private Button glowButton, mirrorButton, pasteButton;
+
+    /** A look copied (its pixels, skies and glow), to paste onto another item the same size - kept between visits to the altar. */
+    private record Look(int w, int h, int[] colours, int[] skies, boolean[] glow) {}
+
+    @Nullable
+    private static Look copied;
 
     // ---- armour, painted as it's worn ----
 
@@ -98,6 +109,8 @@ public class ShaderPaintScreen extends Screen {
         int w, h;
         int[] colours, original, skies;
         boolean[] region;
+        /** (The icon: which pixels glow - glow paint. Worn: null.) */
+        boolean[] glow;
         ArrayDeque<Object[]> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     }
 
@@ -128,6 +141,8 @@ public class ShaderPaintScreen extends Screen {
     private static final String[] QUICK = {"full", "trim", "stripes", "checker", "top", "bottom"};
     /** (the render test: open as worn - 1: in 3D, 2: flat) */
     static int testStart;
+    /** (the render test: open drawing mirrored, with glow paint on) */
+    static boolean testTools;
 
     public ShaderPaintScreen(BlockPos pos) {
         super(Component.translatable("screen.skyblocks.shader_paint"));
@@ -268,10 +283,16 @@ public class ShaderPaintScreen extends Screen {
             for (int c : used) {
                 colour = c; // (start with the brightest it uses)
             }
+            ModComponents.PaintGlow lit = item.get(ModComponents.PAINT_GLOW.get());
+            glow = lit != null && lit.w() == w && lit.h() == h ? lit.on() : new boolean[w * h];
             iconCanvas = new Canvas();
             active = iconCanvas;
             save();
             loadWorn(mc);
+            if (testTools) {
+                mirror = true;
+                glowPaint = true;
+            }
             if (testStart > 0 && wornCanvas != null) {
                 flat = testStart == 2;
                 switchTo(true, false);
@@ -316,7 +337,12 @@ public class ShaderPaintScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.shader_paint.undo"), b -> undo()).bounds(left, y, toolW / 2 - 1, 18).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.shader_paint.redo"), b -> redo()).bounds(left + toolW / 2 + 1, y, toolW / 2 - 1, 18).build());
         y += 20;
-        addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.shader_paint.grid"), b -> grid = !grid).bounds(left, y, toolW, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.shader_paint.grid"), b -> grid = !grid).bounds(left, y, toolW / 2 - 1, 18).build());
+        mirrorButton = addRenderableWidget(Button.builder(mirrorName(), b -> {
+            mirror = !mirror;
+            b.setMessage(mirrorName());
+        }).tooltip(Tooltip.create(Component.translatable("screen.skyblocks.shader_paint.mirror.tip"))).bounds(left + toolW / 2 + 1, y, toolW / 2 - 1, 18).build());
+        mirrorButton.active = !worn;
         y += 20;
         addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.shader_paint.all"), b -> skyAll(style()))
                 .bounds(left, y, toolW / 2 - 1, 18).build());
@@ -331,7 +357,14 @@ public class ShaderPaintScreen extends Screen {
             }
         }).bounds(left, y, toolW, 18).build());
         // the colour being painted with, typed in
-        hex = new EditBox(font, colX, 28 + 22, colW, 14, Component.translatable("screen.skyblocks.shader_paint.colour"));
+        hex = new EditBox(font, colX, 28 + 22, colW - 13, 14, Component.translatable("screen.skyblocks.shader_paint.colour"));
+        // (glow paint: what the colour brush paints stays bright in the dark - the icon only)
+        glowButton = addRenderableWidget(Button.builder(glowName(), b -> {
+            glowPaint = !glowPaint;
+            skyBrush = false;
+            b.setMessage(glowName());
+        }).tooltip(Tooltip.create(Component.translatable("screen.skyblocks.shader_paint.glow.tip"))).bounds(colX + colW - 11, 28 + 22, 11, 14).build());
+        glowButton.active = !worn;
         hex.setMaxLength(7);
         showHex();
         hex.setResponder(s -> {
@@ -385,6 +418,21 @@ public class ShaderPaintScreen extends Screen {
             iconB.active = worn;
             wornB.active = !worn && wornCanvas != null;
         }
+        if (problem == null && !worn) {
+            // (the look copied, and pasted onto another item the same size)
+            addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.shader_paint.copy"), b -> {
+                copied = new Look(w, h, colours.clone(), skies.clone(), glow == null ? new boolean[w * h] : glow.clone());
+                rebuildWidgets();
+            }).tooltip(Tooltip.create(Component.translatable("screen.skyblocks.shader_paint.copy.tip"))).bounds(88, 2, 34, 14).build());
+            Look c = copied;
+            boolean fits = c != null && c.w() == w && c.h() == h;
+            pasteButton = addRenderableWidget(Button.builder(Component.translatable("screen.skyblocks.shader_paint.paste"), b -> paste())
+                    .tooltip(Tooltip.create(c == null ? Component.translatable("screen.skyblocks.shader_paint.paste.none")
+                            : fits ? Component.translatable("screen.skyblocks.shader_paint.paste.tip")
+                            : Component.translatable("screen.skyblocks.shader_paint.paste.size", c.w(), c.h(), w, h)))
+                    .bounds(124, 2, 34, 14).build());
+            pasteButton.active = fits;
+        }
         if (worn) {
             // (3D / flat and Auto up by Icon / Worn; front, side, back over the 3D armour, as wide as there's room for)
             addRenderableWidget(Button.builder(Component.translatable(flat ? "screen.skyblocks.shader_paint.view.3d" : "screen.skyblocks.shader_paint.view.flat"), b -> {
@@ -432,6 +480,7 @@ public class ShaderPaintScreen extends Screen {
         active.original = original;
         active.skies = skies;
         active.region = region;
+        active.glow = glow;
         active.undo = undo;
         active.redo = redo;
     }
@@ -444,6 +493,7 @@ public class ShaderPaintScreen extends Screen {
         original = c.original;
         skies = c.skies;
         region = c.region;
+        glow = c.glow;
         undo = c.undo;
         redo = c.redo;
     }
@@ -837,6 +887,27 @@ public class ShaderPaintScreen extends Screen {
         }
     }
 
+    private Component mirrorName() {
+        return Component.translatable("screen.skyblocks.shader_paint.mirror").withStyle(mirror ? net.minecraft.ChatFormatting.AQUA : net.minecraft.ChatFormatting.RESET);
+    }
+
+    private Component glowName() {
+        return Component.literal("\u2600").withStyle(glowPaint ? net.minecraft.ChatFormatting.YELLOW : net.minecraft.ChatFormatting.DARK_GRAY);
+    }
+
+    /** The look copied, onto this item (the same size): its pixels, skies and glow - undoable. */
+    private void paste() {
+        Look c = copied;
+        if (c == null || c.w() != w || c.h() != h || worn || colours == null) {
+            return;
+        }
+        remember();
+        colours = c.colours().clone();
+        skies = c.skies().clone();
+        glow = c.glow().clone();
+        refreshUsed();
+    }
+
     private Component lookName() {
         return Component.translatable("screen.skyblocks.shader_paint.look", SkyblockPass.values()[pass].getDisplayName());
     }
@@ -874,8 +945,16 @@ public class ShaderPaintScreen extends Screen {
         return x >= 0 && y >= 0 && x < w && y < h && (colours[y * w + x] >>> 24) > 16;
     }
 
-    /** One pixel: the brush there (a sky only on a pixel that's there; a colour anywhere), or rubbed out. */
+    /** One pixel: the brush there - and (drawing mirrored) at its mirror image, across the middle. */
     private void set(int x, int y, boolean rubOut) {
+        setOne(x, y, rubOut);
+        if (mirror && !worn && w - 1 - x != x) {
+            setOne(w - 1 - x, y, rubOut);
+        }
+    }
+
+    /** One pixel: the brush there (a sky only on a pixel that's there; a colour anywhere), or rubbed out. */
+    private void setOne(int x, int y, boolean rubOut) {
         if (x < 0 || y < 0 || x >= w || y >= h) {
             return;
         }
@@ -897,6 +976,7 @@ public class ShaderPaintScreen extends Screen {
         } else if (rubOut) {
             colours[i] = 0;
             skies[i] = 0;
+            if (glow != null) glow[i] = false;
         } else {
             if (stroke != null && i < stroke.length) {
                 if (stroke[i]) {
@@ -914,6 +994,7 @@ public class ShaderPaintScreen extends Screen {
                 rgb = r << 16 | g << 8 | b;
             }
             colours[i] = glassAlpha() << 24 | rgb;
+            if (glow != null) glow[i] = glowPaint;
         }
     }
 
@@ -1011,7 +1092,7 @@ public class ShaderPaintScreen extends Screen {
         if (worn) {
             wornAuto = false; // (painted as worn now: its own)
         }
-        undo.push(new Object[] {colours.clone(), skies.clone()});
+        undo.push(new Object[] {colours.clone(), skies.clone(), glow == null ? null : glow.clone()});
         if (undo.size() > 64) {
             undo.removeLast();
         }
@@ -1023,10 +1104,11 @@ public class ShaderPaintScreen extends Screen {
             if (worn) {
                 wornAuto = false;
             }
-            redo.push(new Object[] {colours.clone(), skies.clone()});
+            redo.push(new Object[] {colours.clone(), skies.clone(), glow == null ? null : glow.clone()});
             Object[] s = undo.pop();
             colours = (int[]) s[0];
             skies = (int[]) s[1];
+            if (s.length > 2 && s[2] != null) glow = (boolean[]) s[2];
             refreshUsed();
         }
     }
@@ -1036,10 +1118,11 @@ public class ShaderPaintScreen extends Screen {
             if (worn) {
                 wornAuto = false;
             }
-            undo.push(new Object[] {colours.clone(), skies.clone()});
+            undo.push(new Object[] {colours.clone(), skies.clone(), glow == null ? null : glow.clone()});
             Object[] s = redo.pop();
             colours = (int[]) s[0];
             skies = (int[]) s[1];
+            if (s.length > 2 && s[2] != null) glow = (boolean[]) s[2];
             refreshUsed();
         }
     }
@@ -1460,12 +1543,22 @@ public class ShaderPaintScreen extends Screen {
         if (problem == null && skies != null && iconCanvas != null) {
             save();
             Canvas ic = iconCanvas;
-            Optional<ModComponents.ItemTexture> tex = redrawn(ic.colours, ic.original) ? Optional.of(ModComponents.ItemTexture.of(ic.w, ic.h, ic.colours)) : Optional.empty();
+            ModComponents.PaintGlow lit = ic.glow == null ? null : ModComponents.PaintGlow.of(ic.w, ic.h, lit(ic));
+            // (glowing pixels: kept on a texture of its own, even if their colours are as they were)
+            Optional<ModComponents.ItemTexture> tex = redrawn(ic.colours, ic.original) || lit != null
+                    ? Optional.of(ModComponents.ItemTexture.of(ic.w, ic.h, ic.colours)) : Optional.empty();
             // (worn: as painted; left to its icon's skies, none of its own)
             Optional<ModComponents.ArmorPaint> armor = wornCanvas == null || wornAuto ? Optional.empty() : Optional.of(armourPaint());
-            PacketDistributor.sendToServer(new ShaderPaintPayload(pos, ModComponents.ShaderPaint.of(ic.w, ic.h, ic.skies), tex, armor));
+            PacketDistributor.sendToServer(new ShaderPaintPayload(pos, ModComponents.ShaderPaint.of(ic.w, ic.h, ic.skies), tex, armor, Optional.ofNullable(lit)));
         }
         onClose();
+    }
+
+    /** The glowing pixels that are there (a glowing pixel since rubbed out, or painted over by a sky, doesn't count). */
+    private static boolean[] lit(Canvas c) {
+        boolean[] on = new boolean[c.w * c.h];
+        for (int i = 0; i < on.length && i < c.glow.length; i++) on[i] = c.glow[i] && (c.colours[i] >>> 24) > 16;
+        return on;
     }
 
     @Override
@@ -1546,6 +1639,24 @@ public class ShaderPaintScreen extends Screen {
             }
         }
         drawSkies(g, cx, cy, cell);
+        if (glow != null && cell >= 4) {
+            // (glowing pixels: a little bright spark in their corner)
+            int d = Math.max(2, cell / 4);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int i = y * w + x;
+                    if (glow[i] && (colours[i] >>> 24) > 16 && skies[i] == 0) {
+                        int x1 = cx + (x + 1) * cell - 1, y0 = cy + y * cell + 1;
+                        g.fill(x1 - d, y0, x1, y0 + d, 0xFFFFF4A0);
+                    }
+                }
+            }
+        }
+        if (mirror && !worn) {
+            // (the line drawing's mirrored across)
+            int mx = cx + w * cell / 2;
+            g.fill(mx, cy, mx + 1, cy + h * cell, 0xB060E0FF);
+        }
         if (grid && cell >= 6) {
             for (int x = 0; x <= w; x++) {
                 g.fill(cx + x * cell, cy, cx + x * cell + 1, cy + h * cell, 0x30FFFFFF);
@@ -1690,10 +1801,16 @@ public class ShaderPaintScreen extends Screen {
         } else {
             preview.remove(ModComponents.SHADER_PAINT.get());
         }
-        if (redrawn(ic.colours, ic.original)) {
+        ModComponents.PaintGlow lit = ic.glow == null ? null : ModComponents.PaintGlow.of(ic.w, ic.h, lit(ic));
+        if (redrawn(ic.colours, ic.original) || lit != null) {
             preview.set(ModComponents.ITEM_TEXTURE.get(), ModComponents.ItemTexture.of(ic.w, ic.h, ic.colours));
         } else {
             preview.remove(ModComponents.ITEM_TEXTURE.get());
+        }
+        if (lit != null) {
+            preview.set(ModComponents.PAINT_GLOW.get(), lit);
+        } else {
+            preview.remove(ModComponents.PAINT_GLOW.get());
         }
         float turn = (mc.level == null ? 0 : mc.level.getGameTime() + partialTick) * 2.5F;
         PoseStack pose = g.pose();

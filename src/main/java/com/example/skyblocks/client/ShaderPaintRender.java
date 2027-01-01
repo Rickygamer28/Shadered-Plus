@@ -230,13 +230,55 @@ public final class ShaderPaintRender {
         if (tex == null && (sprite == null || model.isCustomRenderer())) {
             return false;
         }
-        int w = tex != null ? tex.w() : sprite.contents().width(), h = tex != null ? tex.h() : sprite.contents().height();
+        // (its little boxes, one a pixel, worked out once for this look and kept - then only sent each frame)
+        ModComponents.PaintGlow glow = tex == null ? null : stack.get(ModComponents.PAINT_GLOW.get());
+        Built built = BUILT.computeIfAbsent(new Key(tex, sprite, paint, glow), k -> build(k.tex(), k.sprite(), k.paint(), k.glow()));
         PoseStack.Pose p = pose.last();
+        for (int pass = 0; pass < 2; pass++) {
+            float[] v = pass == 0 ? built.solid : built.glass;
+            int[] c = pass == 0 ? built.solidColour : built.glassColour;
+            boolean[] bright = pass == 0 ? built.solidGlow : built.glassGlow;
+            if (c.length == 0) continue;
+            VertexConsumer vc = buffers.getBuffer(pass == 1 ? RenderType.entityTranslucent(WHITE) : RenderType.entityCutoutNoCull(WHITE));
+            for (int f = 0, i = 0; f < c.length; f++, i += 15) {
+                for (int k = 0; k < 12; k += 3) {
+                    vc.addVertex(p, v[i + k], v[i + k + 1], v[i + k + 2]).setColor(c[f]).setUv(0.5F, 0.5F).setOverlay(overlay)
+                            .setLight(bright != null && bright[f] ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light) // (glow paint: bright in the dark)
+                            .setNormal(p, v[i + 12], v[i + 13], v[i + 14]);
+                }
+            }
+        }
+        return true;
+    }
+
+    /** A look (its texture, or its sprite; its painted skies) and the faces of its pixels' boxes, solid and see-through. */
+    private record Key(@Nullable ModComponents.ItemTexture tex, @Nullable TextureAtlasSprite sprite, @Nullable ModComponents.ShaderPaint paint,
+                       @Nullable ModComponents.PaintGlow glow) {}
+
+    private static final class Built {
+        float[] solid, glass;
+        int[] solidColour, glassColour;
+        /** (Each face glowing - glow paint - or null: none do.) */
+        boolean[] solidGlow, glassGlow;
+    }
+
+    /** The looks lately drawn (the least lately drawn let go past 64). */
+    private static final java.util.Map<Key, Built> BUILT = new java.util.LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Key, Built> eldest) {
+            return size() > 64;
+        }
+    };
+
+    private static Built build(@Nullable ModComponents.ItemTexture tex, @Nullable TextureAtlasSprite sprite, @Nullable ModComponents.ShaderPaint paint,
+                               @Nullable ModComponents.PaintGlow glow) {
+        int w = tex != null ? tex.w() : sprite.contents().width(), h = tex != null ? tex.h() : sprite.contents().height();
         float pw = 1.0F / w, ph = 1.0F / h, z0 = 7.5F / 16.0F, z1 = 8.5F / 16.0F;
         boolean fits = paint != null && paint.w() == w && paint.h() == h;
+        Built b = new Built();
         // the solid pixels, then the see-through ones (drawn so what's behind them shows through)
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = null;
+            FaceList out = new FaceList();
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     int c = tex != null ? tex.at(x, y) : argb(sprite, x, y);
@@ -250,16 +292,71 @@ public final class ShaderPaintRender {
                     if (!glass) {
                         c |= 0xFF000000;
                     }
-                    if (vc == null) {
-                        vc = buffers.getBuffer(glass ? RenderType.entityTranslucent(WHITE) : RenderType.entityCutoutNoCull(WHITE));
-                    }
                     float x0 = x * pw, x1 = (x + 1) * pw, y0 = 1.0F - (y + 1) * ph, y1 = 1.0F - y * ph;
-                    box(vc, p, x0, y0, z0, x1, y1, z1, c, light, overlay, empty(tex, sprite, x - 1, y, w, h), empty(tex, sprite, x + 1, y, w, h),
+                    out.glowing = glow != null && glow.w() == w && glow.h() == h && glow.at(x, y);
+                    box(out, x0, y0, z0, x1, y1, z1, c, empty(tex, sprite, x - 1, y, w, h), empty(tex, sprite, x + 1, y, w, h),
                             empty(tex, sprite, x, y + 1, w, h), empty(tex, sprite, x, y - 1, w, h));
                 }
             }
+            if (pass == 0) {
+                b.solid = out.v();
+                b.solidColour = out.c();
+                b.solidGlow = out.g();
+            } else {
+                b.glass = out.v();
+                b.glassColour = out.c();
+                b.glassGlow = out.g();
+            }
         }
-        return true;
+        return b;
+    }
+
+    /** Faces as they're worked out: each its four corners, its normal (15 floats), and its colour. */
+    private static final class FaceList {
+        private float[] v = new float[15 * 64];
+        private int[] c = new int[64];
+        private boolean[] g = new boolean[64];
+        private int n;
+        /** (The faces added now glow; whether any have.) */
+        boolean glowing, anyGlow;
+
+        void add(int colour, float nx, float ny, float nz, float... corners) {
+            if (n == c.length) {
+                c = java.util.Arrays.copyOf(c, n * 2);
+                g = java.util.Arrays.copyOf(g, n * 2);
+                v = java.util.Arrays.copyOf(v, n * 2 * 15);
+            }
+            g[n] = glowing;
+            anyGlow |= glowing;
+            System.arraycopy(corners, 0, v, n * 15, 12);
+            v[n * 15 + 12] = nx;
+            v[n * 15 + 13] = ny;
+            v[n * 15 + 14] = nz;
+            c[n++] = colour;
+        }
+
+        float[] v() {
+            return java.util.Arrays.copyOf(v, n * 15);
+        }
+
+        int[] c() {
+            return java.util.Arrays.copyOf(c, n);
+        }
+
+        @Nullable
+        boolean[] g() {
+            return anyGlow ? java.util.Arrays.copyOf(g, n) : null;
+        }
+    }
+
+    private static void box(FaceList out, float x0, float y0, float z0, float x1, float y1, float z1, int c,
+                            boolean west, boolean east, boolean down, boolean up) {
+        out.add(c, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+        out.add(c, 0, 0, -1, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);
+        if (west) out.add(c, -1, 0, 0, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
+        if (east) out.add(c, 1, 0, 0, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
+        if (down) out.add(c, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
+        if (up) out.add(c, 0, 1, 0, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);
     }
 
     private static boolean empty(@Nullable ModComponents.ItemTexture tex, @Nullable TextureAtlasSprite sprite, int x, int y, int w, int h) {

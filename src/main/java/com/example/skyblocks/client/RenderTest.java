@@ -957,7 +957,11 @@ public final class RenderTest {
             "ck3 3882.10 -60 21.00 0 14", "ck3 3881.00 -60 21.40 -45 14", "ck3 3883.70 -60 21.00 0 14", "ck3 3882.60 -60 21.40 -45 14", "ck3 3885.30 -60 21.00 0 14", "ck3 3884.20 -60 21.40 -45 14",
             // the second round's illusions and time (IllusionTwoTest)
             "il2glass 3968 -59.55 1.9 0 6", "il2runes 3984 -57.2 -3 0 32", "il2runes night 3984 -57.2 -3 0 32", "il2moon night 3998.5 -59.2 0.6 0 16", "il2wand 4010.2 -59.2 0.2 0 -4",
-            "il2pit night 4021.5 -58.0 1.4 0 62", "il2phase 4029.5 -60 2.6 0 5", "il2rift 4040 -59.6 -0.4 0 2", "il2beam 4054.5 -59.4 -7 0 -38"
+            "il2pit night 4021.5 -58.0 1.4 0 62", "il2phase 4029.5 -60 2.6 0 5", "il2rift 4040 -59.6 -0.4 0 2", "il2beam 4054.5 -59.4 -7 0 -38",
+            // the second round's toys (ToysTwoTest)
+            "t2plush 4077 -59.6 2.2 0 36", "t2row 4079.5 -58 4.6 0 32", "t2trophy 4076.5 -60 16.3 0 14", "t2trophy 4074.5 -60 17.2 0 26",
+            "t2trophy 4077.5 -60 16.7 0 20", "t2spin 4084.5 -60 16.5 0 14",
+            "t2altar open 4094 -60 4 4094.5 -60 2.4 0 15", "t2glow night 4103 -60 16.2 0 0"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1208,6 +1212,9 @@ public final class RenderTest {
                                 for (String c : IllusionTwoTest.SCENE) { // (the second round's illusions and time)
                                     run(server, c);
                                 }
+                                for (String c : ToysTwoTest.SCENE) { // (the second round's toys)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1400,6 +1407,7 @@ public final class RenderTest {
                             where = GardenTwoTest.setup(mc, where);
                             where = CatCheckTest.setup(mc, where);
                             where = IllusionTwoTest.setup(mc, where);
+                            where = ToysTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1907,6 +1915,7 @@ public final class RenderTest {
                         PhotoTwoTest.tick(mc, ticks, spot);
                         GardenTwoTest.tick(mc, ticks, spot);
                         IllusionTwoTest.tick(mc, ticks, spot);
+                        ToysTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Arcade cabinet -> server: the holder of a game's best score claims its trophy (once for each best score). */
+/** Arcade cabinet -> server: a player on a game's scoreboard claims their trophy - gold, silver or bronze (once for each new score there). */
 public record TrophyClaimPayload(BlockPos pos, int game) implements CustomPacketPayload {
     public static final Type<TrophyClaimPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "trophy_claim"));
     public static final StreamCodec<ByteBuf, TrophyClaimPayload> STREAM_CODEC = StreamCodec.composite(
@@ -33,12 +33,14 @@ public record TrophyClaimPayload(BlockPos pos, int game) implements CustomPacket
                 return;
             }
             String name = player.getGameProfile().getName();
-            if (!be.claim(p.game(), name)) {
+            int place = be.claim(p.game(), name);
+            if (place == 0) {
                 player.displayClientMessage(Component.translatable("message.skyblocks.trophy_no"), true);
                 return;
             }
             ItemStack trophy = new ItemStack(ModItems.TROPHY.get());
-            trophy.set(ModComponents.TROPHY.get(), new ModComponents.Trophy(name, ArcadeBlockEntity.TITLES[p.game()], be.best(p.game())));
+            trophy.set(ModComponents.TROPHY.get(), new ModComponents.Trophy(name, ArcadeBlockEntity.TITLES[p.game()],
+                    be.top(p.game(), place - 1), place, java.util.Optional.of(new net.minecraft.world.item.component.ResolvableProfile(player.getGameProfile()))));
             if (!player.getInventory().add(trophy)) {
                 player.drop(trophy, false);
             }

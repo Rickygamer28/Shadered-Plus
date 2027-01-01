@@ -1,0 +1,43 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "gold": "minecraft:block/gold_block",
+  "base": "minecraft:block/polished_blackstone",
+  "plaque": "skyblocks:block/trophy_plaque",
+  "particle": "minecraft:block/gold_block"
+ },
+ "elements": [
+  {
+   "from": [
+    3,
+    0,
+    4
+   ],
+   "to": [
+    13,
+    4,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plaque"
+    },
+    "south": {
+     "texture": "#base"
+    },
+    "east": {
+     "texture": "#base"
+    },
+    "west": {
+     "texture": "#base"
+    },
+    "up": {
+     "texture": "#base"
+    },
+    "down": {
+     "texture": "#base"
+    }
+   }
+  }
+ ]
+}

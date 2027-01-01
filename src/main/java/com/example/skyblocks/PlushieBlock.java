@@ -30,9 +30,13 @@ public class PlushieBlock extends HorizontalDirectionalBlock implements net.mine
     public static final MapCodec<PlushieBlock> CODEC = simpleCodec(PlushieBlock::new);
     private static final VoxelShape SHAPE = Block.box(3.5, 0, 3.5, 12.5, 11, 13);
 
+    /** Squeezed: 0 as it sits, 1 squashed down, 2 springing back up (a little taller, a moment) - then as it was. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty SQUISH =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("squish", 0, 2);
+
     public PlushieBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SQUISH, 0));
     }
 
     @Override
@@ -42,7 +46,7 @@ public class PlushieBlock extends HorizontalDirectionalBlock implements net.mine
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, SQUISH);
     }
 
     @Override
@@ -60,10 +64,21 @@ public class PlushieBlock extends HorizontalDirectionalBlock implements net.mine
         if (level.isClientSide) {
             level.addParticle(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5, 0, 0.05, 0);
         } else {
+            level.setBlock(pos, state.setValue(SQUISH, 1), Block.UPDATE_CLIENTS); // (squashed down...)
+            level.scheduleTick(pos, this, 3);
             level.playSound(null, pos, SoundEvents.WOOL_HIT, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.5F, 1.6F + level.random.nextFloat() * 0.4F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** (...springing back up, a little taller for a moment, then as it sat) */
+    @Override
+    protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        int s = state.getValue(SQUISH);
+        if (s == 0) return;
+        level.setBlock(pos, state.setValue(SQUISH, s == 1 ? 2 : 0), Block.UPDATE_CLIENTS);
+        if (s == 1) level.scheduleTick(pos, this, 3);
     }
 
     /** Worn on your head (the helmet slot), as a hat. */

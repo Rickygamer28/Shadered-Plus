@@ -34,6 +34,13 @@ public final class ClientSetup {
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.example.skyblocks.ModItems.BLANK_RECORD.get(),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "coloured"),
                 (stack, level, entity, seed) -> stack.has(com.example.skyblocks.ModComponents.VINYL.get()) ? 1.0F : 0.0F));
+        // (a trophy's place: a silver or bronze cup its own model)
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.example.skyblocks.ModItems.TROPHY.get(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "place"),
+                (stack, level, entity, seed) -> {
+                    com.example.skyblocks.ModComponents.Trophy t = stack.get(com.example.skyblocks.ModComponents.TROPHY.get());
+                    return t == null || t.place() == 1 ? 0.0F : t.place() == 2 ? 0.5F : 1.0F;
+                }));
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(com.example.skyblocks.ModItems.SUN_JAR.get(),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.example.skyblocks.SkyBlocksMod.MOD_ID, "sun"),
                 (stack, level, entity, seed) -> com.example.skyblocks.SunJarBlock.full(stack) ? 1.0F : 0.0F));
@@ -522,6 +529,7 @@ public final class ClientSetup {
         event.register(FountainRenderer.WATER_STATUE);
         event.register(FountainRenderer.SKY_STATUE);
         for (var top : ChairSeatRenderer.TOPS) event.register(top);
+        for (var m : TrophyRenderer.CUPS) event.register(m);
         event.register(MusicBoxRenderer.LID);
         event.register(MusicBoxRenderer.DANCER);
         event.register(MusicBoxRenderer.KEY);

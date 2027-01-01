@@ -1262,10 +1262,17 @@ public class ArcadeScreen extends Screen {
         ArcadeBlockEntity be = Minecraft.getInstance().level != null && Minecraft.getInstance().level.getBlockEntity(pos) instanceof ArcadeBlockEntity a ? a : null;
         if (be != null) {
             int best = be.best(game);
-            String line = best > 0 ? "HI-SCORE " + best + " - " + be.bestBy(game) : "NO HI-SCORE YET";
-            drawCentred(g, line, x0 + W / 2, y0 + H + 9, 0xFFE9F27A);
+            // (between games: the scoreboard's top three in turn, each in its trophy's colour - while playing, the best to beat)
+            int on = 1;
+            while (on < 3 && be.top(game, on) > 0) on++;
+            int shown = mode == Mode.PLAYING ? 0 : (ticks / 50) % on;
+            String line = best <= 0 ? "NO HI-SCORE YET" : shown == 0 ? "HI-SCORE " + best + " - " + be.bestBy(game)
+                    : (shown == 1 ? "2ND " : "3RD ") + be.top(game, shown) + " - " + be.topBy(game, shown);
+            drawCentred(g, line, x0 + W / 2, y0 + H + 9, shown == 0 ? 0xFFE9F27A : shown == 1 ? 0xFFD8E2EE : 0xFFE0A06A);
             if (mode != Mode.PLAYING && canClaim() && (ticks / 10) % 2 == 0) {
-                drawCentred(g, "T: CLAIM YOUR TROPHY!", x0 + W / 2, y0 + H - 12, 0xFFFFC23A);
+                int place = Minecraft.getInstance().player == null ? 1 : be.placeOf(game, Minecraft.getInstance().player.getGameProfile().getName());
+                drawCentred(g, place == 2 ? "T: CLAIM YOUR SILVER TROPHY!" : place == 3 ? "T: CLAIM YOUR BRONZE TROPHY!" : "T: CLAIM YOUR TROPHY!",
+                        x0 + W / 2, y0 + H - 12, 0xFFFFC23A);
             }
         }
     }

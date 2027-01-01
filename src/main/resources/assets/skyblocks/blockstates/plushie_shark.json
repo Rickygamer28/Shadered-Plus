@@ -1,18 +1,48 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,squish=0": {
       "model": "skyblocks:block/plushie_shark"
     },
-    "facing=east": {
+    "facing=north,squish=1": {
+      "model": "skyblocks:block/plushie_shark_squashed"
+    },
+    "facing=north,squish=2": {
+      "model": "skyblocks:block/plushie_shark_springing"
+    },
+    "facing=east,squish=0": {
       "model": "skyblocks:block/plushie_shark",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,squish=1": {
+      "model": "skyblocks:block/plushie_shark_squashed",
+      "y": 90
+    },
+    "facing=east,squish=2": {
+      "model": "skyblocks:block/plushie_shark_springing",
+      "y": 90
+    },
+    "facing=south,squish=0": {
       "model": "skyblocks:block/plushie_shark",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,squish=1": {
+      "model": "skyblocks:block/plushie_shark_squashed",
+      "y": 180
+    },
+    "facing=south,squish=2": {
+      "model": "skyblocks:block/plushie_shark_springing",
+      "y": 180
+    },
+    "facing=west,squish=0": {
       "model": "skyblocks:block/plushie_shark",
+      "y": 270
+    },
+    "facing=west,squish=1": {
+      "model": "skyblocks:block/plushie_shark_squashed",
+      "y": 270
+    },
+    "facing=west,squish=2": {
+      "model": "skyblocks:block/plushie_shark_springing",
       "y": 270
     }
   }

@@ -1,3 +1,17 @@
 {
-  "parent": "skyblocks:block/trophy"
+  "parent": "skyblocks:block/trophy",
+  "overrides": [
+    {
+      "predicate": {
+        "skyblocks:place": 0.5
+      },
+      "model": "skyblocks:item/trophy_silver"
+    },
+    {
+      "predicate": {
+        "skyblocks:place": 1.0
+      },
+      "model": "skyblocks:item/trophy_bronze"
+    }
+  ]
 }
