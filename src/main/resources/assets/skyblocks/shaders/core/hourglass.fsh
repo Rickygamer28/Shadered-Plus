@@ -8,6 +8,7 @@
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform float GameTime;
+uniform vec4 Sand; // (its sand's colour; w 0: the glowing gold it has at first)
 
 in vec3 lp;
 flat in vec3 eye;
@@ -100,15 +101,17 @@ void main() {
         if (s < 0.0015) {
             vec3 n = sandNormal(p);
             float diff = 0.55 + 0.45 * max(dot(n, light), 0.0);
-            vec3 c = mix(vec3(0.85, 0.55, 0.18), vec3(1.0, 0.82, 0.42), diff);
+            bool gold = Sand.w < 0.5;
+            vec3 dark = gold ? vec3(0.85, 0.55, 0.18) : Sand.rgb * 0.78, lit = gold ? vec3(1.0, 0.82, 0.42) : mix(Sand.rgb, vec3(1.0), 0.18);
+            vec3 c = mix(dark, lit, diff);
             // grains, and glints that come and go
             vec3 cell = floor(p * 160.0);
             float grain = hash3(cell);
             c *= 0.85 + 0.25 * grain;
             float glint = step(0.985, hash3(cell + floor(t * 0.15 + grain * 7.0)));
-            c += vec3(1.0, 0.95, 0.75) * glint * 1.2;
-            c += vec3(1.0, 0.65, 0.2) * 0.25; // (its own glow)
-            if (which == 3) c = vec3(1.0, 0.8, 0.4) * 1.1;
+            c += (gold ? vec3(1.0, 0.95, 0.75) : mix(Sand.rgb, vec3(1.0), 0.6)) * glint * 1.2;
+            c += (gold ? vec3(1.0, 0.65, 0.2) : Sand.rgb) * 0.25; // (its own glow)
+            if (which == 3) c = (gold ? vec3(1.0, 0.8, 0.4) : mix(Sand.rgb, vec3(1.0), 0.12)) * 1.1;
             col += (1.0 - alpha) * c;
             alpha = 1.0;
             if (depthT < 0.0) depthT = tt;

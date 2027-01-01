@@ -9,6 +9,8 @@
 // 4 ripple  - a hole opening from its middle in rings, a magenta wave at its edge
 // 5 shatter - cracks run across it, then it falls apart shard by shard, each glowing at its edges as it goes
 // 6 melt    - it runs down from the top like hot glass, glowing amber where it's melting, drips running down it
+// 7 glitch  - it breaks up into flickering digital blocks: bands of it jumping sideways, colours split, square by
+//             square blinking out
 
 uniform sampler2D Sampler0;
 uniform float GameTime;
@@ -119,6 +121,23 @@ void main() {
             vec3 glow = mix(vec3(0.9, 0.25, 0.05), vec3(1.0, 0.8, 0.35), hot * hot);
             col = mix(col, col * vec3(1.1, 0.75, 0.5) + glow * 0.3, smoothstep(0.35, 0.0, e) * smoothstep(0.0, 0.15, gone));
             col = mix(col, glow * 1.5, hot * 0.85);
+        } else if (mode == 7) {
+            float tick = floor(t * 14.0); // (jumping about fourteen times a second)
+            float band = floor(face.y * 10.0);
+            float jit = hash(vec2(band, tick) + s);
+            float on = smoothstep(0.0, 0.25, gone);
+            vec2 f = face + vec2((jit - 0.5) * 0.35 * on * step(0.55, jit), 0.0); // (some bands torn sideways)
+            vec2 cell = floor(f * vec2(6.0, 10.0));
+            float when = hash(cell + s) * 0.85 + 0.08;
+            float e = when - gone;
+            if (e < 0.0) discard;
+            if (e < 0.14 && hash(cell + vec2(tick, 3.3) + s) > 0.5) discard; // (blinking, just before it's gone)
+            vec3 split = vec3(col.r * 1.35, col.g * 0.55, col.b * 1.45); // (its colours pulled apart)
+            col = mix(col, split, step(0.7, jit) * on);
+            vec3 neon = mix(vec3(1.0, 0.15, 0.65), vec3(0.15, 1.0, 0.9), hash(cell + vec2(tick, 7.1)));
+            col = mix(col, neon * 1.5, smoothstep(0.14, 0.0, e) * 0.85);
+            vec2 inCell = fract(f * vec2(6.0, 10.0));
+            col *= 1.0 - 0.25 * on * step(0.9, max(inCell.x, inCell.y)); // (its squares' edges showing)
         } else if (mode == 4) {
             float r = length(face - 0.5) * 1.42;
             float wob = 0.04 * sin(atan(face.y - 0.5, face.x - 0.5) * 6.0 + t * 3.0);

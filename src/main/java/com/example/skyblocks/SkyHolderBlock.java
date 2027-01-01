@@ -113,6 +113,63 @@ public class SkyHolderBlock extends BaseEntityBlock {
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /**
+     * Empty hand - a rift: right-click, its size (small, medium, large); sneaking, fixed facing the way it faces you now,
+     * or turning to face you again. A beacon: its beam (straight, a twisting spiral, a searchlight sweeping the sky).
+     */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof SkyHolderBlockEntity holder)) {
+            return net.minecraft.world.InteractionResult.PASS; // (only with an empty hand: a block in it is placed as ever)
+        }
+        if (!level.isClientSide) {
+            String message;
+            if (kind == Kind.RIFT && player.isShiftKeyDown()) {
+                if (Float.isNaN(holder.fixedYaw)) {
+                    holder.fixedYaw = (float) Math.toDegrees(Math.atan2(player.getX() - (pos.getX() + 0.5), player.getZ() - (pos.getZ() + 0.5)));
+                    message = "message.skyblocks.sky_rift.fixed";
+                } else {
+                    holder.fixedYaw = Float.NaN;
+                    message = "message.skyblocks.sky_rift.turning";
+                }
+            } else if (kind == Kind.RIFT) {
+                holder.size = (holder.size + 1) % SkyHolderBlockEntity.SIZES.length;
+                message = "message.skyblocks.sky_rift.size." + SkyHolderBlockEntity.SIZES[holder.size];
+            } else {
+                holder.beam = (holder.beam + 1) % SkyHolderBlockEntity.BEAMS.length;
+                message = "message.skyblocks.sky_beacon.beam." + SkyHolderBlockEntity.BEAMS[holder.beam];
+            }
+            holder.changed();
+            player.displayClientMessage(Component.translatable(message), true);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, 1.2F);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A beacon: a redstone pulse (rising) makes its beam flare (seen by all - a block event). */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        if (level.isClientSide || kind != Kind.BEACON || !(level.getBlockEntity(pos) instanceof SkyHolderBlockEntity holder)) return;
+        boolean powered = level.hasNeighborSignal(pos);
+        if (powered && !holder.powered) {
+            level.blockEvent(pos, this, FLARE, 0);
+            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 1.6F);
+        }
+        holder.powered = powered;
+    }
+
+    static final int FLARE = 3;
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == FLARE) {
+            if (level.isClientSide && level.getBlockEntity(pos) instanceof SkyHolderBlockEntity holder) holder.flaredAt = level.getGameTime();
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
+    }
+
     private String name() {
         return switch (kind) {
             case RIFT -> "sky_rift";

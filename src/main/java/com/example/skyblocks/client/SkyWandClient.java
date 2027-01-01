@@ -18,6 +18,19 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class SkyWandClient {
     private SkyWandClient() {}
 
+    /** Sneak + scroll with it in hand: its brush, thinner or thicker. */
+    @SubscribeEvent
+    public static void onScroll(InputEvent.MouseScrollingEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null || mc.player == null || event.getScrollDeltaY() == 0 || !mc.options.keyShift.isDown()
+                || !(mc.player.getMainHandItem().getItem() instanceof SkyWandItem)) {
+            return;
+        }
+        PacketDistributor.sendToServer(new com.example.skyblocks.WandBrushPayload(event.getScrollDeltaY() > 0 ? 1 : -1));
+        mc.player.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.4F, event.getScrollDeltaY() > 0 ? 1.5F : 1.1F);
+        event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void attack(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();

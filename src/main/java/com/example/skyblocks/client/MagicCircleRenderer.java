@@ -29,7 +29,7 @@ import org.joml.Matrix4f;
 public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEntity> {
     static ShaderInstance shader;
     /** Each rune's colour. */
-    private static final int[] COLOUR = {0xFFFFFF, 0xC0F2FF, 0xFF7799, 0xFFCC4D, 0x77FF88, 0x99FF4D, 0x8C99FF, 0xFF9A3C, 0x4DD8FF};
+    private static final int[] COLOUR = {0xFFFFFF, 0xC0F2FF, 0xFF7799, 0xFFCC4D, 0x77FF88, 0x99FF4D, 0x8C99FF, 0xFF9A3C, 0x4DD8FF, 0xFF5A24, 0x5CFFB0};
     private static final int AROUND = 48;
     /** Round the ring: each point's cos and sin (worked out once, not each frame). */
     private static final float[] COS = new float[AROUND + 1], SIN = new float[AROUND + 1];
@@ -83,7 +83,7 @@ public class MagicCircleRenderer implements BlockEntityRenderer<ChalkRuneBlockEn
         }
         if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls - its light too)
         int rune = be.getBlockState().getValue(ChalkRuneBlock.RUNE);
-        int colour = COLOUR[Mth.clamp(rune, 0, 8)];
+        int colour = COLOUR[Mth.clamp(rune, 0, COLOUR.length - 1)];
         ShaderLightRenderer.add(pose, 0.5F, 0.3F, 0.5F, ring + 2.5F, colour);
         Matrix4f m = new Matrix4f(pose.last().pose());
         float reach = ring + 0.5F;

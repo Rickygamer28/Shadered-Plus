@@ -65,6 +65,7 @@ public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
             return;
         }
         boolean blood = MoonJarBlock.bloodMoon(level); // (a blood moon: red all night, its light too)
+        moonlitFlowers(be, level, blood);
         ShaderLightRenderer.add(pose, 0.5F, 0.35F, 0.5F, 9.0F, blood ? 0xFF5A3C : 0xDCE6FF); // (its light: a cool, pale white)
         float t = level.getGameTime() + partialTick;
         pose.pushPose();
@@ -79,6 +80,41 @@ public class MoonJarRenderer implements BlockEntityRenderer<SimpleRenderedBlockE
         vertex(vc, m, s, s, 1, 1, phase, red);
         vertex(vc, m, -s, s, -1, 1, phase, red);
         pose.popPose();
+    }
+
+    /** Each jar's flowers round it (found every five seconds), and when its next mote of light rises. */
+    private static final java.util.Map<SimpleRenderedBlockEntity, long[]> FLOWERS_AT = new java.util.WeakHashMap<>();
+    private static final java.util.Map<SimpleRenderedBlockEntity, java.util.List<net.minecraft.core.BlockPos>> FLOWERS = new java.util.WeakHashMap<>();
+
+    /**
+     * Moonlit flowers: at night, the flowers within four blocks of a jar holding the moon have soft motes of its light
+     * drifting up off their petals (a blood moon's, rose red).
+     */
+    private static void moonlitFlowers(SimpleRenderedBlockEntity be, Level level, boolean blood) {
+        long day = level.getDayTime() % 24000L, now = level.getGameTime();
+        if (day < 13000L || day > 23000L || level.dimensionType().hasFixedTime()) return;
+        net.minecraft.core.BlockPos pos = be.getBlockPos();
+        if (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(pos.getCenter()) > 32 * 32) return; // (motes too small to see from further)
+        long[] at = FLOWERS_AT.computeIfAbsent(be, k -> new long[] {Long.MIN_VALUE, 0});
+        java.util.List<net.minecraft.core.BlockPos> flowers = FLOWERS.get(be);
+        if (flowers == null || now - at[0] >= 100 || now < at[0]) {
+            at[0] = now;
+            flowers = new java.util.ArrayList<>();
+            for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(pos.offset(-4, -2, -4), pos.offset(4, 2, 4))) {
+                BlockState st = level.getBlockState(p);
+                if (st.is(net.minecraft.tags.BlockTags.FLOWERS) && st.getCollisionShape(level, p).isEmpty()) flowers.add(p.immutable());
+            }
+            FLOWERS.put(be, flowers);
+        }
+        if (flowers.isEmpty() || now < at[1]) return;
+        var random = level.random;
+        at[1] = now + 3 + random.nextInt(Math.max(1, 24 / flowers.size()) + 3); // (a flower or two lit at a time: the more of them, the more often)
+        net.minecraft.core.BlockPos f = flowers.get(random.nextInt(flowers.size()));
+        double x = f.getX() + 0.3 + random.nextDouble() * 0.4, y = f.getY() + 0.45 + random.nextDouble() * 0.35, z = f.getZ() + 0.3 + random.nextDouble() * 0.4;
+        org.joml.Vector3f c = blood ? new org.joml.Vector3f(1.0F, 0.45F, 0.42F) : new org.joml.Vector3f(0.82F, 0.88F, 1.0F);
+        level.addParticle(new net.minecraft.core.particles.DustParticleOptions(c, 0.55F + random.nextFloat() * 0.25F), x, y, z, 0, 0.02, 0);
+        if (random.nextInt(3) == 0) level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, x, y, z,
+                (random.nextDouble() - 0.5) * 0.004, 0.012 + random.nextDouble() * 0.01, (random.nextDouble() - 0.5) * 0.004);
     }
 
     /** (red: a blood moon, carried in green) */

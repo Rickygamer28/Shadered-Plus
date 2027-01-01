@@ -70,6 +70,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
         protected void onContentsChanged(int slot) {
             countShards();
             machines.clear();
+            machinesAt = Long.MIN_VALUE; // (looked for again straight away)
             changed();
         }
     };
@@ -135,6 +136,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     public void toggleFocus() {
         focus = 1 - focus;
         machines.clear();
+        machinesAt = Long.MIN_VALUE; // (looked for again straight away)
         changed();
     }
 
@@ -152,6 +154,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     private boolean running;
     private float randomOwed;
     private final List<BlockPos> machines = new ArrayList<>();
+    private long machinesAt = Long.MIN_VALUE;
 
     /** (client) Its rings' turn, eased up to speed and down when it stops. */
     public float spin, spinSpeed, shownOn;
@@ -197,6 +200,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
     public void setRadius(int i) {
         radius = Math.floorMod(i, RADII.length);
         machines.clear();
+        machinesAt = Long.MIN_VALUE; // (looked for again straight away)
         changed();
     }
 
@@ -387,7 +391,9 @@ public class TimeCrystalBlockEntity extends BlockEntity {
             return;
         }
         // machines: their ticks run again (the list found again every second)
-        if (machines.isEmpty() || level.getGameTime() % 20 == 0) {
+        long t = level.getGameTime();
+        if (machinesAt == Long.MIN_VALUE || t - machinesAt >= 20 || t < machinesAt) { // (once a second - none found too: not every tick)
+            machinesAt = t;
             findMachines(level);
         }
         int budget = MOST_TICKS;
@@ -594,6 +600,7 @@ public class TimeCrystalBlockEntity extends BlockEntity {
             quietShards = tag.getInt("quiet_shards");
         }
         machines.clear();
+        machinesAt = Long.MIN_VALUE; // (looked for again straight away)
     }
 
     @Override

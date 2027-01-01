@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  * (as with bone meal, now and then); moon - night vision.
  */
 public class ChalkRuneBlockEntity extends BlockEntity {
-    public static final String[] RUNES = {"", "feather", "heart", "ward", "swift", "growth", "moon", "haste", "breath"};
+    public static final String[] RUNES = {"", "feather", "heart", "ward", "swift", "growth", "moon", "haste", "breath", "ember", "fortune"};
     /** (client and server) How far its ring reaches (2, 3), or 0: not closed. */
     private int ring;
 
@@ -147,6 +147,14 @@ public class ChalkRuneBlockEntity extends BlockEntity {
                         keep(e, MobEffects.DOLPHINS_GRACE, linger, 0);
                     }
                 }
+                case 9 -> { // ember: fire resistance, and anyone burning put out
+                    keep(e, MobEffects.FIRE_RESISTANCE, linger, 0);
+                    if (e.isOnFire()) {
+                        e.clearFire();
+                        level.playSound(null, e.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4F, 1.6F);
+                    }
+                }
+                case 10 -> keep(e, MobEffects.LUCK, linger, amp); // fortune: luck (better fishing and chest loot)
                 default -> {}
             }
         }

@@ -55,10 +55,14 @@ public class SkyRiftRenderer implements BlockEntityRenderer<SkyHolderBlockEntity
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         double dx = cam.x - (be.getBlockPos().getX() + 0.5), dz = cam.z - (be.getBlockPos().getZ() + 0.5);
         ps.pushPose();
-        ps.translate(0.5F, 0.0F, 0.5F);
-        ps.mulPose(Axis.YP.rotation((float) Math.atan2(dx, dz)));
-        Matrix4f m = ps.last().pose();
         float base = (16.0F - HEIGHT * 16.0F) / 32.0F + 0.15F;
+        // (its size: grown or shrunk about its middle; fixed facing one way, or turned to face you)
+        float grow = SIZE[Math.floorMod(be.size, SIZE.length)], mid = base + HEIGHT * 0.5F;
+        ps.translate(0.5F, mid, 0.5F);
+        ps.mulPose(Axis.YP.rotation(Float.isNaN(be.fixedYaw) ? (float) Math.atan2(dx, dz) : (float) Math.toRadians(be.fixedYaw)));
+        ps.scale(grow, grow, grow);
+        ps.translate(0.0F, -mid, 0.0F);
+        Matrix4f m = ps.last().pose();
         // ---- the sky through the crack ----
         int n = 0;
         for (int i = 0; i <= STEPS; i++) {
@@ -141,8 +145,12 @@ public class SkyRiftRenderer implements BlockEntityRenderer<SkyHolderBlockEntity
         return into;
     }
 
+    /** Its sizes: small, as it always was, large. */
+    private static final float[] SIZE = {0.6F, 1.0F, 1.8F};
+
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox(SkyHolderBlockEntity be) {
-        return new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.6, 0.0, 0.6).expandTowards(0, 1.0, 0);
+        float grow = SIZE[Math.floorMod(be.size, SIZE.length)];
+        return new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.6, 0.0, 0.6).expandTowards(0, 1.0, 0).inflate(grow > 1 ? grow - 0.6 : 0);
     }
 }

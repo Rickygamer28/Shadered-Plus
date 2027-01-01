@@ -954,7 +954,10 @@ public final class RenderTest {
             // (sat up in its moods, lying on its side and back)
             "ck3 3872.50 -60 21.00 0 14", "ck3 3871.40 -60 21.40 -45 14", "ck3 3874.10 -60 21.00 0 14", "ck3 3873.00 -60 21.40 -45 14", "ck3 3875.70 -60 21.00 0 14", "ck3 3874.60 -60 21.40 -45 14",
             "ck3 3877.30 -60 21.00 0 14", "ck3 3876.20 -60 21.40 -45 14", "ck3 3878.90 -60 21.00 0 14", "ck3 3877.80 -60 21.40 -45 14", "ck3 3880.50 -60 21.00 0 14", "ck3 3879.40 -60 21.40 -45 14",
-            "ck3 3882.10 -60 21.00 0 14", "ck3 3881.00 -60 21.40 -45 14", "ck3 3883.70 -60 21.00 0 14", "ck3 3882.60 -60 21.40 -45 14", "ck3 3885.30 -60 21.00 0 14", "ck3 3884.20 -60 21.40 -45 14"
+            "ck3 3882.10 -60 21.00 0 14", "ck3 3881.00 -60 21.40 -45 14", "ck3 3883.70 -60 21.00 0 14", "ck3 3882.60 -60 21.40 -45 14", "ck3 3885.30 -60 21.00 0 14", "ck3 3884.20 -60 21.40 -45 14",
+            // the second round's illusions and time (IllusionTwoTest)
+            "il2glass 3968 -59.55 1.9 0 6", "il2runes 3984 -57.2 -3 0 32", "il2runes night 3984 -57.2 -3 0 32", "il2moon night 3998.5 -59.2 0.6 0 16", "il2wand 4010.2 -59.2 0.2 0 -4",
+            "il2pit night 4021.5 -58.0 1.4 0 62", "il2phase 4029.5 -60 2.6 0 5", "il2rift 4040 -59.6 -0.4 0 2", "il2beam 4054.5 -59.4 -7 0 -38"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1202,6 +1205,9 @@ public final class RenderTest {
                                 for (String c : CatCheckTest.SCENE) { // (the cat in every mood and animation)
                                     run(server, c);
                                 }
+                                for (String c : IllusionTwoTest.SCENE) { // (the second round's illusions and time)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1393,6 +1399,7 @@ public final class RenderTest {
                             where = PhotoTwoTest.setup(mc, where);
                             where = GardenTwoTest.setup(mc, where);
                             where = CatCheckTest.setup(mc, where);
+                            where = IllusionTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1899,6 +1906,7 @@ public final class RenderTest {
                         EnergyTwoTest.tick(mc, ticks, spot);
                         PhotoTwoTest.tick(mc, ticks, spot);
                         GardenTwoTest.tick(mc, ticks, spot);
+                        IllusionTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

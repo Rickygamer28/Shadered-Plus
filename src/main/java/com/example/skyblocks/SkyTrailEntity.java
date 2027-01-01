@@ -30,6 +30,8 @@ public class SkyTrailEntity extends Entity {
     private static final EntityDataAccessor<Boolean> KEEP = SynchedEntityData.defineId(SkyTrailEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DRAWING = SynchedEntityData.defineId(SkyTrailEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(SkyTrailEntity.class, EntityDataSerializers.INT);
+    /** How thick it's drawn (the wand's brush: 1 as it always was). */
+    private static final EntityDataAccessor<Float> WIDTH = SynchedEntityData.defineId(SkyTrailEntity.class, EntityDataSerializers.FLOAT);
 
     /** The points (x, y, z from the entity's own position), as the server has them (and the client, as last sent). */
     private float[] points = new float[0];
@@ -50,6 +52,7 @@ public class SkyTrailEntity extends Entity {
         builder.define(KEEP, false);
         builder.define(DRAWING, false);
         builder.define(AGE, 0);
+        builder.define(WIDTH, 1.0F);
     }
 
     /** A new line, starting at `at`. */
@@ -63,6 +66,35 @@ public class SkyTrailEntity extends Entity {
         e.owner = owner;
         e.add(at);
         return e;
+    }
+
+    public SkyTrailEntity width(float w) {
+        entityData.set(WIDTH, w);
+        return this;
+    }
+
+    public float width() {
+        return entityData.get(WIDTH);
+    }
+
+    /**
+     * Straight from its point `from` (kept, with all before it) to `tip`: what it had after that point given up for
+     * evenly spaced points along the straight line (as many as it still has room for).
+     */
+    public void straight(int from, Vec3 tip, double spacing) {
+        int keep = Math.max(1, Math.min(from, count()));
+        Vec3 a = position().add(points[keep * 3 - 3], points[keep * 3 - 2], points[keep * 3 - 1]);
+        int room = MAX_POINTS - keep;
+        int steps = Math.max(1, Math.min(room, (int) Math.ceil(a.distanceTo(tip) / spacing)));
+        float[] p = java.util.Arrays.copyOf(points, (keep + steps) * 3);
+        for (int k = 1; k <= steps; k++) {
+            Vec3 at = a.lerp(tip, k / (double) steps);
+            p[(keep + k - 1) * 3] = (float) (at.x - getX());
+            p[(keep + k - 1) * 3 + 1] = (float) (at.y - getY());
+            p[(keep + k - 1) * 3 + 2] = (float) (at.z - getZ());
+        }
+        points = p;
+        sync();
     }
 
     public String sky() {
@@ -245,6 +277,7 @@ public class SkyTrailEntity extends Entity {
         entityData.set(SKY, tag.getString("sky").isEmpty() ? "SPACE" : tag.getString("sky"));
         entityData.set(PASS, tag.getString("pass").isEmpty() ? "NORMAL" : tag.getString("pass"));
         entityData.set(KEEP, tag.getBoolean("keep"));
+        entityData.set(WIDTH, tag.contains("width") ? net.minecraft.util.Mth.clamp(tag.getFloat("width"), 0.25F, 4.0F) : 1.0F);
         entityData.set(DRAWING, false);
         age = tag.getInt("age");
         entityData.set(AGE, age);
@@ -265,6 +298,7 @@ public class SkyTrailEntity extends Entity {
         tag.putString("sky", sky());
         tag.putString("pass", pass());
         tag.putBoolean("keep", keep());
+        tag.putFloat("width", width());
         tag.putInt("age", age);
         if (owner != null) {
             tag.putUUID("owner", owner);

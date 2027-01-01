@@ -20,7 +20,7 @@ import org.joml.Vector3f;
  * heavens (stopped, like a beacon's, by a solid block), turning slowly in a soft glow.
  */
 public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEntity> {
-    private final float[] quads = new float[(6 + 4) * 40];
+    private float[] quads = new float[(6 + 4) * 40];
     // (kept from frame to frame, filled again for each beacon drawn)
     private static final float[] P0 = new float[3], P1 = new float[3], P2 = new float[3], P3 = new float[3];
     private static final float[][] CUBE = new float[8][3];
@@ -39,7 +39,10 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
             BlockPos.MutableBlockPos p = pos.mutable();
             be.tints = 0;
             float tr = 0, tg = 0, tb = 0;
-            for (int y = pos.getY() + 1; y < level.getMaxBuildHeight(); y++) {
+            // (above the column's highest block that stops movement - the game keeps track of it - nothing can stop or
+            // tint the beam: looked at only up to there)
+            int above = Math.min(level.getMaxBuildHeight(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()));
+            for (int y = pos.getY() + 1; y < above; y++) {
                 p.setY(y);
                 var state = level.getBlockState(p);
                 if (!state.isAir() && state.isSolidRender(level, p)) {
@@ -90,25 +93,52 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
         ps.mulPose(Axis.YP.rotationDegrees(t * 1.2F));
         n = box(quads, n, ps.last().pose(), 0.21F);
         ps.popPose();
-        // ---- the beam: a slowly turning square column of the sky ----
-        float r = 0.2F;
-        if (height > 0) {
+        // ---- the beam (its style): a slowly turning square column of the sky; two strands twisting round each other;
+        // or a searchlight - tilted, widening, sweeping round the sky ----
+        int style = Math.floorMod(be.beam, SkyHolderBlockEntity.BEAMS.length);
+        float since = level.getGameTime() + partialTick - be.flaredAt;
+        float flare = since >= 0 && since < 30 ? 1.0F - since / 30.0F : 0.0F; // (a redstone pulse: flaring up, then dying back)
+        float r = 0.2F * (1.0F + 0.5F * flare), widen = style == 2 ? 12.0F : 1.0F;
+        if (style == 2) {
+            height = Math.min(height, 96); // (its reach across the sky)
+            ps.translate(0.0F, 1.0F, 0.0F);
+            ps.mulPose(Axis.YP.rotation(t * 0.012F + (be.getBlockPos().asLong() % 13)));
+            ps.mulPose(Axis.XP.rotationDegrees(24.0F + 6.0F * Mth.sin(t * 0.007F)));
+            ps.translate(0.0F, -1.0F, 0.0F);
+        }
+        if (height > 0 && style == 1) {
+            Matrix4f m = ps.last().pose();
+            float seg = Math.max(0.5F, height / 160.0F), w = 0.085F * (1.0F + 0.5F * flare), orbit = 0.14F;
+            int segs = (int) Math.ceil(height / seg);
+            n = room(n, segs * 2 * 4 + 4);
+            for (int strand = 0; strand < 2; strand++) {
+                for (int k = 0; k < segs; k++) {
+                    float y0 = 1.0F + k * seg, y1 = 1.0F + Math.min(height, (k + 1) * seg);
+                    float a0 = y0 * 0.55F + t * 0.03F + strand * Mth.PI, a1 = y1 * 0.55F + t * 0.03F + strand * Mth.PI;
+                    for (int i = 0; i < 4; i++) {
+                        float[] a = CORNERS[i], b = CORNERS[(i + 1) % 4];
+                        n = SkyQuads.quad(quads, n, strandAt(m, a, a0, y0, w, orbit, P0), strandAt(m, a, a1, y1, w, orbit, P1),
+                                strandAt(m, b, a1, y1, w, orbit, P2), strandAt(m, b, a0, y0, w, orbit, P3));
+                    }
+                }
+            }
+        } else if (height > 0) {
             ps.pushPose();
             ps.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
             Matrix4f m = ps.last().pose();
             float y0 = 1.0F, y1 = 1.0F + height;
             for (int i = 0; i < 4; i++) {
                 float[] a = CORNERS[i], b = CORNERS[(i + 1) % 4];
-                n = SkyQuads.quad(quads, n, at(m, a[0] * r, y0, a[1] * r, P0), at(m, a[0] * r, y1, a[1] * r, P1), at(m, b[0] * r, y1, b[1] * r, P2),
-                        at(m, b[0] * r, y0, b[1] * r, P3));
+                n = SkyQuads.quad(quads, n, at(m, a[0] * r, y0, a[1] * r, P0), at(m, a[0] * r * widen, y1, a[1] * r * widen, P1),
+                        at(m, b[0] * r * widen, y1, b[1] * r * widen, P2), at(m, b[0] * r, y0, b[1] * r, P3));
             }
             ps.popPose();
         }
         if (type != null) {
             SkyQuads.draw(type, quads, n, buffers);
         }
-        // ---- stained glass over it: the beam tinted its colour from there up ----
-        if (height > 0 && be.tints > 0) {
+        // ---- stained glass over it: the beam tinted its colour from there up (the straight beam's) ----
+        if (height > 0 && be.tints > 0 && style == 0) {
             ps.pushPose();
             ps.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
             Matrix4f m = ps.last().pose();
@@ -137,22 +167,22 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
                 ps.pushPose();
                 ps.mulPose(Axis.YP.rotationDegrees(-t * (0.5F + layer * 0.4F) + layer * 45.0F));
                 Matrix4f m = ps.last().pose();
-                float rr = r + 0.05F + layer * 0.07F;
-                int alpha = layer == 0 ? 14 : 7;
+                float rr = r + 0.05F + layer * 0.07F, rt = rr * widen;
+                int alpha = Math.round((layer == 0 ? 14 : 7) * (1.0F + 3.0F * flare));
                 for (int i = 0; i < 4; i++) {
                     float[] a = CORNERS[i], b = CORNERS[(i + 1) % 4];
                     for (int pass = 0; pass < 2; pass++) {
                         float[] p = pass == 0 ? a : b, q = pass == 0 ? b : a;
                         put(glow, m, p[0] * rr, 1.0F, p[1] * rr, alpha);
-                        put(glow, m, p[0] * rr, y1, p[1] * rr, alpha / 3);
-                        put(glow, m, q[0] * rr, y1, q[1] * rr, alpha / 3);
+                        put(glow, m, p[0] * rt, y1, p[1] * rt, alpha / 3);
+                        put(glow, m, q[0] * rt, y1, q[1] * rt, alpha / 3);
                         put(glow, m, q[0] * rr, 1.0F, q[1] * rr, alpha);
                     }
                 }
                 ps.popPose();
             }
             Matrix4f m = ps.last().pose();
-            float pulse = 0.5F + 0.12F * Mth.sin(t * 0.1F);
+            float pulse = (0.5F + 0.12F * Mth.sin(t * 0.1F)) * (1.0F + 0.8F * flare);
             for (int i = 0; i < 12; i++) {
                 float a0 = i * Mth.TWO_PI / 12, a1 = (i + 1) * Mth.TWO_PI / 12;
                 for (int pass = 0; pass < 2; pass++) {
@@ -165,6 +195,20 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
             }
         }
         ps.popPose();
+    }
+
+    /** Room for at least `more` quads more after the first n floats (the array grown, kept). */
+    private int room(int n, int more) {
+        if (n + more * 40 > quads.length) quads = java.util.Arrays.copyOf(quads, n + more * 40);
+        return n;
+    }
+
+    /** A spiral strand's corner: round its own middle (turned with it), its middle orbiting the beam's, at height y. */
+    private static float[] strandAt(Matrix4f m, float[] corner, float a, float y, float w, float orbit, float[] into) {
+        float cx = Mth.cos(a) * orbit, cz = Mth.sin(a) * orbit;
+        float c = Mth.cos(a), s = Mth.sin(a);
+        float x = corner[0] * w, z = corner[1] * w;
+        return at(m, cx + x * c - z * s, y, cz + x * s + z * c, into);
     }
 
     /** A cube (half-size h, about the pose's origin), sky-filled. */
@@ -210,6 +254,11 @@ public class SkyBeaconRenderer implements BlockEntityRenderer<SkyHolderBlockEnti
         // is on screen, rather than drawn wherever you look)
         BlockPos p = be.getBlockPos();
         int height = be.getLevel() == null ? 0 : Math.max(0, beamHeight(be, be.getLevel()));
+        if (be.beam == 2) { // (a searchlight: tilted and wide, sweeping round - all round it, as far as it reaches)
+            int reach = Math.min(height, 96);
+            double out = reach * 0.55 + 5.0;
+            return new net.minecraft.world.phys.AABB(p.getX() + 0.5 - out, p.getY(), p.getZ() + 0.5 - out, p.getX() + 0.5 + out, p.getY() + 1.1 + reach, p.getZ() + 0.5 + out);
+        }
         return new net.minecraft.world.phys.AABB(p.getX() - 0.25, p.getY(), p.getZ() - 0.25, p.getX() + 1.25, p.getY() + 1.1 + height, p.getZ() + 1.25);
     }
 

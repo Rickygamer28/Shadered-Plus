@@ -107,6 +107,8 @@ public class PhaseBlockRenderer implements BlockEntityRenderer<PhaseBlockEntity>
             float goneNow = be.clientA > 0.5F ? was : 1.0F - was;
             be.clientA = open ? 1 : 0;
             be.clientB = now - (open ? goneNow : 1.0F - goneNow) * TAKES;
+            long at = level.getGameTime();
+            if (at - be.rippleAt <= 2 && at >= be.rippleAt) be.clientB += be.rippleDelay; // (its place in the ripple across the wall)
         }
         float t = Mth.clamp((now - be.clientB) / TAKES, 0.0F, 1.0F);
         float gone = open ? t : 1.0F - t;

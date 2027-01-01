@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class PhaseBlockEntity extends SimpleRenderedBlockEntity {
     /** burn, pixels, scan, hologram, ripple */
-    public static final String[] MODES = {"burn", "pixels", "scan", "hologram", "ripple", "shatter", "melt"};
+    public static final String[] MODES = {"burn", "pixels", "scan", "hologram", "ripple", "shatter", "melt", "glitch"};
     private BlockState disguise = Blocks.AIR.defaultBlockState();
     private int mode;
     /** Whether it opens by itself as a player comes near (else only by redstone); whether one was near last it looked. */
@@ -28,6 +28,16 @@ public class PhaseBlockEntity extends SimpleRenderedBlockEntity {
 
     public PhaseBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PHASE_BLOCK.get(), pos, state);
+    }
+
+    /** (Client) how long after its wall's first block it's seen going, and when that was heard. */
+    public int rippleDelay;
+    public long rippleAt = Long.MIN_VALUE;
+
+    public void ripple(int delay, long now) {
+        rippleDelay = delay;
+        rippleAt = now;
+        if (clientTick != 0 && now - clientB < 3 && clientB <= now + 1) clientB += delay; // (it had begun already: held back)
     }
 
     public BlockState disguise() {

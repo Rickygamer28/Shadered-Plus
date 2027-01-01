@@ -1,5 +1,6 @@
 package com.example.skyblocks;
 
+
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -61,6 +62,39 @@ public class HourglassBlock extends BaseEntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
+    }
+
+    /** The colour a sand (or dust) gives its sand, or null (-1: back to glowing gold). */
+    @Nullable
+    static Integer sandOf(net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.world.item.Item item = stack.getItem();
+        if (item == net.minecraft.world.item.Items.SAND) return 0xEDD9A0;
+        if (item == net.minecraft.world.item.Items.RED_SAND) return 0xC8652A;
+        if (item == net.minecraft.world.item.Items.REDSTONE) return 0xE01810;
+        if (item == net.minecraft.world.item.Items.GLOWSTONE_DUST) return -1;
+        if (item instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof net.minecraft.world.level.block.ConcretePowderBlock) {
+            for (net.minecraft.world.item.DyeColor dye : net.minecraft.world.item.DyeColor.values()) {
+                if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath().equals(dye.getName() + "_concrete_powder")) {
+                    return dye.getTextureDiffuseColor() & 0xFFFFFF;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Sand, red sand, concrete powder, redstone: its sand that colour (glowstone dust: glowing gold again). Nothing used up. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                   Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        Integer colour = sandOf(stack);
+        if (colour == null || !(level.getBlockEntity(pos) instanceof HourglassBlockEntity be)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide) {
+            be.setSand(colour);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.SAND_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.3F);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

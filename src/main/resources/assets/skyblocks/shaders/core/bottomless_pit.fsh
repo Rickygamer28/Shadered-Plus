@@ -8,6 +8,9 @@ uniform sampler2D Sampler0;
 uniform float GameTime;
 // (the render test: eyes shown, wide open, now)
 uniform float TestEyes;
+// lights falling down the shaft (a torch dropped in, say): where, from the camera, and how bright (0: none)
+uniform vec4 PitLight0;
+uniform vec4 PitLight1;
 
 in vec3 eyeDir;
 in vec2 local;
@@ -16,6 +19,7 @@ flat in ivec2 spriteAt;
 flat in int spriteSize;
 flat in float bright;
 flat in vec3 eyes;
+flat in vec3 origin;
 
 out vec4 fragColor;
 
@@ -56,6 +60,14 @@ void main() {
     vec2 inRect = vec2(min(h.x - rect.x, rect.z - h.x), min(h.z - rect.y, rect.w - h.z));
     float corner = smoothstep(0.0, 0.35, xWall ? inRect.y : inRect.x);
     vec3 c = wall * side * fall * mix(0.55, 1.0, corner) * max(bright, 0.04);
+    // lit up by anything glowing falling past: warm, fading with distance from it
+    vec3 hitCam = origin + vec3(h.x, 1.0 + h.y, h.z);
+    for (int k = 0; k < 2; k++) {
+        vec4 L = k == 0 ? PitLight0 : PitLight1;
+        if (L.w <= 0.0) continue;
+        vec3 q = hitCam - L.xyz;
+        c += wall * side * vec3(1.0, 0.72, 0.42) * L.w * 2.0 * exp(-dot(q, q) * 0.3) * mix(0.6, 1.0, corner);
+    }
 
     // dust drifting down through the dark: a few layers of motes, slowly falling, lit less the deeper they are
     float ticks = GameTime * 24000.0;

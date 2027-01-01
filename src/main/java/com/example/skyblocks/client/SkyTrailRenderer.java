@@ -69,7 +69,7 @@ public class SkyTrailRenderer extends EntityRenderer<SkyTrailEntity> {
             sz[i] = s.z;
             // (rounded off at both ends; a line being drawn: its tip too)
             float end = Math.min(i, n - 1 - i) / 3.0F;
-            w[i] = HALF * fade * (float) Math.sqrt(Mth.clamp(end + 0.15F, 0.0F, 1.0F));
+            w[i] = HALF * line.width() * fade * (float) Math.sqrt(Mth.clamp(end + 0.15F, 0.0F, 1.0F)); // (its brush's thickness)
         }
         Matrix4f m = pose.last().pose();
         quads.clear();
@@ -83,11 +83,11 @@ public class SkyTrailRenderer extends EntityRenderer<SkyTrailEntity> {
         SkyWindow.draw(buffers, type, m, quads.data, quads.count);
         // the glow along its edges: bright at the sky, fading outwards
         VertexConsumer g = buffers.getBuffer(GlowTypes.GLOW);
-        float bright = 0.3F * fade;
+        float bright = 0.3F * fade, glowW = GLOW * (float) Math.sqrt(line.width());
         for (int side = -1; side <= 1; side += 2) {
             for (int i = 0; i + 1 < n; i++) {
                 int j = i + 1;
-                float wi = w[i] * side, wj = w[j] * side, gi = (w[i] + GLOW * fade) * side, gj = (w[j] + GLOW * fade) * side;
+                float wi = w[i] * side, wj = w[j] * side, gi = (w[i] + glowW * fade) * side, gj = (w[j] + glowW * fade) * side;
                 glow(g, m, p[i * 3] + sx[i] * wi, p[i * 3 + 1] + sy[i] * wi, p[i * 3 + 2] + sz[i] * wi, bright);
                 glow(g, m, p[i * 3] + sx[i] * gi, p[i * 3 + 1] + sy[i] * gi, p[i * 3 + 2] + sz[i] * gi, 0.0F);
                 glow(g, m, p[j * 3] + sx[j] * gj, p[j * 3 + 1] + sy[j] * gj, p[j * 3 + 2] + sz[j] * gj, 0.0F);

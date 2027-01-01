@@ -97,6 +97,11 @@ public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRendered
         int bright = Math.round(Math.max(0.05F, lit) * 255);
         int r = clamp(hole.x0 - pos.getX()), g = clamp(hole.z0 - pos.getZ()), b = clamp(hole.x1 - pos.getX()), a = clamp(hole.z1 - pos.getZ());
         shader.safeGetUniform("TestEyes").set(testEyes ? 1.0F : 0.0F);
+        // anything glowing falling down a pit now (a torch dropped in): the walls lit as it passes (set for all the pits
+        // drawn this frame - they're drawn together, after)
+        PitSinks.lights(level.getGameTime() + partialTick, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), FALLING);
+        shader.safeGetUniform("PitLight0").set(FALLING[0], FALLING[1], FALLING[2], FALLING[3]);
+        shader.safeGetUniform("PitLight1").set(FALLING[4], FALLING[5], FALLING[6], FALLING[7]);
         VertexConsumer vc = buffers.getBuffer(Types.TOP);
         Matrix4f m = pose.last().pose();
         int sx = sprite.getX(), sy = sprite.getY(), size = sprite.contents().width();
@@ -110,6 +115,8 @@ public class BottomlessPitRenderer implements BlockEntityRenderer<SimpleRendered
         vertex(vc, m, 1, 1, r, g, b, a, sx, sy, size, packedBright);
         vertex(vc, m, 1, 0, r, g, b, a, sx, sy, size, packedBright);
     }
+
+    private static final float[] FALLING = new float[8];
 
     private static int clamp(int offset) {
         return Math.max(0, Math.min(255, offset + 128));

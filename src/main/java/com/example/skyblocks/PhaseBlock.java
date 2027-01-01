@@ -82,10 +82,13 @@ public class PhaseBlock extends BaseEntityBlock {
         next.add(pos);
         seen.add(pos);
         boolean signal = false;
+        BlockPos from = null; // (where it was set off: the ripple spreads from there)
         while (!next.isEmpty() && wall.size() < MOST) {
             BlockPos p = next.poll();
             wall.add(p);
-            signal |= level.hasNeighborSignal(p) || level.getBlockEntity(p) instanceof PhaseBlockEntity be && be.sensor() && be.playerNear(level);
+            boolean here = level.hasNeighborSignal(p) || level.getBlockEntity(p) instanceof PhaseBlockEntity be && be.sensor() && be.playerNear(level);
+            if (here && from == null) from = p;
+            signal |= here;
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
                 if (seen.add(q) && level.getBlockState(q).is(this)) {
@@ -94,16 +97,33 @@ public class PhaseBlock extends BaseEntityBlock {
             }
         }
         boolean changed = false;
+        if (from == null) from = pos;
         for (BlockPos p : wall) {
             BlockState st = level.getBlockState(p);
             if (st.is(this) && st.getValue(OPEN) != signal) {
                 level.setBlock(p, st.setValue(OPEN, signal), Block.UPDATE_CLIENTS);
                 changed = true;
+                if (wall.size() > 1) { // (seen going a moment later the further it is from where it was set off: a ripple across the wall)
+                    int delay = Math.min(40, (int) Math.round(Math.sqrt(p.distSqr(from)) * 1.5));
+                    if (delay > 0) level.blockEvent(p, this, RIPPLE, delay);
+                }
             }
         }
         if (changed) {
             level.playSound(null, pos, signal ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, signal ? 1.6F : 1.4F);
         }
+    }
+
+    /** (A block event: how many ticks after its wall's first block this one's seen going.) */
+    static final int RIPPLE = 7;
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == RIPPLE) {
+            if (level.isClientSide && level.getBlockEntity(pos) instanceof PhaseBlockEntity be) be.ripple(param, level.getGameTime());
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
     }
 
     /** Right-click: its look and how it opens (client/PhaseScreen). */

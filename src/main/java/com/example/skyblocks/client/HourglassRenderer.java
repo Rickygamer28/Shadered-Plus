@@ -69,7 +69,13 @@ public class HourglassRenderer implements BlockEntityRenderer<HourglassBlockEnti
         float fallen = since < HourglassBehaviour.FLIP ? 1.0F : be.fallen(partialTick);
         boolean running = be.running() && since >= HourglassBehaviour.FLIP && fallen < 1.0F;
         float angle = since < HourglassBehaviour.FLIP ? (1.0F - (float) (Math.cos(flip * Math.PI) * 0.5 + 0.5)) : 0.0F;
-        Runnable draw = () -> ElevatorRenderer.drawNow(Types.GLASS, vc -> box(vc, m, angle, fallen, running));
+        int sand = be.sand();
+        Runnable draw = () -> {
+            var u = shader.safeGetUniform("Sand"); // (its sand's colour, set for this one - it's drawn straight away)
+            if (sand < 0) u.set(0.0F, 0.0F, 0.0F, 0.0F);
+            else u.set((sand >> 16 & 255) / 255.0F, (sand >> 8 & 255) / 255.0F, (sand & 255) / 255.0F, 1.0F);
+            ElevatorRenderer.drawNow(Types.GLASS, vc -> box(vc, m, angle, fallen, running));
+        };
         if (!LatePass.later(src -> draw.run())) {
             draw.run();
         }

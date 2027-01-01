@@ -132,7 +132,21 @@ public class HourglassBlockEntity extends BlockEntity {
         save(tag);
     }
 
+    /** Its sand's colour (RGB; -1: the glowing gold it has at first). */
+    private int sand = -1;
+
+    public int sand() {
+        return sand;
+    }
+
+    public void setSand(int rgb) {
+        sand = rgb;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
     private void save(CompoundTag tag) {
+        if (sand >= 0) tag.putInt("sand", sand);
         tag.putInt("duration", duration);
         tag.putBoolean("loop", loop);
         tag.putLong("start", start);
@@ -144,6 +158,7 @@ public class HourglassBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         duration = tag.contains("duration") ? Mth.clamp(tag.getInt("duration"), 0, DURATIONS.length - 1) : 3;
         loop = tag.getBoolean("loop");
+        sand = tag.contains("sand") ? tag.getInt("sand") & 0xFFFFFF : -1;
         start = tag.contains("start") ? tag.getLong("start") : -1;
         flipped = tag.contains("flipped") ? tag.getLong("flipped") : Long.MIN_VALUE / 2;
     }

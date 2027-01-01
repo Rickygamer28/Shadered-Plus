@@ -33,6 +33,26 @@ public class SkyWandItem extends Item {
     /** How far in front of the eye the line is drawn, and how far apart its points are at least. */
     private static final double REACH = 2.4, SPACING = 0.08;
     private static final Map<Player, SkyTrailEntity> DRAWING = new WeakHashMap<>();
+    /** Sneaking while drawing: where on the line its straight part starts. */
+    private static final Map<Player, Integer> STRAIGHT_FROM = new WeakHashMap<>();
+    /** Its brushes: how thick it draws. */
+    public static final float[] BRUSHES = {0.5F, 1.0F, 2.0F, 3.5F};
+    public static final String[] BRUSH_NAMES = {"thin", "normal", "thick", "wide"};
+
+    public static int brush(ItemStack stack) {
+        CompoundTag t = data(stack);
+        return t.contains("brush") ? Math.floorMod(t.getInt("brush"), BRUSHES.length) : 1;
+    }
+
+    /** Sneak + scroll (WandBrushPayload): the next brush, or the one before. */
+    public static void cycleBrush(Player player, int dir) {
+        ItemStack stack = player.getMainHandItem();
+        if (!(stack.getItem() instanceof SkyWandItem)) return;
+        int b = Math.floorMod(brush(stack) + (dir > 0 ? 1 : -1), BRUSHES.length);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putInt("brush", b));
+        player.displayClientMessage(Component.translatable("message.skyblocks.sky_wand.brush",
+                Component.translatable("message.skyblocks.sky_wand.brush." + BRUSH_NAMES[b])), true);
+    }
 
     public SkyWandItem(Properties properties) {
         super(properties);
@@ -97,21 +117,29 @@ public class SkyWandItem extends Item {
         SkyTrailEntity line = DRAWING.get(player);
         if (line == null || line.isRemoved() || line.level() != level) {
             String[] sky = sky(stack);
-            line = SkyTrailEntity.start(level, tip, sky[0], sky[1], keeps(stack), player.getUUID());
+            line = SkyTrailEntity.start(level, tip, sky[0], sky[1], keeps(stack), player.getUUID()).width(BRUSHES[brush(stack)]);
             level.addFreshEntity(line);
             DRAWING.put(player, line);
+            STRAIGHT_FROM.remove(player);
             level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 1.6F);
             return;
         }
         if (line.last().distanceToSqr(tip) < SPACING * SPACING) {
             return;
         }
+        if (player.isShiftKeyDown()) { // (sneaking: straight, from where it was when you began to sneak, to the tip)
+            Integer from = STRAIGHT_FROM.get(player);
+            if (from == null) STRAIGHT_FROM.put(player, from = line.count());
+            line.straight(from, tip, SPACING * 2);
+            return;
+        }
+        STRAIGHT_FROM.remove(player);
         if (!line.add(tip)) {
             // (full: the stroke carries on in a new line, from where this one ends)
             Vec3 from = line.last();
             line.finish();
             String[] sky = sky(stack);
-            line = SkyTrailEntity.start(level, from, sky[0], sky[1], keeps(stack), player.getUUID());
+            line = SkyTrailEntity.start(level, from, sky[0], sky[1], keeps(stack), player.getUUID()).width(BRUSHES[brush(stack)]);
             line.add(tip);
             level.addFreshEntity(line);
             DRAWING.put(player, line);
@@ -133,6 +161,7 @@ public class SkyWandItem extends Item {
 
     private static void stop(LivingEntity entity) {
         if (entity instanceof Player player && !player.level().isClientSide) {
+            STRAIGHT_FROM.remove(player);
             SkyTrailEntity line = DRAWING.remove(player);
             if (line != null && !line.isRemoved()) {
                 line.finish();
@@ -168,6 +197,8 @@ public class SkyWandItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.skyblocks.sky_wand").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(keeps(stack) ? "tooltip.skyblocks.sky_wand.keep" : "tooltip.skyblocks.sky_wand.fade")
+                .withStyle(ChatFormatting.DARK_PURPLE));
+        tooltip.add(Component.translatable("message.skyblocks.sky_wand.brush", Component.translatable("message.skyblocks.sky_wand.brush." + BRUSH_NAMES[brush(stack)]))
                 .withStyle(ChatFormatting.DARK_PURPLE));
     }
 }

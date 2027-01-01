@@ -246,6 +246,7 @@ public class SkyBlocksMod {
                 .playToServer(SonarPayload.TYPE, SonarPayload.STREAM_CODEC, SonarPayload::handle)
                 .playToServer(PhasePayload.TYPE, PhasePayload.STREAM_CODEC, PhasePayload::handle)
                 .playToServer(EraseTrailPayload.TYPE, EraseTrailPayload.STREAM_CODEC, EraseTrailPayload::handle)
+                .playToServer(WandBrushPayload.TYPE, WandBrushPayload.STREAM_CODEC, WandBrushPayload::handle)
                 .playToClient(MoonJar.Payload.TYPE, MoonJar.Payload.STREAM_CODEC, MoonJar.Payload::handle)
                 .playToClient(SunJar.Payload.TYPE, SunJar.Payload.STREAM_CODEC, SunJar.Payload::handle)
                 .playToServer(SingularityPayloads.Action.TYPE, SingularityPayloads.Action.STREAM_CODEC, SingularityPayloads.Action::handle)

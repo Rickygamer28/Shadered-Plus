@@ -84,6 +84,20 @@ float sign_(vec2 p, int r) {
         float ang = atan(q.y, q.x);
         float onArc = step(0.22, ang) * step(ang, 1.35);
         return max(v, line(length(q) - 1.0, w) * onArc);
+    } else if (r == 9) { // ember: a flame, a smaller one inside it
+        vec2 q = vec2(abs(p.x), p.y);
+        float outer = line(seg(q, vec2(0.0, 0.7), vec2(0.42, -0.05)), w);
+        outer = max(outer, line(length(p - vec2(0.0, -0.2)) - 0.42, w) * step(p.y, -0.05));
+        float inner = line(seg(q, vec2(0.0, 0.25), vec2(0.18, -0.2)), w * 0.8);
+        inner = max(inner, line(length(p - vec2(0.0, -0.3)) - 0.18, w * 0.8) * step(p.y, -0.2));
+        return max(outer, inner);
+    } else if (r == 10) { // fortune: a four-leaf clover
+        float v = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float a = float(i) * 1.5708 + 0.7854;
+            v = max(v, line(length(p - vec2(cos(a), sin(a)) * 0.3) - 0.22, w));
+        }
+        return max(v, line(seg(p, vec2(0.0, 0.0), vec2(0.25, -0.7)), w * 0.8));
     } else if (r == 8) { // breath: bubbles rising
         float v = line(length(p - vec2(-0.25, -0.3)) - 0.28, w);
         v = max(v, line(length(p - vec2(0.3, 0.05)) - 0.18, w));

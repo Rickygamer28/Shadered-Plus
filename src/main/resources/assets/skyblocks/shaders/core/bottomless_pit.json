@@ -68,6 +68,28 @@
             "values": [
                 0.0
             ]
+        },
+        {
+            "name": "PitLight0",
+            "type": "float",
+            "count": 4,
+            "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "name": "PitLight1",
+            "type": "float",
+            "count": 4,
+            "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ]
         }
     ]
 }

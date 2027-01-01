@@ -125,6 +125,58 @@ public final class PitSinks {
         }
         int light = LevelRenderer.getLightColor(level, BlockPos.containing(x, y + 0.1, z));
         SINKING.add(new Sink(p.pit(), x, y, z, p.stack(), age, bob, p.id(), level.getGameTime(), light));
+        // a few seconds on, faint, from far below: it's landed - somewhere down there
+        if (THUDS.size() < 16) THUDS.add(new long[] {p.pit().asLong(), level.getGameTime() + 56 + RANDOM.nextInt(24)});
+    }
+
+    /** Thuds still to come back up (the pit, when). */
+    private static final List<long[]> THUDS = new ArrayList<>();
+
+    @SubscribeEvent
+    public static void onTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (THUDS.isEmpty()) return;
+        if (level == null || level != of) {
+            THUDS.clear();
+            return;
+        }
+        long now = level.getGameTime();
+        THUDS.removeIf(t -> {
+            if (now < t[1] && t[1] - now < 400) return false;
+            BlockPos pit = BlockPos.of(t[0]);
+            if (now >= t[1] && level.getBlockState(pit).getBlock() instanceof BottomlessPitBlock) {
+                level.playLocalSound(pit.getX() + 0.5, pit.getY() - 2.0, pit.getZ() + 0.5, net.minecraft.sounds.SoundEvents.BASALT_FALL,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 0.35F, 0.5F + RANDOM.nextFloat() * 0.1F, false);
+            }
+            return true;
+        });
+    }
+
+    /** How brightly a thing glows (0 - 1; a torch, a lantern, glowstone...): a block's own light, or none. */
+    private static float glow(ItemStack stack) {
+        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem bi) return bi.getBlock().defaultBlockState().getLightEmission() / 15.0F;
+        return 0.0F;
+    }
+
+    /**
+     * The (at most two) glowing things falling down pits now - for the shafts' walls to be lit by them as they pass
+     * (BottomlessPitRenderer): where each is, from the camera, and how bright (x, y, z, brightness - 0 when none).
+     */
+    static void lights(float now, Vec3 cam, float[] out) {
+        java.util.Arrays.fill(out, 0.0F);
+        int k = 0;
+        for (Sink s : SINKING) {
+            float g = glow(s.stack());
+            if (g <= 0.0F) continue;
+            float t = Math.max(0.0F, now - s.start());
+            if (testHold) t = Math.min(t, 12.0F);
+            float drop = 0.004F * t * t + 0.012F * t;
+            out[k * 4] = (float) (s.x() - cam.x);
+            out[k * 4 + 1] = (float) (s.y() + 0.2 - drop - cam.y);
+            out[k * 4 + 2] = (float) (s.z() - cam.z);
+            out[k * 4 + 3] = g;
+            if (++k == 2) break;
+        }
     }
 
     @SubscribeEvent
