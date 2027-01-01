@@ -72,6 +72,8 @@ public class OiiaCatEntity extends TamableAnimal {
     /** Startled by a monster close by (back arched, tail puffed, a hiss, a hop away); rolled over showing its belly; and,
      * its belly rubbed, the trap: all four paws round your hand. */
     public static final byte STARTLED = 16, BELLY = 17, GRAB = 18;
+    /** Sat up posing for someone's camera (looked at through it): ears and whiskers forward, eyes on the lens. */
+    public static final byte POSING = 19;
     /** (Its mouth: a meow, a hiss - for the client to open it.) */
     public static final byte MEOW_EVENT = 75, HISS_EVENT = 76;
     /** (Brushed: tufts of its fur floating off - on the client.) */
@@ -91,7 +93,7 @@ public class OiiaCatEntity extends TamableAnimal {
     public Object clientModel, clientSpinModel, clientParts;
     /** (Client: the coat its models were made in.) */
     public int clientCoat = -1;
-    private int spinUntil, napCooldown = 200, playCooldown = 100;
+    private int spinUntil, napCooldown = 200, playCooldown = 100, sunCooldown = 600;
     private int scratchCooldown = 600, boxCooldown = 800, perchCooldown = 900, yarnCooldown, petCooldown, giftCooldown = 6000;
     /** Ticks till it seeks out another cat again (grooming, a chase). */
     private int socialCooldown = 300;
@@ -253,7 +255,9 @@ public class OiiaCatEntity extends TamableAnimal {
         goalSelector.addGoal(3, new WandGoal());
         goalSelector.addGoal(4, new EatGoal());
         goalSelector.addGoal(4, new YarnGoal());
+        goalSelector.addGoal(2, new PoseGoal());
         goalSelector.addGoal(5, new NapGoal());
+        goalSelector.addGoal(5, new SunGoal());
         goalSelector.addGoal(5, new ScratchGoal());
         goalSelector.addGoal(5, new BoxGoal());
         goalSelector.addGoal(5, new PerchGoal());
@@ -293,6 +297,7 @@ public class OiiaCatEntity extends TamableAnimal {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (napCooldown > 0) napCooldown--;
+        if (sunCooldown > 0) sunCooldown--;
         if (playCooldown > 0) playCooldown--;
         if (scratchCooldown > 0) scratchCooldown--;
         if (boxCooldown > 0) boxCooldown--;
@@ -446,7 +451,7 @@ public class OiiaCatEntity extends TamableAnimal {
 
     /** Moods a monster close by startles it out of (not while it's busy somewhere it's stuck, nor already wary). */
     private static boolean calm(byte m) {
-        return m == AWAKE || m == NAPPING || m == KNEADING || m == EATING || m == DRINKING || m == LOUNGING || m == PLAYING || m == BELLY
+        return m == AWAKE || m == POSING || m == NAPPING || m == KNEADING || m == EATING || m == DRINKING || m == LOUNGING || m == PLAYING || m == BELLY
                 || m == GRAB || m == GROOMING || m == GROOMED || m == GREETING || m == BRUSHED;
     }
 
@@ -706,16 +711,60 @@ public class OiiaCatEntity extends TamableAnimal {
         return null;
     }
 
+    /** Anything a cat might go to (one look round finds them all, for every goal). */
+    static boolean catThing(BlockState st) {
+        Block b = st.getBlock();
+        return cozy(st) || plushie(st) || fishy(st) || b instanceof CatWindowPerchBlock || b instanceof CatBowlBlock || b instanceof SpinPadBlock
+                || b instanceof ScratchingPostBlock || b instanceof CatTreeBlock || b instanceof CardboardBoxBlock;
+    }
+
+    /** Where it last looked round from, when, and the cat things it found there (reused by every goal a while). */
+    @Nullable private BlockPos thingsFrom;
+    private int thingsAt = -1000;
+    private final java.util.List<BlockPos> things = new java.util.ArrayList<>();
+    private static final int LOOK = 18, LOOK_Y = 3;
+
+    private void lookRound(BlockPos me) {
+        thingsFrom = me;
+        thingsAt = tickCount;
+        things.clear();
+        Level level = level();
+        int x0 = me.getX() - LOOK, x1 = me.getX() + LOOK, y0 = me.getY() - LOOK_Y, y1 = me.getY() + LOOK_Y, z0 = me.getZ() - LOOK, z1 = me.getZ() + LOOK;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (!(level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) continue;
+                for (int sy = y0 >> 4; sy <= y1 >> 4; sy++) {
+                    int index = chunk.getSectionIndexFromSectionY(sy);
+                    if (index < 0 || index >= chunk.getSectionsCount()) continue;
+                    net.minecraft.world.level.chunk.LevelChunkSection section = chunk.getSection(index);
+                    if (section.hasOnlyAir() || !section.maybeHas(OiiaCatEntity::catThing)) continue; // (none in this 16-block cube: skipped whole)
+                    int ax = Math.max(x0, cx << 4), bx = Math.min(x1, (cx << 4) + 15), ay = Math.max(y0, sy << 4), by = Math.min(y1, (sy << 4) + 15);
+                    int az = Math.max(z0, cz << 4), bz = Math.min(z1, (cz << 4) + 15);
+                    for (int y = ay; y <= by; y++) for (int x = ax; x <= bx; x++) for (int z = az; z <= bz; z++) {
+                        if (catThing(section.getBlockState(x & 15, y & 15, z & 15))) things.add(p.set(x, y, z).immutable());
+                    }
+                }
+            }
+        }
+    }
+
     @Nullable
     private BlockPos find(java.util.function.Predicate<BlockState> what, int range) {
         BlockPos me = blockPosition(), best = null;
+        // the last look round, if it's recent and from near here (what it asks for lies inside what was looked over)
+        if (thingsFrom == null || tickCount - thingsAt >= 40 || tickCount < thingsAt || Math.abs(me.getX() - thingsFrom.getX()) > LOOK - 16
+                || Math.abs(me.getZ() - thingsFrom.getZ()) > LOOK - 16 || Math.abs(me.getY() - thingsFrom.getY()) > LOOK_Y - 2) {
+            lookRound(me);
+        }
         double bestD = Double.MAX_VALUE;
-        for (BlockPos p : BlockPos.betweenClosed(me.offset(-range, -2, -range), me.offset(range, 2, range))) {
-            if (what.test(level().getBlockState(p))) {
+        for (BlockPos p : things) {
+            if (Math.abs(p.getX() - me.getX()) > range || Math.abs(p.getZ() - me.getZ()) > range || Math.abs(p.getY() - me.getY()) > 2) continue;
+            if (what.test(level().getBlockState(p))) { // (as it is now: a bowl emptied meanwhile doesn't count)
                 double d = p.distSqr(me);
                 if (d < bestD) {
                     bestD = d;
-                    best = p.immutable();
+                    best = p;
                 }
             }
         }
@@ -849,6 +898,162 @@ public class OiiaCatEntity extends TamableAnimal {
                     gift(warmAt);
                 }
             }
+        }
+    }
+
+    /**
+     * A sunbeam nap: on a sunny day it finds a patch of sunlight (out in the open, or better, the sun coming in through a
+     * window) and flops down in it on its side, stretched out, rolling onto its back now and then to warm its belly.
+     */
+    final class SunGoal extends Goal {
+        private BlockPos spot;
+        private int basked, length, rollAt;
+
+        SunGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        private boolean sunny() {
+            return level().isDay() && !level().isRaining() && !level().dimensionType().hasFixedTime();
+        }
+
+        /** Sunlit: the sky's full light on it (through glass too). */
+        private boolean sunlit(BlockPos p) {
+            return level().getBrightness(net.minecraft.world.level.LightLayer.SKY, p) >= 15;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (sunCooldown > 0 || !idle() || !onGround() || random.nextInt(80) != 0 || !ownerNear(12) || !sunny()) {
+                return false;
+            }
+            BlockPos me = blockPosition(), best = null;
+            int bestScore = Integer.MIN_VALUE;
+            for (int i = 0; i < 28; i++) {
+                BlockPos p = me.offset(random.nextInt(15) - 7, random.nextInt(3) - 1, random.nextInt(15) - 7);
+                Level level = level();
+                if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty() || !level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                        || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) || !sunlit(p) || !level.getFluidState(p).isEmpty()) {
+                    continue;
+                }
+                // a sunbeam indoors (the sky's light, under a roof of glass) beats the open; nearer beats farther
+                int score = (level.canSeeSky(p) ? 0 : 40) - (int) p.distSqr(me);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = p.immutable();
+                }
+            }
+            spot = best;
+            return spot != null;
+        }
+
+        @Override
+        public void start() {
+            basked = 0;
+            length = 700 + random.nextInt(900);
+            rollAt = 160 + random.nextInt(240);
+            getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0.9);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            byte m = mood();
+            boolean lying = m == LOUNGING || m == BELLY || m == GRAB;
+            return basked < length && !isOrderedToSit() && tickCount >= spinUntil && ownerNear(16) && sunny() && sunlit(spot)
+                    && (lying || m == AWAKE && (!getNavigation().isDone() || closeTo()));
+        }
+
+        private boolean closeTo() {
+            return distanceToSqr(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5) < 0.6;
+        }
+
+        @Override
+        public void tick() {
+            byte m = mood();
+            if (m == AWAKE) {
+                if (closeTo()) {
+                    getNavigation().stop();
+                    setMood(LOUNGING); // (flopped down on its side in the sun)
+                    playSound(SoundEvents.CAT_PURR, 0.6F, 1.0F);
+                } else if (getNavigation().isDone()) {
+                    getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0.9);
+                }
+                return;
+            }
+            getNavigation().stop();
+            basked++;
+            if (m == GRAB && tickCount > grabUntil) setMood(BELLY); // (let go of your hand: still on its back)
+            if (basked == rollAt) { // (rolling over: onto its back, or back onto its side)
+                setMood(m == LOUNGING ? BELLY : LOUNGING);
+                rollAt = basked + (m == LOUNGING ? 80 + random.nextInt(80) : 200 + random.nextInt(260));
+            }
+            if (basked % 140 == 0 && random.nextBoolean()) playSound(SoundEvents.CAT_PURR, 0.5F, 1.0F);
+        }
+
+        @Override
+        public void stop() {
+            byte m = mood();
+            if (m == LOUNGING || m == BELLY || m == GRAB) setMood(AWAKE);
+            sunCooldown = 2400 + random.nextInt(2400);
+            if (basked > 300) cheer(4);
+        }
+    }
+
+    /** Someone looking at it through a camera (PhotoPayloads.CatPose): who, and until when. */
+    @Nullable private java.util.UUID posingFor;
+    private int posingUntil;
+
+    /** Seen through this player's camera (sent while they keep it in view). */
+    public void seenThroughCamera(Player player) {
+        posingFor = player.getUUID();
+        posingUntil = tickCount + 20;
+    }
+
+    /**
+     * Posing for a photo: looked at through a camera, it sits up, turns to the lens and holds still (ears and whiskers
+     * forward - the client's part) as long as it's kept in view.
+     */
+    final class PoseGoal extends Goal {
+        PoseGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Nullable
+        private Player poser() {
+            return posingFor == null || tickCount > posingUntil ? null : level().getPlayerByUUID(posingFor);
+        }
+
+        @Override
+        public boolean canUse() {
+            return mood() == AWAKE && onGround() && tickCount >= spinUntil && groomer == null && chase == null && poser() != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mood() == POSING && poser() != null;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+            setMood(POSING);
+            if (random.nextInt(3) == 0) { // (a little chirp for the camera)
+                playSound(SoundEvents.CAT_AMBIENT, 0.7F, 1.2F);
+                level().broadcastEntityEvent(OiiaCatEntity.this, MEOW_EVENT);
+            }
+        }
+
+        @Override
+        public void tick() {
+            getNavigation().stop();
+            Player p = poser();
+            if (p != null) getLookControl().setLookAt(p.getX(), p.getEyeY(), p.getZ(), 30.0F, 30.0F);
+        }
+
+        @Override
+        public void stop() {
+            if (mood() == POSING) setMood(AWAKE);
+            posingFor = null;
         }
     }
 

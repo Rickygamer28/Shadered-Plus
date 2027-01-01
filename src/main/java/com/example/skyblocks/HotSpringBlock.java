@@ -23,6 +23,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -153,6 +155,18 @@ public class HotSpringBlock extends BaseEntityBlock {
                         (random.nextDouble() - 0.5) * 0.004);
             }
         }
+        if (cold && level.isRaining() && level.canSeeSky(pos.above())) { // (snowing: flakes landing on the hot water puff into steam)
+            for (int i = 0; i < 2; i++) {
+                if (random.nextInt(2) == 0) {
+                    level.addParticle(ModParticles.STEAM.get(), pos.getX() + 0.1 + random.nextDouble() * 0.8, pos.getY() + SURFACE + 0.01,
+                            pos.getZ() + 0.1 + random.nextDouble() * 0.8, 0, 0.02 + random.nextDouble() * 0.015, 0);
+                }
+            }
+            if (random.nextInt(90) == 0) {
+                level.playLocalSound(pos.getX() + 0.5, pos.getY() + SURFACE, pos.getZ() + 0.5, SoundEvents.FIRE_EXTINGUISH, SoundSource.AMBIENT,
+                        0.04F, 1.6F + random.nextFloat() * 0.3F, false);
+            }
+        }
         if (random.nextInt(9) == 0) {
             level.addParticle(ParticleTypes.BUBBLE_POP, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + SURFACE + 0.01,
                     pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0.01, 0);
@@ -160,6 +174,26 @@ public class HotSpringBlock extends BaseEntityBlock {
         if (random.nextInt(260) == 0) {
             level.playLocalSound(pos.getX() + 0.5, pos.getY() + SURFACE, pos.getZ() + 0.5, SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT,
                     SoundSource.AMBIENT, 0.25F, 0.7F + random.nextFloat() * 0.2F, false);
+        }
+    }
+
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return true;
+    }
+
+    /** Its warmth melts the snow round it (the snow lying on the ground - not snow blocks anyone built with). */
+    @Override
+    protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, RandomSource random) {
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-3, -1, -3), pos.offset(3, 2, 3))) {
+            BlockState there = level.getBlockState(p);
+            if (there.is(Blocks.SNOW)) {
+                int layers = there.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS);
+                level.setBlock(p, layers > 1 ? there.setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, layers - 1) : Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_ALL);
+            } else if (there.hasProperty(BlockStateProperties.SNOWY) && there.getValue(BlockStateProperties.SNOWY) && !level.getBlockState(p.above()).is(Blocks.SNOW)) {
+                level.setBlock(p, there.setValue(BlockStateProperties.SNOWY, false), Block.UPDATE_ALL); // (grass that was under snow: green again)
+            }
         }
     }
 

@@ -154,6 +154,32 @@ public class TerrariumBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return state.getValue(PAIR) == Pair.LEFT; // (a pair's tank: its geckos lay eggs)
+    }
+
+    /**
+     * A pair of geckos: now and then a clutch of eggs in the sand, hatching a day and a half later into little ones that
+     * grow up over three days - two at most (a tank holds four).
+     */
+    @Override
+    protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (!(level.getBlockEntity(pos) instanceof TerrariumBlockEntity be)) return;
+        long now = level.getGameTime();
+        if (be.laidAt >= 0) {
+            if (now - be.laidAt >= TerrariumBlockEntity.HATCH || now < be.laidAt) be.hatch(now);
+        } else if (be.young.length < TerrariumBlockEntity.MAX_YOUNG && random.nextInt(30) == 0) {
+            for (int tries = 0; tries < 8; tries++) {
+                float x = 5.5F + random.nextFloat() * 5.0F, z = 5.5F + random.nextFloat() * 5.0F;
+                if (!TerrariumBlockEntity.inPool(state, x, z)) {
+                    be.lay(now, x, z);
+                    break;
+                }
+            }
+        }
+    }
+
+    @Override
     protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
         if (id == 1) {
             if (level.isClientSide && level.getBlockEntity(pos) instanceof TerrariumBlockEntity be) be.letInCricket();

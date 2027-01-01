@@ -74,6 +74,19 @@ final class TankEvents {
         foodT[s] = now;
     }
 
+    /** Koi that know someone come up to them at the edge (as to food, but nothing thrown in: a seed below 0). */
+    void greet(long k, float x, float z) {
+        food(k, x, z, 0);
+        for (int s = 0; s < SLOTS; s++) if (used[s] && key[s] == k) foodSeed[s] = -0.5F - (x * 7.31F + z * 3.17F) % 0.4F;
+    }
+
+    /** Something going on in this tank now (food, a greeting). */
+    boolean busy(long k) {
+        float now = LavaLampRenderer.seconds();
+        for (int s = 0; s < SLOTS; s++) if (used[s] && key[s] == k && live(s, now)) return true;
+        return false;
+    }
+
     /** The slot number (1..) this tank's vertices carry, or 0 when nothing's going on in it. */
     int slot(long k) {
         float now = LavaLampRenderer.seconds();

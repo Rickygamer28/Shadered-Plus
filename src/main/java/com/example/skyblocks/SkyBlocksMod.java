@@ -221,6 +221,7 @@ public class SkyBlocksMod {
                 .playToClient(PhotoPayloads.Picture.TYPE, PhotoPayloads.Picture.STREAM_CODEC, PhotoPayloads.Picture::handle)
                 .playToServer(PhotoPayloads.Filter.TYPE, PhotoPayloads.Filter.STREAM_CODEC, PhotoPayloads.Filter::handle)
                 .playToServer(PhotoPayloads.Focus.TYPE, PhotoPayloads.Focus.STREAM_CODEC, PhotoPayloads.Focus::handle)
+                .playToServer(PhotoPayloads.CatPose.TYPE, PhotoPayloads.CatPose.STREAM_CODEC, PhotoPayloads.CatPose::handle)
                 .playToServer(AlbumPayloads.Edit.TYPE, AlbumPayloads.Edit.STREAM_CODEC, AlbumPayloads.Edit::handle)
                 .playToClient(AlbumPayloads.Open.TYPE, AlbumPayloads.Open.STREAM_CODEC, AlbumPayloads.Open::handle)
                 .playToServer(AlbumPayloads.TakeFromLectern.TYPE, AlbumPayloads.TakeFromLectern.STREAM_CODEC, AlbumPayloads.TakeFromLectern::handle)

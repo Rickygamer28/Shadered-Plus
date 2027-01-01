@@ -439,9 +439,16 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
             t[LID] = 0.75F;
             t[NECK] = -10.0F;
             t[WHISK] = -0.4F;
-        } else if (cat.spinning() || cat.isInSittingPose() || mood == OiiaCatEntity.PERCHED) {
+        } else if (cat.spinning() || cat.isInSittingPose() || mood == OiiaCatEntity.PERCHED || mood == OiiaCatEntity.POSING) {
             sit(t);
             t[HEAD_PITCH] += 4.0F;
+            if (mood == OiiaCatEntity.POSING || CameraClient.posingCat == cat.getId()) { // (posing for your camera: ears and whiskers forward, eyes wide on the lens)
+                t[EARS] = -10.0F;
+                t[WHISK] = 0.9F;
+                t[PUPIL] = Math.max(t[PUPIL], 0.6F);
+                t[LID] = 0.0F;
+                t[TAIL_CURL] = 30.0F;
+            }
         } else if (mood == OiiaCatEntity.PLAYING && !air && speed < 0.3F) {
             // stalking: belly to the ground, shoulders up, legs bent, ears forward, eyes fixed, tail low and twitching
             t[LIFT] = -3.2F;
@@ -973,6 +980,7 @@ public class OiiaCatEntityRenderer extends EntityRenderer<OiiaCatEntity> {
         // flick; flattened back hissing and yawning
         float flickL = blip(age * 0.0045F + seed, 0.025F), flickR = blip(age * 0.0039F + seed + 0.37F, 0.025F);
         float turnL = swivel(age * 0.004F + seed * 3.0F), turnR = swivel(age * 0.0033F + seed * 5.0F + 0.5F);
+        if (mood == OiiaCatEntity.POSING) turnL = turnR = 0.0F; // (both ears on the lens)
         float ears = (a[EARS] + hissing * 22.0F + yawn * 10.0F) * 0.35F, splay = a[EAR_SPLAY] + hissing * 16.0F + yawn * 6.0F;
         bones.set(OiiaCatRig.EAR_L, S_EAR.set(head).mul(OiiaCatRig.Posed.turn(OiiaCatRig.EAR_L_AT, -flickL * 7.0F + turnL * 16.0F + splay,
                 ears + flickL * 3.0F, -splay * 0.6F, S_TURN)));

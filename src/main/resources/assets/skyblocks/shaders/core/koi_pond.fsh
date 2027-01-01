@@ -1300,7 +1300,7 @@ void main() {
     col += vec3(1.0, 0.95, 0.85) * pow(max(dot(rf, normalize(SUN)), 0.0), 160.0) * day * 0.7;
     col += vec3(0.8, 0.9, 0.9) * ripple * light; // (rings round a swimming duck)
     col = mix(col, vec3(0.92, 0.95, 0.95) * light, clamp(foam, 0.0, 0.8)); // (the leap's splash)
-    if (feeding) { // the food: little pellets floating, gulped one by one
+    if (feeding && gFood.w >= 0.0) { // the food: little pellets floating, gulped one by one (none when they're only come to greet someone)
         for (int k = 0; k < PELLETS; k++) {
             vec3 pl = pellet(k, t);
             if (gFood.z > pl.z) continue;

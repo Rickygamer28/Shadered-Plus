@@ -28,9 +28,67 @@ public class TerrariumBlockEntity extends BlockEntity {
         public float move, pmove, crouch, pcrouch, sleep, psleep;
         /** (Drawn: its pose's bones - client/TerrariumRenderer.) */
         public Object rig;
+        /** Its size (1 grown; a hatchling's smaller, growing), and whether it's been put in its tank yet. */
+        public float size = 1;
+        public boolean ready;
     }
 
-    public final Gecko[] geckos = {new Gecko(), new Gecko()};
+    public final Gecko[] geckos = {new Gecko(), new Gecko(), new Gecko(), new Gecko()};
+
+    /** Eggs: a pair's clutch laid in the sand (when, and where - pixels; laidAt -1: none), hatching after HATCH ticks. */
+    public static final int HATCH = 36000, GROW = 72000, MAX_YOUNG = 2;
+    public long laidAt = -1;
+    public float eggX, eggZ;
+    /** Its young: when each hatched (the game's time), growing up over GROW ticks. */
+    public long[] young = new long[0];
+
+    /** How big a hatchling is, so long after it hatched (0.45 .. 1). */
+    public static float size(long hatched, long now) {
+        return net.minecraft.util.Mth.clampedLerp(0.45F, 1.0F, (now - hatched) / (float) GROW);
+    }
+
+    /** In the pond scene's pool (its model's 3 .. 9, turned as its model is - pixels of the block). */
+    public static boolean inPool(BlockState s, float x, float z) {
+        if (s.getValue(TerrariumBlock.SCENE) != 2) return false;
+        int turns = s.getValue(TerrariumBlock.PAIR) == TerrariumBlock.Pair.NONE ? 0 : switch (s.getValue(TerrariumBlock.FACING)) {
+            case WEST -> 1;
+            case NORTH -> 2;
+            case EAST -> 3;
+            default -> 0;
+        };
+        for (int k = turns; k > 0; k--) { // (back into the model's own frame)
+            float nx = z, nz = 16 - x;
+            x = nx;
+            z = nz;
+        }
+        return x > 2.5F && x < 9.5F && z > 2.5F && z < 9.5F;
+    }
+
+    /** A clutch laid, at x, z (pixels). */
+    public void lay(long now, float x, float z) {
+        laidAt = now;
+        eggX = x;
+        eggZ = z;
+        changed();
+    }
+
+    /** The eggs hatched: a hatchling (or two, room allowing) where they were. */
+    public void hatch(long now) {
+        int room = MAX_YOUNG - young.length;
+        if (room > 0) {
+            int born = Math.min(room, 2);
+            long[] more = java.util.Arrays.copyOf(young, young.length + born);
+            for (int i = young.length; i < more.length; i++) more[i] = now;
+            young = more;
+        }
+        laidAt = -1;
+        changed();
+    }
+
+    private void changed() {
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
 
     /** Client only: a cricket let in (a spider eye) - where it is (pixels), its hop, till it's caught. */
     public boolean cricket;
@@ -55,7 +113,7 @@ public class TerrariumBlockEntity extends BlockEntity {
         BlockState s = getBlockState();
         if (!s.hasProperty(TerrariumBlock.PAIR)) return 1;
         return switch (s.getValue(TerrariumBlock.PAIR)) {
-            case LEFT -> 2;
+            case LEFT -> 2 + Math.min(MAX_YOUNG, young.length);
             case RIGHT -> 0;
             default -> 1;
         };
@@ -70,7 +128,6 @@ public class TerrariumBlockEntity extends BlockEntity {
         hopIn = 6; // (a hop as soon as it lands)
     }
     public long tickedAt = -1;
-    public boolean placed;
 
     public TerrariumBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TERRARIUM.get(), pos, state);
@@ -80,12 +137,22 @@ public class TerrariumBlockEntity extends BlockEntity {
     protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         skin = tag.contains("skin") ? tag.getInt("skin") : -1;
+        laidAt = tag.contains("laid_at") ? tag.getLong("laid_at") : -1;
+        eggX = tag.getFloat("egg_x");
+        eggZ = tag.getFloat("egg_z");
+        young = tag.contains("young") ? tag.getLongArray("young") : new long[0];
     }
 
     @Override
     protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (skin >= 0) tag.putInt("skin", skin);
+        if (laidAt >= 0) tag.putLong("laid_at", laidAt);
+        if (laidAt >= 0 || young.length > 0) { // (where its eggs were: its hatchlings start there)
+            tag.putFloat("egg_x", eggX);
+            tag.putFloat("egg_z", eggZ);
+        }
+        if (young.length > 0) tag.putLongArray("young", young);
     }
 
     @Override

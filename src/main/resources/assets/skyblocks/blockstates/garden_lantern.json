@@ -1,0 +1,128 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "facing": "north"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern",
+    "y": 0
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lit": "false"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_windows",
+    "y": 0
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lit": "true"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_windows_lit",
+    "y": 0
+   }
+  },
+  {
+   "when": {
+    "facing": "east"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lit": "false"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_windows",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lit": "true"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_windows_lit",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lit": "false"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_windows",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lit": "true"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_windows_lit",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lit": "false"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_windows",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lit": "true"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_windows_lit",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "snowy": "true"
+   },
+   "apply": {
+    "model": "skyblocks:block/garden_lantern_snow"
+   }
+  }
+ ]
+}

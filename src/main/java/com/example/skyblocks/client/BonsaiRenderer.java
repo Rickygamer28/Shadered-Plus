@@ -36,6 +36,7 @@ public class BonsaiRenderer implements BlockEntityRenderer<BonsaiBlockEntity> {
         BonsaiBlock.Kind kind = state.getValue(BonsaiBlock.KIND);
         int age = state.getValue(BonsaiBlock.AGE);
         float g = GROW[age];
+        org.joml.Matrix4f root = new org.joml.Matrix4f(poseStack.last().pose());
         poseStack.pushPose();
         poseStack.translate(0.5F, SOIL / 16.0F, 0.5F);
         poseStack.mulPose(Axis.YP.rotationDegrees(yaw(state.getValue(BonsaiBlock.FACING))));
@@ -51,7 +52,9 @@ public class BonsaiRenderer implements BlockEntityRenderer<BonsaiBlockEntity> {
                 poseStack.scale(s, s, s);
                 poseStack.translate(-0.5F, 0, -0.5F);
                 tree.render(poseStack.last(), buffers, light);
+                float[][] perches = BonsaiBird.perches(root, poseStack.last().pose(), age == 4 ? tree.perches : null);
                 poseStack.popPose();
+                BonsaiBird.render(be, perches, partialTick, poseStack, buffers);
                 return;
             }
         }
@@ -66,6 +69,7 @@ public class BonsaiRenderer implements BlockEntityRenderer<BonsaiBlockEntity> {
         float px = g / 16.0F;
         poseStack.scale(px, px, px); // (a block to a pixel; the shape's blocks centred on the trunk already)
         built.render(poseStack.last(), buffers, light);
+        float[][] perches = BonsaiBird.perches(root, poseStack.last().pose(), age == 4 ? built.perches : null);
         if (age == 4 && !be.fruit.isEmpty()) {
             Minecraft mc = Minecraft.getInstance();
             int i = 0;
@@ -84,6 +88,7 @@ public class BonsaiRenderer implements BlockEntityRenderer<BonsaiBlockEntity> {
             }
         }
         poseStack.popPose();
+        BonsaiBird.render(be, perches, partialTick, poseStack, buffers);
     }
 
     /** The shapes' front (+z) turned to the block's facing. */
@@ -98,6 +103,6 @@ public class BonsaiRenderer implements BlockEntityRenderer<BonsaiBlockEntity> {
 
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox(BonsaiBlockEntity be) {
-        return new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(0.5);
+        return new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(BonsaiBird.about(be) ? 4.5 : 0.5); // (a bird flying in or off: reaching well out)
     }
 }

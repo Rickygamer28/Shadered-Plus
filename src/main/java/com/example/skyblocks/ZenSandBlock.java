@@ -114,6 +114,26 @@ public class ZenSandBlock extends Block {
         return now == lines ? waves : now == waves ? Pattern.SMOOTH : lines;
     }
 
+    /**
+     * Walked across, the raked sand's scuffed back to smooth where the feet land - a person or an animal; sneaking, you
+     * tiptoe over without spoiling it.
+     */
+    @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
+        super.stepOn(level, pos, state, entity);
+        if (level.isClientSide || state.getValue(PATTERN) == Pattern.SMOOTH || !(entity instanceof net.minecraft.world.entity.LivingEntity)
+                || entity.isSteppingCarefully() || entity.isSpectator()) {
+            return;
+        }
+        double dx = entity.getX() - entity.xo, dz = entity.getZ() - entity.zo;
+        if (dx * dx + dz * dz < 0.0025) return; // (standing still on it: no footprints)
+        level.setBlock(pos, state.setValue(PATTERN, Pattern.SMOOTH), Block.UPDATE_ALL);
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, state),
+                    entity.getX(), pos.getY() + 1.02, entity.getZ(), 4, 0.15, 0.0, 0.15, 0.02);
+        }
+    }
+
     /** A ring round pos: pos its middle, the zen sand round it the ring's outer parts. */
     static void ring(Level level, BlockPos pos) {
         for (int dz = -1; dz <= 1; dz++) {

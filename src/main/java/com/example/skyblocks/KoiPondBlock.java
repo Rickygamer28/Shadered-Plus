@@ -210,6 +210,7 @@ public class KoiPondBlock extends BaseEntityBlock {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk((net.minecraft.server.level.ServerLevel) level,
                     new net.minecraft.world.level.ChunkPos(pos), p);
             level.playSound(null, pos, net.minecraft.sounds.SoundEvents.GENERIC_SPLASH, net.minecraft.sounds.SoundSource.BLOCKS, 0.3F, 1.5F);
+            if (level.getBlockEntity(pos) instanceof KoiPondBlockEntity be) be.fed(player.getUUID(), level.getGameTime()); // (the koi getting to know you)
             if (!player.getAbilities().instabuild) stack.shrink(1);
         }
         return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);

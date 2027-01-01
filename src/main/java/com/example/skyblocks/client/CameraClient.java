@@ -184,6 +184,7 @@ public final class CameraClient {
 
     @SubscribeEvent
     public static void onTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        lookForCat();
         if (frames == 0 && !viewing()) {
             zoom = 1.0F;
         }
@@ -200,6 +201,34 @@ public final class CameraClient {
             if (own == pickedFilter || --pickedFor <= 0) {
                 pickedFilter = -1;
             }
+        }
+    }
+
+    /** The cat being looked at through the camera (its id; -1: none) - it poses (OiiaCatEntity.PoseGoal). */
+    public static int posingCat = -1;
+    private static int poseSentAt;
+
+    private static void lookForCat() {
+        Minecraft mc = Minecraft.getInstance();
+        int was = posingCat;
+        posingCat = -1;
+        if (!viewing() || frames > 0 || mc.player == null || mc.level == null) return;
+        net.minecraft.world.phys.Vec3 eye = mc.player.getEyePosition(), look = mc.player.getViewVector(1.0F);
+        double range = 32.0, best = Math.cos(Math.toRadians(6.0 / Math.max(1.0F, zoom)));
+        net.minecraft.world.phys.AABB around = mc.player.getBoundingBox().expandTowards(look.scale(range)).inflate(2.0);
+        for (com.example.skyblocks.OiiaCatEntity cat : mc.level.getEntitiesOfClass(com.example.skyblocks.OiiaCatEntity.class, around, c -> c.isAlive())) {
+            net.minecraft.world.phys.Vec3 to = cat.getBoundingBox().getCenter().subtract(eye);
+            double d = to.length();
+            if (d > range || d < 0.5) continue;
+            double dot = to.dot(look) / d;
+            if (dot > best && mc.player.hasLineOfSight(cat)) {
+                best = dot;
+                posingCat = cat.getId();
+            }
+        }
+        if (posingCat >= 0 && (posingCat != was || mc.player.tickCount - poseSentAt >= 10 || mc.player.tickCount < poseSentAt)) {
+            poseSentAt = mc.player.tickCount;
+            PacketDistributor.sendToServer(new PhotoPayloads.CatPose(posingCat));
         }
     }
 

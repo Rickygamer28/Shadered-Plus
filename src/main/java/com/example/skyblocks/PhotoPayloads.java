@@ -231,6 +231,26 @@ public final class PhotoPayloads {
         }
     }
 
+    /** Looking at a cat through the camera: it poses (OiiaCatEntity.seenThroughCamera). */
+    public record CatPose(int cat) implements CustomPacketPayload {
+        public static final Type<CatPose> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "camera_cat_pose"));
+        public static final StreamCodec<ByteBuf, CatPose> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(CatPose::new, CatPose::cat);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        public static void handle(CatPose m, IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer p && cameraHand(p) != null
+                        && p.level().getEntity(m.cat) instanceof OiiaCatEntity cat && cat.distanceToSqr(p) < 40 * 40) {
+                    cat.seenThroughCamera(p);
+                }
+            });
+        }
+    }
+
     /** The hand holding a camera (main first), or null. */
     static InteractionHand cameraHand(net.minecraft.world.entity.player.Player p) {
         return p.getMainHandItem().getItem() instanceof CameraItem ? InteractionHand.MAIN_HAND

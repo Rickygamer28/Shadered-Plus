@@ -38,6 +38,8 @@ final class BonsaiNatural {
     private final Map<RenderType, int[]> layers = new LinkedHashMap<>();
     final int version;
     float minX, maxX, minZ, maxZ, height;
+    /** Where a bird can perch: the tops of its highest blocks, spread out (its own units, as drawn: x, y, z each). */
+    float[][] perches = new float[0][];
 
     private BonsaiNatural(int version) {
         this.version = version;
@@ -78,6 +80,18 @@ final class BonsaiNatural {
             mesh.maxZ = Math.max(mesh.maxZ, p.getZ() + 1);
             mesh.height = Math.max(mesh.height, p.getY() + 1 - BonsaiTrees.GROUND);
         }
+        // perches: blocks with open air over them, the highest first, not too close together
+        java.util.List<BlockPos> tops = new java.util.ArrayList<>();
+        for (BlockPos p : blocks.keySet()) if (!blocks.containsKey(p.above())) tops.add(p);
+        tops.sort((a, b) -> b.getY() != a.getY() ? b.getY() - a.getY() : Long.compare(a.asLong(), b.asLong()));
+        java.util.List<float[]> picked = new java.util.ArrayList<>();
+        for (BlockPos p : tops) {
+            boolean apart = true;
+            for (float[] q : picked) if (Math.abs(q[0] - (p.getX() + 0.5F)) + Math.abs(q[2] - (p.getZ() + 0.5F)) < 2.5F) apart = false;
+            if (apart) picked.add(new float[] {p.getX() + 0.5F, p.getY() + 1 - BonsaiTrees.GROUND, p.getZ() + 0.5F});
+            if (picked.size() >= 6) break;
+        }
+        mesh.perches = picked.toArray(new float[0][]);
         View view = new View(blocks, be.getLevel(), be.getBlockPos());
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         RandomSource random = RandomSource.create();
@@ -121,16 +135,93 @@ final class BonsaiNatural {
 
     /** Draws it with this pose (the tree's ground-level block 0, 0, 0 at the pose's origin), at this light. */
     void render(PoseStack.Pose pose, MultiBufferSource buffers, int light) {
-        Matrix4f m = pose.pose();
+        boolean gpu = buffers == net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource() // (the world itself, not an outline or a capture)
+                && !com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse();
+        if (gpu) {
+            if (uploadedLight != light) upload(light);
+            drawUploaded(pose);
+        }
         for (Map.Entry<RenderType, int[]> e : layers.entrySet()) {
+            if (gpu && uploaded.containsKey(e.getKey())) continue; // (on the graphics card, drawn above)
             RenderType type = e.getKey() == RenderType.translucent() ? RenderType.translucentMovingBlock() : e.getKey();
-            VertexConsumer vc = buffers.getBuffer(type);
+            emit(e.getValue(), pose, buffers.getBuffer(type), light);
+        }
+    }
+
+    private static void emit(int[] d, PoseStack.Pose pose, VertexConsumer vc, int light) {
+        Matrix4f m = pose.pose();
+        for (int i = 0; i < d.length; i += Collector.INTS) {
+            int normal = d[i + 7];
+            vc.addVertex(m, Float.intBitsToFloat(d[i]), Float.intBitsToFloat(d[i + 1]), Float.intBitsToFloat(d[i + 2])).setColor(d[i + 3])
+                    .setUv(Float.intBitsToFloat(d[i + 4]), Float.intBitsToFloat(d[i + 5])).setLight(light)
+                    .setNormal(pose, (byte) normal / 127.0F, (byte) (normal >> 8) / 127.0F, (byte) (normal >> 16) / 127.0F);
+        }
+    }
+
+    /**
+     * Its solid and cutout layers on the graphics card: uploaded once (again only if its light changes), then just drawn -
+     * no per-frame work for the CPU. Translucent ones are still sent each frame, to be sorted with the world.
+     */
+    private final Map<RenderType, com.mojang.blaze3d.vertex.VertexBuffer> uploaded = new LinkedHashMap<>();
+    private int uploadedLight = Integer.MIN_VALUE;
+    /** (frees its graphics card memory once it's gone - the render thread's job) */
+    private static final java.lang.ref.Cleaner CLEANER = java.lang.ref.Cleaner.create();
+    private final java.util.List<com.mojang.blaze3d.vertex.VertexBuffer> owned = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private boolean cleaning;
+
+    private void upload(int light) {
+        uploadedLight = light;
+        free(owned, new java.util.ArrayList<>(uploaded.values()));
+        uploaded.clear();
+        if (!cleaning) {
+            cleaning = true;
+            java.util.List<com.mojang.blaze3d.vertex.VertexBuffer> list = owned;
+            CLEANER.register(this, () -> free(list, new java.util.ArrayList<>(list)));
+        }
+        for (Map.Entry<RenderType, int[]> e : layers.entrySet()) {
+            RenderType type = e.getKey();
+            if (type == RenderType.translucent() || type == RenderType.tripwire()) continue;
             int[] d = e.getValue();
-            for (int i = 0; i < d.length; i += Collector.INTS) {
-                int normal = d[i + 7];
-                vc.addVertex(m, Float.intBitsToFloat(d[i]), Float.intBitsToFloat(d[i + 1]), Float.intBitsToFloat(d[i + 2])).setColor(d[i + 3])
-                        .setUv(Float.intBitsToFloat(d[i + 4]), Float.intBitsToFloat(d[i + 5])).setLight(light)
-                        .setNormal(pose, (byte) normal / 127.0F, (byte) (normal >> 8) / 127.0F, (byte) (normal >> 16) / 127.0F);
+            try (com.mojang.blaze3d.vertex.ByteBufferBuilder bytes =
+                         new com.mojang.blaze3d.vertex.ByteBufferBuilder(d.length / Collector.INTS * type.format().getVertexSize() + 64)) {
+                com.mojang.blaze3d.vertex.BufferBuilder builder = new com.mojang.blaze3d.vertex.BufferBuilder(bytes, type.mode(), type.format());
+                emit(d, new PoseStack().last(), builder, light);
+                com.mojang.blaze3d.vertex.MeshData data = builder.build();
+                if (data == null) continue;
+                com.mojang.blaze3d.vertex.VertexBuffer vb = new com.mojang.blaze3d.vertex.VertexBuffer(com.mojang.blaze3d.vertex.VertexBuffer.Usage.STATIC);
+                vb.bind();
+                vb.upload(data);
+                com.mojang.blaze3d.vertex.VertexBuffer.unbind();
+                uploaded.put(type, vb);
+                owned.add(vb);
+            } catch (RuntimeException ex) {
+                // (this layer sent each frame instead)
+            }
+        }
+    }
+
+    private static void free(java.util.List<com.mojang.blaze3d.vertex.VertexBuffer> owned, java.util.List<com.mojang.blaze3d.vertex.VertexBuffer> list) {
+        if (list.isEmpty()) return;
+        owned.removeAll(list);
+        com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(() -> list.forEach(com.mojang.blaze3d.vertex.VertexBuffer::close));
+    }
+
+    private void drawUploaded(PoseStack.Pose pose) {
+        if (uploaded.isEmpty()) return;
+        Matrix4f modelView = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose.pose());
+        Matrix4f projection = com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix();
+        for (Map.Entry<RenderType, com.mojang.blaze3d.vertex.VertexBuffer> e : uploaded.entrySet()) {
+            RenderType type = e.getKey();
+            type.setupRenderState();
+            try {
+                net.minecraft.client.renderer.ShaderInstance shader = com.mojang.blaze3d.systems.RenderSystem.getShader();
+                if (shader != null) {
+                    e.getValue().bind();
+                    e.getValue().drawWithShader(modelView, projection, shader);
+                    com.mojang.blaze3d.vertex.VertexBuffer.unbind();
+                }
+            } finally {
+                type.clearRenderState();
             }
         }
     }

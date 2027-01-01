@@ -78,6 +78,7 @@
     "skyblocks:core_monitor",
     "skyblocks:jump_pad",
     "skyblocks:updraft_vent",
-    "skyblocks:solar_collector"
+    "skyblocks:solar_collector",
+    "skyblocks:garden_lantern"
   ]
 }

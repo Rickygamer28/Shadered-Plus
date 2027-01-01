@@ -932,7 +932,11 @@ public final class RenderTest {
             "en2slow 3600.5 -59 0.5 0 5", "en2tracks 3620.5 -56 3.5 0 55", "en2quarry 3640.5 -59.4 3.8 0 2", "en2plan 3652.5 -60 3.8 0 20",
             // the second round's islands and photos (PhotoTwoTest)
             "ph2frames 3677.5 -58.6 3.5 0 0", "ph2frames 3685.5 -58.6 4.5 0 0", "ph2flash 3703.5 -60 0.5 0 8", "ph2focus 3690.5 -59.3 -1.5 180 3",
-            "ph2show 3718.5 -58.6 4.0 0 0", "ph2booth 3730.5 -60 3.6 0 -8", "ph2booth2 3730.5 -60 3.6 0 -8", "ph2booth3 3731 -60 3.2 0 -6", "ph2lapse 3745.5 -59.5 1.5 0 15"
+            "ph2show 3718.5 -58.6 4.0 0 0", "ph2booth 3730.5 -60 3.6 0 -8", "ph2booth2 3730.5 -60 3.6 0 -8", "ph2booth3 3731 -60 3.2 0 -6", "ph2lapse 3745.5 -59.5 1.5 0 15",
+            // the second round's gardens and pets (GardenTwoTest)
+            "gd2lantern 3786.5 -59.4 1.2 0 8", "gd2lantern night 3786.5 -59.4 1.2 0 8", "gd2lantern night 3784.5 -59.3 2.7 0 14",
+            "gd2sand 3797.5 -57.5 -0.5 0 48", "gd2spring 3807.5 -56.5 -3.5 0 38", "gd2cat 3820.5 -59.3 0.6 0 16",
+            "gd2gecko 3831 -59.5 2.2 0 12", "gd2gecko2 3831 -59.5 2.2 0 12", "gd2bird 3842.5 -59.2 1.0 0 14", "gd2koi 3853.5 -58.9 1.4 0 42"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1174,6 +1178,9 @@ public final class RenderTest {
                                 for (String c : PhotoTwoTest.SCENE) { // (the second round's islands and photos)
                                     run(server, c);
                                 }
+                                for (String c : GardenTwoTest.SCENE) { // (the second round's gardens and pets)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1363,6 +1370,7 @@ public final class RenderTest {
                             where = MoveTwoTest.setup(mc, where);
                             where = EnergyTwoTest.setup(mc, where);
                             where = PhotoTwoTest.setup(mc, where);
+                            where = GardenTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1868,6 +1876,7 @@ public final class RenderTest {
                         MoveTwoTest.tick(mc, ticks, spot);
                         EnergyTwoTest.tick(mc, ticks, spot);
                         PhotoTwoTest.tick(mc, ticks, spot);
+                        GardenTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

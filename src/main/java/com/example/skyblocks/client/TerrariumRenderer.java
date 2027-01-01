@@ -63,9 +63,20 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         return x > b[0] - 2.5F + spare && x < b[1] + 2.5F - spare && z > b[2] - 2.5F + spare && z < b[3] + 2.5F - spare;
     }
 
-    /** Its tail tip, with it facing yaw at x, z, inside the glass. */
-    private static boolean tailIn(float[] b, float x, float z, float yaw) {
-        return inside(b, x - Mth.sin(yaw) * TAIL, z - Mth.cos(yaw) * TAIL, 0.4F);
+    /** Its tail tip, with it facing yaw at x, z, inside the glass (size: a hatchling's smaller). */
+    private static boolean tailIn(float[] b, float x, float z, float yaw, float size) {
+        return inside(b, x - Mth.sin(yaw) * TAIL * size, z - Mth.cos(yaw) * TAIL * size, 0.4F);
+    }
+
+    /** Clear of the other geckos there (where they are and where they're off to) and of its eggs: room for it. */
+    private static boolean roomAt(TerrariumBlockEntity be, TerrariumBlockEntity.Gecko g, float x, float z, int n) {
+        for (int i = 0; i < n; i++) {
+            TerrariumBlockEntity.Gecko o = be.geckos[i];
+            if (o == g || !o.ready) continue;
+            float gap = 3.0F * (g.size + o.size); // (their bodies' reach, both)
+            if ((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < gap * gap || (o.tx - x) * (o.tx - x) + (o.tz - z) * (o.tz - z) < gap * gap) return false;
+        }
+        return be.laidAt < 0 || (be.eggX - x) * (be.eggX - x) + (be.eggZ - z) * (be.eggZ - z) > 9.0F;
     }
 
     /** Its model's quarter turns (as its blockstate turns it: a two-block tank by its facing, a one-block tank not at all). */
@@ -79,15 +90,9 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         };
     }
 
-    /** In the pond scene's pool (its model's 3 .. 9, turned as its model is). */
+    /** In the pond scene's pool (TerrariumBlockEntity.inPool). */
     private static boolean inPool(BlockState s, float x, float z) {
-        if (s.getValue(TerrariumBlock.SCENE) != 2) return false;
-        for (int k = turns(s); k > 0; k--) { // (back into the model's own frame)
-            float nx = z, nz = 16 - x;
-            x = nx;
-            z = nz;
-        }
-        return x > 2.5F && x < 9.5F && z > 2.5F && z < 9.5F;
+        return TerrariumBlockEntity.inPool(s, x, z);
     }
 
     /** Night out there (its heat lamp low and red, its geckos curled up asleep) - unless a cricket's about. */
@@ -135,10 +140,11 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
             hunter.toWall = false;
             float want = (float) Mth.atan2(be.cx - hunter.x, be.cz - hunter.z);
             float turn = Mth.wrapDegrees((want - hunter.yaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
-            if (best < 6.8F * 6.8F && Math.abs(turn) < 0.3F && be.cy <= FLOOR + 0.5F) { // (in reach, facing it, it on the ground: snap)
+            float reach = 6.8F * hunter.size;
+            if (best < reach * reach && Math.abs(turn) < 0.3F && be.cy <= FLOOR + 0.5F) { // (in reach, facing it, it on the ground: snap)
                 hunter.tongue = 6;
                 hunter.lunge = 6;
-                hunter.snap = Math.max(0.5F, Mth.sqrt(best) - SNOUT + 0.6F);
+                hunter.snap = Math.max(0.5F, Mth.sqrt(best) - SNOUT * hunter.size + 0.6F) / hunter.size; // (in its own size's pixels)
                 hunter.pause = 50;
                 hunter.hunting = false;
                 be.cricket = false;
@@ -147,7 +153,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
     }
 
     /** Somewhere on its glass to climb (a side of it not joined to another tank): where to stand, facing it. */
-    private static boolean pickWall(TerrariumBlockEntity be, TerrariumBlockEntity.Gecko g, RandomSource r, float[] b) {
+    private static boolean pickWall(TerrariumBlockEntity be, TerrariumBlockEntity.Gecko g, RandomSource r, float[] b, int count) {
         BlockState s = be.getBlockState();
         net.minecraft.core.Direction[] sides = new net.minecraft.core.Direction[4];
         int n = 0;
@@ -158,7 +164,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
             net.minecraft.core.Direction d = sides[r.nextInt(n)];
             boolean alongX = d.getAxis() == net.minecraft.core.Direction.Axis.Z;
             float lo = (alongX ? b[0] : b[2]) - 2.5F + 5.5F, hi = (alongX ? b[1] : b[3]) + 2.5F - 5.5F; // (room for it, turned on the glass)
-            float along = Mth.lerp(r.nextFloat(), lo, hi), stand = SNOUT + 0.3F;
+            float along = Mth.lerp(r.nextFloat(), lo, hi), stand = SNOUT * g.size + 0.3F;
             float x, z;
             switch (d) {
                 case NORTH -> { x = along; z = b[2] - 2.5F + stand; g.face = Mth.PI; }
@@ -166,7 +172,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
                 case WEST -> { x = b[0] - 2.5F + stand; z = along; g.face = -Mth.HALF_PI; }
                 default -> { x = b[1] + 2.5F - stand; z = along; g.face = Mth.HALF_PI; }
             }
-            if (inPool(s, x, z)) continue;
+            if (inPool(s, x, z) || !roomAt(be, g, x, z, count)) continue;
             g.tx = x;
             g.tz = z;
             g.reach = stand - 0.25F;
@@ -177,15 +183,15 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
     }
 
     /** Somewhere new to walk to: its snout and tail kept off the glass, out of the pond's pool. */
-    private static void pickSpot(TerrariumBlockEntity be, TerrariumBlockEntity.Gecko g, RandomSource r, float[] b) {
+    private static void pickSpot(TerrariumBlockEntity be, TerrariumBlockEntity.Gecko g, RandomSource r, float[] b, int count) {
         BlockState s = be.getBlockState();
         boolean misted = s.getValue(TerrariumBlock.MISTED);
         g.toWall = false;
-        if (r.nextInt(misted ? 2 : 5) == 0 && pickWall(be, g, r, b)) return; // (misted: off to lick the drops off its glass)
+        if (r.nextInt(misted ? 2 : 5) == 0 && pickWall(be, g, r, b, count)) return; // (misted: off to lick the drops off its glass)
         for (int tries = 0; tries < 8; tries++) {
             float x = Mth.lerp(r.nextFloat(), b[0] + 2.0F, b[1] - 2.0F), z = Mth.lerp(r.nextFloat(), b[2] + 2.0F, b[3] - 2.0F);
             float yaw = (float) Mth.atan2(x - g.x, z - g.z);
-            if (inPool(s, x, z) || !tailIn(b, x, z, yaw)) continue;
+            if (inPool(s, x, z) || !tailIn(b, x, z, yaw, g.size) || !roomAt(be, g, x, z, count)) continue;
             g.tx = x;
             g.tz = z;
             return;
@@ -195,25 +201,31 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         g.pause = 10;
     }
 
-    private static void tick(TerrariumBlockEntity be, RandomSource r, boolean night) {
+    private static void tick(TerrariumBlockEntity be, RandomSource r, boolean night, long now) {
         float[] b = bounds(be);
         int n = be.count();
+        for (int i = 2; i < n; i++) be.geckos[i].size = TerrariumBlockEntity.size(be.young[i - 2], now); // (hatchlings, growing)
         if (be.cricket) cricket(be, r, b, n);
         boolean asleep = night && !be.cricket, misted = be.getBlockState().getValue(TerrariumBlock.MISTED);
-        if (!be.placed) {
-            be.placed = true;
-            for (int i = 0; i < n; i++) {
-                TerrariumBlockEntity.Gecko g = be.geckos[i];
-                g.seed = r.nextFloat();
-                for (int tries = 0; tries < 10; tries++) {
+        for (int i = 0; i < n; i++) {
+            TerrariumBlockEntity.Gecko g = be.geckos[i];
+            if (g.ready) continue;
+            g.ready = true;
+            g.seed = r.nextFloat();
+            if (i >= 2 && now - be.young[i - 2] < 200) { // (just hatched: out of its egg, where the clutch was)
+                g.x = g.px = g.tx = Mth.clamp(be.eggX + (i - 2.5F) * 1.2F, b[0] + 2.0F, b[1] - 2.0F);
+                g.z = g.pz = g.tz = Mth.clamp(be.eggZ, b[2] + 2.0F, b[3] - 2.0F);
+                g.yaw = g.pyaw = r.nextFloat() * Mth.TWO_PI;
+            } else {
+                for (int tries = 0; tries < 12; tries++) {
                     g.x = g.px = g.tx = Mth.lerp(r.nextFloat(), b[0] + 2.0F, b[1] - 2.0F);
                     g.z = g.pz = g.tz = Mth.lerp(r.nextFloat(), b[2] + 2.0F, b[3] - 2.0F);
                     g.yaw = g.pyaw = r.nextFloat() * Mth.TWO_PI;
-                    if (tailIn(b, g.x, g.z, g.yaw) && !inPool(be.getBlockState(), g.x, g.z)) break;
+                    if (tailIn(b, g.x, g.z, g.yaw, g.size) && !inPool(be.getBlockState(), g.x, g.z) && (tries > 8 || roomAt(be, g, g.x, g.z, n))) break;
                 }
-                g.pause = 20 + r.nextInt(40);
-                g.sleep = g.psleep = asleep ? 1 : 0;
             }
+            g.pause = 20 + r.nextInt(40);
+            g.sleep = g.psleep = asleep ? 1 : 0;
         }
         for (int i = 0; i < n; i++) {
             TerrariumBlockEntity.Gecko g = be.geckos[i];
@@ -241,9 +253,9 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
                     if (r.nextInt(60) == 0) g.tongue = 6;
                     if (r.nextInt(40) == 0) { // (looking round - its tail kept off the glass)
                         float yaw = g.yaw + (r.nextFloat() - 0.5F) * 0.8F;
-                        if (tailIn(b, g.x, g.z, yaw)) g.yaw = yaw;
+                        if (tailIn(b, g.x, g.z, yaw, g.size)) g.yaw = yaw;
                     }
-                    if (g.pause == 0) pickSpot(be, g, r, b);
+                    if (g.pause == 0) pickSpot(be, g, r, b, n);
                 } else {
                     float dx = g.tx - g.x, dz = g.tz - g.z;
                     float dist = Mth.sqrt(dx * dx + dz * dz);
@@ -268,7 +280,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
                         g.yaw += Mth.clamp(turn, -0.25F, 0.25F);
                         moving = true;
                         if (Math.abs(turn) < 0.8F) {
-                            float step = Math.min(dist, g.hunting && dist < 6.0F ? 0.07F : 0.12F); // (creeping up on it, close)
+                            float step = Math.min(dist, (g.hunting && dist < 6.0F ? 0.07F : 0.12F) * (0.55F + 0.45F * g.size)); // (creeping up on it, close; little legs slower)
                             g.x += Mth.sin(g.yaw) * step;
                             g.z += Mth.cos(g.yaw) * step;
                             g.walked += step;
@@ -362,7 +374,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
             int steps = be.tickedAt < 0 ? 1 : (int) Math.min(5, now - be.tickedAt);
             be.tickedAt = now;
             boolean night = night(level);
-            for (int i = 0; i < steps; i++) tick(be, level.random, night);
+            for (int i = 0; i < steps; i++) tick(be, level.random, night, now);
         }
         if (!EntitySightCulling.inView(getRenderBoundingBox(be))) return; // (hidden behind walls: their lives go on, unseen)
         float t = now + partialTick;
@@ -382,6 +394,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
             ResourceLocation skin = GeckoSkins.texture(be.skin() >= 0 ? be.skin() : scene == 0 ? 1 : scene == 1 ? 2 : 0);
             for (int i = 0; i < n; i++) gecko(be.geckos[i], mesh, skin, partialTick, t, poseStack, buffers, light, overlay);
         }
+        if (be.laidAt >= 0) eggs(be, poseStack, buffers, t, light, overlay);
         if (be.cricket) { // (the cricket: a little dark body, its long back legs folded up beside it)
             float x = Mth.lerp(partialTick, be.cpx, be.cx), y = Mth.lerp(partialTick, be.cpy, be.cy), z = Mth.lerp(partialTick, be.cpz, be.cz);
             TextureAtlasSprite brown = sprites()[0];
@@ -398,6 +411,27 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         }
     }
 
+    /** Its clutch: two little eggs half in the sand - rocking now and then as they're about to hatch. */
+    private static void eggs(TerrariumBlockEntity be, PoseStack poseStack, MultiBufferSource buffers, float t, int light, int overlay) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+        TextureAtlasSprite white = sprites()[1];
+        float due = (t - be.laidAt) / TerrariumBlockEntity.HATCH; // (0 laid .. 1 hatching)
+        for (int k = 0; k < 2; k++) {
+            float x = be.eggX + (k == 0 ? -0.75F : 0.65F), z = be.eggZ + (k == 0 ? 0 : 0.45F);
+            float rock = due > 0.92F ? 14.0F * Mth.sin(t * 0.9F + k * 2.0F) * Math.max(0, Mth.sin(t * 0.05F + k)) : 0; // (something moving in there)
+            poseStack.pushPose();
+            poseStack.translate(x / 16.0F, (FLOOR - 0.15F) / 16.0F, z / 16.0F);
+            poseStack.mulPose(Axis.YP.rotationDegrees(k == 0 ? 20 : -35));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(rock));
+            PoseStack.Pose p = poseStack.last();
+            // (an oval of three boxes: its middle widest)
+            box(vc, p, white, -0.42F, 0.0F, -0.62F, 0.42F, 0.75F, 0.62F, 0xF3ECD8, light, overlay);
+            box(vc, p, white, -0.32F, 0.1F, -0.78F, 0.32F, 0.65F, 0.78F, 0xF1E9D2, light, overlay);
+            box(vc, p, white, -0.3F, 0.75F, -0.45F, 0.3F, 0.92F, 0.45F, 0xF6F0DF, light, overlay);
+            poseStack.popPose();
+        }
+    }
+
     /** One gecko: posed (GeckoRig), placed - on the floor, or reared up and turned on its glass - and drawn; its tongue. */
     private static void gecko(TerrariumBlockEntity.Gecko g, GeckoMesh mesh, ResourceLocation skin, float pt, float t, PoseStack poseStack,
             MultiBufferSource buffers, int light, int overlay) {
@@ -405,7 +439,7 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         if (rig == null) g.rig = rig = new Rig(mesh.parent.length);
         GeckoRig.State st = rig.state;
         float move = Mth.lerp(pt, g.pmove, g.move), sleep = Mth.lerp(pt, g.psleep, g.sleep);
-        st.cycle = Mth.lerp(pt, g.pwalked, g.walked) / STRIDE;
+        st.cycle = Mth.lerp(pt, g.pwalked, g.walked) / (STRIDE * g.size);
         st.move = move;
         st.time = t / 20.0F + g.seed * 40.0F;
         st.seed = g.seed;
@@ -424,12 +458,12 @@ public class TerrariumRenderer implements BlockEntityRenderer<TerrariumBlockEnti
         if (c > 0) {
             // (rearing up onto the glass: its tail tip kept on the floor as it tips up, then turned on it and gone a little higher)
             float wy = g.wallYaw * Math.min(1, c * 2);
-            float lift = Mth.sin(c * Mth.HALF_PI) * (TAIL * Mth.cos(wy) + 0.3F) + h;
+            float lift = Mth.sin(c * Mth.HALF_PI) * (TAIL * g.size * Mth.cos(wy) + 0.3F) + h;
             poseStack.translate(0, lift / 16.0F, g.reach * c * c / 16.0F);
             poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F * c));
             poseStack.mulPose(Axis.YP.rotation(wy));
         }
-        float s = SCALE / 16.0F;
+        float s = SCALE / 16.0F * g.size;
         poseStack.scale(s, s, s);
         mesh.render(poseStack.last(), buffers, rig.out, skin, light, overlay);
         if (g.tongue > 0) { // (its tongue, flicked out of its mouth - out to the cricket, snapping)

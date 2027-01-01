@@ -537,6 +537,10 @@ public final class ModBlocks {
     public static final DeferredBlock<PhotoBoothBlock> PHOTO_BOOTH = BLOCKS.registerBlock("photo_booth", PhotoBoothBlock::new,
             BlockBehaviour.Properties.of().strength(2.0F, 4.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 4)
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED));
+    /** A stone garden lantern, a candle inside (GardenLanternBlock, client/GardenLanternRenderer). */
+    public static final DeferredBlock<GardenLanternBlock> GARDEN_LANTERN = BLOCKS.registerBlock("garden_lantern", GardenLanternBlock::new,
+            BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops()
+                    .lightLevel(s -> s.getValue(GardenLanternBlock.LIT) ? 14 : 0).mapColor(net.minecraft.world.level.material.MapColor.STONE));
     public static final DeferredBlock<TripodBlock> TRIPOD = BLOCKS.registerBlock("tripod", TripodBlock::new,
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.LANTERN).noOcclusion().pushReaction(PushReaction.DESTROY)
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY));
