@@ -90,6 +90,16 @@ public class SpotlightBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (stack.is(Items.CLOCK)) {
+            // a clock: strobe - flashing on the music's hardest beats - on or off
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof SpotlightBlockEntity be) {
+                be.setStrobe(!be.strobe());
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(be.strobe() ? "message.skyblocks.spotlight.strobe_on"
+                        : "message.skyblocks.spotlight.strobe_off"), true);
+                level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.6F, be.strobe() ? 1.4F : 0.9F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof DyeItem) && !stack.is(Items.GLOWSTONE_DUST)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

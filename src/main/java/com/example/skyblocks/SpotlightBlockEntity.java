@@ -34,6 +34,20 @@ public class SpotlightBlockEntity extends BlockEntity {
     /** How wide its beam spreads: 0 narrow, 1 as ever, 2 wide. */
     private int width = 1;
     public static final int PATTERNS = 5;
+    /** Strobe: flashing on the music's hardest beats (no music: shining steadily). Off at first. */
+    private boolean strobe;
+    /** (Client: where its sway to the music has got to.) */
+    public float swayPhase;
+    public long swayedAt;
+
+    public boolean strobe() {
+        return strobe;
+    }
+
+    public void setStrobe(boolean s) {
+        strobe = s;
+        changed();
+    }
 
     public int pattern() {
         return pattern;
@@ -107,6 +121,7 @@ public class SpotlightBlockEntity extends BlockEntity {
         tag.putBoolean("off", !on);
         if (pattern != 0) tag.putInt("pattern", pattern);
         if (width != 1) tag.putInt("width", width);
+        if (strobe) tag.putBoolean("strobe", true);
         if (aimed) {
             tag.putFloat("aim_yaw", aimYaw);
             tag.putFloat("aim_pitch", aimPitch);
@@ -120,6 +135,7 @@ public class SpotlightBlockEntity extends BlockEntity {
         on = !tag.getBoolean("off");
         pattern = Math.floorMod(tag.getInt("pattern"), PATTERNS);
         width = tag.contains("width") ? Math.floorMod(tag.getInt("width"), 3) : 1;
+        strobe = tag.getBoolean("strobe");
         aimed = tag.contains("aim_yaw");
         aimYaw = tag.getFloat("aim_yaw");
         aimPitch = tag.getFloat("aim_pitch");

@@ -11,6 +11,8 @@ public class SimpleRenderedBlockEntity extends BlockEntity {
     public long clientTick;
     /** (Client: a stage's last burst of pyro, so each beat shoots once.) */
     public long clientBlast = -1;
+    /** (Client: the song end its confetti cannons last fired for.) */
+    public long clientConfetti = -100;
     public float clientA, clientB;
 
     public SimpleRenderedBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {

@@ -65,7 +65,9 @@ public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjecto
 
     public LaserProjectorRenderer(BlockEntityRendererProvider.Context context) {}
 
-    private static float[] hue(float h) {
+    private static final java.util.Map<LaserProjectorBlockEntity, BeamHits> HITS = new java.util.WeakHashMap<>();
+
+    static float[] hue(float h) {
         h = h - (float) Math.floor(h);
         float r = Mth.clamp(Math.abs(h * 6.0F - 3.0F) - 1.0F, 0.0F, 1.0F);
         float g = Mth.clamp(2.0F - Math.abs(h * 6.0F - 2.0F), 0.0F, 1.0F);
@@ -111,7 +113,14 @@ public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjecto
         it.unimi.dsi.fastutil.floats.FloatArrayList vc = new it.unimi.dsi.fastutil.floats.FloatArrayList(n * 8 * 9);
         float[] fixed = be.colour() < 0 ? null
                 : new float[] {((be.colour() >> 16) & 255) / 255.0F, ((be.colour() >> 8) & 255) / 255.0F, (be.colour() & 255) / 255.0F};
-        for (int i = 0; i < n; i++) {
+        // (where the beams land: a ray each once a tick, not every frame)
+        BeamHits hits = HITS.computeIfAbsent(be, b -> new BeamHits(64));
+        long tick = level.getGameTime();
+        boolean writing = !be.text().isEmpty();
+        if (writing) {
+            LaserText.write(vc, m, pos, level, hits, tick, lens, f, u, be.text(), t, fixed, strength, cam);
+        }
+        for (int i = 0; i < n && i < hits.size() && !writing; i++) {
             float k = n == 1 ? 0.5F : i / (float) (n - 1);
             float spread, around;
             switch (pattern) {
@@ -154,9 +163,9 @@ public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjecto
                 d = new Vector3f(f).mul(Mth.cos(spread)).add(new Vector3f(u).mul(r * Mth.cos(around))).add(new Vector3f(v).mul(r * Mth.sin(around))).normalize();
             }
             Vec3 end = lens.add(d.x() * REACH, d.y() * REACH, d.z() * REACH);
-            BlockHitResult hit = level.clip(new ClipContext(lens, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
-            boolean landed = hit.getType() == HitResult.Type.BLOCK;
-            Vec3 to = landed ? hit.getLocation() : end;
+            Vec3 landedAt = hits.land(level, i, lens, new Vec3(d.x(), d.y(), d.z()), REACH, tick);
+            boolean landed = landedAt != null;
+            Vec3 to = landed ? landedAt : end;
             float[] c = fixed == null ? hue(k * 0.8F + t * 0.07F) : fixed;
             float pulse = pattern == 4 ? 0.5F + bass : 1.0F;
             if (pattern == 6) { // (the starburst's beams bright as they fly out, fading before the next burst)
@@ -165,7 +174,8 @@ public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjecto
             }
             beam(vc, m, pos, lens, to, cam, c, strength * pulse);
             if (landed) {
-                spot(vc, m, pos, to.add(hit.getDirection().getStepX() * 0.01, hit.getDirection().getStepY() * 0.01, hit.getDirection().getStepZ() * 0.01), cam, c, Math.min(1.0F, 0.9F * pulse));
+                Direction hitFace = hits.face(i);
+                spot(vc, m, pos, to.add(hitFace.getStepX() * 0.01, hitFace.getStepY() * 0.01, hitFace.getStepZ() * 0.01), cam, c, Math.min(1.0F, 0.9F * pulse));
             }
         }
         java.util.function.Consumer<MultiBufferSource.BufferSource> draw = source -> {
@@ -182,7 +192,7 @@ public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjecto
         }
     }
 
-    private static void beam(it.unimi.dsi.fastutil.floats.FloatArrayList vc, Matrix4f m, BlockPos pos, Vec3 a, Vec3 b, Vec3 cam, float[] c, float strength) {
+    static void beam(it.unimi.dsi.fastutil.floats.FloatArrayList vc, Matrix4f m, BlockPos pos, Vec3 a, Vec3 b, Vec3 cam, float[] c, float strength) {
         Vec3 dir = b.subtract(a);
         Vec3 side = dir.cross(cam.subtract(a)).normalize().scale(0.06);
         Vec3 sideB = dir.cross(cam.subtract(b)).normalize().scale(0.06);
@@ -193,7 +203,7 @@ public class LaserProjectorRenderer implements BlockEntityRenderer<LaserProjecto
         put(vc, m, pos, b.subtract(sideB), 1.0F, -1.0F, r, g, bl, al);
     }
 
-    private static void spot(it.unimi.dsi.fastutil.floats.FloatArrayList vc, Matrix4f m, BlockPos pos, Vec3 p, Vec3 cam, float[] c, float strength) {
+    static void spot(it.unimi.dsi.fastutil.floats.FloatArrayList vc, Matrix4f m, BlockPos pos, Vec3 p, Vec3 cam, float[] c, float strength) {
         Vec3 toCam = cam.subtract(p).normalize();
         Vec3 x = toCam.cross(Math.abs(toCam.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize().scale(0.18);
         Vec3 y = toCam.cross(x).normalize().scale(0.18);

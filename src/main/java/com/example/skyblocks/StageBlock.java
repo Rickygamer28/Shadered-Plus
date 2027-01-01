@@ -32,16 +32,19 @@ public class StageBlock extends BaseEntityBlock implements BlockSettings {
     /** Pyro: sparks shooting up off its edge on the hardest beats. Off at first. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty PYRO =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("pyro");
+    /** Curtains along its front edge: 0 none; 1 + the front's direction (2D value: south, west, north, east). The whole joined stage's. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty CURTAIN =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("curtain", 0, 4);
     private static final int MAX_JOINED = 1024;
 
     public StageBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(BULBS, 16).setValue(PYRO, false));
+        registerDefaultState(stateDefinition.any().setValue(BULBS, 16).setValue(PYRO, false).setValue(CURTAIN, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BULBS, PYRO);
+        builder.add(BULBS, PYRO, CURTAIN);
     }
 
     /** Placed by a stage: one with it (its bulbs, its pyro). */
@@ -50,7 +53,7 @@ public class StageBlock extends BaseEntityBlock implements BlockSettings {
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             BlockState next = context.getLevel().getBlockState(context.getClickedPos().relative(d));
             if (next.getBlock() instanceof StageBlock) {
-                return defaultBlockState().setValue(BULBS, next.getValue(BULBS)).setValue(PYRO, next.getValue(PYRO));
+                return defaultBlockState().setValue(BULBS, next.getValue(BULBS)).setValue(PYRO, next.getValue(PYRO)).setValue(CURTAIN, next.getValue(CURTAIN));
             }
         }
         return defaultBlockState();
@@ -92,6 +95,20 @@ public class StageBlock extends BaseEntityBlock implements BlockSettings {
     protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                                   net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
                                                                   net.minecraft.world.phys.BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.RED_WOOL)) {
+            // red wool: curtains hung along the stage's front - the edge facing you (the same again: taken down)
+            if (!level.isClientSide) {
+                int front = 1 + player.getDirection().getOpposite().get2DDataValue();
+                int set = state.getValue(CURTAIN) == front ? 0 : front;
+                for (BlockPos p : joined(level, pos)) {
+                    level.setBlock(p, level.getBlockState(p).setValue(CURTAIN, set), Block.UPDATE_ALL);
+                }
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.WOOL_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, set == 0 ? 0.8F : 1.0F);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(set == 0 ? "message.skyblocks.stage.curtains_off"
+                        : "message.skyblocks.stage.curtains_on"), true);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!(stack.getItem() instanceof net.minecraft.world.item.DyeItem dye)) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

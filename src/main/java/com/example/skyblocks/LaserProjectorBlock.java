@@ -93,6 +93,18 @@ public class LaserProjectorBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (stack.is(Items.NAME_TAG) && stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
+            // a named name tag: its name written on the wall in lasers (the same name again: its patterns back)
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof LaserProjectorBlockEntity be) {
+                String name = stack.getHoverName().getString().trim();
+                boolean clear = name.isEmpty() || name.equalsIgnoreCase(be.text());
+                be.setText(clear ? "" : name);
+                player.displayClientMessage(clear ? Component.translatable("message.skyblocks.laser.text_off")
+                        : Component.translatable("message.skyblocks.laser.text", be.text()), true);
+                level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.4F, clear ? 0.9F : 1.6F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean dye = stack.getItem() instanceof DyeItem, rainbow = stack.is(Items.GLOWSTONE_DUST);
         if (!dye && !rainbow) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

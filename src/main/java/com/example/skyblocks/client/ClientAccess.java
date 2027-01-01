@@ -314,4 +314,9 @@ public final class ClientAccess {
     public static void takePhoto() {
         CameraClient.take();
     }
+
+    /** A jellyfish tank fed (its lower block): the food sprinkled in, for its shader. */
+    public static void feedJellies(net.minecraft.core.BlockPos pos, int seed) {
+        JellyTankRenderer.feed(pos, seed);
+    }
 }

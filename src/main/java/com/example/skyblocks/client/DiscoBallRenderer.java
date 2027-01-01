@@ -37,6 +37,8 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
     private static final int RINGS = 10, SEGMENTS = 20;
     private static final Vec3[] DIRECTIONS = new Vec3[BEAMS];
     private static final Map<DiscoBallBlockEntity, double[]> SPIN = new WeakHashMap<>();
+    /** Where each ball's beams land (a ray each once a tick, not every frame). */
+    private static final Map<DiscoBallBlockEntity, BeamHits> HITS = new WeakHashMap<>();
 
     static {
         // spread evenly over a sphere (a Fibonacci spiral)
@@ -77,10 +79,20 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
         MusicReactor.tick();
         float bass = MusicReactor.bass();
         // the spin, faster with the bass (kept per ball, so a change in speed doesn't make it jump)
-        double[] spin = SPIN.computeIfAbsent(be, b -> new double[] {(b.getBlockPos().hashCode() & 1023) * 0.01, System.nanoTime()});
+        double[] spin = SPIN.computeIfAbsent(be, b -> new double[] {(b.getBlockPos().hashCode() & 1023) * 0.01, System.nanoTime(), 0.0});
         long now = System.nanoTime();
         double dt = Math.min(0.25, (now - spin[1]) / 1.0e9);
         spin[1] = now;
+        // (a song playing: lowered on its chain into the room - as far as there's room under it - and raised again after)
+        BlockPos at = be.getBlockPos();
+        double room = !level.getBlockState(at.below()).isAir() ? 0.0 : !level.getBlockState(at.below(2)).isAir() ? 0.7 : DROP;
+        double target = testDrop >= 0.0F ? Math.min(room, testDrop) : mode > 0 && MusicReactor.music() > 0.05F ? room : 0.0;
+        if (testDrop >= 0.0F) {
+            spin[2] = target;
+        } else if (!Minecraft.getInstance().isPaused()) {
+            spin[2] = spin[2] < target ? Math.min(target, spin[2] + dt * 0.45) : Math.max(target, spin[2] - dt * 0.45);
+        }
+        double drop = smooth(spin[2] / DROP) * DROP;
         if (mode > 0 && !Minecraft.getInstance().isPaused()) {
             double gameSeconds = (level.getGameTime() + partialTick) / 20.0;
             spin[0] += dt * 0.6 * (1.0 + 1.5 * bass) * spinSpeed(animation, gameSeconds);
@@ -89,7 +101,7 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
         double seconds = (level.getGameTime() % 1_728_000L + partialTick) / 20.0;
 
         BlockPos pos = be.getBlockPos();
-        Vec3 centre = Vec3.atCenterOf(pos).add(0.0, -0.1, 0.0);
+        Vec3 centre = Vec3.atCenterOf(pos).add(0.0, -0.1 - drop, 0.0);
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Matrix4f pose = poseStack.last().pose();
         Vector3f local = new Vector3f((float) (centre.x - pos.getX()), (float) (centre.y - pos.getY()), (float) (centre.z - pos.getZ()));
@@ -101,16 +113,16 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
         VertexConsumer glow = buffers.getBuffer(Types.GLOW);
         float beamStrength = com.example.skyblocks.FogMachineBlockEntity.fogNear(pos, 20.0) ? 0.45F : 0.1F; // (beams show in fog)
         float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+        BeamHits hits = HITS.computeIfAbsent(be, b -> new BeamHits(BEAMS));
+        long tick = level.getGameTime();
         for (int i = 0; i < BEAMS; i++) {
             Vec3 d0 = DIRECTIONS[i];
             Vec3 dir = new Vec3(d0.x * cos - d0.z * sin, d0.y, d0.x * sin + d0.z * cos);
             Vec3 start = centre.add(dir.scale(RADIUS + 0.02));
-            BlockHitResult hit = level.clip(new ClipContext(start, centre.add(dir.scale(RANGE)), ClipContext.Block.VISUAL,
-                    ClipContext.Fluid.NONE, CollisionContext.empty()));
-            if (hit.getType() == HitResult.Type.MISS) {
+            Vec3 p = hits.land(level, i, start, dir, RANGE - RADIUS - 0.02, tick);
+            if (p == null) {
                 continue;
             }
-            Vec3 p = hit.getLocation();
             double dist = start.distanceTo(p);
             float strength = (float) ((1.0 - dist / RANGE) * (0.75 + 0.7 * bass)) * light(animation, i, d0, dir, seconds, bass);
             if (strength <= 0.003F) {
@@ -123,7 +135,7 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
                 float[] c = hsv((float) (i * 0.618 + seconds * 0.08) % 1.0F);
                 r = c[0]; g = c[1]; b = c[2];
             }
-            Vec3 n = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+            Vec3 n = Vec3.atLowerCornerOf(hits.face(i).getNormal());
             if (mode == 2 && animation == 5) { // (colour waves round the room)
                 float[] c = hsv((float) (((Math.atan2(dir.z, dir.x) / (Math.PI * 2) + 1.0) + seconds * 0.15) % 1.0));
                 r = c[0]; g = c[1]; b = c[2];
@@ -133,6 +145,15 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
             beam(glow, pose, start.subtract(Vec3.atLowerCornerOf(pos)), p.subtract(Vec3.atLowerCornerOf(pos)),
                     cam.subtract(Vec3.atLowerCornerOf(pos)), r, g, b, strength * beamStrength);
         }
+    }
+
+    /** How far down it's lowered with a song on (blocks, if there's room), and (the render test) held lowered this far. */
+    private static final double DROP = 1.6;
+    static float testDrop = -1.0F;
+
+    private static double smooth(double k) {
+        k = Math.max(0.0, Math.min(1.0, k));
+        return k * k * (3.0 - 2.0 * k);
     }
 
     /** How fast (and which way) the ball turns, for each animation. */
@@ -193,7 +214,17 @@ public class DiscoBallRenderer implements BlockEntityRenderer<DiscoBallBlockEnti
     static void drawBall(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f toCam, float angle, int mode, double seconds, boolean rod) {
         Vector3f[] lights = LIGHTS;
         // the hanging rod
-        if (rod) box(out, pose, c.x - 0.02F, c.y + RADIUS, c.z - 0.02F, c.x + 0.02F, 1.0F, c.z + 0.02F, 0.15F, 0.15F, 0.17F);
+        if (rod) {
+            float rest = 0.7F; // (the rod's bottom, the ball up in its block)
+            box(out, pose, c.x - 0.02F, Math.min(rest, c.y + RADIUS), c.z - 0.02F, c.x + 0.02F, 1.0F, c.z + 0.02F, 0.15F, 0.15F, 0.17F);
+            // lowered: a chain under the rod down to it, its links turned each way by turns
+            int k = 0;
+            for (float y = rest; y > c.y + RADIUS + 0.01F; y -= 0.085F, k++) {
+                float y0 = Math.max(c.y + RADIUS, y - 0.1F), w = 0.012F, d = 0.035F;
+                boolean across = (k & 1) == 0;
+                box(out, pose, c.x - (across ? d : w), y0, c.z - (across ? w : d), c.x + (across ? d : w), y, c.z + (across ? w : d), 0.42F, 0.42F, 0.46F);
+            }
+        }
         float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
         for (int i = 0; i < RINGS; i++) {
             float lat0 = (float) (-Math.PI / 2 + Math.PI * i / RINGS), lat1 = (float) (-Math.PI / 2 + Math.PI * (i + 1) / RINGS);

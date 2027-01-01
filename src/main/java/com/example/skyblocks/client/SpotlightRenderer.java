@@ -117,6 +117,19 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
                 Vec3 at = target.getPosition(partialTick).add(0, 0.9, 0).subtract(lamp);
                 wantYaw = (float) Mth.atan2(at.x, at.z);
                 wantPitch = (float) Mth.atan2(at.y, Math.sqrt(at.x * at.x + at.z * at.z));
+            } else if (music() > 0.05F) {
+                // nobody near but music playing: swaying side to side in time with it, nodding a little - next spotlights
+                // along swaying the other way, as a pair
+                long tick = System.nanoTime();
+                float swayDt = be.swayedAt == 0 ? 0.0F : Math.min(0.2F, (tick - be.swayedAt) / 1.0e9F);
+                be.swayedAt = tick;
+                be.swayPhase += swayDt * (2.2F + 4.0F * bass());
+                float side = ((pos.getX() + pos.getZ()) & 1) == 0 ? 1.0F : -1.0F;
+                float base = mount.getAxis().isHorizontal() ? (float) Mth.atan2(-mount.getStepX(), -mount.getStepZ()) : (Math.floorMod(pos.hashCode(), 628) / 100.0F);
+                wantYaw = base + side * 0.6F * Mth.sin(be.swayPhase);
+                wantPitch = (mount == net.minecraft.core.Direction.UP ? 0.45F : mount == net.minecraft.core.Direction.DOWN ? -0.9F : -0.35F)
+                        + 0.12F * Mth.sin(be.swayPhase * 2.0F);
+                speed = 2.0F;
             } else {
                 wantYaw = t * 0.4F;
                 wantPitch = mount == net.minecraft.core.Direction.UP ? 0.5F : mount == net.minecraft.core.Direction.DOWN ? -0.9F : -0.35F;
@@ -166,6 +179,10 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
         boolean fog = com.example.skyblocks.FogMachineBlockEntity.fogNear(pos, 24.0);
         MusicReactor.tick();
         float strength = small ? (fog ? 0.9F : 0.5F) : (fog ? 0.75F : 0.28F) * (0.85F + MusicReactor.bass() * 0.3F);
+        if (be.strobe()) {
+            strength *= strobe(be, level);
+            if (strength < 0.01F) return;
+        }
         float len = (float) to.distanceTo(from);
         // (a beam light's: thin, hardly spreading)
         float widen = be.width() == 0 ? 0.5F : be.width() == 2 ? 1.7F : 1.0F; // (its beam: narrow, as ever, wide)
@@ -187,6 +204,38 @@ public class SpotlightRenderer implements BlockEntityRenderer<SpotlightBlockEnti
         if (shader != null && !LatePass.later(draw)) {
             draw.accept(DrawNow.now(buffers));
         }
+    }
+
+    // ---- strobe and sway: the music ----
+
+    /** (The render test: the music as if heard, 0 .. 1 - below 0, as heard; and a beat's flash at this game time.) */
+    static float testMusic = -1.0F;
+    static long testFlashAt = -1;
+    private static float lastBass;
+    private static long beatAt = Long.MIN_VALUE, listenedAt = Long.MIN_VALUE;
+
+    static float music() {
+        return testMusic >= 0.0F ? testMusic : MusicReactor.music();
+    }
+
+    static float bass() {
+        return testMusic >= 0.0F ? testMusic : MusicReactor.bass();
+    }
+
+    /** How bright a strobing light is now: a flash on each hard beat (the bass leaping up), dim between; no music, steady. */
+    private static float strobe(SpotlightBlockEntity be, ClientLevel level) {
+        long now = System.nanoTime();
+        if (now - listenedAt > 10_000_000L) { // (the beat looked for at most every hundredth of a second, for every spotlight)
+            listenedAt = now;
+            float b = bass();
+            if (b > 0.7F && lastBass <= 0.5F || testFlashAt >= 0 && level.getGameTime() == testFlashAt) beatAt = now;
+            lastBass = b;
+        }
+        if (music() <= 0.05F && !(testFlashAt >= 0)) {
+            return 1.0F; // (no music: its beam shining steadily, no flashing)
+        }
+        float since = (now - beatAt) / 1.0e9F;
+        return 0.08F + 2.4F * (float) Math.exp(-since / 0.07F);
     }
 
     /** Where a spotlight's lamp turns about (3 pixels out from the block's middle, the way its stand points). */

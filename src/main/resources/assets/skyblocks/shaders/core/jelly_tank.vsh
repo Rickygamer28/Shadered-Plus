@@ -17,7 +17,7 @@ out vec3 lpos;
 out float lit;
 out vec4 vColor;
 flat out float slot; // (a tap lately: client/TankEvents's slot, carried in the alpha - 255 nothing)
-flat out float kind; // (which jellyfish: 0 moon jellies, 1 lion's manes, 2 comb jellies - carried with the corner, 8 apiece)
+flat out float kind; // (which jellyfish: 0 moon jellies, 1 lion's manes, 2 comb jellies, 3 crystal jellies - carried with the corner, 8 apiece)
 
 // where the eye really is, view bobbing included (Minecraft puts the bob in ProjMat): from the camera, the world's way
 // round - rays through the surface start there, or what's seen behind it sways with each step

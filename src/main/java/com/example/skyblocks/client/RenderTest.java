@@ -965,7 +965,10 @@ public final class RenderTest {
             // the second round's decorative lights (DecorTwoTest)
             "l2geode night 4126 -60 0.8 0 -28", "l2geode night 4126 -60 0.8 0 -28", "l2moon 4124.5 -59.6 3.4 0 38", "l2fog 4140.5 -58.5 -3 0 22",
             "l2fogui 4140.5 -58.5 -3 0 22", "l2lava 4152.5 -59.4 1.6 0 10", "l2kal 4152 -59.6 6 0 5", "l2cube 4167 -59.4 1.2 0 8",
-            "l2beat 4167 -59.4 1.2 0 8"
+            "l2beat 4167 -59.4 1.2 0 8",
+            // the second round's stage show (ShowTwoTest)
+            "s2disco 4184.5 -60 0.2 0 -8", "s2closed 4198.5 -59.6 0 0 6", "s2half 4198.5 -59.6 0 0 6", "s2open 4198.5 -59.6 0 0 6",
+            "s2confetti 4198.5 -59.6 -1.5 0 -6", "s2spot 4198.5 -58.5 9 0 20", "s2laser night 4212.5 -59.4 5.5 180 -4", "s2jelly night 4227.5 -59.6 1.2 0 12"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1222,6 +1225,9 @@ public final class RenderTest {
                                 for (String c : DecorTwoTest.SCENE) { // (the second round's decorative lights)
                                     run(server, c);
                                 }
+                                for (String c : ShowTwoTest.SCENE) { // (the second round's stage show)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1416,6 +1422,7 @@ public final class RenderTest {
                             where = IllusionTwoTest.setup(mc, where);
                             where = ToysTwoTest.setup(mc, where);
                             where = DecorTwoTest.setup(mc, where);
+                            where = ShowTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1925,6 +1932,7 @@ public final class RenderTest {
                         IllusionTwoTest.tick(mc, ticks, spot);
                         ToysTwoTest.tick(mc, ticks, spot);
                         DecorTwoTest.tick(mc, ticks, spot);
+                        ShowTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

@@ -38,7 +38,9 @@ vec2 boxHit(vec3 ro, vec3 rd, vec3 lo, vec3 hi) {
 }
 
 vec4 gTap = vec4(0.0, 0.0, 0.0, -1.0); // a tap on the glass: where (pixels), seconds ago (-1: none)
-int gKind = 0; // which jellyfish: 0 moon jellies, 1 lion's manes, 2 comb jellies
+int gKind = 0; // which jellyfish: 0 moon jellies, 1 lion's manes, 2 comb jellies, 3 crystal jellies
+vec3 gFood = vec3(0.0); // food sprinkled in: where (x, z, pixels), and how far they've gathered up to it (0 .. 1)
+const vec3 GREEN = vec3(0.3, 1.0, 0.5); // (a crystal jelly's glowing ring)
 int gZero = 0;  // 0, but not known to be when compiled: loops starting there stay loops (not copied out many times over)
 
 // how hard a tap made jellyfish at p flinch, now (0 .. 1.5): a sudden squeeze, easing off
@@ -56,6 +58,12 @@ vec4 jelly(int k, float t) {
     float x = 8.0 + 2.6 * sin(t * 0.17 + ph * 1.7);
     float z = 8.0 + 2.6 * cos(t * 0.13 + ph * 2.3);
     float size = 0.8 + 0.35 * hash1(fk * 3.1);
+    if (gFood.z > 0.0) { // (fed: gathered up near the top, round where the food went in)
+        float a = fk * 2.1 + t * 0.2;
+        x = mix(x, gFood.x + 2.2 * cos(a), gFood.z * 0.8);
+        z = mix(z, gFood.y + 2.2 * sin(a), gFood.z * 0.8);
+        y = mix(y, 23.5 + 1.2 * sin(t * 0.5 + ph) - fk * 0.6, gFood.z);
+    }
     if (gTap.w >= 0.0) { // (darting away from the tap, and up: a jellyfish's escape)
         vec3 p = vec3(x, y, z), away = p - gTap.xyz;
         float d = length(away) + 0.01, f = flinch(p);
@@ -157,20 +165,23 @@ vec2 scene(vec3 p, float t) {
             res.x = min(res.x, bound * s);
             continue;
         }
-        vec3 r = vec3(2.3 * (1.0 + 0.1 * pulse), 1.7 * (1.0 - 0.14 * pulse), 2.3 * (1.0 + 0.1 * pulse));
+        bool crystal = gKind == 3; // (a crystal jelly: a wider, flatter bell, more and finer tentacles)
+        vec3 r = crystal ? vec3(2.6 * (1.0 + 0.08 * pulse), 1.25 * (1.0 - 0.12 * pulse), 2.6 * (1.0 + 0.08 * pulse))
+                         : vec3(2.3 * (1.0 + 0.1 * pulse), 1.7 * (1.0 - 0.14 * pulse), 2.3 * (1.0 + 0.1 * pulse));
         float bell = max(sdEllipsoid(q, r), -sdEllipsoid(q + vec3(0.0, 0.55, 0.0), r * vec3(0.84, 0.82, 0.84)));
         bell = max(bell, -q.y - 0.25) * s;
         if (bell < res.x) res = vec2(bell, 0.0);
         // long thin tentacles from the rim, trailing and swaying
         float tent = 1e9;
-        for (int i = 0; i < 6; i++) {
-            float a = float(i) * 1.047 + 0.3;
+        int tents = crystal ? 10 : 6;
+        for (int i = 0; i < tents; i++) {
+            float a = float(i) * (6.2832 / float(tents)) + 0.3;
             vec3 A = vec3(cos(a) * r.x * 0.86, -0.15, sin(a) * r.z * 0.86);
             float L = 9.0;
             float u = clamp((A.y - q.y) / L, 0.0, 1.0);
             vec3 C = A + vec3(sin(u * 4.0 - t * 1.6 + a) * 0.9 * u, -u * L, cos(u * 3.5 - t * 1.3 + a) * 0.9 * u);
             C.xz *= 1.0 - 0.25 * u;
-            tent = min(tent, length(q - C) - 0.11 * (1.0 - 0.5 * u));
+            tent = min(tent, length(q - C) - (crystal ? 0.07 : 0.11) * (1.0 - 0.5 * u));
         }
         // a few frilly arms under the middle
         for (int i = 0; i < 4; i++) {
@@ -204,6 +215,8 @@ void main() {
     if (slot > 0.5) {
         int o = (int(slot + 0.5) - 1) * 8;
         gTap = vec4(JellyEv[o], JellyEv[o + 1], JellyEv[o + 2], JellyEv[o + 3]);
+        float fed = JellyEv[o + 6]; // (seconds since it was fed, -1 not lately: gathering up for 3 seconds, drifting off after 30)
+        if (fed >= 0.0) gFood = vec3(JellyEv[o + 4], JellyEv[o + 5], smoothstep(0.0, 3.0, fed) * smoothstep(40.0, 30.0, fed));
     }
     float g = clamp(lit, 0.0, 1.0);
     g = g * g * (3.0 - 2.0 * g);
@@ -273,14 +286,35 @@ void main() {
             float beatWave = 0.5 + 0.5 * sin(q.y * 6.0 - t * 9.0 * (1.0 + 0.5 * JellyBeat));
             vec3 body = mix(water, jc * 0.3 + water * 0.7, 0.35) + vec3(0.3) * fres;
             col = body + rainbow * rows * (0.45 + 0.85 * beatWave) * (0.55 + 0.45 * g) * (1.0 + 0.4 * JellyBeat);
+        } else if (gKind == 3 && hit.y < 0.5) { // a crystal jelly: clear as glass, a ring of green light round its rim, faint canals
+            vec3 q = vec3(0.0);
+            float best = 1e9;
+            for (int k = 0; k < 3; k++) {
+                vec4 j = jelly(k, t);
+                vec3 d = (pe - j.xyz) / j.w;
+                float dd = dot(d, d);
+                if (dd < best) {
+                    best = dd;
+                    q = d;
+                }
+            }
+            float rr = length(q.xz) / 2.6;
+            float ring = smoothstep(0.74, 0.9, rr) * smoothstep(1.04, 0.94, rr) * smoothstep(-0.7, 0.0, q.y);
+            float canal = smoothstep(0.9, 0.99, cos(atan(q.z, q.x) * 16.0)) * smoothstep(0.95, 0.5, rr) * smoothstep(0.2, 0.6, rr);
+            float dots = smoothstep(0.75, 0.97, cos(atan(q.z, q.x) * 48.0)) * ring;
+            vec3 body = mix(water, jc * 0.25 + water * 0.75, 0.3) + vec3(0.35) * fres;
+            // (its green light its own: as bright in the dark, brighter fed or to music)
+            col = body + GREEN * (ring * 1.3 + dots * 0.9 + canal * 0.3) * (1.0 + 0.4 * JellyBeat + 0.6 * gFood.z);
         } else {
-            float glow = (0.45 + 0.55 * g) * (1.0 + 0.45 * JellyBeat);
+            float glow = (0.45 + 0.55 * g) * (1.0 + 0.45 * JellyBeat) * (1.0 + 0.7 * gFood.z);
+            if (gKind == 3) glow *= 0.5; // (a crystal jelly's tentacles: fine and faint)
             vec3 jelly = jc * (hit.y > 0.5 ? 0.55 : 0.35) + jc * fres * 1.3 + vec3(0.25) * fres * fres;
             jelly *= glow;
             col = mix(water, jelly + water * 0.4, hit.y > 0.5 ? 0.8 : 0.7);
         }
     }
-    col += jc * halo * (0.6 + 0.6 * g) * (1.0 + 0.9 * JellyBeat) * (gKind == 2 ? 0.4 : 1.0);
+    vec3 haloColour = gKind == 3 ? mix(jc, GREEN, 0.7) : jc;
+    col += haloColour * halo * (0.6 + 0.6 * g + (gKind == 3 ? 0.5 : 0.0)) * (1.0 + 0.9 * JellyBeat) * (1.0 + 0.8 * gFood.z) * (gKind == 2 ? 0.4 : 1.0);
     // a little murk with distance
     col = mix(col, water, 1.0 - exp(-tw * 0.025));
 

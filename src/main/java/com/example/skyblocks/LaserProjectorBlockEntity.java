@@ -26,6 +26,18 @@ public class LaserProjectorBlockEntity extends BlockEntity {
     private boolean on = true, powered;
     private int pattern;
     private int colour = -1;
+    /** Text it writes on the wall in lasers, from a named name tag ("" none: its patterns). */
+    private String text = "";
+    public static final int MAX_TEXT = 24;
+
+    public String text() {
+        return text;
+    }
+
+    public void setText(String t) {
+        text = t == null ? "" : t.length() > MAX_TEXT ? t.substring(0, MAX_TEXT) : t;
+        changed();
+    }
 
     public LaserProjectorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.LASER_PROJECTOR.get(), pos, state);
@@ -85,6 +97,7 @@ public class LaserProjectorBlockEntity extends BlockEntity {
         tag.putInt("pattern", pattern);
         tag.putInt("colour", colour);
         if (speed != 1) tag.putInt("speed", speed);
+        if (!text.isEmpty()) tag.putString("text", text);
     }
 
     @Override
@@ -95,6 +108,8 @@ public class LaserProjectorBlockEntity extends BlockEntity {
         pattern = Math.floorMod(tag.getInt("pattern"), PATTERNS.length);
         colour = tag.contains("colour") ? tag.getInt("colour") : -1;
         speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
+        text = tag.getString("text");
+        if (text.length() > MAX_TEXT) text = text.substring(0, MAX_TEXT);
     }
 
     @Override

@@ -100,7 +100,7 @@ public class LavaLampBlock extends BaseEntityBlock {
         // (a lava lamp's top half of the glass: its second wax colour - two-colour wax; the same dye again, or its first
         //  colour, back to one colour)
         double hy = hit.getLocation().y - pos.getY();
-        if (!(this instanceof FireTornadoBlock) && hy > (this instanceof BigLavaLampBlock ? 1.08 : 0.56)) {
+        if (!(this instanceof FireTornadoBlock) && !(this instanceof JellyfishTankBlock) && hy > (this instanceof BigLavaLampBlock ? 1.08 : 0.56)) {
             if (!level.isClientSide) {
                 int id = dye.getDyeColor().getId();
                 boolean one = be.second() == id || !be.rgb() && be.colour() == dye.getDyeColor().getTextureDiffuseColor();

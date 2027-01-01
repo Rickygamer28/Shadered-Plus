@@ -77,7 +77,14 @@ public class JellyTankRenderer implements BlockEntityRenderer<GlowColourBlockEnt
     public JellyTankRenderer(BlockEntityRendererProvider.Context context) {}
 
     /** Taps on the glass (their flinch lasts 2.5 s), per tank (by its lower block). */
-    static final TankEvents EVENTS = new TankEvents(2.5F, 0.0F);
+    /** Taps kept for their shader 2.5 seconds; food 40 (the jellyfish gathered up at the top for it, glowing brighter). */
+    static final TankEvents EVENTS = new TankEvents(2.5F, 40.0F);
+
+    /** Fed: food sprinkled in near the middle of the top. */
+    public static void feed(net.minecraft.core.BlockPos lower, int seed) {
+        float x = 8.0F + ((seed & 31) / 31.0F - 0.5F) * 3.0F, z = 8.0F + (((seed >> 5) & 31) / 31.0F - 0.5F) * 3.0F;
+        EVENTS.food(lower.asLong(), x, z, seed);
+    }
     private static float beatShown;
     private static long beatAt;
 

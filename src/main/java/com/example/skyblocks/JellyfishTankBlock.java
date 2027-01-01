@@ -33,7 +33,7 @@ public class JellyfishTankBlock extends BigLavaLampBlock {
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
     /** Which jellyfish (kept on the lower half): moon jellies, lion's manes, comb jellies - glowstone dust for the next. */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty KIND =
-            net.minecraft.world.level.block.state.properties.IntegerProperty.create("kind", 0, 2);
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("kind", 0, 3);
 
     public JellyfishTankBlock(Properties properties) {
         super(properties);
@@ -53,6 +53,19 @@ public class JellyfishTankBlock extends BigLavaLampBlock {
     @Override
     protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                                                   net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.DRIED_KELP)) {
+            // dried kelp: food sprinkled in - they gather up at the top for it, glowing brighter a while
+            BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+            if (!level.getBlockState(lower).is(this)) {
+                return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            }
+            if (!level.isClientSide) {
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                level.playSound(null, lower, SoundEvents.FISH_SWIM, SoundSource.BLOCKS, 0.6F, 1.4F);
+                level.blockEvent(lower, this, FEED, level.random.nextInt(1024));
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!stack.is(net.minecraft.world.item.Items.GLOWSTONE_DUST)) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
@@ -62,12 +75,24 @@ public class JellyfishTankBlock extends BigLavaLampBlock {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) { // (the next kind - the dust isn't used up)
-            int next = (base.getValue(KIND) + 1) % 3;
+            int next = (base.getValue(KIND) + 1) % 4;
             level.setBlock(lower, base.setValue(KIND, next), Block.UPDATE_ALL);
             level.playSound(null, lower, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, 0.8F + 0.25F * next);
             player.displayClientMessage(Component.translatable("message.skyblocks.jellyfish_kind." + next), true);
         }
         return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** (A block event: fed - its food sprinkled in, the param a seed.) */
+    public static final int FEED = 5;
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id == FEED) {
+            if (level.isClientSide) com.example.skyblocks.client.ClientAccess.feedJellies(pos, param); // (client-only class)
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, id, param);
     }
 
     @Override
