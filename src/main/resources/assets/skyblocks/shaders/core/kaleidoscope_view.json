@@ -1,0 +1,12 @@
+{
+    "vertex": "skyblocks:photo_filter",
+    "fragment": "skyblocks:kaleidoscope_view",
+    "samplers": [
+        { "name": "DiffuseSampler" }
+    ],
+    "uniforms": [
+        { "name": "Turn", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Aspect", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "Open", "type": "float", "count": 1, "values": [ 1.0 ] }
+    ]
+}

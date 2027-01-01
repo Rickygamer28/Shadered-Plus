@@ -23,6 +23,9 @@ import org.lwjgl.opengl.GL11;
  * cube's faces that can be seen, with the infinity_cube shader working out the endless grid of edges behind them.
  */
 final class InfinityCubeRenderer {
+    /** (the render test: its beat held here, 0 .. 1 - below 0, the music's) */
+    static float testBeat = -1.0F;
+
     private static final double RANGE = 128.0;
 
     /** Drawing into a mirror's picture: the cheaper look (fewer reflections followed). */
@@ -60,6 +63,9 @@ final class InfinityCubeRenderer {
         RenderSystem.enablePolygonOffset();
         RenderSystem.polygonOffset(-2.0F, -20.0F); // over the block's own faces
         // (in the normal view: worked out at half size, then put on screen - see HalfRes)
+        // (music near: its LEDs brighter on the beat - as the infinity mirror's)
+        MusicReactor.tick();
+        float beat = testBeat >= 0.0F ? testBeat : MusicReactor.music() > 0.05F ? Math.min(1.0F, MusicReactor.bass() * 1.4F) : 0.0F;
         boolean half = false;
         List<Runnable> drawnShapes = shapes;
         try {
@@ -102,6 +108,7 @@ final class InfinityCubeRenderer {
                 shader.safeGetUniform("PixelSize").set(pixel);
                 shader.safeGetUniform("Lite").set(lite ? 1.0F : 0.0F);
                 shader.safeGetUniform("Pull").set(InfinityMirrorRenderer.pull);
+                shader.safeGetUniform("Beat").set(beat);
                 RenderSystem.setShader(() -> shader);
                 MeshData mesh = mesh(facing, origin);
                 if (mesh != null) {

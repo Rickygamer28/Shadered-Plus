@@ -154,6 +154,14 @@
             "values": [
                 1.0
             ]
+        },
+        {
+            "name": "Beat",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.0
+            ]
         }
     ]
 }

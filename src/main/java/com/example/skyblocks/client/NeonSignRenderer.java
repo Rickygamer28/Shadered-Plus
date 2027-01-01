@@ -143,6 +143,19 @@ public class NeonSignRenderer implements BlockEntityRenderer<NeonSignBlockEntity
         return k * k * (3.0 - 2.0 * k);
     }
 
+    /** Each sign's joined panel (how far it reaches left, right) and when that was looked at - again each second, not each frame. */
+    private static final java.util.Map<NeonSignBlockEntity, long[]> PANELS = new java.util.WeakHashMap<>();
+
+    private static int[] panel(NeonSignBlockEntity sign, Direction facing) {
+        long now = sign.getLevel() == null ? 0L : sign.getLevel().getGameTime();
+        long[] p = PANELS.get(sign);
+        if (p == null || now - p[0] >= 20 || now < p[0]) {
+            p = new long[] {now, reach(sign, facing.getClockWise()), reach(sign, facing.getCounterClockWise())};
+            PANELS.put(sign, p);
+        }
+        return new int[] {(int) p[1], (int) p[2]};
+    }
+
     /** How many signs facing the same way carry on from this one in a direction (the joined panel's reach). */
     private static int reach(NeonSignBlockEntity sign, Direction d) {
         var level = sign.getLevel();
@@ -218,7 +231,8 @@ public class NeonSignRenderer implements BlockEntityRenderer<NeonSignBlockEntity
         }
         // scrolling: the text runs right to left across the whole row of joined signs (fading in and out at its ends)
         boolean scroll = mode == NeonSignBlockEntity.SCROLL;
-        float winL = -(reach(sign, facing.getClockWise()) + 0.47F) / u, winR = (reach(sign, facing.getCounterClockWise()) + 0.47F) / u;
+        int[] panel = panel(sign, facing);
+        float winL = -(panel[0] + 0.47F) / u, winR = (panel[1] + 0.47F) / u;
         float shift = 0.0F;
         if (scroll) {
             float span = widest + (winR - winL) + 6.0F;

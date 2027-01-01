@@ -18,6 +18,7 @@ out vec3 lray;
 flat out float seedIn;
 flat out float paceIn;
 flat out vec4 vColor;
+flat out float secondIn;
 out vec2 uv;
 
 // where the eye really is, view bobbing included (Minecraft puts the bob in ProjMat): from the camera, the world's way
@@ -31,6 +32,9 @@ void main() {
     vColor = Color;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     int code = int(UV0.x + 0.5);
+    int two = code / 40; // (+ 40 a time: two-colour wax, its second colour a dye's, 1 .. 16 - 0 none)
+    code -= 40 * two;
+    secondIn = float(two) - 1.0;
     float glitter = code >= 20 ? 1.0 : 0.0; // (+ 20: a glitter lamp)
     code -= 20 * int(glitter);
     float big = code >= 10 ? 1.0 : 0.0;

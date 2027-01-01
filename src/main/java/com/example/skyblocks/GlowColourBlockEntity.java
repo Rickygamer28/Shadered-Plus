@@ -76,6 +76,16 @@ public class GlowColourBlockEntity extends BlockEntity {
 
     public boolean rgb() { return rgb; }
 
+    /** A lava lamp's second wax colour (two-colour wax: every other blob, and the pool at the top) - a dye's id, -1 none. */
+    private int second = -1;
+
+    public int second() { return second; }
+
+    public void setSecond(int dye) {
+        this.second = dye >= 0 && dye < 16 ? dye : -1;
+        changed();
+    }
+
     public void setColour(int colour) {
         this.colour = colour & 0xFFFFFF;
         this.rgb = false;
@@ -101,6 +111,7 @@ public class GlowColourBlockEntity extends BlockEntity {
         tag.putBoolean("rgb", rgb);
         if (speed != 1) tag.putInt("speed", speed);
         if (glitter) tag.putBoolean("glitter", true);
+        if (second >= 0) tag.putInt("second", second);
     }
 
     @Override
@@ -112,6 +123,7 @@ public class GlowColourBlockEntity extends BlockEntity {
         }
         speed = tag.contains("speed") ? Math.floorMod(tag.getInt("speed"), 3) : 1;
         glitter = tag.getBoolean("glitter");
+        second = tag.contains("second") ? Math.max(-1, Math.min(15, tag.getInt("second"))) : -1;
     }
 
     @Override

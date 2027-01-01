@@ -97,6 +97,24 @@ public class LavaLampBlock extends BaseEntityBlock {
         if (!(stack.getItem() instanceof DyeItem dye) || !(level.getBlockEntity(pos) instanceof GlowColourBlockEntity be)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        // (a lava lamp's top half of the glass: its second wax colour - two-colour wax; the same dye again, or its first
+        //  colour, back to one colour)
+        double hy = hit.getLocation().y - pos.getY();
+        if (!(this instanceof FireTornadoBlock) && hy > (this instanceof BigLavaLampBlock ? 1.08 : 0.56)) {
+            if (!level.isClientSide) {
+                int id = dye.getDyeColor().getId();
+                boolean one = be.second() == id || !be.rgb() && be.colour() == dye.getDyeColor().getTextureDiffuseColor();
+                be.setSecond(one ? -1 : id);
+                if (!one && !player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+                player.displayClientMessage(one ? Component.translatable("message.skyblocks.lava_lamp.one_colour")
+                        : Component.translatable("message.skyblocks.lava_lamp.two_colour",
+                        Component.translatable("color.minecraft." + dye.getDyeColor().getName())).withStyle(ChatFormatting.GOLD), true);
+                level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, one ? 0.8F : 1.2F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!level.isClientSide) {
             be.setColour(dye.getDyeColor().getTextureDiffuseColor());
             if (!player.getAbilities().instabuild) {

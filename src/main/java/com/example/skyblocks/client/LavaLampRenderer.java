@@ -108,12 +108,13 @@ public class LavaLampRenderer implements BlockEntityRenderer<GlowColourBlockEnti
         if (on && be.warmth > 0.05F) { // (its glow on the room round it, in its wax's colour - brighter as it warms)
             ShaderLightRenderer.add(poseStack, 0.5F, big ? 1.0F : 0.55F, 0.5F, (big ? 4.5F : 3.0F) * (0.5F + 0.5F * be.warmth), soft(c));
         }
+        float two = 4.0F * (be.second() + 1); // (+ 40 on the corner's u: two-colour wax, the second a dye's - 0 none)
         if (big) {
             // the big lamp: the same lamp stretched (see the shader), its glass from 0.55 to 1.62 blocks up
             box(vc, poseStack.last().pose(), 0.5F - 0.175F * BIG_H, 0.305F * BIG_V + BIG_Y, 0.5F - 0.175F * BIG_H,
-                    0.5F + 0.175F * BIG_H, 0.805F * BIG_V + BIG_Y, 0.5F + 0.175F * BIG_H, r, g, b, a, be.glitter() ? 3.0F : 1.0F, seed(be) + 2.0F * be.speed());
+                    0.5F + 0.175F * BIG_H, 0.805F * BIG_V + BIG_Y, 0.5F + 0.175F * BIG_H, r, g, b, a, (be.glitter() ? 3.0F : 1.0F) + two, seed(be) + 2.0F * be.speed());
         } else { // (big: 1 the big lamp; + 2 a glitter lamp - the shader's, from the corner's u: + 10 a time)
-            box(vc, poseStack.last().pose(), 0.325F, 0.305F, 0.325F, 0.675F, 0.805F, 0.675F, r, g, b, a, be.glitter() ? 2.0F : 0.0F, seed(be) + 2.0F * be.speed());
+            box(vc, poseStack.last().pose(), 0.325F, 0.305F, 0.325F, 0.675F, 0.805F, 0.675F, r, g, b, a, (be.glitter() ? 2.0F : 0.0F) + two, seed(be) + 2.0F * be.speed());
         }
     }
 

@@ -33,21 +33,24 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A crystal geode lamp: a cluster of glowing crystals in a cracked-open geode, throwing sparkling spots of coloured light
  * over the walls round it (client/GeodeLampRenderer). Right-click to change its crystals: amethyst, aqua, rose,
- * citrine, rainbow.
+ * citrine, rainbow, moonstone.
  */
 public class GeodeLampBlock extends BaseEntityBlock implements BlockSettings {
     public static final MapCodec<GeodeLampBlock> CODEC = simpleCodec(GeodeLampBlock::new);
-    public static final IntegerProperty CRYSTAL = IntegerProperty.create("crystal", 0, 4);
+    public static final IntegerProperty CRYSTAL = IntegerProperty.create("crystal", 0, 5);
     /** Its spots of light sparkling with the music playing near. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty MUSIC =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("music");
     /** A soft chime as someone walks past it. Off at first. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty CHIME =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("chime");
+    /** Its spots of light slowly drifting and turning round the room. On at first. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty DRIFT =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("drift");
 
     @Override
     public java.util.List<net.minecraft.world.level.block.state.properties.Property<?>> settings() {
-        return java.util.List.of(MUSIC, CHIME);
+        return java.util.List.of(MUSIC, CHIME, DRIFT);
     }
 
     @Override
@@ -85,7 +88,7 @@ public class GeodeLampBlock extends BaseEntityBlock implements BlockSettings {
 
     public GeodeLampBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(CRYSTAL, 0).setValue(MUSIC, true).setValue(CHIME, false));
+        registerDefaultState(stateDefinition.any().setValue(CRYSTAL, 0).setValue(MUSIC, true).setValue(CHIME, false).setValue(DRIFT, true));
     }
 
     @Override
@@ -95,7 +98,7 @@ public class GeodeLampBlock extends BaseEntityBlock implements BlockSettings {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(CRYSTAL, MUSIC, CHIME);
+        builder.add(CRYSTAL, MUSIC, CHIME, DRIFT);
     }
 
     @Override

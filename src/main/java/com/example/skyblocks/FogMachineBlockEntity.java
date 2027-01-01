@@ -32,6 +32,10 @@ public class FogMachineBlockEntity extends BlockEntity {
     private int tint = -1;
     /** Redstone: false switches it on and off (as ever); true - each pulse puffs out a burst of fog. */
     private boolean bursts;
+    /** Its timer: a puff of fog every this many seconds while it's on, instead of fog all the time (0: off - TIMERS). */
+    private int timer;
+    public static final int[] TIMERS = {0, 3, 5, 10, 20, 30};
+
     /** (Client: its burst goes on till this game time.) */
     public long burstUntil = -1;
 
@@ -47,6 +51,15 @@ public class FogMachineBlockEntity extends BlockEntity {
     public boolean showArea() { return showArea; }
     public int tint() { return tint; }
     public boolean bursts() { return bursts; }
+    public int timer() { return timer; }
+
+    public void setTimer(int seconds) {
+        int t = 0;
+        for (int s : TIMERS) if (s == seconds) t = s;
+        timer = t;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
+    }
 
     public void setTint(int tint) {
         this.tint = tint;
@@ -90,8 +103,21 @@ public class FogMachineBlockEntity extends BlockEntity {
     }
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, FogMachineBlockEntity be) {
+        boolean timed = be.timer > 0 && state.getValue(FogMachineBlock.ON);
+        if (timed) {
+            // (on a timer: a puff every so often - by the world's clock, so every player near sees it at once)
+            long every = be.timer * 20L, now = level.getGameTime();
+            if (Math.floorMod(now + Math.floorMod(pos.hashCode(), 20), every) == 0) {
+                be.burstUntil = now + Math.min(50L, every * 3 / 5);
+                level.playLocalSound(pos, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, net.minecraft.sounds.SoundSource.BLOCKS, 0.55F, 0.45F, false);
+            }
+        }
         boolean burst = level.getGameTime() < be.burstUntil;
-        if (!state.getValue(FogMachineBlock.ON) && !burst) {
+        if (!state.getValue(FogMachineBlock.ON) && !burst || timed && !burst) {
+            if (timed) {
+                ACTIVE.put(pos.immutable(), System.nanoTime()); // (between puffs its fog still hangs there)
+                return;
+            }
             ACTIVE.remove(pos);
             return;
         }
@@ -111,7 +137,7 @@ public class FogMachineBlockEntity extends BlockEntity {
                         0.0, facing.getStepZ() * speed + (random.nextDouble() - 0.5) * 0.08);
             }
             FogParticleBounds.next = null;
-            if (!state.getValue(FogMachineBlock.ON)) {
+            if (!state.getValue(FogMachineBlock.ON) || timed) {
                 FogParticleBounds.tint = -1;
                 return;
             }
@@ -169,6 +195,7 @@ public class FogMachineBlockEntity extends BlockEntity {
         tag.putBoolean("show_area", showArea);
         if (tint >= 0) tag.putInt("tint", tint);
         if (bursts) tag.putBoolean("bursts", true);
+        if (timer > 0) tag.putInt("timer", timer);
     }
 
     @Override
@@ -184,6 +211,8 @@ public class FogMachineBlockEntity extends BlockEntity {
         }
         tint = tag.contains("tint") ? tag.getInt("tint") & 0xFFFFFF : -1;
         bursts = tag.getBoolean("bursts");
+        timer = 0;
+        for (int s : TIMERS) if (s == tag.getInt("timer")) timer = s;
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.example.skyblocks.client;
 
+import net.minecraft.client.Minecraft;
+
 import com.example.skyblocks.GeodeLampBlock;
 import com.example.skyblocks.SimpleRenderedBlockEntity;
 import com.example.skyblocks.SkyBlocksMod;
@@ -90,7 +92,14 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
     private static final int[][] COLOURS = {{0xB46CFF, 0xE29BFF, 0x7E4BE0}, {0x4FE3FF, 0x8CFFF0, 0x2D9BFF}, {0xFF6FB0, 0xFFA3C8, 0xE0457E},
             {0xFFC23A, 0xFFE58A, 0xF08A1C}};
 
+    /** Moonstone: pale milky blue-white (its crystals drawn with a floating blue sheen: geode_crystal.fsh). */
+    private static final int[] MOONSTONE = {0xDDE6FF, 0xF2F0FF, 0xB9CDFF};
+    static final int MOON = 5;
+
     static int colour(int crystal, int i) {
+        if (crystal == MOON) {
+            return MOONSTONE[Math.floorMod(i, MOONSTONE.length)];
+        }
         if (crystal >= COLOURS.length) {
             return Mth.hsvToRgb((i * 0.137F) % 1.0F, 0.6F, 1.0F) & 0xFFFFFF;
         }
@@ -110,6 +119,10 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         long at = -1000;
         int crystal = -1;
         final List<Spot> list = new ArrayList<>();
+        /** Drifting: each ray's spot as it was cast last time and as it'll be at the next (null: nothing hit), and when. */
+        Spot[] from, to;
+        long castAt;
+        boolean drift, near;
         /** The glow: each lit face's four corners (x y z, relative to the lamp) and their colours (ARGB, the alpha how strong). */
         final List<float[]> glow = new ArrayList<>();
     }
@@ -119,6 +132,14 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
     private static final double REACH = 7.5;
 
     public GeodeLampRenderer(BlockEntityRendererProvider.Context context) {}
+
+    /** (the render test: how many spots a lamp throws now, and the first's place and strength) */
+    static String describe(net.minecraft.world.level.block.entity.BlockEntity be) {
+        Spots s = be instanceof SimpleRenderedBlockEntity r ? SPOTS.get(r) : null;
+        if (s == null) return "not drawn";
+        Spot first = s.list.isEmpty() ? null : s.list.get(0);
+        return s.list.size() + " spots, glow " + s.glow.size() + (first == null ? "" : ", first at " + first.at() + " strength " + first.strength() + " size " + first.size());
+    }
 
     @Override
     public void render(SimpleRenderedBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
@@ -138,13 +159,52 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         crystals(source.getBuffer(Types.CRYSTALS), poseStack.last(), crystal);
         poseStack.popPose();
         source.endBatch(Types.CRYSTALS);
+        if (com.example.skyblocks.client.iris.IrisCompat.shaderPackInUse()) {
+            return; // (a shader pack lights the room round it itself: no glow or spots over it - drawn so late, they'd show dark)
+        }
         // the spots of light on the walls round it
         Spots spots = SPOTS.computeIfAbsent(be, b -> new Spots());
         long now = level.getGameTime();
-        if (now - spots.at > 40 || now < spots.at - 40 || spots.crystal != crystal) {
-            cast(level, pos, crystal, spots);
+        boolean drift = be.getBlockState().getValue(GeodeLampBlock.DRIFT);
+        // (its spots: too small to make out from further than this - not cast, not drawn; its glow still is)
+        boolean near = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(pos.getCenter()) < SPOTS_FAR * SPOTS_FAR;
+        boolean again = drift ? now - spots.castAt >= DRIFT_STEP || now < spots.castAt : now - spots.at > 40 || now < spots.at - 40;
+        if (again || spots.crystal != crystal || spots.drift != drift || spots.near != near) {
+            boolean fresh = spots.crystal != crystal || spots.drift != drift || spots.near != near || spots.to == null || now - spots.castAt > DRIFT_STEP * 2;
+            glow(level, pos, crystal, spots);
+            spots.list.clear();
+            if (!near) {
+                spots.from = spots.to = null;
+            } else if (drift) {
+                // (cast where the turning fan will be a step on; drawn sliding there from where it was)
+                spots.from = fresh ? rays(level, pos, crystal, turn(now)) : spots.to;
+                spots.to = rays(level, pos, crystal, turn(now + DRIFT_STEP));
+            } else {
+                spots.from = spots.to = null;
+                for (Spot s : rays(level, pos, crystal, 0.0F)) {
+                    if (s != null) spots.list.add(s);
+                }
+            }
             spots.at = now + Math.floorMod(pos.hashCode(), 20); // (lamps take turns)
+            spots.castAt = now;
             spots.crystal = crystal;
+            spots.drift = drift;
+            spots.near = near;
+        }
+        if (drift && spots.from != null && spots.to != null) {
+            spots.list.clear();
+            float k = Mth.clamp((now + partialTick - spots.castAt) / (float) DRIFT_STEP, 0.0F, 1.0F);
+            for (int i = 0; i < RAYS; i++) {
+                Spot a = spots.from[i], b = spots.to[i];
+                if (a != null && b != null && a.normal().equals(b.normal())) {
+                    spots.list.add(new Spot(a.at().lerp(b.at(), k), a.normal(), Mth.lerp(k, a.size(), b.size()), Mth.lerp(k, a.strength(), b.strength()),
+                            a.colour(), a.seed()));
+                } else {
+                    // (round a corner, or onto or off a wall: one fading out as the other fades in)
+                    if (a != null) spots.list.add(new Spot(a.at(), a.normal(), a.size(), a.strength() * (1.0F - k), a.colour(), a.seed()));
+                    if (b != null) spots.list.add(new Spot(b.at(), b.normal(), b.size(), b.strength() * k, b.colour(), b.seed()));
+                }
+            }
         }
         if (!spots.glow.isEmpty()) {
             VertexConsumer vc = source.getBuffer(Types.GLOW);
@@ -196,7 +256,9 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         }
         for (int i = 0; i < m.length; i += 7) {
             int col = Float.floatToRawIntBits(m[i + 3]);
-            vc.addVertex(p, m[i], m[i + 1], m[i + 2]).setColor((col >> 16) & 255, (col >> 8) & 255, col & 255, 255).setNormal(p, m[i + 4], m[i + 5], m[i + 6]);
+            // (alpha 254: moonstone, for the shader's sheen)
+            vc.addVertex(p, m[i], m[i + 1], m[i + 2]).setColor((col >> 16) & 255, (col >> 8) & 255, col & 255, crystal == MOON ? 254 : 255)
+                    .setNormal(p, m[i + 4], m[i + 5], m[i + 6]);
         }
     }
 
@@ -315,17 +377,29 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
         return f;
     }
 
-    private static void cast(Level level, BlockPos pos, int crystal, Spots spots) {
-        glow(level, pos, crystal, spots);
-        spots.list.clear();
+    /** Spots are cast and drawn nearer than this (blocks). */
+    private static final double SPOTS_FAR = 48.0;
+    /** Drifting: the fan of rays is cast again each this many ticks, turning once round in TURN. */
+    private static final int DRIFT_STEP = 40;
+    private static final float TURN = 4800.0F;
+
+    private static float turn(long tick) {
+        return (float) (Math.floorMod(tick, (long) TURN) / TURN * Mth.TWO_PI);
+    }
+
+    /** Rays out from the crystals, the fan turned by `turn` (radians round): where each meets a block, its spot (null: none). */
+    private static Spot[] rays(Level level, BlockPos pos, int crystal, float turn) {
+        Spot[] out = new Spot[RAYS];
         Vec3 from = Vec3.atLowerCornerOf(pos).add(0.5, 0.6, 0.5);
         float golden = Mth.PI * (3 - Mth.sqrt(5));
         for (int i = 0; i < RAYS; i++) {
             float y = 1 - (i + 0.5F) / RAYS * 1.45F; // (mostly up and round: little goes down through the geode)
-            float rr = Mth.sqrt(Math.max(0, 1 - y * y)), a = golden * i + Math.floorMod(pos.hashCode(), 7);
+            float rr = Mth.sqrt(Math.max(0, 1 - y * y)), a = golden * i + Math.floorMod(pos.hashCode(), 7) + turn;
             Vec3 dir = new Vec3(Mth.cos(a) * rr, y, Mth.sin(a) * rr);
-            BlockHitResult hit = level.clip(new ClipContext(from, from.add(dir.scale(REACH)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                    CollisionContext.empty()));
+            // (from just outside the lamp's own shape: a ray starting inside a block's shape is taken as hitting it at once -
+            //  every ray stopped by the lamp itself, and no spots at all)
+            BlockHitResult hit = level.clip(new ClipContext(from.add(dir.scale(0.62)), from.add(dir.scale(REACH)), ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, CollisionContext.empty()));
             if (hit.getType() != HitResult.Type.BLOCK || hit.getBlockPos().equals(pos)) {
                 continue;
             }
@@ -337,8 +411,9 @@ public class GeodeLampRenderer implements BlockEntityRenderer<SimpleRenderedBloc
             float facing = (float) Math.max(0.25, -dir.dot(new Vec3(n.x, n.y, n.z)));
             float size = (float) Mth.clamp(d * 0.16, 0.22, 0.9);
             float strength = (float) Math.max(0.0, 1.0 - d / REACH) * facing;
-            spots.list.add(new Spot(hit.getLocation().add(n.x * 0.004, n.y * 0.004, n.z * 0.004), n, size, strength, colour(crystal, i * 3 + 1), i));
+            out[i] = new Spot(hit.getLocation().add(n.x * 0.004, n.y * 0.004, n.z * 0.004), n, size, strength, colour(crystal, i * 3 + 1), i);
         }
+        return out;
     }
 
     private static void spot(VertexConsumer vc, PoseStack.Pose p, BlockPos lamp, Spot s, float flare) {

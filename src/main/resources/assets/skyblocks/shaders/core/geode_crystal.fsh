@@ -1,7 +1,7 @@
 #version 150
 
 // The crystal: its colour deepening towards the middle of each facet and brightening at the edges you see it side-on
-// (a glassy rim), its hue sliding a little with the angle, light moving slowly up inside it, and now and then a sparkle.
+// (a glassy rim), its hue sliding a little with the angle (moonstone: a blue sheen instead), light moving slowly up inside it, and now and then a sparkle.
 
 in vec4 vColor;
 in vec3 vNormal;
@@ -41,5 +41,12 @@ void main() {
     float h = hash(cell);
     float tw = pow(max(0.0, sin(t * (2.0 + 3.0 * h) + h * 40.0)), 24.0);
     col += vec3(1.0) * tw * step(0.86, h) * 1.4;
+    if (vColor.a < 0.999) {
+        // moonstone: milky, barely shifting hue - and a soft blue sheen floating over it, moving as you move round it
+        col = base * (0.62 + 0.38 * facing) + base * glow * 0.22 + vec3(1.0) * rim * 0.8;
+        float band = pow(0.5 + 0.5 * sin(facing * 8.0 + vPos.y * 0.45 + vPos.x * 0.3 - t * 0.5), 3.0);
+        col = col * (1.0 - 0.35 * band) + vec3(0.3, 0.55, 1.0) * band * 1.25;
+        col += vec3(1.0) * tw * step(0.86, h) * 0.8;
+    }
     fragColor = vec4(col, 0.82 + rim * 0.18);
 }

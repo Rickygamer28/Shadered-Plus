@@ -961,7 +961,11 @@ public final class RenderTest {
             // the second round's toys (ToysTwoTest)
             "t2plush 4077 -59.6 2.2 0 36", "t2row 4079.5 -58 4.6 0 32", "t2trophy 4076.5 -60 16.3 0 14", "t2trophy 4074.5 -60 17.2 0 26",
             "t2trophy 4077.5 -60 16.7 0 20", "t2spin 4084.5 -60 16.5 0 14",
-            "t2altar open 4094 -60 4 4094.5 -60 2.4 0 15", "t2glow night 4103 -60 16.2 0 0"
+            "t2altar open 4094 -60 4 4094.5 -60 2.4 0 15", "t2glow night 4103 -60 16.2 0 0",
+            // the second round's decorative lights (DecorTwoTest)
+            "l2geode night 4126 -60 0.8 0 -28", "l2geode night 4126 -60 0.8 0 -28", "l2moon 4124.5 -59.6 3.4 0 38", "l2fog 4140.5 -58.5 -3 0 22",
+            "l2fogui 4140.5 -58.5 -3 0 22", "l2lava 4152.5 -59.4 1.6 0 10", "l2kal 4152 -59.6 6 0 5", "l2cube 4167 -59.4 1.2 0 8",
+            "l2beat 4167 -59.4 1.2 0 8"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1215,6 +1219,9 @@ public final class RenderTest {
                                 for (String c : ToysTwoTest.SCENE) { // (the second round's toys)
                                     run(server, c);
                                 }
+                                for (String c : DecorTwoTest.SCENE) { // (the second round's decorative lights)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1408,6 +1415,7 @@ public final class RenderTest {
                             where = CatCheckTest.setup(mc, where);
                             where = IllusionTwoTest.setup(mc, where);
                             where = ToysTwoTest.setup(mc, where);
+                            where = DecorTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1916,6 +1924,7 @@ public final class RenderTest {
                         GardenTwoTest.tick(mc, ticks, spot);
                         IllusionTwoTest.tick(mc, ticks, spot);
                         ToysTwoTest.tick(mc, ticks, spot);
+                        DecorTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

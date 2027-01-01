@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class FogMachineScreen extends Screen {
     private static final int PANEL_W = 284;
-    private static final int PANEL_H = 180;
+    private static final int PANEL_H = 204;
     private static final String[] ROWS = {"front", "back", "left", "right", "height"};
 
     private final BlockPos pos;
@@ -25,12 +25,16 @@ public class FogMachineScreen extends Screen {
     private final int[] values;
     private boolean showArea, bursts;
 
-    public FogMachineScreen(BlockPos pos, int front, int back, int left, int right, int height, boolean showArea, boolean bursts) {
+    /** Its timer: which of FogMachineBlockEntity.TIMERS. */
+    private int timer;
+
+    public FogMachineScreen(BlockPos pos, int front, int back, int left, int right, int height, boolean showArea, boolean bursts, int timer) {
         super(Component.translatable("screen.skyblocks.fog_machine"));
         this.pos = pos;
         this.values = new int[] {front, back, left, right, height};
         this.showArea = showArea;
         this.bursts = bursts;
+        for (int i = 0; i < FogMachineBlockEntity.TIMERS.length; i++) if (FogMachineBlockEntity.TIMERS[i] == timer) this.timer = i;
     }
 
     public BlockPos pos() { return pos; }
@@ -56,6 +60,16 @@ public class FogMachineScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("+"),
                     b -> values[row] = Mth.clamp(values[row] + (hasShiftDown() ? 4 : 1), min, max)).bounds(x + 24, y + i * 24, 20, 20).build());
         }
+        // the timer: a puff every so often while it's on (instead of fog all the time)
+        int ty = y + ROWS.length * 24, last = FogMachineBlockEntity.TIMERS.length - 1;
+        addRenderableWidget(Button.builder(Component.literal("-"), b -> {
+            timer = Math.max(0, timer - 1);
+            send();
+        }).bounds(x, ty, 20, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("+"), b -> {
+            timer = Math.min(last, timer + 1);
+            send();
+        }).bounds(x + 24, ty, 20, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.skyblocks.fog_timer.tip"))).build());
         addRenderableWidget(Button.builder(areaLabel(), b -> {
             showArea = !showArea;
             b.setMessage(areaLabel());
@@ -91,10 +105,14 @@ public class FogMachineScreen extends Screen {
         for (int i = 0; i < ROWS.length; i++) {
             graphics.drawString(font, Component.translatable("screen.skyblocks.fog_" + ROWS[i], values[i]), left() + 12, top() + 28 + i * 24, 0xFFFFFF);
         }
+        int s = FogMachineBlockEntity.TIMERS[timer];
+        graphics.drawString(font, Component.translatable("screen.skyblocks.fog_timer", s == 0 ? Component.translatable("screen.skyblocks.fog_timer.off")
+                : Component.translatable("screen.skyblocks.fog_timer.seconds", s)), left() + 12, top() + 28 + ROWS.length * 24, 0xFFFFFF);
     }
 
     private void send() {
-        PacketDistributor.sendToServer(new FogAreaPayload(pos, values[0], values[1], values[2], values[3], values[4], showArea, bursts));
+        PacketDistributor.sendToServer(new FogAreaPayload(pos, values[0], values[1], values[2], values[3], values[4], showArea, bursts,
+                FogMachineBlockEntity.TIMERS[timer]));
     }
 
     @Override

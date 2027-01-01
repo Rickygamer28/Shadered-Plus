@@ -8,6 +8,7 @@ in vec3 lray;
 flat in float seedIn;
 flat in float paceIn;
 flat in vec4 vColor;
+flat in float secondIn; // (two-colour wax: the second colour's dye, -1 none)
 in vec2 uv; // (big lamp or not, a glitter lamp or not)
 
 uniform float LampTime;
@@ -37,27 +38,63 @@ float glass(vec3 p) {
     return max(length(p.xz - 0.5) - radiusAt(p.y), max(0.315 - p.y, p.y - 0.8)) * 0.9;
 }
 
+// one of the rising blobs: where its middle is, how big, how stretched it is (going up or down)
+void blob(int k, float t, float on, out vec3 c, out float r, out float stretch) {
+    float fk = float(k);
+    float sp = 0.035 + 0.035 * hash11(fk * 3.7);
+    float ph = hash11(fk * 7.1) * 6.2831;
+    float up = 0.5 - 0.5 * cos(t * sp * 6.2831 + ph); // (0 at the bottom .. 1 at the top)
+    float rising = sin(t * sp * 6.2831 + ph);          // (which way it's going: it stretches as it goes)
+    float y = mix(0.355, 0.75, up * on);
+    float a = ph * 3.0 + t * 0.05;
+    float rr = (0.015 + 0.04 * hash11(fk * 1.3)) * radiusAt(y) / 0.158;
+    c = vec3(0.5 + rr * cos(a), y, 0.5 + rr * sin(a));
+    r = mix(0.05, 0.03, up) * (0.75 + 0.5 * hash11(fk * 5.9)) * (0.6 + 0.4 * on);
+    stretch = 1.0 + 0.35 * abs(rising) * on;
+}
+
+float blobDist(vec3 p, vec3 c, float r, float stretch) {
+    vec3 q = p - c;
+    q.y /= stretch;
+    return (length(q) - r) * min(stretch, 1.0 / stretch + 0.5);
+}
+
 float wax(vec3 p, float t, float on) {
     // the pool of wax at the bottom, and a little at the top
     float d = (length(vec3(p.x - 0.5, (p.y - 0.33) * 2.6, p.z - 0.5)) - 0.13) / 2.6;
     d = smin(d, (length(vec3(p.x - 0.5, (p.y - 0.795) * 3.0, p.z - 0.5)) - 0.06) / 3.0, 0.02);
     for (int k = 0; k < 6; k++) {
-        float fk = float(k);
-        float sp = 0.035 + 0.035 * hash11(fk * 3.7);
-        float ph = hash11(fk * 7.1) * 6.2831;
-        float up = 0.5 - 0.5 * cos(t * sp * 6.2831 + ph); // (0 at the bottom .. 1 at the top)
-        float rising = sin(t * sp * 6.2831 + ph);          // (which way it's going: it stretches as it goes)
-        float y = mix(0.355, 0.75, up * on);
-        float a = ph * 3.0 + t * 0.05;
-        float rr = (0.015 + 0.04 * hash11(fk * 1.3)) * radiusAt(y) / 0.158;
-        vec3 c = vec3(0.5 + rr * cos(a), y, 0.5 + rr * sin(a));
-        float r = mix(0.05, 0.03, up) * (0.75 + 0.5 * hash11(fk * 5.9)) * (0.6 + 0.4 * on);
-        float stretch = 1.0 + 0.35 * abs(rising) * on;
-        vec3 q = p - c;
-        q.y /= stretch;
-        d = smin(d, (length(q) - r) * min(stretch, 1.0 / stretch + 0.5), 0.06);
+        vec3 c;
+        float r, stretch;
+        blob(k, t, on, c, r, stretch);
+        d = smin(d, blobDist(p, c, r, stretch), 0.06);
     }
     return max(d, glass(p) + 0.006); // (always inside the glass)
+}
+
+// two-colour wax: how much of the wax here is the second colour (every other blob, and the pool at the top) - blending
+// smoothly where blobs of the two colours have melted together
+float waxSecond(vec3 p, float t, float on) {
+    float d0 = (length(vec3(p.x - 0.5, (p.y - 0.33) * 2.6, p.z - 0.5)) - 0.13) / 2.6;
+    float d1 = (length(vec3(p.x - 0.5, (p.y - 0.795) * 3.0, p.z - 0.5)) - 0.06) / 3.0;
+    float w0 = exp(-max(d0, -0.02) * 70.0), w1 = exp(-max(d1, -0.02) * 70.0);
+    for (int k = 0; k < 6; k++) {
+        vec3 c;
+        float r, stretch;
+        blob(k, t, on, c, r, stretch);
+        float w = exp(-max(blobDist(p, c, r, stretch), -0.02) * 70.0);
+        if ((k & 1) == 1) w1 += w; else w0 += w;
+    }
+    return smoothstep(0.3, 0.7, w1 / max(w0 + w1, 1e-6));
+}
+
+// the dyes' colours (Minecraft's), for the second wax colour
+vec3 dyeColour(int i) {
+    const vec3 DYES[16] = vec3[16](vec3(0.976, 1.0, 0.996), vec3(0.976, 0.502, 0.114), vec3(0.78, 0.306, 0.741), vec3(0.227, 0.702, 0.855),
+        vec3(0.996, 0.847, 0.239), vec3(0.502, 0.78, 0.122), vec3(0.953, 0.545, 0.667), vec3(0.278, 0.31, 0.322),
+        vec3(0.616, 0.616, 0.592), vec3(0.086, 0.612, 0.612), vec3(0.537, 0.196, 0.722), vec3(0.235, 0.267, 0.667),
+        vec3(0.514, 0.329, 0.196), vec3(0.369, 0.486, 0.086), vec3(0.69, 0.18, 0.149), vec3(0.114, 0.114, 0.129));
+    return DYES[clamp(i, 0, 15)];
 }
 
 // a glitter lamp's flakes at q (the small lamp's space): tiny sparkles swirling round in the liquid, carried up by the
@@ -166,6 +203,9 @@ void main() {
                          + e.yxy * wax(q + e.yxy, t, warm) + e.xxx * wax(q + e.xxx, t, warm));
         float heat = on * (0.55 + 0.45 * smoothstep(0.65, 0.33, q.y));
         float rim = pow(1.0 - max(dot(n, -rd), 0.0), 2.0);
+        if (secondIn > -0.5) {
+            wc = mix(wc, dyeColour(int(secondIn + 0.5)), waxSecond(q, t, warm));
+        }
         vec3 waxCol = wc * (0.25 + 1.1 * heat) * (0.75 + 0.25 * n.y) + wc * rim * 0.6 * (0.3 + on);
         col = mix(waxCol, col, clamp((ts - tt) * 2.0, 0.0, 0.35)); // (deeper in, a little of the liquid's colour)
     }

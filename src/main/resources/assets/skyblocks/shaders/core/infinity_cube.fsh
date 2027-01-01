@@ -19,6 +19,7 @@ uniform float Pattern;   // its lights: 0 steady, 1 breathing, 2 chasing round, 
 uniform float Speed;     // how fast its pattern goes (1 as ever)
 uniform float PixelSize; // how wide one pixel is at one block away
 uniform float Lite;      // 1: seen in a mirror - fewer reflections followed (fading out sooner)
+uniform float Beat;      // music near: how loud its beat is now (0 .. 1)
 
 in vec3 facePos;
 
@@ -99,6 +100,7 @@ vec3 strip(int axis, float s1, float s2, vec3 local, vec3 sight, float t0, float
             light *= 0.35 + 1.4 * smoothstep(0.82, 0.98, tw);
         }
     }
+    light *= 1.0 + Beat * (0.6 + 0.9 * exp(-reflections * 0.3)); // (music near: brighter on its beats, most up front)
     float led = line(dist, LED_SIZE, fw) * bump(x, LED_SIZE, gap, fwAlong);
     float glow = line(dist, LED_SIZE * 3.0, fw) * bump(x, LED_SIZE * 3.0, gap, fwAlong);
     // (an LED's hot white middle only while it's bigger than a pixel: blurred together they'd turn the grid grey)
