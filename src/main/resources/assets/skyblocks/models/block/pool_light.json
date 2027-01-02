@@ -1,0 +1,88 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "particle": "skyblocks:block/pool_light",
+  "ring": "skyblocks:block/pool_light"
+ },
+ "elements": [
+  {
+   "from": [
+    3,
+    0,
+    3
+   ],
+   "to": [
+    13,
+    1.5,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#ring",
+     "uv": [
+      0,
+      0,
+      16,
+      1.5
+     ]
+    },
+    "south": {
+     "texture": "#ring",
+     "uv": [
+      0,
+      0,
+      16,
+      1.5
+     ]
+    },
+    "east": {
+     "texture": "#ring",
+     "uv": [
+      0,
+      0,
+      16,
+      1.5
+     ]
+    },
+    "west": {
+     "texture": "#ring",
+     "uv": [
+      0,
+      0,
+      16,
+      1.5
+     ]
+    },
+    "up": {
+     "texture": "#ring"
+    },
+    "down": {
+     "texture": "#ring",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    4.5,
+    1.5,
+    4.5
+   ],
+   "to": [
+    11.5,
+    1.55,
+    11.5
+   ],
+   "faces": {
+    "up": {
+     "texture": "#ring"
+    }
+   }
+  }
+ ]
+}

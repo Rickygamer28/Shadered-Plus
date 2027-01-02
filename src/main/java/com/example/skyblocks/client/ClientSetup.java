@@ -143,6 +143,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.RUBBER_DUCK.get(), FloatingToyRenderers.Duck::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.SURFBOARD.get(), FloatingToyRenderers.Board::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.BEACH_BALL.get(), FloatingToyRenderers.Ball::new);
+        event.registerEntityRenderer(com.example.skyblocks.ModEntities.AIR_MATTRESS.get(), FloatingToyRenderers.Mattress::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GEODE_LAMP.get(), GeodeLampRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLOUD.get(), CloudRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WIND_CHIMES.get(), WindChimesRenderer::new);
@@ -157,6 +158,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.BOTTOMLESS_PIT.get(), BottomlessPitRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.JUMP_PAD.get(), JumpPadRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.DIVING_BOARD.get(), DivingBoardRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.POOL_LIGHT.get(), PoolLightRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SOLAR_COLLECTOR.get(), SolarCollectorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.UPDRAFT_VENT.get(), UpdraftVentRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ROOM_WINDOW.get(), RoomWindowRenderer::new);
@@ -734,6 +736,13 @@ public final class ClientSetup {
                 com.example.skyblocks.ModBlocks.BEACH_UMBRELLA.get(), com.example.skyblocks.ModBlocks.DECK_CHAIR.get());
     }
 
+    /** A water slide's water: the water's colour where it is. */
+    @SubscribeEvent
+    public static void slideBlockColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> tint != 0 ? -1 : level != null && pos != null
+                ? 0xFF000000 | net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos) : 0xFF3F76E4, com.example.skyblocks.ModBlocks.WATER_SLIDE.get());
+    }
+
     /** (Their items: as they come - a red umbrella, a light blue chair.) */
     @SubscribeEvent
     public static void beachItemColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
@@ -741,6 +750,9 @@ public final class ClientSetup {
                 com.example.skyblocks.ModItems.BEACH_UMBRELLA.get());
         event.register((stack, tint) -> tint == 0 ? 0xFF000000 | net.minecraft.world.item.DyeColor.LIGHT_BLUE.getTextureDiffuseColor() : -1,
                 com.example.skyblocks.ModItems.DECK_CHAIR.get());
+        event.register((stack, tint) -> tint == 0 ? 0xFF3F76E4 : -1, com.example.skyblocks.ModItems.WATER_SLIDE.get());
+        event.register((stack, tint) -> tint == 0 ? 0xFF000000 | net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack,
+                com.example.skyblocks.AirMattressEntity.BLUE) : -1, com.example.skyblocks.ModItems.AIR_MATTRESS.get());
     }
 
     /** A worn swim ring, on players. */

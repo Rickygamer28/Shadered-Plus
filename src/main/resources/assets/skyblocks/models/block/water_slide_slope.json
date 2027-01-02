@@ -1,0 +1,165 @@
+{
+ "parent": "block/block",
+ "render_type": "minecraft:translucent",
+ "textures": {
+  "particle": "skyblocks:block/water_slide",
+  "slide": "skyblocks:block/water_slide",
+  "water": "minecraft:block/water_flow"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    7,
+    0
+   ],
+   "to": [
+    16,
+    9,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#slide"
+    },
+    "south": {
+     "texture": "#slide"
+    },
+    "east": {
+     "texture": "#slide"
+    },
+    "west": {
+     "texture": "#slide"
+    },
+    "up": {
+     "texture": "#slide"
+    },
+    "down": {
+     "texture": "#slide"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "x",
+    "angle": -45,
+    "rescale": true
+   }
+  },
+  {
+   "from": [
+    0,
+    9,
+    0
+   ],
+   "to": [
+    1,
+    14,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#slide"
+    },
+    "south": {
+     "texture": "#slide"
+    },
+    "east": {
+     "texture": "#slide"
+    },
+    "west": {
+     "texture": "#slide"
+    },
+    "up": {
+     "texture": "#slide"
+    },
+    "down": {
+     "texture": "#slide"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "x",
+    "angle": -45,
+    "rescale": true
+   }
+  },
+  {
+   "from": [
+    15,
+    9,
+    0
+   ],
+   "to": [
+    16,
+    14,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#slide"
+    },
+    "south": {
+     "texture": "#slide"
+    },
+    "east": {
+     "texture": "#slide"
+    },
+    "west": {
+     "texture": "#slide"
+    },
+    "up": {
+     "texture": "#slide"
+    },
+    "down": {
+     "texture": "#slide"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "x",
+    "angle": -45,
+    "rescale": true
+   }
+  },
+  {
+   "from": [
+    1,
+    9,
+    0
+   ],
+   "to": [
+    15,
+    9.4,
+    16
+   ],
+   "faces": {
+    "up": {
+     "texture": "#water",
+     "tintindex": 0
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "x",
+    "angle": -45,
+    "rescale": true
+   }
+  }
+ ]
+}

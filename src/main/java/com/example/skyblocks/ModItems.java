@@ -249,6 +249,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CAT_FLAP = ITEMS.registerSimpleBlockItem("cat_flap", ModBlocks.CAT_FLAP);
     public static final DeferredItem<Item> RUBBER_DUCK = ITEMS.register("rubber_duck", () -> new FloatingToyItem(new Item.Properties().stacksTo(16), 0));
     public static final DeferredItem<Item> SURFBOARD = ITEMS.register("surfboard", () -> new FloatingToyItem(new Item.Properties().stacksTo(1), 1));
+    public static final DeferredItem<Item> AIR_MATTRESS = ITEMS.register("air_mattress", () -> new FloatingToyItem(new Item.Properties().stacksTo(1), 3));
+    public static final DeferredItem<BlockItem> WATER_SLIDE = ITEMS.registerSimpleBlockItem("water_slide", ModBlocks.WATER_SLIDE);
+    public static final DeferredItem<BlockItem> POOL_LIGHT = ITEMS.registerSimpleBlockItem("pool_light", ModBlocks.POOL_LIGHT);
     public static final DeferredItem<Item> BEACH_BALL = ITEMS.register("beach_ball", () -> new FloatingToyItem(new Item.Properties().stacksTo(16), 2));
     public static final DeferredItem<CatToyItems.YarnBall> YARN_BALL = ITEMS.register("yarn_ball", () -> new CatToyItems.YarnBall(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<CatToyItems.FeatherWand> FEATHER_WAND = ITEMS.register("feather_wand",

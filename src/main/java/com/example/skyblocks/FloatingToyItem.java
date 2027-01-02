@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 
 /** A rubber duck or a surfboard, as an item: right-click water (or the ground) to put it down there. */
 public class FloatingToyItem extends Item {
-    /** 0 a rubber duck, 1 a surfboard, 2 a beach ball (thrown). */
+    /** 0 a rubber duck, 1 a surfboard, 2 a beach ball (thrown), 3 an air mattress. */
     private final int kind;
 
     public FloatingToyItem(Properties properties, int kind) {
@@ -40,10 +40,12 @@ public class FloatingToyItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         boolean duck = kind == 0;
-        FloatingToy toy = duck ? ModEntities.RUBBER_DUCK.get().create(level) : ModEntities.SURFBOARD.get().create(level);
+        FloatingToy toy = duck ? ModEntities.RUBBER_DUCK.get().create(level) : kind == 3 ? ModEntities.AIR_MATTRESS.get().create(level)
+                : ModEntities.SURFBOARD.get().create(level);
         if (toy == null || !FloatingToy.place(level, player, hand, toy)) return InteractionResultHolder.pass(stack);
         var dyed = stack.get(net.minecraft.core.component.DataComponents.DYED_COLOR);
         if (dyed != null && toy instanceof SurfboardEntity board) board.setColour(dyed.rgb());
+        if (dyed != null && toy instanceof AirMattressEntity mattress) mattress.setColour(dyed.rgb());
         level.playSound(null, toy.getX(), toy.getY(), toy.getZ(), net.minecraft.sounds.SoundEvents.GENERIC_SPLASH, net.minecraft.sounds.SoundSource.NEUTRAL, 0.3F, duck ? 1.6F : 1.0F);
         stack.consume(1, player);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -51,6 +53,6 @@ public class FloatingToyItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable(kind == 0 ? "tooltip.skyblocks.rubber_duck" : kind == 1 ? "tooltip.skyblocks.surfboard" : "tooltip.skyblocks.beach_ball").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(kind == 0 ? "tooltip.skyblocks.rubber_duck" : kind == 1 ? "tooltip.skyblocks.surfboard" : kind == 3 ? "tooltip.skyblocks.air_mattress" : "tooltip.skyblocks.beach_ball").withStyle(ChatFormatting.GRAY));
     }
 }

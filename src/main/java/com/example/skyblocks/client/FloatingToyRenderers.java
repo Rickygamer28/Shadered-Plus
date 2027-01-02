@@ -166,4 +166,77 @@ public final class FloatingToyRenderers {
             return TEXTURE;
         }
     }
+
+    /** The air mattress: a long cushion in its colour, ribbed with air tubes, a white pillow at its front. */
+    public static class Mattress extends EntityRenderer<com.example.skyblocks.AirMattressEntity> {
+        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/air_mattress.png");
+        private final ModelPart model;
+
+        public Mattress(EntityRendererProvider.Context context) {
+            super(context);
+            shadowRadius = 0.6F;
+            model = mesh().bakeRoot();
+        }
+
+        static LayerDefinition mesh() {
+            MeshDefinition mesh = new MeshDefinition();
+            PartDefinition root = mesh.getRoot();
+            CubeListBuilder body = CubeListBuilder.create().texOffs(0, 0).addBox(-7.0F, -2.0F, -13.0F, 14, 2, 28);
+            // (its air tubes across it, puffed up a little over the rest)
+            for (int i = 0; i < 6; i++) body.texOffs(0, 30 + i * 4).addBox(-6.5F, -3.0F, -11.0F + i * 4.3F, 13, 1, 3);
+            root.addOrReplaceChild("body", body, PartPose.ZERO);
+            root.addOrReplaceChild("pillow", CubeListBuilder.create().texOffs(84, 0).addBox(-6.5F, -4.0F, -13.0F, 13, 2, 5), PartPose.ZERO);
+            return LayerDefinition.create(mesh, 128, 64);
+        }
+
+        @Override
+        public void render(com.example.skyblocks.AirMattressEntity m, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.lerp(partialTick, m.yRotO, m.getYRot())));
+            float age = m.tickCount + partialTick;
+            // (rocking gently on the water, more on a wave)
+            pose.mulPose(Axis.XP.rotationDegrees(-tip(m, partialTick, 70.0F, 10.0F) + Mth.sin(age * 0.07F + m.getId()) * 1.2F));
+            pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(age * 0.05F + m.getId() * 3) * 1.6F));
+            pose.scale(-1.0F, -1.0F, 1.0F);
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+            model.getChild("body").render(pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFF000000 | m.colour());
+            model.getChild("pillow").render(pose, vc, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+            super.render(m, yaw, partialTick, pose, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.example.skyblocks.AirMattressEntity m) {
+            return TEXTURE;
+        }
+    }
+
+    /**
+     * A player lying on an air mattress: out of a bed, a body lying down is drawn from the feet towards the west,
+     * whatever its yaw - turned here about their feet, so they lie along it, head on its pillow (and their head straight
+     * on their shoulders, not twisted by where their body last faced).
+     */
+    @net.neoforged.fml.common.EventBusSubscriber(modid = SkyBlocksMod.MOD_ID, value = net.neoforged.api.distmarker.Dist.CLIENT)
+    public static final class Lying {
+        private Lying() {}
+
+        private static final java.util.Set<net.minecraft.world.entity.LivingEntity> TURNED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+        @net.neoforged.bus.api.SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST) // (last: not cancelled after, its pose popped in Post)
+        public static void onPre(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+            var e = event.getEntity();
+            if (!(e.getVehicle() instanceof com.example.skyblocks.AirMattressEntity m) || !e.hasPose(net.minecraft.world.entity.Pose.SLEEPING)) return;
+            float yaw = Mth.rotLerp(event.getPartialTick(), m.yRotO, m.getYRot());
+            event.getPoseStack().pushPose();
+            event.getPoseStack().mulPose(Axis.YP.rotationDegrees(90.0F - yaw));
+            e.yBodyRot = e.yHeadRot;
+            e.yBodyRotO = e.yHeadRotO;
+            TURNED.add(e);
+        }
+
+        @net.neoforged.bus.api.SubscribeEvent
+        public static void onPost(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> event) {
+            if (TURNED.remove(event.getEntity())) event.getPoseStack().popPose();
+        }
+    }
 }

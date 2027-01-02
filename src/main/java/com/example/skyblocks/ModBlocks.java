@@ -450,6 +450,14 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.WOOD).noOcclusion()
                     .mapColor(net.minecraft.world.level.material.MapColor.WOOD));
 
+    /** A water slide piece (WaterSlideBlock) and a pool light (PoolLightBlock). */
+    public static final DeferredBlock<WaterSlideBlock> WATER_SLIDE = BLOCKS.registerBlock("water_slide", WaterSlideBlock::new,
+            BlockBehaviour.Properties.of().strength(1.2F).sound(SoundType.STONE).noOcclusion()
+                    .mapColor(net.minecraft.world.level.material.MapColor.SNOW));
+    public static final DeferredBlock<PoolLightBlock> POOL_LIGHT = BLOCKS.registerBlock("pool_light", PoolLightBlock::new,
+            BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 15)
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL));
+
     /** A music visualizer screen (VisualizerBlock, client/VisualizerRenderer). */
     public static final DeferredBlock<VisualizerBlock> MUSIC_VISUALIZER = BLOCKS.registerBlock("music_visualizer", VisualizerBlock::new,
             BlockBehaviour.Properties.of().strength(1.0F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 7)
