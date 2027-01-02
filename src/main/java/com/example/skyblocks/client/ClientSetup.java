@@ -140,6 +140,8 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.CORE_MONITOR.get(), CoreMonitorRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.OIIA_CAT.get(), OiiaCatEntityRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.YARN_BALL.get(), YarnBallRenderer::new);
+        event.registerEntityRenderer(com.example.skyblocks.ModEntities.RUBBER_DUCK.get(), FloatingToyRenderers.Duck::new);
+        event.registerEntityRenderer(com.example.skyblocks.ModEntities.SURFBOARD.get(), FloatingToyRenderers.Board::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GEODE_LAMP.get(), GeodeLampRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLOUD.get(), CloudRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WIND_CHIMES.get(), WindChimesRenderer::new);

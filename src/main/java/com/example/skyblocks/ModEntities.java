@@ -15,6 +15,12 @@ public final class ModEntities {
             () -> EntityType.Builder.<OiiaCatEntity>of(OiiaCatEntity::new, MobCategory.CREATURE).sized(0.5F, 0.6F).clientTrackingRange(10)
                     .build("oiia_cat"));
 
+    public static final Supplier<EntityType<RubberDuckEntity>> RUBBER_DUCK = TYPES.register("rubber_duck",
+            () -> EntityType.Builder.<RubberDuckEntity>of(RubberDuckEntity::new, MobCategory.MISC).sized(0.35F, 0.35F).clientTrackingRange(8)
+                    .updateInterval(1).build("rubber_duck"));
+    public static final Supplier<EntityType<SurfboardEntity>> SURFBOARD = TYPES.register("surfboard",
+            () -> EntityType.Builder.<SurfboardEntity>of(SurfboardEntity::new, MobCategory.MISC).sized(1.1F, 0.2F).clientTrackingRange(10)
+                    .updateInterval(1).build("surfboard"));
     public static final Supplier<EntityType<YarnBallEntity>> YARN_BALL = TYPES.register("yarn_ball",
             () -> EntityType.Builder.<YarnBallEntity>of(YarnBallEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(8)
                     .updateInterval(1).build("yarn_ball"));

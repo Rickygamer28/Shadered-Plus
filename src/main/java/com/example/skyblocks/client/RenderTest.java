@@ -971,7 +971,10 @@ public final class RenderTest {
             "s2confetti 4198.5 -59.6 -1.5 0 -6", "s2spot 4198.5 -58.5 9 0 20", "s2laser night 4212.5 -59.4 5.5 180 -4", "s2jelly night 4227.5 -59.6 1.2 0 12",
             // the second round's water and small wonders (WondersTwoTest)
             "w2salmon 4254.5 -58.6 0.6 0 -18", "w2frozen 4254.5 -59 -2.5 0 -10", "w2globe night 4270.5 -59.9 2.9 0 18", "w2yarn 4287 -55.5 -1.5 0 40", "w2thread 4287.5 -57.5 2 0 40",
-            "w2bottle night 4300.5 -59.6 1.6 0 -6", "w2beams night 4313 -59 7.5 180 -8"
+            "w2bottle night 4300.5 -59.6 1.6 0 -6", "w2beams night 4313 -59 7.5 180 -8",
+            // the second round's pools and parties (PoolsTwoTest)
+            "p2fire night 4336 -60.6 2.2 0 0", "p2still 4373 -58.6 -2.5 0 28", "p2wave 4355 -58 17.5 180 28",
+            "p2tank 4392 -60.1 0.2 0 0", "p2feed 4392 -60.1 0.2 0 0", "p2tap 4392 -60.1 0.2 0 0"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1234,6 +1237,9 @@ public final class RenderTest {
                                 for (String c : WondersTwoTest.SCENE) { // (the second round's water and small wonders)
                                     run(server, c);
                                 }
+                                for (String c : PoolsTwoTest.SCENE) { // (the second round's pools and parties)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1430,6 +1436,7 @@ public final class RenderTest {
                             where = DecorTwoTest.setup(mc, where);
                             where = ShowTwoTest.setup(mc, where);
                             where = WondersTwoTest.setup(mc, where);
+                            where = PoolsTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1941,6 +1948,7 @@ public final class RenderTest {
                         DecorTwoTest.tick(mc, ticks, spot);
                         ShowTwoTest.tick(mc, ticks, spot);
                         WondersTwoTest.tick(mc, ticks, spot);
+                        PoolsTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

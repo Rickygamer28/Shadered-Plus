@@ -164,6 +164,9 @@ public final class MusicReactor {
         return current[Math.max(0, Math.min(BANDS - 1, b))];
     }
 
+    /** (The render test: a steady made-up beat, as if music were playing near.) */
+    static boolean testBeat;
+
     private static void update() {
         Minecraft mc = Minecraft.getInstance();
         long now = System.nanoTime();
@@ -217,6 +220,14 @@ public final class MusicReactor {
             loudest = Math.max(loudest, Math.min(1.0F, 0.4F + any));
         }
 
+        if (testBeat) {
+            double s = now / 1.0e9;
+            float kick = (float) Math.pow(Math.max(0.0, Math.cos(s * Math.PI * 4.0)), 8.0);
+            for (int b = 0; b < BANDS; b++) {
+                target[b] = Math.max(target[b], b < 3 ? 0.3F + 0.7F * kick : 0.3F + 0.25F * (float) Math.sin(s * 3.0 + b));
+            }
+            loudest = 1.0F;
+        }
         float decay = (float) Math.exp(-dt * 7.0); // (falls back smoothly, jumps up at once)
         float kickDecay = (float) Math.exp(-dt * 5.0);
         boolean anyKick = false;

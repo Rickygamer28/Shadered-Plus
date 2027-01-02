@@ -278,6 +278,18 @@ public final class AquariumRenderer {
         return LIFE.computeIfAbsent(floor.min.asLong(), k -> new TankLife());
     }
 
+    /** (The render test: what the tank at a block has been given - its flakes, how many eaten, and taps.) */
+    static String testLife(BlockPos pos) {
+        for (Floor floor : FLOORS) {
+            if (floor.blocks.contains(pos)) {
+                TankLife l = life(floor);
+                long eaten = l.flakes.stream().filter(f -> f[4] >= 0).count();
+                return "flakes=" + l.flakes.size() + " eaten=" + eaten + " taps=" + l.taps.size() + " vanilla=" + floor.vanilla;
+            }
+        }
+        return "no tank";
+    }
+
     private static double nowSeconds() {
         Minecraft mc = Minecraft.getInstance();
         long gameTime = mc.level == null ? 0L : mc.level.getGameTime();

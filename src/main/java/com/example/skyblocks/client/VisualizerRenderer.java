@@ -70,6 +70,20 @@ public class VisualizerRenderer implements BlockEntityRenderer<GlowColourBlockEn
 
     public VisualizerRenderer(BlockEntityRendererProvider.Context context) {}
 
+    /** Each panel's place in its joined screen (panels to its left, right, below, above) and when it was looked at: each second, not every frame. */
+    private static final java.util.Map<GlowColourBlockEntity, int[]> PLACES = new java.util.WeakHashMap<>();
+
+    private static int[] place(GlowColourBlockEntity be, Level level, BlockPos pos, Direction facing) {
+        int now = (int) level.getGameTime();
+        int[] p = PLACES.get(be);
+        if (p == null || now - p[4] >= 20 || now < p[4] || p[5] != facing.ordinal()) {
+            p = new int[] {count(level, pos, facing.getClockWise(), facing), count(level, pos, facing.getCounterClockWise(), facing),
+                    count(level, pos, Direction.DOWN, facing), count(level, pos, Direction.UP, facing), now, facing.ordinal()};
+            PLACES.put(be, p);
+        }
+        return p;
+    }
+
     private static int count(Level level, BlockPos pos, Direction d, Direction facing) {
         int n = 0;
         BlockPos p = pos.relative(d);
@@ -95,8 +109,8 @@ public class VisualizerRenderer implements BlockEntityRenderer<GlowColourBlockEn
         Direction facing = state.getValue(VisualizerBlock.FACING);
         BlockPos pos = be.getBlockPos();
         // where in the joined screen (from its left as you face it, and its bottom)
-        int left = count(level, pos, facing.getClockWise(), facing), right = count(level, pos, facing.getCounterClockWise(), facing);
-        int below = count(level, pos, Direction.DOWN, facing), above = count(level, pos, Direction.UP, facing);
+        int[] where = place(be, level, pos, facing);
+        int left = where[0], right = where[1], below = where[2], above = where[3];
         int w = Math.min(left + 1 + right, 64), h = Math.min(below + 1 + above, 64);
         int c = be.rgb() ? 0 : be.colour();
         if (c == 0 && !be.rgb()) {

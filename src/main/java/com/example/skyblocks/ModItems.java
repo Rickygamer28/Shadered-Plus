@@ -243,6 +243,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CAT_BOWL = ITEMS.registerSimpleBlockItem("cat_bowl", ModBlocks.CAT_BOWL);
     public static final DeferredItem<BlockItem> CARDBOARD_BOX = ITEMS.registerSimpleBlockItem("cardboard_box", ModBlocks.CARDBOARD_BOX);
     public static final DeferredItem<BlockItem> CAT_FLAP = ITEMS.registerSimpleBlockItem("cat_flap", ModBlocks.CAT_FLAP);
+    public static final DeferredItem<Item> RUBBER_DUCK = ITEMS.register("rubber_duck", () -> new FloatingToyItem(new Item.Properties().stacksTo(16), true));
+    public static final DeferredItem<Item> SURFBOARD = ITEMS.register("surfboard", () -> new FloatingToyItem(new Item.Properties().stacksTo(1), false));
     public static final DeferredItem<CatToyItems.YarnBall> YARN_BALL = ITEMS.register("yarn_ball", () -> new CatToyItems.YarnBall(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<CatToyItems.FeatherWand> FEATHER_WAND = ITEMS.register("feather_wand",
             () -> new CatToyItems.FeatherWand(new Item.Properties().stacksTo(1)));

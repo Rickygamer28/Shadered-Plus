@@ -34,7 +34,7 @@ public final class GuideChapters {
         // (since 1.0.4)
         for (Supplier<? extends ItemLike> i : new Supplier[] {ModItems.QUARRY, ModItems.QUARRY_SPEED, ModItems.QUARRY_FORTUNE, ModItems.QUARRY_SILK_TOUCH,
                 ModItems.QUARRY_CHUNK_LOADER, ModItems.QUARRY_ORE_RADAR, ModItems.QUARRY_QUIET, ModItems.QUARRY_ENERGY, ModItems.WIND_CHIMES, ModItems.CLOUD,
-                ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.WAVE_MACHINE, ModItems.FROSTED_GLASS, ModItems.MAGNIFYING_GLASS, ModItems.RIPPLED_GLASS,
+                ModItems.RAIN_CLOUD, ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.WAVE_MACHINE, ModItems.SURFBOARD, ModItems.RUBBER_DUCK, ModItems.FROSTED_GLASS, ModItems.MAGNIFYING_GLASS, ModItems.RIPPLED_GLASS,
                 ModItems.PHOTO_ALBUM, ModItems.TRIPOD, ModItems.CORE_TUNER, ModItems.CORE_MONITOR,
                 ModItems.TIME_SHARD_RANGE, ModItems.TIME_SHARD_FOCUS, ModItems.TIME_SHARD_HARVEST, ModItems.TIME_SHARD_QUIET}) {
             list.add(new ItemStack(i.get()));
@@ -56,7 +56,7 @@ public final class GuideChapters {
                 ModItems.MUSIC_VISUALIZER, ModItems.MUSIC_BOX, ModItems.WIND_CHIMES, ModItems.ARCADE, ModItems.BIG_SCREEN, ModItems.TELEVISION, ModItems.GAMING_MONITOR, ModItems.GAMING_PC, ModItems.GAMING_KEYBOARD, ModItems.GAMING_CHAIR, ModItems.BLANK_RECORD, ModItems.RECORD_LATHE, ModItems.TURNTABLE, ModItems.RECORD_CRATE, ModItems.TABLET, ModItems.POCKET_PLAYER, ModItems.REMOTE, ModItems.PROJECTOR, ModItems.PROJECTOR_SCREEN, ModItems.TV_STAND, ModItems.TV_WALL_MOUNT, ModItems.BEAT_LAMP, ModItems.CLAW_MACHINE, ModItems.STAGE, ModItems.SPOTLIGHT, ModItems.BEAM_LIGHT));
         out.add(of("fire_water", ModItems.BRICK_HEARTH, ModItems.FIRE_TORNADO, ModItems.MAGMA_BASIN, ModItems.WATER_CAUSTICS,
                 ModItems.RAIN_GLASS, ModItems.WATERFALL, ModItems.WATER_FOUNTAIN, ModItems.HEAT_WAND, ModItems.CLOUD, ModItems.RAIN_CLOUD,
-                ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.WAVE_MACHINE));
+                ModItems.SNOW_CLOUD, ModItems.STORM_CLOUD, ModItems.WAVE_MACHINE, ModItems.SURFBOARD, ModItems.RUBBER_DUCK));
         out.add(of("aquariums", ModItems.AQUARIUM, ModItems.OCEAN_AQUARIUM, ModItems.DEEP_SEA_AQUARIUM, ModItems.REEF_AQUARIUM,
                 ModItems.JUNGLE_AQUARIUM, ModItems.VANILLA_AQUARIUM, ModItems.VANILLA_OCEAN_AQUARIUM, ModItems.AQUARIUM_STAND,
                 ModItems.AQUARIUM_LID, ModItems.FISHBOWL, ModItems.TALL_TANK, ModItems.SLIM_TANK, ModItems.JELLYFISH_TANK, ModItems.TERRARIUM));

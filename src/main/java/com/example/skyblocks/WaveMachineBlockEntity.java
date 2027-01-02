@@ -142,7 +142,7 @@ public class WaveMachineBlockEntity extends BlockEntity {
         double[] way = w.way(f);
         float pushK = PUSH_K[be.push];
         AABB box = new AABB(s.minX(), s.y() - 1, s.minZ(), s.minX() + s.sizeX(), s.y() + 2.0, s.minZ() + s.sizeZ());
-        for (Entity e : level.getEntities((Entity) null, box, e -> e.isInWater() || e instanceof Boat)) {
+        for (Entity e : level.getEntities((Entity) null, box, e -> e.isInWater() || e instanceof Boat || e instanceof FloatingToy)) {
             if (e instanceof Player p && (p.isSpectator() || p.getAbilities().flying)) continue;
             double x = e.getX(), z = e.getZ();
             if (!s.has(Mth.floor(x), Mth.floor(z))) continue;
@@ -151,9 +151,15 @@ public class WaveMachineBlockEntity extends BlockEntity {
             float ahead = w.height(pos, f, x + way[0] * 0.3, z + way[1] * 0.3, t, calm);
             double rise = h1 - h0;
             double push = (Math.max(0.0, h0 - ahead) * 0.12 + (rise > 0 ? rise * 0.25 : 0.0)) * pushK;
+            if (e instanceof FloatingToy toy) push *= toy.waveCarry(); // (a surfboard carried far harder; a rubber duck a little less)
             Vec3 v = e.getDeltaMovement();
             double vy = v.y + Math.max(0.0, rise * 0.9);
-            if (e instanceof Boat || e instanceof ItemEntity) {
+            if (e instanceof FloatingToy toy) {
+                // (a floating toy: kept on the wave there, riding up and down it)
+                double want = s.y() + 0.889 + 0.015 + h1 + toy.floatHeight();
+                vy = (want - e.getY()) * 0.5 + rise;
+                toy.rodeWave(t);
+            } else if (e instanceof Boat || e instanceof ItemEntity) {
                 // (a boat floats a little under the still water's top, as the game floats it: kept so on the wave there)
                 double want = s.y() + 0.889 + 0.015 + h1 - (e instanceof Boat ? 0.15 : 0.08);
                 if (e.getY() > want - 0.6) vy = (want - e.getY()) * 0.5 + 0.04;

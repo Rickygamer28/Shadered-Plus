@@ -2,7 +2,7 @@
 
 // Shadered+'s music visualizer (our own code): the music's 16 bands (bass to treble) as glowing LED bars with
 // falling peak caps, as bars mirrored from the middle, as a scrolling spectrum, as a ring of bars round a pulsing
-// circle, or as glowing waves; gently breathing when it's quiet.
+// circle, as glowing waves, or as fireworks bursting on the beats; gently breathing when it's quiet.
 
 in vec2 uv;
 in vec4 vColor;
@@ -103,6 +103,60 @@ void main() {
             float d = abs(q.y - yk);
             vec3 base = rainbow ? hue(fk * 0.33 + q.x * 0.05 / w + t * 0.05) : mix(vColor.rgb, vec3(1.0), fk * 0.2);
             col += base * (1.0 - smoothstep(0.0, 0.03, d)) * 1.2 + base * 0.35 * exp(-d * 9.0);
+        }
+    } else if (mode == 5) {
+        // fireworks: rockets shooting up and bursting - each one's brightness the bass when it went up (the beats),
+        // fewer and fainter when it's quiet
+        vec2 q = p * vec2(w, hgt);
+        float quiet = 1.0 - clamp(Music * 3.0, 0.0, 1.0);
+        for (int k = 0; k < 7; k++) {
+            float fk = float(k);
+            float period = 1.6 + 0.37 * fk;
+            float cyc = (t + fk * 0.71) / period;
+            float launch = floor(cyc);
+            float a = fract(cyc) * period; // (seconds since it went up)
+            // (how loud the bass was when it went up: the music's history, 24 steps a second)
+            // (the loudest of the moment it went up - a beat just before or after counts: every rocket shows, the
+            // ones on the beats bright)
+            float lv = 0.0;
+            for (int j = 0; j < 4; j++) {
+                lv = max(lv, texture(Sampler0, vec2((a * 24.0 + float(j) + 0.5) / 128.0, 1.5 / 16.0)).r);
+            }
+            float playing = (1.0 - quiet) * mix(0.3, 1.0, smoothstep(0.25, 0.65, lv));
+            float strength = max(playing, quiet * (mod(fk, 3.0) < 0.5 ? 0.35 : 0.0));
+            if (strength < 0.01) continue;
+            float hx = fract(sin(launch * 12.9898 + fk * 78.233) * 43758.5453);
+            float hy = fract(sin(launch * 39.3468 + fk * 11.135) * 24634.6345);
+            vec2 start = vec2(w * (0.12 + 0.76 * hx), 0.0);
+            vec2 top = vec2(start.x + (hy - 0.5) * 0.3 * w, hgt * (0.5 + 0.38 * hy));
+            vec3 c = rainbow ? hue(hx * 3.7 + launch * 0.13) : mix(vColor.rgb, vec3(1.0), 0.15 * hy);
+            float rise = 0.55;
+            if (a < rise) { // going up: a bright head, a fading trail under it
+                float k0 = a / rise;
+                vec2 head = mix(start, top, 1.0 - (1.0 - k0) * (1.0 - k0));
+                vec2 d = q - head;
+                col += vec3(1.0, 0.9, 0.7) * strength * (smoothstep(0.05, 0.0, length(d)) * 1.5 + 0.3 * exp(-length(d) * 18.0));
+                float below = head.y - q.y;
+                if (below > 0.0 && below < 0.5 * hgt * k0) {
+                    col += c * 0.6 * strength * exp(-abs(d.x) * 60.0) * exp(-below * 4.0 / hgt);
+                }
+            } else { // burst: sparks flying out, slowing, falling a little, fading
+                float dt = a - rise;
+                float fade = exp(-dt * 1.3) * strength;
+                if (fade < 0.01) continue;
+                float R = (0.22 * min(w, hgt) + 0.12) * (0.7 + 0.6 * hy) * (1.0 - exp(-dt * 3.5));
+                vec2 centre = top - vec2(0.0, 0.12 * dt * dt);
+                vec2 rel = q - centre;
+                if (length(rel) > R + 0.3) continue;
+                for (int i = 0; i < 24; i++) {
+                    float ang = float(i) * 0.2618 + hx * 6.28;
+                    float reach = R * (0.75 + 0.25 * fract(sin(float(i) * 7.13 + launch) * 91.7));
+                    vec2 sp = vec2(cos(ang), sin(ang)) * reach;
+                    float dd = length(rel - sp);
+                    col += mix(c, vec3(1.0), 0.35) * fade * (smoothstep(0.045, 0.0, dd) * 1.2 + 0.2 * exp(-dd * 30.0));
+                }
+                col += c * 0.08 * fade * exp(-length(rel) * 2.0); // (the burst's glow)
+            }
         }
     } else {
         float n = min(w * 6.0, 96.0);
