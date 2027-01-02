@@ -36,7 +36,7 @@ public class YarnBallEntity extends Entity implements BattableToy {
     }
 
     public void setColour(int c) {
-        entityData.set(COLOUR, c < 0 ? -1 : c & 0xFFFFFF);
+        entityData.set(COLOUR, c == -1 ? -1 : c & 0xFFFFFF); // (-1: as it comes; a dye's colour comes with its alpha on, below 0)
     }
 
     public YarnBallEntity(EntityType<? extends YarnBallEntity> type, Level level) {

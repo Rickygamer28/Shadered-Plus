@@ -1,0 +1,64 @@
+{
+ "variants": {
+  "facing=north,kind=straight": {
+   "model": "skyblocks:block/water_slide_straight"
+  },
+  "facing=north,kind=slope": {
+   "model": "skyblocks:block/water_slide_slope"
+  },
+  "facing=north,kind=left": {
+   "model": "skyblocks:block/water_slide_left"
+  },
+  "facing=north,kind=right": {
+   "model": "skyblocks:block/water_slide_right"
+  },
+  "facing=east,kind=straight": {
+   "model": "skyblocks:block/water_slide_straight",
+   "y": 90
+  },
+  "facing=east,kind=slope": {
+   "model": "skyblocks:block/water_slide_slope",
+   "y": 90
+  },
+  "facing=east,kind=left": {
+   "model": "skyblocks:block/water_slide_left",
+   "y": 90
+  },
+  "facing=east,kind=right": {
+   "model": "skyblocks:block/water_slide_right",
+   "y": 90
+  },
+  "facing=south,kind=straight": {
+   "model": "skyblocks:block/water_slide_straight",
+   "y": 180
+  },
+  "facing=south,kind=slope": {
+   "model": "skyblocks:block/water_slide_slope",
+   "y": 180
+  },
+  "facing=south,kind=left": {
+   "model": "skyblocks:block/water_slide_left",
+   "y": 180
+  },
+  "facing=south,kind=right": {
+   "model": "skyblocks:block/water_slide_right",
+   "y": 180
+  },
+  "facing=west,kind=straight": {
+   "model": "skyblocks:block/water_slide_straight",
+   "y": 270
+  },
+  "facing=west,kind=slope": {
+   "model": "skyblocks:block/water_slide_slope",
+   "y": 270
+  },
+  "facing=west,kind=left": {
+   "model": "skyblocks:block/water_slide_left",
+   "y": 270
+  },
+  "facing=west,kind=right": {
+   "model": "skyblocks:block/water_slide_right",
+   "y": 270
+  }
+ }
+}

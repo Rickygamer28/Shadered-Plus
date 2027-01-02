@@ -1,0 +1,125 @@
+{
+ "parent": "block/block",
+ "render_type": "minecraft:translucent",
+ "textures": {
+  "particle": "skyblocks:block/water_slide",
+  "slide": "skyblocks:block/water_slide",
+  "water": "minecraft:block/water_flow"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    2,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#slide"
+    },
+    "south": {
+     "texture": "#slide"
+    },
+    "east": {
+     "texture": "#slide"
+    },
+    "west": {
+     "texture": "#slide"
+    },
+    "up": {
+     "texture": "#slide"
+    },
+    "down": {
+     "texture": "#slide"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    2,
+    0
+   ],
+   "to": [
+    1,
+    7,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#slide"
+    },
+    "south": {
+     "texture": "#slide"
+    },
+    "east": {
+     "texture": "#slide"
+    },
+    "west": {
+     "texture": "#slide"
+    },
+    "up": {
+     "texture": "#slide"
+    },
+    "down": {
+     "texture": "#slide"
+    }
+   }
+  },
+  {
+   "from": [
+    15,
+    2,
+    0
+   ],
+   "to": [
+    16,
+    7,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#slide"
+    },
+    "south": {
+     "texture": "#slide"
+    },
+    "east": {
+     "texture": "#slide"
+    },
+    "west": {
+     "texture": "#slide"
+    },
+    "up": {
+     "texture": "#slide"
+    },
+    "down": {
+     "texture": "#slide"
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    2,
+    0
+   ],
+   "to": [
+    15,
+    2.4,
+    16
+   ],
+   "faces": {
+    "up": {
+     "texture": "#water",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

@@ -127,6 +127,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(LightBridgeEmitterBlockEntity::new, ModBlocks.LIGHT_BRIDGE_EMITTER.get()).build(null));
     public static final Supplier<BlockEntityType<TeleportPadBlockEntity>> TELEPORT_PAD = TYPES.register("teleport_pad",
             () -> BlockEntityType.Builder.of(TeleportPadBlockEntity::new, ModBlocks.TELEPORT_PAD.get()).build(null));
+    public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> POOL_LIGHT = TYPES.register("pool_light",
+            () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.POOL_LIGHT.get(), p, st), ModBlocks.POOL_LIGHT.get()).build(null));
     public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> DIVING_BOARD = TYPES.register("diving_board",
             () -> BlockEntityType.Builder.of((p, st) -> new SimpleRenderedBlockEntity(ModBlockEntities.DIVING_BOARD.get(), p, st), ModBlocks.DIVING_BOARD.get()).build(null));
     public static final Supplier<BlockEntityType<SimpleRenderedBlockEntity>> JUMP_PAD = TYPES.register("jump_pad",

@@ -48,16 +48,27 @@ public abstract class FloatingToy extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
+    /** (Where it last looked for the water's top, when, and what it found - looked for again as it moves on.) */
+    private long surfaceAt = Long.MIN_VALUE, surfaceWhen = Long.MIN_VALUE;
+    private double surfaceY = Double.NaN;
+
     /** The water's surface where it is (y), or NaN: no water here. */
     protected double surface() {
+        long here = blockPosition().asLong(), now = level().getGameTime();
+        // (the same block as last time, not long since: the same water - poured in or out, it's seen within a second)
+        if (here == surfaceAt && now - surfaceWhen < 20 && now >= surfaceWhen) return surfaceY;
+        surfaceAt = here;
+        surfaceWhen = now;
+        surfaceY = Double.NaN;
         for (int dy = 1; dy >= -1; dy--) {
             var p = blockPosition().above(dy);
             FluidState f = level().getFluidState(p);
             if (f.is(FluidTags.WATER) && !level().getFluidState(p.above()).is(FluidTags.WATER)) {
-                return p.getY() + f.getHeight(level(), p);
+                surfaceY = p.getY() + f.getHeight(level(), p);
+                break;
             }
         }
-        return Double.NaN;
+        return surfaceY;
     }
 
     @Override

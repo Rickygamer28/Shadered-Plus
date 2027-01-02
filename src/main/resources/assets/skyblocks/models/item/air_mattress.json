@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "skyblocks:item/air_mattress",
+  "layer1": "skyblocks:item/air_mattress_pillow"
+ }
+}
