@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "half=lower": {
+   "model": "skyblocks:block/beach_umbrella_lower"
+  },
+  "half=upper": {
+   "model": "skyblocks:block/beach_umbrella_upper"
+  }
+ }
+}

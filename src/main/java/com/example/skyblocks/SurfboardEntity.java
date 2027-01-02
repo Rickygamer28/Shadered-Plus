@@ -15,13 +15,47 @@ import net.minecraft.world.phys.Vec3;
  * harder than a boat - and it turns to the way its rider looks, carving across the wave; on still water it drifts.
  */
 public class SurfboardEntity extends FloatingToy {
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> COLOUR =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(SurfboardEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Its stripe's colour as it comes (teal); dyed any other. */
+    public static final int TEAL = 0x24AAB0;
+
     public SurfboardEntity(EntityType<? extends SurfboardEntity> type, Level level) {
         super(type, level);
     }
 
     @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        builder.define(COLOUR, -1);
+    }
+
+    /** Its stripe's colour (rgb). */
+    public int colour() {
+        int c = entityData.get(COLOUR);
+        return c < 0 ? TEAL : c;
+    }
+
+    public void setColour(int c) {
+        entityData.set(COLOUR, c < 0 ? -1 : c & 0xFFFFFF);
+    }
+
+    @Override
     protected ItemStack item() {
-        return new ItemStack(ModItems.SURFBOARD.get());
+        ItemStack stack = new ItemStack(ModItems.SURFBOARD.get());
+        int c = entityData.get(COLOUR);
+        if (c >= 0) stack.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(c, true));
+        return stack;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        if (tag.contains("colour")) setColour(tag.getInt("colour"));
+    }
+
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        int c = entityData.get(COLOUR);
+        if (c >= 0) tag.putInt("colour", c);
     }
 
     @Override
@@ -36,6 +70,16 @@ public class SurfboardEntity extends FloatingToy {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() instanceof net.minecraft.world.item.DyeItem dye) {
+            // (a dye: its stripe painted that colour)
+            if (!level().isClientSide) {
+                setColour(dye.getDyeColor().getTextureDiffuseColor());
+                playSound(net.minecraft.sounds.SoundEvents.DYE_USE, 1.0F, 1.0F);
+                held.consume(1, player);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (player.isSecondaryUseActive() || isVehicle()) return InteractionResult.PASS;
         if (!level().isClientSide) player.startRiding(this);
         return InteractionResult.sidedSuccess(level().isClientSide);

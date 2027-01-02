@@ -221,6 +221,7 @@ public final class AquariumRenderer {
                 return;
             }
             VANILLA_JOBS.clear();
+            VanillaAquariumRenderer.PACK_JOBS.clear();
             ClientLevel level = Minecraft.getInstance().level;
             if (level == null || shader == null) {
                 return;
@@ -247,7 +248,12 @@ public final class AquariumRenderer {
             try {
                 InfinityMirrorRenderer.scoped(view, projection, overlay -> {
                     List<Runnable> shapes = new ArrayList<>();
-                    draw(FLOORS, cam, view, projection, !overlay, shapes, RANGE);
+                    irisOverlay = overlay;
+                    try {
+                        draw(FLOORS, cam, view, projection, !overlay, shapes, RANGE);
+                    } finally {
+                        irisOverlay = false;
+                    }
                     InfinityMirrorRenderer.recordShapes(overlay, shapes, 0.0F);
                 });
             } finally {
@@ -440,6 +446,9 @@ public final class AquariumRenderer {
     private static final FrustumIntersection SEEN_MAIN = new FrustumIntersection(), SEEN_LITE = new FrustumIntersection();
     private static final Matrix4f SEEN_MAIN_M = new Matrix4f(), SEEN_LITE_M = new Matrix4f();
 
+    /** Drawing the main view into the shader pack's overlay target now (AquariumRenderer.Events). */
+    private static boolean irisOverlay;
+
     private static void draw(List<Floor> floors, Vec3 cam, Matrix4f modelView, Matrix4f projection, boolean writeDepth, List<Runnable> shapes,
                              double range) {
         Minecraft mc = Minecraft.getInstance();
@@ -590,6 +599,14 @@ public final class AquariumRenderer {
                     if (occ != null) occ.end();
                 }
                 RenderSystem.depthMask(writeDepth);
+                if (floor.vanilla && irisOverlay && mesh != null) {
+                    // (with a shader pack: its water drawn just now, as the aquariums'; its fish and decorations noted, drawn
+                    // over the pack once the block entities are done - drawn into the pack's buffers they never showed)
+                    VanillaAquariumRenderer.PACK_JOBS.add(new VanillaJob(floor.min, floor.ocean, java.util.Arrays.copyOf(FISH_DATA, floor.fishCount * 16), floor.fishCount,
+                            java.util.Arrays.copyOf(floor.decor, floor.decorCount * 4), floor.decorCount, faceCorners(floor), frameStrips(floor, shown), floor.blocks,
+                            new Vec3(floor.min.getX() + floor.sizeX * 0.5, floor.min.getY() + floor.sizeY * 0.5, floor.min.getZ() + floor.sizeZ * 0.5),
+                            null, lightOf(floor)));
+                }
                 drawnShapes.add(() -> {
                     shader.safeGetUniform("BoxMin").set(mx, my, mz);
                     shader.safeGetUniform("BoxSize").set((float) floor.sizeX, (float) floor.sizeY, (float) floor.sizeZ);

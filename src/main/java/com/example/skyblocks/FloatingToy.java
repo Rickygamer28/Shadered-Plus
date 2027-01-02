@@ -64,6 +64,12 @@ public abstract class FloatingToy extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
+        drift();
+        if (getY() < level().getMinBuildHeight() - 32) discard();
+    }
+
+    /** (Server) how it moves this tick: on a wave, floating, or on the ground. */
+    protected void drift() {
         Vec3 v = getDeltaMovement();
         double top = surface();
         boolean wet = !Double.isNaN(top) && getY() < top + 0.5;
@@ -80,10 +86,14 @@ public abstract class FloatingToy extends Entity {
         } else {
             move(MoverType.SELF, v.add(0, -0.04, 0));
             Vec3 now = getDeltaMovement();
-            double slow = onGround() ? 0.6 : 0.98;
+            double slow = onGround() ? groundSlide() : 0.98;
             setDeltaMovement(now.x * slow, (now.y - 0.04) * 0.98, now.z * slow);
         }
-        if (getY() < level().getMinBuildHeight() - 32) discard();
+    }
+
+    /** How much of its speed it keeps a tick sliding on the ground. */
+    protected double groundSlide() {
+        return 0.6;
     }
 
     @Override

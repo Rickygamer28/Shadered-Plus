@@ -5,6 +5,7 @@ import com.example.skyblocks.RubberDuckEntity;
 import com.example.skyblocks.SkyBlocksMod;
 import com.example.skyblocks.SurfboardEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -96,6 +97,8 @@ public final class FloatingToyRenderers {
                     .texOffs(0, 35).addBox(-1.0F, -1.5F, -18.0F, 2, 1, 1)
                     .texOffs(22, 26).addBox(-4.0F, -1.5F, 12.0F, 8, 1, 2)
                     .texOffs(44, 26).addBox(-0.5F, -0.5F, 9.0F, 1, 3, 3), PartPose.ZERO);
+            // its stripe down the middle, a hair over the deck: drawn in its colour (teal, or as dyed)
+            root.addOrReplaceChild("stripe", CubeListBuilder.create().texOffs(60, 32).addBox(-1.0F, -1.53F, -17.6F, 2.0F, 0.02F, 31.2F), PartPose.ZERO);
             return LayerDefinition.create(mesh, 128, 64);
         }
 
@@ -107,13 +110,59 @@ public final class FloatingToyRenderers {
             pose.mulPose(Axis.XP.rotationDegrees(-tip(board, partialTick, 90.0F, 14.0F)));
             pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(age * 0.08F + board.getId()) * (Math.abs(board.getY() - board.yo) > 0.01 ? 4.0F : 1.5F)));
             pose.scale(-1.0F, -1.0F, 1.0F);
-            model.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+            model.getChild("board").render(pose, vc, light, OverlayTexture.NO_OVERLAY);
+            model.getChild("stripe").render(pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFF000000 | board.colour());
             pose.popPose();
             super.render(board, yaw, partialTick, pose, buffers, light);
         }
 
         @Override
         public ResourceLocation getTextureLocation(SurfboardEntity board) {
+            return TEXTURE;
+        }
+    }
+
+    /** The beach ball: six panels round it, in turn, white caps top and bottom - spinning the way it rolls. */
+    public static class Ball extends EntityRenderer<com.example.skyblocks.BeachBallEntity> {
+        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(SkyBlocksMod.MOD_ID, "textures/entity/beach_ball.png");
+        private static final float R = 0.25F;
+        private static final int LAT = 12, LON = 18;
+
+        public Ball(EntityRendererProvider.Context context) {
+            super(context);
+            shadowRadius = 0.22F;
+        }
+
+        @Override
+        public void render(com.example.skyblocks.BeachBallEntity ball, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+            pose.pushPose();
+            pose.translate(0, R, 0);
+            float roll = Mth.lerp(partialTick, ball.rollO, ball.roll);
+            pose.mulPose(new org.joml.Quaternionf().rotationAxis(roll, ball.axisX, 0, ball.axisZ));
+            PoseStack.Pose p = pose.last();
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+            for (int i = 0; i < LAT; i++) {
+                float t0 = Mth.PI * i / LAT, t1 = Mth.PI * (i + 1) / LAT;
+                for (int j = 0; j < LON; j++) {
+                    float f0 = Mth.TWO_PI * j / LON, f1 = Mth.TWO_PI * (j + 1) / LON;
+                    vertex(vc, p, t0, f0, j / (float) LON, i / (float) LAT, light);
+                    vertex(vc, p, t1, f0, j / (float) LON, (i + 1) / (float) LAT, light);
+                    vertex(vc, p, t1, f1, (j + 1) / (float) LON, (i + 1) / (float) LAT, light);
+                    vertex(vc, p, t0, f1, (j + 1) / (float) LON, i / (float) LAT, light);
+                }
+            }
+            pose.popPose();
+            super.render(ball, yaw, partialTick, pose, buffers, light);
+        }
+
+        private static void vertex(VertexConsumer vc, PoseStack.Pose p, float theta, float phi, float u, float v, int light) {
+            float nx = Mth.sin(theta) * Mth.cos(phi), ny = Mth.cos(theta), nz = Mth.sin(theta) * Mth.sin(phi);
+            vc.addVertex(p, nx * R, ny * R, nz * R).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.example.skyblocks.BeachBallEntity ball) {
             return TEXTURE;
         }
     }

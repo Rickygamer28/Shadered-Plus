@@ -112,6 +112,42 @@ public class WaveMachineBlockEntity extends BlockEntity {
         return t;
     }
 
+    /** The wave machines loaded (either side): for what floats on their waves to find them. */
+    private static final java.util.Set<WaveMachineBlockEntity> LOADED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        synchronized (LOADED) {
+            LOADED.add(this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        synchronized (LOADED) {
+            LOADED.remove(this);
+        }
+    }
+
+    /**
+     * The top of a wave machine's running pool at x z (its waves' height there now, at game time t), or NaN: no such
+     * pool here.
+     */
+    public static double waveTopAt(Level level, double x, double z, double t) {
+        synchronized (LOADED) {
+            for (WaveMachineBlockEntity be : LOADED) {
+                if (be.level != level || be.isRemoved() || !be.running()
+                        || be.worldPosition.distToCenterSqr(x, be.worldPosition.getY(), z) > (be.reach + 4.0) * (be.reach + 4.0)) continue;
+                WavePool.Surface s = be.surface();
+                if (s == null || !s.has(Mth.floor(x), Mth.floor(z))) continue;
+                return s.y() + 0.889 + 0.015 + be.waves.height(be.worldPosition, be.facing(), x, z, t, WavePool.calm(s, x, z));
+            }
+        }
+        return Double.NaN;
+    }
+
     /** The pool (looked for again every two seconds: water poured in or taken out). */
     @Nullable
     public WavePool.Surface surface() {
@@ -152,6 +188,8 @@ public class WaveMachineBlockEntity extends BlockEntity {
             double rise = h1 - h0;
             double push = (Math.max(0.0, h0 - ahead) * 0.12 + (rise > 0 ? rise * 0.25 : 0.0)) * pushK;
             if (e instanceof FloatingToy toy) push *= toy.waveCarry(); // (a surfboard carried far harder; a rubber duck a little less)
+            boolean ring = e instanceof Player p && SwimRingItem.wearing(p);
+            if (ring) push *= 1.6; // (a swim ring: floating high, carried along)
             Vec3 v = e.getDeltaMovement();
             double vy = v.y + Math.max(0.0, rise * 0.9);
             if (e instanceof FloatingToy toy) {
@@ -164,6 +202,7 @@ public class WaveMachineBlockEntity extends BlockEntity {
                 double want = s.y() + 0.889 + 0.015 + h1 - (e instanceof Boat ? 0.15 : 0.08);
                 if (e.getY() > want - 0.6) vy = (want - e.getY()) * 0.5 + 0.04;
             }
+            if (ring) vy = SwimRingItem.floatSpeed((Player) e, v.y, s.y() + 0.889 + 0.015 + h1); // (kept on the wave's face, as its own client keeps it)
             e.setDeltaMovement(v.x + way[0] * push, vy, v.z + way[1] * push);
             e.hurtMarked = true;
         }

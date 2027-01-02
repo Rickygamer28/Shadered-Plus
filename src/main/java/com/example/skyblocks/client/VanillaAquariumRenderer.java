@@ -105,58 +105,107 @@ public final class VanillaAquariumRenderer {
                     || IrisCompat.renderingShadowPass()) {
                 return;
             }
-            ClientLevel level = Minecraft.getInstance().level;
-            List<AquariumRenderer.VanillaJob> jobs = AquariumRenderer.VANILLA_JOBS;
-            if (level == null || jobs.isEmpty()) {
+            drawJobs(event.getCamera().getPosition(), new Matrix4f(event.getModelViewMatrix()), false, AquariumRenderer.VANILLA_JOBS);
+        }
+
+        /** With a shader pack: the tanks' fish and decorations, over the pack's image (as IrisDefer draws blocks). */
+        @SubscribeEvent
+        public static void onPackStage(RenderLevelStageEvent event) {
+            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || PACK_JOBS.isEmpty()) return;
+            if (!IrisCompat.shaderPackInUse() || IrisCompat.renderingShadowPass() || MirrorRenderer.isRenderingReflection()) {
+                if (!IrisCompat.renderingShadowPass()) PACK_JOBS.clear();
                 return;
             }
             Vec3 cam = event.getCamera().getPosition();
-            PoseStack poseStack = new PoseStack();
-            poseStack.mulPose(new Matrix4f(event.getModelViewMatrix()));
-            poseStack.translate(-cam.x, -cam.y, -cam.z);
-            var modelView = RenderSystem.getModelViewStack();
-            modelView.pushMatrix();
-            modelView.identity();
-            RenderSystem.applyModelViewMatrix();
-            MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-            boolean night = AquariumRenderer.night() > 0.5;
             Matrix4f view = new Matrix4f(event.getModelViewMatrix());
-            // each tank in turn, the farthest first: its water, its fish and decorations into it, then its depth (so a
-            // nearer tank's water covers a farther one's fish, as glass in front would)
-            List<AquariumRenderer.VanillaJob> order = new ArrayList<>(jobs);
-            order.sort((a, b) -> Double.compare(b.centre().distanceToSqr(cam), a.centre().distanceToSqr(cam)));
-            for (AquariumRenderer.VanillaJob job : order) {
-                AquariumRenderer.drawPicture(job, view);
-                int lightKind = job.light();
-                MultiBufferSource lit = lightKind == 0 ? buffers : new Tinted(buffers, LIGHT_TINT[lightKind]);
-                // its fish and decorations, in its water's fog (as the aquariums': the water's colour, deeper the farther in)
-                float fogStart = RenderSystem.getShaderFogStart(), fogEnd = RenderSystem.getShaderFogEnd();
-                float[] fogColour = RenderSystem.getShaderFogColor().clone();
-                com.mojang.blaze3d.shaders.FogShape fogShape = RenderSystem.getShaderFogShape();
-                waterFog(job, cam);
+            Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
+            com.example.skyblocks.client.iris.IrisIslandTarget.drawInCatTarget(() -> {
+                Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+                com.mojang.blaze3d.vertex.VertexSorting savedSorting = RenderSystem.getVertexSorting();
                 try {
-                    for (int d = 0; d < job.decorCount(); d++) {
-                        decoration(level, job, d, poseStack, lit);
-                    }
-                    for (int i = 0; i < job.fishCount(); i++) {
-                        creature(level, job, i, night, poseStack, lit);
-                    }
-                    buffers.endBatch();
+                    RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+                    com.example.skyblocks.client.iris.IrisIslandTarget.rebindCatTarget();
+                    drawJobs(cam, view, true, PACK_JOBS);
                 } finally {
-                    RenderSystem.setShaderFogStart(fogStart);
-                    RenderSystem.setShaderFogEnd(fogEnd);
-                    RenderSystem.setShaderFogColor(fogColour[0], fogColour[1], fogColour[2], fogColour[3]);
-                    RenderSystem.setShaderFogShape(fogShape);
+                    RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+                    RenderSystem.enableDepthTest();
+                    RenderSystem.depthMask(true);
+                    RenderSystem.enableCull();
                 }
-                frame(job.frames(), poseStack, buffers); // (after its fish: over them where it's in front of them, as the glass's edge)
-                buffers.endBatch();
-                depth(job.faces(), poseStack);
-            }
-            jobs.clear();
-            modelView.popMatrix();
-            RenderSystem.applyModelViewMatrix();
+            });
+            PACK_JOBS.clear();
         }
     }
+
+    /** With a shader pack: the vanilla tanks whose water's drawn (over the pack), their fish and decorations to come. */
+    static final List<AquariumRenderer.VanillaJob> PACK_JOBS = new ArrayList<>();
+
+    private static MultiBufferSource.BufferSource own;
+
+    /**
+     * The vanilla tanks noted down this frame: each its water, fish and decorations, then its depth. With a shader pack
+     * (pack true) drawn into the pack's overlay target, with buffers of our own (the game's are the pack's then).
+     */
+    /** (The render test: how many tanks the last frame drew, and whether over a shader pack.) */
+    static int testDrawn;
+    static boolean testPack;
+
+    static void drawJobs(Vec3 cam, Matrix4f viewMatrix, boolean pack, List<AquariumRenderer.VanillaJob> jobs) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (!jobs.isEmpty()) {
+            testDrawn = jobs.size();
+            testPack = pack;
+        }
+        if (level == null || jobs.isEmpty()) {
+            return;
+        }
+        PoseStack poseStack = new PoseStack();
+        poseStack.mulPose(new Matrix4f(viewMatrix));
+        poseStack.translate(-cam.x, -cam.y, -cam.z);
+        var modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+        RenderSystem.applyModelViewMatrix();
+        if (pack && own == null) own = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 18));
+        MultiBufferSource.BufferSource buffers = pack ? own : Minecraft.getInstance().renderBuffers().bufferSource();
+        boolean night = AquariumRenderer.night() > 0.5;
+        Matrix4f view = new Matrix4f(viewMatrix);
+        // each tank in turn, the farthest first: its water, its fish and decorations into it, then its depth (so a
+        // nearer tank's water covers a farther one's fish, as glass in front would)
+        List<AquariumRenderer.VanillaJob> order = new ArrayList<>(jobs);
+        order.sort((a, b) -> Double.compare(b.centre().distanceToSqr(cam), a.centre().distanceToSqr(cam)));
+        for (AquariumRenderer.VanillaJob job : order) {
+            AquariumRenderer.drawPicture(job, view);
+            int lightKind = job.light();
+            MultiBufferSource lit = lightKind == 0 ? buffers : new Tinted(buffers, LIGHT_TINT[lightKind]);
+            // its fish and decorations, in its water's fog (as the aquariums': the water's colour, deeper the farther in)
+            float fogStart = RenderSystem.getShaderFogStart(), fogEnd = RenderSystem.getShaderFogEnd();
+            float[] fogColour = RenderSystem.getShaderFogColor().clone();
+            com.mojang.blaze3d.shaders.FogShape fogShape = RenderSystem.getShaderFogShape();
+            waterFog(job, cam);
+            try {
+                for (int d = 0; d < job.decorCount(); d++) {
+                    decoration(level, job, d, poseStack, lit);
+                }
+                for (int i = 0; i < job.fishCount(); i++) {
+                    creature(level, job, i, night, poseStack, lit);
+                }
+                buffers.endBatch();
+            } finally {
+                RenderSystem.setShaderFogStart(fogStart);
+                RenderSystem.setShaderFogEnd(fogEnd);
+                RenderSystem.setShaderFogColor(fogColour[0], fogColour[1], fogColour[2], fogColour[3]);
+                RenderSystem.setShaderFogShape(fogShape);
+            }
+            frame(job.frames(), poseStack, buffers); // (after its fish: over them where it's in front of them, as the glass's edge)
+            buffers.endBatch();
+            depth(job.faces(), poseStack);
+        }
+        jobs.clear();
+        modelView.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+    }
+
 
     /**
      * The aquariums' water fog for this tank: from where the view goes into it (the nearest of its box), fading to the

@@ -974,7 +974,10 @@ public final class RenderTest {
             "w2bottle night 4300.5 -59.6 1.6 0 -6", "w2beams night 4313 -59 7.5 180 -8",
             // the second round's pools and parties (PoolsTwoTest)
             "p2fire night 4336 -60.6 2.2 0 0", "p2still 4373 -58.6 -2.5 0 28", "p2wave 4355 -58 17.5 180 28",
-            "p2tank 4392 -60.1 0.2 0 0", "p2feed 4392 -60.1 0.2 0 0", "p2tap 4392 -60.1 0.2 0 0"
+            "p2tank 4392 -60.1 0.2 0 0", "p2feed 4392 -60.1 0.2 0 0", "p2tap 4392 -60.1 0.2 0 0",
+            // the second round at the beach (BeachTwoTest)
+            "b2board 4419.5 -60 0.5 72 9", "b2jump 4413.5 -59 1.5 0 -30", "b2beach 4438 -59.2 -2.5 0 14", "b2ring 4355.5 -61.3 9.5 180 10",
+            "b2ball 4444.5 -59.4 -2 0 8", "b2cats 4458 -55.5 -1.5 0 40", "b2under 4438.5 -60.5 4.2 0 -55", "b2above 4438.5 -55 1.5 0 30"
     };
 
     private static boolean burst, moving, burstOn;
@@ -1240,6 +1243,9 @@ public final class RenderTest {
                                 for (String c : PoolsTwoTest.SCENE) { // (the second round's pools and parties)
                                     run(server, c);
                                 }
+                                for (String c : BeachTwoTest.SCENE) { // (the second round at the beach)
+                                    run(server, c);
+                                }
                             }
                             stage = 2 + FROM;
                             ticks = 0;
@@ -1437,6 +1443,7 @@ public final class RenderTest {
                             where = ShowTwoTest.setup(mc, where);
                             where = WondersTwoTest.setup(mc, where);
                             where = PoolsTwoTest.setup(mc, where);
+                            where = BeachTwoTest.setup(mc, where);
                             mirrorUi = where.startsWith("mirrorui ");
                             if (mirrorUi) {
                                 where = where.substring(9);
@@ -1949,6 +1956,7 @@ public final class RenderTest {
                         ShowTwoTest.tick(mc, ticks, spot);
                         WondersTwoTest.tick(mc, ticks, spot);
                         PoolsTwoTest.tick(mc, ticks, spot);
+                        BeachTwoTest.tick(mc, ticks, spot);
                         if (PhotoTest.hold(ticks)) {
                             ticks = 98; // (its photo not in yet)
                         }

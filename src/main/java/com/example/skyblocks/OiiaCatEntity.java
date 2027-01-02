@@ -2059,7 +2059,8 @@ public class OiiaCatEntity extends TamableAnimal {
 
     /** A yarn ball nearby: after it, and batting it about. */
     final class YarnGoal extends Goal {
-        private YarnBallEntity ball;
+        private net.minecraft.world.entity.Entity ball;
+        private BattableToy toy;
         private int played, length, batWait;
         /** Passed to another cat: which, and how long it's been (waiting for it to come back, not chasing it meanwhile). */
         private OiiaCatEntity passTo;
@@ -2074,15 +2075,18 @@ public class OiiaCatEntity extends TamableAnimal {
             if (isOrderedToSit() || tickCount < spinUntil || !ownerNear(14)) {
                 return false;
             }
-            var balls = level().getEntitiesOfClass(YarnBallEntity.class, getBoundingBox().inflate(12, 4, 12));
+            // (a yarn ball, a rubber duck or a beach ball - one on the ground, not out on the water)
+            var toys = level().getEntities((net.minecraft.world.entity.Entity) null, getBoundingBox().inflate(12, 4, 12),
+                    e -> e instanceof BattableToy t && t.playable());
             ball = null;
-            for (YarnBallEntity b : balls) {
+            for (var b : toys) {
                 if (ball == null || b.distanceToSqr(OiiaCatEntity.this) < ball.distanceToSqr(OiiaCatEntity.this)) {
                     ball = b;
                 }
             }
+            toy = (BattableToy) ball;
             // (one just thrown: straight after it; one lying about: now and then)
-            return ball != null && (!ball.still() || yarnCooldown == 0 && random.nextInt(80) == 0);
+            return ball != null && (!toy.still() || yarnCooldown == 0 && random.nextInt(80) == 0);
         }
 
         @Override
@@ -2093,7 +2097,7 @@ public class OiiaCatEntity extends TamableAnimal {
 
         @Override
         public boolean canContinueToUse() {
-            return played < length && ball.isAlive() && !isOrderedToSit() && ownerNear(16) && ball.distanceToSqr(OiiaCatEntity.this) < 20 * 20;
+            return played < length && ball.isAlive() && toy.playable() && !isOrderedToSit() && ownerNear(16) && ball.distanceToSqr(OiiaCatEntity.this) < 20 * 20;
         }
 
         @Override
@@ -2105,7 +2109,7 @@ public class OiiaCatEntity extends TamableAnimal {
             if (passTo != null) {
                 // (passed to the other cat: waiting, watching, till it comes back - or it's stopped away from them both)
                 // (over: the other cat gone, a long wait, or it's stopped nearer here than there - then it's this cat's to fetch)
-                boolean over = !passTo.isAlive() || ++passWait > 200 || ball.still() && ball.distanceToSqr(OiiaCatEntity.this) < ball.distanceToSqr(passTo);
+                boolean over = !passTo.isAlive() || ++passWait > 200 || toy.still() && ball.distanceToSqr(OiiaCatEntity.this) < ball.distanceToSqr(passTo);
                 if (!over && distanceToSqr(ball) > 1.8 * 1.8) {
                     getNavigation().stop();
                     return;
@@ -2127,7 +2131,7 @@ public class OiiaCatEntity extends TamableAnimal {
                         Vec3 dir = to.scale(1.0 / d);
                         // (hard enough to roll about that far: on the ground it keeps some 84% of its speed a tick - it goes about 6 times it)
                         double p = Math.min(0.8, d / 6.0), wob = (random.nextDouble() - 0.5) * 0.05;
-                        ball.bat(dir.x * p - dir.z * wob, 0.02, dir.z * p + dir.x * wob);
+                        toy.bat(dir.x * p - dir.z * wob, 0.02, dir.z * p + dir.x * wob);
                         passTo = mate;
                         passWait = 0;
                         passes++;
@@ -2139,7 +2143,7 @@ public class OiiaCatEntity extends TamableAnimal {
                 Vec3 away = ball.position().subtract(position()).multiply(1, 0, 1);
                 away = away.lengthSqr() < 1.0E-4 ? new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5) : away.normalize();
                 double side = (random.nextDouble() - 0.5) * 0.8, power = 0.22 + random.nextDouble() * 0.2;
-                ball.bat((away.x - away.z * side) * power, 0.02 + random.nextDouble() * 0.04, (away.z + away.x * side) * power);
+                toy.bat((away.x - away.z * side) * power, 0.02 + random.nextDouble() * 0.04, (away.z + away.x * side) * power);
                 batWait = 12 + random.nextInt(20);
                 if (random.nextInt(3) == 0) {
                     getJumpControl().jump();

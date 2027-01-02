@@ -439,6 +439,17 @@ public final class ModBlocks {
                     .lightLevel(state -> state.getValue(LavaLampBlock.LIT) ? 15 : 0)
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK));
 
+    /** By the pool: a diving board (DivingBoardBlock), a beach umbrella, a deck chair. */
+    public static final DeferredBlock<DivingBoardBlock> DIVING_BOARD = BLOCKS.registerBlock("diving_board", DivingBoardBlock::new,
+            BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.WOOD).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .mapColor(net.minecraft.world.level.material.MapColor.QUARTZ));
+    public static final DeferredBlock<BeachUmbrellaBlock> BEACH_UMBRELLA = BLOCKS.registerBlock("beach_umbrella", BeachUmbrellaBlock::new,
+            BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.WOOL).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOL));
+    public static final DeferredBlock<DeckChairBlock> DECK_CHAIR = BLOCKS.registerBlock("deck_chair", DeckChairBlock::new,
+            BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.WOOD).noOcclusion()
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD));
+
     /** A music visualizer screen (VisualizerBlock, client/VisualizerRenderer). */
     public static final DeferredBlock<VisualizerBlock> MUSIC_VISUALIZER = BLOCKS.registerBlock("music_visualizer", VisualizerBlock::new,
             BlockBehaviour.Properties.of().strength(1.0F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 7)

@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
  * A thrown ball of yarn: it bounces, rolls and slows to a stop, and a cat companion chases it and bats it about.
  * Right-click (or hit) it to pick it up again. Client: rolls as it goes (rollAngle about rollAxis).
  */
-public class YarnBallEntity extends Entity {
+public class YarnBallEntity extends Entity implements BattableToy {
     /** Client: how far it's rolled, and about which axis (x, z). */
     public float roll, rollO, axisX = 1, axisZ;
     /** Its wool's colour (dyed), or RED as ever (-1). */
@@ -70,6 +70,7 @@ public class YarnBallEntity extends Entity {
         }
         Vec3 v = getDeltaMovement().add(0, -0.04, 0);
         Vec3 before = v;
+        setDeltaMovement(v); // (its fall kept: thrown high it comes down, not floating on)
         move(MoverType.SELF, v);
         Vec3 now = getDeltaMovement();
         if (horizontalCollision) {

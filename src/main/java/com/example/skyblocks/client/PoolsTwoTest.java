@@ -105,7 +105,8 @@ final class PoolsTwoTest {
     static void tick(Minecraft mc, int ticks, int spot) {
         if (mode.equals("p2feed") && ticks == 55 && mc.getSingleplayerServer() != null) feed(mc.getSingleplayerServer());
         if ((mode.equals("p2feed") || mode.equals("p2tap") || mode.equals("p2tank")) && (ticks == 50 || ticks == 80 || ticks == 99)) {
-            SkyBlocksMod.LOGGER.info("Shadered+ render test: the vanilla tank (spot {}, tick {}): {}", spot, ticks, AquariumRenderer.testLife(TANK));
+            SkyBlocksMod.LOGGER.info("Shadered+ render test: the vanilla tank (spot {}, tick {}): {} (drawn {}, over a pack {})", spot, ticks,
+                    AquariumRenderer.testLife(TANK), VanillaAquariumRenderer.testDrawn, VanillaAquariumRenderer.testPack);
         }
         if (mode.equals("p2tap") && (ticks == 88 || ticks == 94) && mc.level != null) {
             AquariumRenderer.event(TANK, 0, 0.5F, 0.5F, 0.02F, 0); // (the glass tapped, at the front)

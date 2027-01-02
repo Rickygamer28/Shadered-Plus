@@ -21,6 +21,9 @@ public final class ModEntities {
     public static final Supplier<EntityType<SurfboardEntity>> SURFBOARD = TYPES.register("surfboard",
             () -> EntityType.Builder.<SurfboardEntity>of(SurfboardEntity::new, MobCategory.MISC).sized(1.1F, 0.2F).clientTrackingRange(10)
                     .updateInterval(1).build("surfboard"));
+    public static final Supplier<EntityType<BeachBallEntity>> BEACH_BALL = TYPES.register("beach_ball",
+            () -> EntityType.Builder.<BeachBallEntity>of(BeachBallEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(8)
+                    .updateInterval(1).build("beach_ball"));
     public static final Supplier<EntityType<YarnBallEntity>> YARN_BALL = TYPES.register("yarn_ball",
             () -> EntityType.Builder.<YarnBallEntity>of(YarnBallEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(8)
                     .updateInterval(1).build("yarn_ball"));

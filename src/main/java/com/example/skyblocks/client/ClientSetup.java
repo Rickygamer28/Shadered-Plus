@@ -142,6 +142,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.YARN_BALL.get(), YarnBallRenderer::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.RUBBER_DUCK.get(), FloatingToyRenderers.Duck::new);
         event.registerEntityRenderer(com.example.skyblocks.ModEntities.SURFBOARD.get(), FloatingToyRenderers.Board::new);
+        event.registerEntityRenderer(com.example.skyblocks.ModEntities.BEACH_BALL.get(), FloatingToyRenderers.Ball::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GEODE_LAMP.get(), GeodeLampRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CLOUD.get(), CloudRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WIND_CHIMES.get(), WindChimesRenderer::new);
@@ -155,6 +156,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.PRISM.get(), PrismRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOTTOMLESS_PIT.get(), BottomlessPitRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.JUMP_PAD.get(), JumpPadRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.DIVING_BOARD.get(), DivingBoardRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SOLAR_COLLECTOR.get(), SolarCollectorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.UPDRAFT_VENT.get(), UpdraftVentRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ROOM_WINDOW.get(), RoomWindowRenderer::new);
@@ -722,6 +724,38 @@ public final class ClientSetup {
     public static void yarnItemColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, tint) -> tint == 0 ? 0xFF000000 | net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack,
                 com.example.skyblocks.YarnBallEntity.RED) : -1, com.example.skyblocks.ModItems.YARN_BALL.get());
+    }
+
+    /** Beach umbrellas and deck chairs: their fabric in its dye's colour. */
+    @SubscribeEvent
+    public static void beachBlockColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> tint == 0 && state.hasProperty(com.example.skyblocks.BeachColours.COLOR)
+                        ? 0xFF000000 | state.getValue(com.example.skyblocks.BeachColours.COLOR).getTextureDiffuseColor() : -1,
+                com.example.skyblocks.ModBlocks.BEACH_UMBRELLA.get(), com.example.skyblocks.ModBlocks.DECK_CHAIR.get());
+    }
+
+    /** (Their items: as they come - a red umbrella, a light blue chair.) */
+    @SubscribeEvent
+    public static void beachItemColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tint) -> tint == 0 ? 0xFF000000 | net.minecraft.world.item.DyeColor.RED.getTextureDiffuseColor() : -1,
+                com.example.skyblocks.ModItems.BEACH_UMBRELLA.get());
+        event.register((stack, tint) -> tint == 0 ? 0xFF000000 | net.minecraft.world.item.DyeColor.LIGHT_BLUE.getTextureDiffuseColor() : -1,
+                com.example.skyblocks.ModItems.DECK_CHAIR.get());
+    }
+
+    /** A worn swim ring, on players. */
+    @SubscribeEvent
+    public static void swimRingLayer(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) {
+        for (net.minecraft.client.resources.PlayerSkin.Model skin : event.getSkins()) {
+            if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) r.addLayer(new SwimRingLayer(r));
+        }
+    }
+
+    /** A surfboard: its stripe's colour - dyed, or teal. */
+    @SubscribeEvent
+    public static void surfboardItemColour(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tint) -> tint == 1 ? 0xFF000000 | net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack,
+                com.example.skyblocks.SurfboardEntity.TEAL) : -1, com.example.skyblocks.ModItems.SURFBOARD.get());
     }
 
     @SubscribeEvent

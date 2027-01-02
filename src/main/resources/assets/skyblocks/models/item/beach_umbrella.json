@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "skyblocks:item/beach_umbrella_canopy",
+  "layer1": "skyblocks:item/beach_umbrella"
+ }
+}

@@ -107,6 +107,10 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> BIG_LAVA_LAMP = ITEMS.registerSimpleBlockItem("big_lava_lamp", ModBlocks.BIG_LAVA_LAMP);
     public static final DeferredItem<BlockItem> FIRE_TORNADO = ITEMS.registerSimpleBlockItem("fire_tornado", ModBlocks.FIRE_TORNADO);
     public static final DeferredItem<BlockItem> BRICK_HEARTH = ITEMS.registerSimpleBlockItem("brick_hearth", ModBlocks.BRICK_HEARTH);
+    public static final DeferredItem<BlockItem> DIVING_BOARD = ITEMS.registerSimpleBlockItem("diving_board", ModBlocks.DIVING_BOARD);
+    public static final DeferredItem<BlockItem> BEACH_UMBRELLA = ITEMS.registerSimpleBlockItem("beach_umbrella", ModBlocks.BEACH_UMBRELLA);
+    public static final DeferredItem<BlockItem> DECK_CHAIR = ITEMS.registerSimpleBlockItem("deck_chair", ModBlocks.DECK_CHAIR);
+    public static final DeferredItem<SwimRingItem> SWIM_RING = ITEMS.register("swim_ring", () -> new SwimRingItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<BlockItem> MUSIC_VISUALIZER = ITEMS.registerSimpleBlockItem("music_visualizer", ModBlocks.MUSIC_VISUALIZER);
     public static final DeferredItem<BlockItem> HOLOGRAM_PROJECTOR = ITEMS.registerSimpleBlockItem("hologram_projector", ModBlocks.HOLOGRAM_PROJECTOR);
     public static final DeferredItem<BlockItem> JELLYFISH_TANK = ITEMS.registerSimpleBlockItem("jellyfish_tank", ModBlocks.JELLYFISH_TANK);
@@ -243,8 +247,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CAT_BOWL = ITEMS.registerSimpleBlockItem("cat_bowl", ModBlocks.CAT_BOWL);
     public static final DeferredItem<BlockItem> CARDBOARD_BOX = ITEMS.registerSimpleBlockItem("cardboard_box", ModBlocks.CARDBOARD_BOX);
     public static final DeferredItem<BlockItem> CAT_FLAP = ITEMS.registerSimpleBlockItem("cat_flap", ModBlocks.CAT_FLAP);
-    public static final DeferredItem<Item> RUBBER_DUCK = ITEMS.register("rubber_duck", () -> new FloatingToyItem(new Item.Properties().stacksTo(16), true));
-    public static final DeferredItem<Item> SURFBOARD = ITEMS.register("surfboard", () -> new FloatingToyItem(new Item.Properties().stacksTo(1), false));
+    public static final DeferredItem<Item> RUBBER_DUCK = ITEMS.register("rubber_duck", () -> new FloatingToyItem(new Item.Properties().stacksTo(16), 0));
+    public static final DeferredItem<Item> SURFBOARD = ITEMS.register("surfboard", () -> new FloatingToyItem(new Item.Properties().stacksTo(1), 1));
+    public static final DeferredItem<Item> BEACH_BALL = ITEMS.register("beach_ball", () -> new FloatingToyItem(new Item.Properties().stacksTo(16), 2));
     public static final DeferredItem<CatToyItems.YarnBall> YARN_BALL = ITEMS.register("yarn_ball", () -> new CatToyItems.YarnBall(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<CatToyItems.FeatherWand> FEATHER_WAND = ITEMS.register("feather_wand",
             () -> new CatToyItems.FeatherWand(new Item.Properties().stacksTo(1)));

@@ -31,14 +31,27 @@ public class ChairSeatEntity extends Entity {
     }
 
     public static void sit(Level level, BlockPos pos, Direction facing, Player player) {
+        sit(level, pos, facing, player, SEAT_Y);
+    }
+
+    /** Sat in a chair (a gaming chair, a deck chair) whose seat's this high. */
+    public static void sit(Level level, BlockPos pos, Direction facing, Player player, double seatY) {
         ChairSeatEntity s = new ChairSeatEntity(ModEntities.CHAIR_SEAT.get(), level);
-        s.setPos(pos.getX() + 0.5, pos.getY() + SEAT_Y, pos.getZ() + 0.5);
+        s.seatY = seatY;
+        s.setPos(pos.getX() + 0.5, pos.getY() + seatY, pos.getZ() + 0.5);
         s.setYRot(facing.toYRot());
         level.addFreshEntity(s);
         player.startRiding(s, true);
         player.setYRot(facing.toYRot());
         player.setYHeadRot(facing.toYRot());
-        GamingChairBlock.setOccupied(level, pos, true); // (its seat now turns with them)
+        if (level.getBlockState(pos).getBlock() instanceof GamingChairBlock) GamingChairBlock.setOccupied(level, pos, true); // (its seat now turns with them)
+    }
+
+    /** (Server: how high its chair's seat is - not saved, nobody's sitting after a reload.) */
+    private double seatY = SEAT_Y;
+
+    private static boolean isChair(BlockState st) {
+        return st.getBlock() instanceof GamingChairBlock || st.getBlock() instanceof DeckChairBlock;
     }
 
     /** The seat's own height (blocks above the chair's block): its riders' hips on the cushion. */
@@ -46,14 +59,14 @@ public class ChairSeatEntity extends Entity {
 
     /** The chair it's in. */
     public BlockPos chair() {
-        return BlockPos.containing(getX(), getY() - SEAT_Y + 0.01, getZ());
+        return BlockPos.containing(getX(), getY() - seatY + 0.01, getZ());
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && (!isVehicle() || !(level().getBlockState(chair()).getBlock() instanceof GamingChairBlock))) {
-            GamingChairBlock.setOccupied(level(), chair(), false); // (its seat back as it stands)
+        if (!level().isClientSide && (!isVehicle() || !isChair(level().getBlockState(chair())))) {
+            if (level().getBlockState(chair()).getBlock() instanceof GamingChairBlock) GamingChairBlock.setOccupied(level(), chair(), false); // (its seat back as it stands)
             ejectPassengers();
             discard();
         }
@@ -69,8 +82,8 @@ public class ChairSeatEntity extends Entity {
         // (stood up in front of the chair - or on it, if that's blocked)
         BlockPos at = chair();
         BlockState st = level().getBlockState(at);
-        if (st.getBlock() instanceof GamingChairBlock) {
-            BlockPos front = at.relative(st.getValue(GamingChairBlock.FACING));
+        if (isChair(st)) {
+            BlockPos front = at.relative(st.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
             if (level().getBlockState(front).getCollisionShape(level(), front).isEmpty()
                     && level().getBlockState(front.above()).getCollisionShape(level(), front.above()).isEmpty()) {
                 return Vec3.atBottomCenterOf(front);
